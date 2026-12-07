@@ -1,0 +1,70 @@
+% fig-bc-no-alineat.tex — Block-Cyclic NO alineat a línia de caché (CL=2)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.672cm, y=1.26cm,
+  font=\small,
+]
+
+\def\N{16}
+\def\elh{0.55}
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{dangerzone}{HTML}{F44336}
+
+% Fills (block-cyclic: BS=3, nt=2)
+\foreach \i in {0,1,2}     { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {3,4,5}     { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {6,7,8}     { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {9,10,11}   { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {12,13,14}  { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {15}        { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+
+% Circle false sharing cache lines (CL=2)
+\draw[dangerzone, very thick, rounded corners=3pt]
+  (2-0.05, -\elh/2-0.05) rectangle (4+0.05, \elh/2+0.05);
+\draw[dangerzone, very thick, rounded corners=3pt]
+  (8-0.05, -\elh/2-0.05) rectangle (10+0.05, \elh/2+0.05);
+\draw[dangerzone, very thick, rounded corners=3pt]
+  (14-0.05, -\elh/2-0.05) rectangle (16+0.05, \elh/2+0.05);
+
+% Grid
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+
+% Processor braces a SOBRE
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (0, \elh/2+0.08) -- (3, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (3, \elh/2+0.08) -- (6, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P1};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (6, \elh/2+0.08) -- (9, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (9, \elh/2+0.08) -- (12, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P1};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (12, \elh/2+0.08) -- (15, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (15, \elh/2+0.08) -- (16, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P1};
+
+% Cache line braces a SOTA (blau, mirror)
+\foreach \cl in {0,2,...,14} {
+  \pgfmathtruncatemacro{\clEnd}{\cl+2}
+  \draw[decorate, decoration={brace, amplitude=2pt, mirror}, blue!60!black, thick]
+    (\cl, -\elh/2-0.10) -- (\clEnd, -\elh/2-0.10)
+    node[midway, below, yshift=-2pt, font=\tiny, blue!60!black] {CL};
+}
+
+% Annotation
+\node[font=\small, accentred, anchor=west, overlay] at (\N+0.5, 0)
+  {false sharing!};
+
+\node[font=\normalsize, anchor=north] at (\N/2, \elh/2+1)
+  {BS = 3, CL = 2: les línies encerclades contenen elements de 2 processadors $\Rightarrow$ false sharing.};
+
+\end{tikzpicture}
+\label{fig:bc-no-alineat}
+\end{figure}

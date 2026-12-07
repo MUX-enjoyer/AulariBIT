@@ -1,0 +1,80 @@
+---
+titol: "Memòria distribuïda i cost de compartir dades"
+numero: 7
+resum: "Les dades no sempre són a prop del processador que les necessita, i portar-les-hi costa temps. Veuràs un model senzill per calcular aquest cost: $t_s + m \\cdot t_w$."
+estat: esborrany
+paginaPdf: 12
+autors:
+  - roger-bitlloch
+---
+
+En un mateix procés, tots els *threads* comparteixen el mateix espai d'adreces (memòria compartida). Tot i això, a nivell de maquinari cada processador $P_i$ té la seva pròpia memòria/caches i les dades no sempre són **locals** al nucli on s'executa el thread. Quan cal accedir a dades que no estan disponibles localment, s'han de transferir i això té un cost.
+
+$$
+t_\text{exe} = t_\text{comput} + t_\text{transferències}
+$$
+
+## Model simplificat
+
+Considerem un model senzill on cada processador $P_i$ té la seva pròpia memòria i tots estan interconnectats mitjançant una xarxa d'interconnexió:
+
+- **Accés local**: els processadors accedeixen a dades locals (a la seva pròpia memòria) amb instruccions normals de *load/store*. En aquest model idealitzat, aquests accessos locals tenen cost $0$.
+- **Accés remot**: si un processador necessita dades que estan a la memòria d'un altre, utilitza un model de *message passing*: el processador **demana** les dades i l'altre processador les **serveix**. En aquesta assignatura assumirem un temps d'accés remot que seguirà un model lineal:
+
+$$
+t_{\text{accés}} = t_s + m \cdot t_w
+$$
+
+- $t_s$ és el cost fix de preparar la comunicació (*startup*).
+- $m \cdot t_w$ és el cost de transferència (enviar $m$ bytes amb cost temporal $t_w$ per byte).
+
+Per exemple, si $t_s = 100$ i $t_w = 1$, portar 1.000 bytes d'un sol cop costa $100 + 1000 = 1100$; portar-los en 10 trossos de 100 bytes costa $10 \cdot (100 + 100) = 2000$. El $t_s$ es paga a cada missatge.
+
+<DibuixCronograma miniatura files={['1 × 1000 B', '10 × 100 B']} fins={20} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 1, tipus: 'ressalt' }, { f: 0, de: 1, a: 11, text: 'm · tw = 1000', tipus: 't1' }].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((k) => [{ f: 1, de: k * 2, a: k * 2 + 1, tipus: 'ressalt' }, { f: 1, de: k * 2 + 1, a: k * 2 + 2, tipus: 't1' }]))} marques={[{ t: 11, text: '1100' }, { t: 20, text: '2000' }]} peu="Les mateixes dades en un missatge o en deu. Cada tram corall és un t_s (100): en deu missatges el pagues deu vegades, i el temps gairebé es duplica." />
+
+## Simplificacions del model
+
+Per fer un model més tractable, també assumirem que:
+
+1. En un instant, un processador $P_i$ només pot fer **un** accés remot a un altre $P_j$.
+2. En un instant, un processador $P_i$ només pot **servir** **un** accés remot d'un altre $P_k$.
+3. Ambdues accions poden passar simultàniament: $P_i \rightarrow P_j$ i $P_i \leftarrow P_k$.
+
+<Figura peu="Cada fletxa és un accés remot (qui demana → a qui). (a) P3 no pot demanar a dos processadors alhora. (b) P3 no pot servir dues peticions alhora. (c) P2 pot demanar a P3 i, al mateix temps, servir P1.">
+	<svg viewBox="0 0 560 190" width="560" role="img" aria-label="Tres casos del model. a: P3 accedeix alhora a P1 i a P2, incorrecte. b: P1 i P2 accedeixen alhora a P3, incorrecte. c: P1 accedeix a P2 mentre P2 accedeix a P3, correcte.">
+		<defs>
+			<marker id="dm-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="dm-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-titol" x="75" y="12">(a)</text>
+		<circle class="f-caixa" cx="30" cy="50" r="20" /><text class="f-text" x="30" y="50" style="font-size: 13px">P1</text>
+		<circle class="f-caixa" cx="30" cy="120" r="20" /><text class="f-text" x="30" y="120" style="font-size: 13px">P2</text>
+		<circle class="f-caixa" cx="125" cy="85" r="20" /><text class="f-text" x="125" y="85" style="font-size: 13px">P3</text>
+		<line class="f-linia-corall" x1="106" y1="77" x2="51" y2="58" marker-end="url(#dm-corall)" />
+		<line class="f-linia-corall" x1="106" y1="93" x2="51" y2="112" marker-end="url(#dm-corall)" />
+		<text class="f-etiqueta-forta" x="78" y="160" style="font-family: var(--font-text)">✕ Incorrecte</text>
+		<text class="f-etiqueta" x="78" y="178" style="font-size: 12px">P3 fa dos accessos alhora</text>
+		<text class="f-titol" x="275" y="12">(b)</text>
+		<circle class="f-caixa" cx="230" cy="50" r="20" /><text class="f-text" x="230" y="50" style="font-size: 13px">P1</text>
+		<circle class="f-caixa" cx="230" cy="120" r="20" /><text class="f-text" x="230" y="120" style="font-size: 13px">P2</text>
+		<circle class="f-caixa" cx="325" cy="85" r="20" /><text class="f-text" x="325" y="85" style="font-size: 13px">P3</text>
+		<line class="f-linia-corall" x1="251" y1="58" x2="304" y2="77" marker-end="url(#dm-corall)" />
+		<line class="f-linia-corall" x1="251" y1="112" x2="304" y2="93" marker-end="url(#dm-corall)" />
+		<text class="f-etiqueta-forta" x="278" y="160" style="font-family: var(--font-text)">✕ Incorrecte</text>
+		<text class="f-etiqueta" x="278" y="178" style="font-size: 12px">P3 serveix dues peticions alhora</text>
+		<text class="f-titol" x="470" y="12">(c)</text>
+		<circle class="f-caixa" cx="400" cy="85" r="20" /><text class="f-text" x="400" y="85" style="font-size: 13px">P1</text>
+		<circle class="f-caixa" cx="470" cy="85" r="20" /><text class="f-text" x="470" y="85" style="font-size: 13px">P2</text>
+		<circle class="f-caixa" cx="540" cy="85" r="20" /><text class="f-text" x="540" y="85" style="font-size: 13px">P3</text>
+		<line class="f-linia" x1="421" y1="85" x2="448" y2="85" marker-end="url(#dm-punta)" />
+		<line class="f-linia" x1="491" y1="85" x2="518" y2="85" marker-end="url(#dm-punta)" />
+		<text class="f-etiqueta-forta" x="470" y="160" style="font-family: var(--font-text)">✓ Correcte</text>
+		<text class="f-etiqueta" x="470" y="178" style="font-size: 12px">P2 demana a P3 i serveix P1</text>
+	</svg>
+</Figura>
+
+*Aquestes hipòtesis no descriuen tots els detalls del maquinari real, però són suficients per raonar sobre com el cost de compartir dades i la sincronització poden limitar l'escalabilitat.*
+
+<Nota>Aquest model és una abstracció del cost d'anar a buscar dades que no tens a prop. Al tema 4 veuràs les màquines reals de memòria compartida (UMA i NUMA), on les dades viatgen entre caches i memòries, i on aquest cost també hi és.</Nota>
+
+<IdeaClau>Cada accés remot paga un cost fix $t_s$, per poques dades que porti. Per això surt més a compte enviar pocs missatges grans que molts de petits.</IdeaClau>

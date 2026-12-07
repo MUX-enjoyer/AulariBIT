@@ -1,0 +1,25 @@
+sigla: PAR
+nom: Paral·lelisme
+quadrimestre: 5
+ordre: 1
+destacada: true
+descripcio: >-
+  Com fer que un programa aprofiti tots els nuclis de l'ordinador. Mesurar el
+  paral·lelisme, descompondre la feina en tasques i en dades amb OpenMP, i
+  entendre el hardware que hi ha a sota: caches, coherència i NUMA.
+pdfs:
+  - titol: Teoria completa
+    fitxer: par-teoria.pdf
+    descripcio: Els cinc temes en un sol PDF
+    pagines: 54
+enllacos:
+  - titol: Tutorial d'OpenMP
+    href: https://hpc-tutorials.llnl.gov/openmp/
+    descripcio: Totes les directives explicades amb exemples, en anglès
+    autor: Lawrence Livermore National Laboratory
+  - titol: Fitxes de referència d'OpenMP
+    href: https://www.openmp.org/resources/refguides/
+    descripcio: Resums de la sintaxi en una o dues pàgines
+    autor: OpenMP ARB
+autors:
+  - roger-bitlloch

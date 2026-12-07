@@ -1,0 +1,68 @@
+---
+// El títol (h1) d'una pàgina amb la seva icona al davant, en un quadre corall amb el tall de la
+// marca: la mateixa icona que té la pàgina al menú de l'usuari (Col·labora, el compte, el taulell…).
+// Així el títol no queda sol. Els altres atributs (class, data-…) passen a l'h1.
+// Amb icona="isotip", el símbol de la marca (el multiplexor) en un sol color: per a «El projecte».
+import { ICONES, type NomIcona } from '../lib/icones';
+
+interface Props {
+	icona: NomIcona | 'isotip';
+	[atribut: string]: unknown;
+}
+const { icona, class: classe, ...resta } = Astro.props;
+---
+
+<h1 class:list={['titol-pagina', classe]} {...resta}>
+	<span class="icona-titol" aria-hidden="true">
+		{
+			icona === 'isotip' ? (
+				// L'isotip de Docus/marca/isotip, tot del mateix color
+				<svg class="isotip" viewBox="54.5 33.6 91 91.4">
+					<path d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H121.25L121.5 119H78.5L78.75 118.5H60.5Z" />
+					<path fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+					<path d="M60.5 39.6H139.5V42.6H60.5Z" />
+				</svg>
+			) : (
+				<svg viewBox="0 0 24 24"><path d={ICONES[icona]} /></svg>
+			)
+		}
+	</span>
+	<span class="text-titol"><slot /></span>
+</h1>
+
+<style>
+	.titol-pagina {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+	}
+	.icona-titol {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 1.35em;
+		height: 1.35em;
+		background: var(--tinta);
+		color: var(--fons);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.icona-titol svg {
+		width: 0.75em;
+		height: 0.75em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.icona-titol .isotip {
+		width: 0.85em;
+		height: 0.85em;
+		fill: currentColor;
+		stroke: none;
+	}
+	.text-titol {
+		min-width: 0;
+	}
+</style>

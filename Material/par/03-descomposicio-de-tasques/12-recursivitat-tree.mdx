@@ -1,0 +1,94 @@
+---
+titol: "Descomposició recursiva: tree"
+numero: 12
+resum: "En l'estratègia tree, cada crida recursiva és una tasca que crea les tasques dels seus fills. La creació es reparteix entre tots els threads, però es poden arribar a crear massa tasques: el cut-off, a mà o amb `final`, ho controla."
+estat: esborrany
+interactius:
+  - arbre
+paginaPdf: 24
+autors:
+  - roger-bitlloch
+---
+
+## Tree Strategy
+
+En l'estratègia *Tree*, **cada crida recursiva crea una nova tasca**, que al seu torn generarà més crides i, per tant, més tasques. Hi ha tasques que **només creen tasques** (nodes interns) i d'altres que **només executen el cas base** (fulles).
+
+<DibuixRecursio miniatura estrategia="tree" nivells={4} peu="Estratègia tree: cada node (excepte la primera crida) és una tasca, i és ella qui crea les tasques dels seus fills (arestes corall). La creació ja no depèn d'un sol thread." />
+
+**Passos per paral·lelitzar.** La funció recursiva ha de **retornar** el resultat parcial (o bé escriure'l en variables locals del pare) en lloc d'acumular-lo en una variable global. Així, la reducció és natural a cada nivell.
+
+1. **Regió paral·lela**: es fa la primera crida dins `parallel` + `single`.
+2. **Tasques recursives**: cada crida als fills es crea amb `#pragma omp task` i escriu en una variable del pare (`shared`).
+3. **Data races**: no hi ha conflicte entre tasques germanes perquè cadascuna escriu en una variable diferent (`tmp1`, `tmp2`) del pare.
+4. **Sincronització**: `taskwait` és necessari abans de combinar (`tmp1 + tmp2`); si no, podríem estar retornant un resultat parcial que encara no sigui vàlid.
+
+```c
+int rec(...) {
+  int tmp1 = 0, tmp2 = 0;
+
+  if (cond) return cas_base(...);
+  else {
+    #pragma omp task shared(tmp1)
+    tmp1 = rec(...left...);
+
+    #pragma omp task shared(tmp2)
+    tmp2 = rec(...right...);
+
+    #pragma omp taskwait
+    return tmp1 + tmp2;
+  }
+}
+
+#pragma omp parallel
+#pragma omp single
+result = rec(...);
+```
+
+<Nota>`tmp1` i `tmp2` es declaren dins de `rec`: sense `shared`, a la tasca serien `firstprivate` i el resultat es perdria (ho has vist al capítol de privacitat).</Nota>
+
+### Problemes de l'estratègia Tree
+
+- Es creen tasques a **tots els nivells** ⇒ el nombre total pot ser enorme: un arbre de profunditat $d$ té $2^{d+1}-1$ nodes, i tots són tasques menys la primera crida.
+- Per tant, el cost dels *overheads* de creació, gestió i sincronització pot arribar a ser enorme.
+- Amb granularitat massa fina, el programa pot dedicar més temps a gestionar tasques que a executar-les.
+
+## Tree amb cut-off
+
+A partir d'un cert nivell (`CUTOFF`), **es deixa de crear tasques** i la branca restant s'executa seqüencialment (tant casos recursius com base).
+
+<DibuixRecursio estrategia="tree" nivells={4} tall={2} peu="Tree amb cut-off a d = 2: es creen tasques a cada nivell per sobre del tall. Per sota, cada tasca continua la recursió de manera seqüencial, sense generar-ne de noves." />
+
+## Control de cut-off amb `final` i `omp_in_final`
+
+OpenMP proporciona un mecanisme integrat per controlar el *cut-off* sense necessitat de gestionar manualment la profunditat amb un `if-else`:
+
+- `#pragma omp task final(condició)`: si la condició és certa, la tasca es marca com a **final**. Totes les tasques que es creïn a dins (les seves descendents) ja no van a la *pool*: les executa immediatament el mateix thread que les troba, és a dir, de forma seqüencial.
+- `omp_in_final()`: retorna `true` si la tasca actual s'està executant en un context final. Permet decidir, en temps d'execució, si cal crear més tasques o continuar seqüencialment.
+
+```c
+int rec(..., int depth) {
+  if (cond) return cas_base(...);
+  if (omp_in_final()) return rec_seq(...);   // per sota del tall: seqüencial
+
+  int tmp1, tmp2;
+  #pragma omp task shared(tmp1) final(depth + 1 >= CUTOFF)
+  tmp1 = rec(...left..., depth + 1);
+  #pragma omp task shared(tmp2) final(depth + 1 >= CUTOFF)
+  tmp2 = rec(...right..., depth + 1);
+  #pragma omp taskwait
+  return tmp1 + tmp2;
+}
+```
+
+La clàusula `final(depth + 1 >= CUTOFF)` marca com a finals les filles que ja són al nivell de tall. Dins d'elles, les tasques que es creïn s'executen al moment, i `omp_in_final()` retorna cert: així podem anar directament a la branca seqüencial i estalviar-nos fins i tot el cost de crear-les.
+
+<Eina nom="arbre">
+
+- **Leaf** crea la meitat de tasques que tree (una per fulla), però un sol thread les crea totes, una darrere l'altra.
+- **Tree** reparteix la creació entre threads, però sense cut-off crea gairebé el doble de tasques que leaf.
+- El **cut-off** atura la generació de tasques quan ja n'hi ha prou per a tots els threads: per sota, la feina és seqüencial i sense overhead.
+
+</Eina>
+
+<IdeaClau>Tree treu el coll d'ampolla del creador únic, però multiplica les tasques. El cut-off (a mà o amb `final`) decideix fins a quin nivell val la pena crear-ne.</IdeaClau>

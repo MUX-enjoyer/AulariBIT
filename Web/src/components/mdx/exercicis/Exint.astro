@@ -1,0 +1,39 @@
+---
+// L'esquelet comú de tots els exercicis interactius (Docus/exercicis-interactius.md): la capçalera
+// amb la mecànica i el títol, l'enunciat (el text de dins, amb les opcions o les peces), la zona on
+// es respon i la justificació. Qui ho fa anar és src/lib/exercicis/jugador.ts, a la pàgina de la
+// pràctica: un exercici per pantalla, comprovar, explicar l'error, la solució…
+// Sense JavaScript (o en imprimir) es veu l'enunciat amb les opcions i la solució plegada.
+// Els components de cada mecànica (Tria, Escriu…) el fan servir; no s'escriu directament.
+import { MECANIQUES, lletraExercici, type Mecanica } from '../../../lib/exercicis/mecaniques';
+
+interface Props {
+	mecanica: Mecanica;
+	titol?: string;
+	/** Atributs data-* propis de cada mecànica (la resposta d'Escriu, la línia d'Assenyala…) */
+	dades?: Record<string, string | undefined>;
+}
+const { mecanica, titol, dades = {} } = Astro.props;
+// Cada exercici es diu per la seva lletra (a, b, c… en ordre dins de la pàgina): és el seu id, i així
+// …/practica#c porta a l'exercici c, amb JavaScript i sense. El comptador és de la pàgina que es pinta.
+const pagina = Astro.locals as { exercicisPintats?: number };
+const n = (pagina.exercicisPintats = (pagina.exercicisPintats ?? -1) + 1);
+const atributs = Object.fromEntries(Object.entries(dades).filter(([, v]) => v !== undefined).map(([k, v]) => [`data-${k}`, v]));
+const formata = (s: string) =>
+	s
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/`([^`]+)`/g, '<code>$1</code>')
+		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+---
+
+<section class="exint" id={lletraExercici(n)} data-exint={mecanica} data-titol={titol ?? ''} {...atributs}>
+	<p class="cap-exint">
+		<span class="mecanica-exint">{MECANIQUES[mecanica]}</span>
+		{titol && <strong set:html={formata(titol)} />}
+	</p>
+	<div class="cos-exint" data-cos>
+		<slot />
+	</div>
+	<slot name="zona" />
+</section>

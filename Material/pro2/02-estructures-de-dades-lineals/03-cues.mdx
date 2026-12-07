@@ -1,0 +1,492 @@
+---
+titol: "Cues"
+numero: 3
+resum: "El primer que entra és el primer que surt. Una cua guarda elements en ordre d'arribada: entren pel final i surten pel davant. Ideal per atendre peticions, simular esperes o recórrer per nivells."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què una cua?
+
+A la carnisseria agafes un número. Quan és el teu torn, t'atenen. Ningú no passa davant de ningú: el primer que ha arribat és el primer que surt. La impressora compartida de la feina fa el mateix amb els documents, i el servidor d'una web amb les peticions que li arriben.
+
+Això és una **cua**: l'estructura que guarda les coses **en ordre d'arribada**.
+
+<Definicio terme="Cua">
+Una estructura lineal on els elements **entren pel final** i **surten pel davant**. El primer element que entra és el primer que surt: per això se'n diu una estructura **FIFO** (*first in, first out*).
+</Definicio>
+
+Si la compares amb la [pila](/pro2/estructures-de-dades-lineals/piles): a la pila tot passa per un sol extrem; a la cua, s'entra per un i se surt per l'altre.
+
+## La idea
+
+Les operacions d'una cua són:
+
+- **`push(x)`** (encuar): `x` entra pel final.
+- **`pop()`** (desencuar): surt l'element del davant.
+- **`front()`**: et diu quin element hi ha al davant, sense treure'l.
+- **`back()`**: et diu quin element hi ha al final (l'últim que ha entrat).
+- **`empty()`** i **`size()`**: com a la pila.
+
+Mira-ho pas a pas. Els elements entren per la dreta (`back`) i surten per l'esquerra (`front`):
+
+<PasAPas
+	titol="push, front i pop"
+	codi={`queue<int> c;
+c.push(4);
+c.push(2);
+c.push(9);
+cout << c.front();
+c.pop();
+c.push(6);
+cout << c.front();`}
+>
+	<Pas linia={1} text="Una cua nova és buida.">
+		<DibuixCua elements={[]} capacitat={3} />
+	</Pas>
+	<Pas linia={2} text="`push(4)`: el 4 entra. És alhora el primer (`front`) i l'últim (`back`).">
+		<DibuixCua elements={[4]} ressalta={[0]} capacitat={3} />
+	</Pas>
+	<Pas linia={3} text="`push(2)` entra **pel final**, darrere del 4. Com a la cua del súper.">
+		<DibuixCua elements={[4, 2]} ressalta={[1]} capacitat={3} />
+	</Pas>
+	<Pas linia={4} text="`push(9)`, també al final.">
+		<DibuixCua miniatura elements={[4, 2, 9]} ressalta={[2]} capacitat={3} />
+	</Pas>
+	<Pas linia={5} text="`front()` mira el del davant **sense treure'l**: escriu 4, el primer que ha entrat.">
+		<DibuixCua elements={[4, 2, 9]} ressalta={[0]} capacitat={3} />
+	</Pas>
+	<Pas linia={6} text="`pop()` treu el del davant, el 4. FIFO: el primer que entra és el primer que surt.">
+		<DibuixCua elements={[2, 9]} capacitat={3} />
+	</Pas>
+	<Pas linia={7} text="`push(6)` entra pel final. No es cola: no passa davant de ningú.">
+		<DibuixCua elements={[2, 9, 6]} ressalta={[2]} capacitat={3} />
+	</Pas>
+	<Pas linia={8} text="Ara el del davant és el 2: `front()` escriu 2.">
+		<DibuixCua elements={[2, 9, 6]} ressalta={[0]} capacitat={3} />
+	</Pas>
+</PasAPas>
+
+## Com és per dins: les fletxes
+
+Com a la pila, cada element va en un **node** amb una fletxa al **següent**: el que té just darrere.
+Però ara hi ha **dues** variables:
+
+- **`front`** apunta al primer, el que sortirà.
+- **`back`** apunta a l'últim, el que ha entrat més tard.
+
+<DibuixEnllac elements={[4, 2, 9, null]} variables={[{ nom: 'front', a: 0 }, { nom: 'back', a: 2 }]} peu="La cua [4, 2, 9] per dins. Seguint les fletxes «següent» des de front passes per tots en ordre d'arribada, i després de l'últim hi ha el final (ratllat), que existeix a la memòria però no té dada." />
+
+Cada operació toca només un extrem:
+
+- **`push(x)`**: l'últim node passa a apuntar a un node nou, i `back` també.
+
+<DibuixEnllac elements={[4, 2, 9, 6, null]} variables={[{ nom: 'front', a: 0 }, { nom: 'back', a: 3 }]} ressalta={[3]} peu="Després de push(6): el 9 apunta al 6, i back també. El 4, el 2 i el 9 no s'han mogut." />
+
+- **`pop()`**: `front` passa a apuntar al següent del primer, i el primer desapareix.
+
+<DibuixEnllac elements={[2, 9, 6, null]} variables={[{ nom: 'front', a: 0 }, { nom: 'back', a: 2 }]} peu="Després de pop(): front apunta al 2, que era el següent del 4." />
+
+Gràcies a tenir `back`, afegir al final no obliga a recórrer la cua per trobar l'últim: totes les operacions costen $\Theta(1)$.
+
+## A C++: la classe `queue`
+
+```cpp
+#include <queue>
+using namespace std;
+
+queue<int> c;            // una cua d'enters, buida
+c.push(4);               // c = [4]
+c.push(2);               // c = [4, 2]
+c.push(9);               // c = [4, 2, 9]
+cout << c.front();       // escriu 4
+cout << c.back();        // escriu 9
+c.pop();                 // c = [2, 9]
+cout << c.size();        // escriu 2
+```
+
+Igual que a la pila, **`pop()` no retorna res**: si vols l'element, primer `front()` i després `pop()`.
+
+## Instruccions bàsiques
+
+| Instrucció | Què fa | Cost |
+|---|---|---|
+| `c.push(x)` | Posa `x` al final de la cua. | $\Theta(1)$ |
+| `c.front()` | Retorna el primer, sense treure'l. <br />**Pre:** la cua no és buida. | $\Theta(1)$ |
+| `c.back()` | Retorna l'últim, sense treure'l. <br />**Pre:** la cua no és buida. | $\Theta(1)$ |
+| `c.pop()` | Treu el primer. No el retorna. <br />**Pre:** la cua no és buida. | $\Theta(1)$ |
+| `c.empty()` | Retorna si la cua és buida. | $\Theta(1)$ |
+| `c.size()` | Retorna quants elements té. | $\Theta(1)$ |
+
+### Com es recorre
+
+Una cua tampoc no té iteradors: només pots veure el primer i l'últim.
+Per veure'n tots els elements, els vas traient pel davant, amb una **còpia** perquè l'original no canviï:
+
+```cpp
+queue<int> c2 = c;         // una còpia: c no canvia
+while (not c2.empty()) {
+    cout << c2.front() << ' ';
+    c2.pop();
+}
+```
+
+- *Els elements surten en el mateix ordre que van entrar.*
+
+Prova totes les instruccions a l'interactiu: cada una que facis queda marcada.
+
+<ProvaEstructura tipus="cua" />
+
+## L'especificació
+
+Escrivim la cua com $[a_1, \dots, a_n]$, on $a_1$ és el del davant (el primer que va entrar) i $a_n$ el del final.
+
+```cpp
+template <class T> class queue {
+public:
+    // Pre: cert. Post: crea una cua buida.
+    queue();
+
+    // Pre: la cua és [a1, ..., an].
+    // Post: la cua és [a1, ..., an, x].
+    void push(const T& x);
+
+    // Pre: la cua és [a1, ..., an] i n > 0.
+    // Post: la cua és [a2, ..., an].
+    void pop();
+
+    // Pre: la cua és [a1, ..., an] i n > 0.
+    // Post: retorna a1.
+    const T& front() const;
+
+    // Pre: la cua és [a1, ..., an] i n > 0.
+    // Post: retorna an.
+    const T& back() const;
+
+    // Pre: cert. Post: retorna si la cua és buida.
+    bool empty() const;
+
+    // Pre: cert. Post: retorna n, el nombre d'elements.
+    int size() const;
+};
+```
+
+Compara `push` i `pop` amb els de la pila: el `push` és idèntic (l'element va al final), però el `pop` treu $a_1$ en lloc d'$a_n$. Aquesta és tota la diferència.
+
+**Cost.** Totes les operacions són $\Theta(1)$, perquè la cua sap on és el primer (`front`) i on és l'últim (`back`).
+
+## Un exemple complet: la patata calenta
+
+Uns quants amics fan una rotllana i es passen una patata. Cada vegada que la patata ha fet $k$ passades, qui la té queda eliminat. Es continua fins que en queda un, que guanya.
+
+**La idea.** Posem els jugadors en una cua, el del davant és qui té la patata. Passar la patata és treure el del davant i tornar-lo a posar al final: el següent passa a ser el primer. Després de $k$ passades, el del davant queda eliminat (`pop()` sense tornar-lo a posar).
+
+Amb Anna, Biel, Carla, Dani i Eva, i $k = 2$. Segueix-ho pas a pas (la patata la té sempre el del davant):
+
+<PasAPas
+	titol="La patata calenta"
+	codi={`while (jugadors.size() > 1) {
+    for (int i = 0; i < k; ++i) {
+        jugadors.push(jugadors.front());
+        jugadors.pop();
+    }
+    cout << "Eliminat: " << jugadors.front() << endl;
+    jugadors.pop();
+}
+return jugadors.front();`}
+>
+	<Pas linia="1" text="Cinc jugadors. La patata la té l'Anna, la del davant.">
+		<DibuixCua elements={['Anna', 'Biel', 'Carla', 'Dani', 'Eva']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 1: L'Anna passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Biel', 'Carla', 'Dani', 'Eva', 'Anna']} ressalta={[4]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 2: En Biel passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Carla', 'Dani', 'Eva', 'Anna', 'Biel']} ressalta={[4]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="6-7" text="Dues passades fetes: la patata la té la Carla, que queda fora del joc.">
+		<DibuixCua elements={['Carla', 'Dani', 'Eva', 'Anna', 'Biel']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 1: En Dani passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Eva', 'Anna', 'Biel', 'Dani']} ressalta={[3]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 2: L'Eva passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Anna', 'Biel', 'Dani', 'Eva']} ressalta={[3]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="6-7" text="Dues passades fetes: la patata la té l'Anna, que queda fora del joc.">
+		<DibuixCua elements={['Anna', 'Biel', 'Dani', 'Eva']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 1: En Biel passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Dani', 'Eva', 'Biel']} ressalta={[2]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 2: En Dani passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Eva', 'Biel', 'Dani']} ressalta={[2]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="6-7" text="Dues passades fetes: la patata la té l'Eva, que queda fora del joc.">
+		<DibuixCua elements={['Eva', 'Biel', 'Dani']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 1: En Biel passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Dani', 'Biel']} ressalta={[1]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="2-4" text="Passada 2: En Dani passa la patata i va **al final** de la cua.">
+		<DibuixCua elements={['Biel', 'Dani']} ressalta={[1]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="6-7" text="Dues passades fetes: la patata la té en Biel, que queda fora del joc.">
+		<DibuixCua elements={['Biel', 'Dani']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+	<Pas linia="9" text="Només en queda un: guanya en Dani.">
+		<DibuixCua elements={['Dani']} ressalta={[0]} fletxes={false} capacitat={5} />
+	</Pas>
+</PasAPas>
+
+```cpp
+#include <iostream>
+#include <queue>
+#include <string>
+using namespace std;
+
+// Pre: jugadors no és buida i k >= 1.
+// Post: retorna el guanyador del joc: es passa la patata k vegades,
+//       qui la té queda eliminat, i es torna a començar fins que en queda un.
+string patata(queue<string> jugadors, int k) {
+    while (jugadors.size() > 1) {
+        for (int i = 0; i < k; ++i) {  // k passades: el del davant va al final
+            jugadors.push(jugadors.front());
+            jugadors.pop();
+        }
+        cout << "Eliminat: " << jugadors.front() << endl;
+        jugadors.pop();
+    }
+    return jugadors.front();
+}
+
+int main() {
+    queue<string> c;
+    for (string nom : {"Anna", "Biel", "Carla", "Dani", "Eva"}) c.push(nom);
+    string guanyador = patata(c, 2);
+    cout << "Guanya: " << guanyador << endl;
+}
+```
+
+Escriu els eliminats en ordre (Carla, Anna, Eva, Biel) i, al final, `Guanya: Dani`.
+
+L'operació «treure el primer i posar-lo al final» es diu **rotar** la cua, i surt molt sovint.
+
+<Compte titol="L'ordre dins d'un cout">
+Si l'última línia fos `cout << "Guanya: " << patata(c, 2) << endl;`, sortiria «Guanya: » **abans** de la llista d'eliminats. Un `cout` encadenat s'executa d'esquerra a dreta: primer escriu «Guanya: », i després crida la funció, que escriu els eliminats. Si una funció escriu coses, crida-la abans, en una línia a part. (Aquest ordre d'esquerra a dreta està garantit des de C++17. Amb versions anteriors, ni tan sols se sabia quin sortia primer.)
+</Compte>
+
+<Nota titol="On més surten les cues">
+- **Atendre peticions en ordre**: impressores, servidors, el sistema operatiu repartint el processador entre programes.
+- **Simulacions**: clients que esperen a la caixa d'un supermercat, cotxes en un semàfor. N'hi ha un exercici a sota.
+- **Recórrer un arbre per nivells**: primer l'arrel, després els seus fills, després els néts… Ho veuràs a [Recorreguts d'arbres](/pro2/arbres/recorreguts-d-arbres).
+- **Buffers**: el teclat guarda les tecles que prems en una cua fins que el programa les llegeix.
+</Nota>
+
+## Errors habituals
+
+<Compte titol="front() o pop() d'una cua buida">
+Com a la pila: si la cua pot ser buida, comprova-ho abans amb `empty()`.
+</Compte>
+
+<Compte titol="top() en una cua">
+Les cues no tenen `top()`: tenen `front()` i `back()`. I les piles no tenen `front()`. Si barreges els noms, no compila.
+</Compte>
+
+<Compte titol="Recórrer una cua amb un for i size()">
+```cpp
+for (int i = 0; i < c.size(); ++i) {
+    cout << c.front() << endl;
+    c.pop();
+}
+```
+Cada `pop()` fa baixar `c.size()`, i el bucle s'atura a la meitat. Fes servir `while (not c.empty())`, o guarda la mida en una variable abans del bucle.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Què escriu?">
+```cpp
+queue<int> c;
+c.push(5);
+c.push(1);
+c.push(8);
+cout << c.front() << ' ' << c.back() << endl;
+c.pop();
+c.push(c.front() * 10);
+cout << c.front() << ' ' << c.back() << ' ' << c.size() << endl;
+while (not c.empty()) {
+    cout << c.front() << ' ';
+    c.pop();
+}
+cout << endl;
+```
+
+<Solucio>
+```
+5 8
+1 10 3
+1 8 10
+```
+
+| Instrucció | Cua (davant → final) | Escriu |
+|---|---|---|
+| tres `push` | $[5, 1, 8]$ | |
+| `front()`, `back()` | $[5, 1, 8]$ | `5 8` |
+| `pop()` | $[1, 8]$ | |
+| `push(front() * 10)` | $[1, 8, 10]$ | |
+| `front()`, `back()`, `size()` | $[1, 8, 10]$ | `1 10 3` |
+| bucle | $[\,]$ | `1 8 10` |
+
+Fixa't que, al contrari que la pila, la cua surt en el **mateix ordre** en què han entrat els elements.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Invertir una cua">
+Escriu una acció que inverteixi l'ordre dels elements d'una cua. Pots fer servir una pila auxiliar.
+
+```cpp
+// Pre: c = [a1, ..., an].
+// Post: c = [an, ..., a1].
+void inverteix(queue<int>& c);
+```
+
+<Solucio>
+La pila inverteix l'ordre: el que entra primer surt últim. Passem tots els elements de la cua a la pila, i després de la pila a la cua.
+
+```cpp
+void inverteix(queue<int>& c) {
+    stack<int> p;
+    while (not c.empty()) {
+        p.push(c.front());
+        c.pop();
+    }
+    while (not p.empty()) {
+        c.push(p.top());
+        p.pop();
+    }
+}
+```
+
+Amb $[1, 2, 3, 4, 5]$: la pila queda amb el 5 al cim, i la cua torna a omplir-se amb 5, 4, 3, 2, 1.
+
+Cost: cada element entra i surt una vegada de cada estructura, $\Theta(n)$. La cua es passa per referència perquè volem que el canvi es vegi fora.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Rotar k posicions">
+Escriu una acció que mogui els $k$ primers elements d'una cua al final, en el mateix ordre. Si $k$ és més gran que la mida, es dona la volta les vegades que calgui. Quin cost té?
+
+```cpp
+// Pre: k >= 0 i c = [a1, ..., an].
+// Post: si n > 0, c = [a(r+1), ..., an, a1, ..., ar], on r = k mod n; si n = 0, c no canvia.
+void rota(queue<int>& c, int k);
+```
+
+<Solucio>
+```cpp
+void rota(queue<int>& c, int k) {
+    if (c.empty()) return;
+    k = k % c.size();
+    for (int i = 0; i < k; ++i) {
+        c.push(c.front());
+        c.pop();
+    }
+}
+```
+
+- Rotar $n$ posicions deixa la cua igual, així que n'hi ha prou amb $k \bmod n$ rotacions. Sense el mòdul, amb $k = 10^9$ el programa trigaria una eternitat a fer una feina inútil.
+- El `if` del principi evita fer `k % 0` (dividir per zero) quan la cua és buida.
+
+Cost: $\Theta(1 + k \bmod n)$: es fan $k \bmod n$ rotacions de cost constant. En el cas pitjor ($k \bmod n = n - 1$) és $\Theta(n)$, sigui quina sigui la mida de $k$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Fusionar dues cues ordenades">
+Tens dues cues d'enters ordenades de petit a gran (el més petit al davant). Escriu una funció que retorni una cua ordenada amb tots els elements de totes dues. Per exemple, $[1, 4, 4, 9]$ i $[2, 3, 4, 10, 12]$ donen $[1, 2, 3, 4, 4, 4, 9, 10, 12]$. Ha de costar $\Theta(n + m)$.
+
+<Solucio>
+A cada pas, el més petit dels que queden és un dels dos del davant. El passem al resultat. Quan una cua s'acaba, la resta de l'altra ja està ordenada i va directament al final.
+
+```cpp
+// Pre: a i b estan ordenades de petit a gran (el més petit al davant).
+// Post: retorna una cua ordenada amb tots els elements de a i de b.
+queue<int> fusiona(queue<int> a, queue<int> b) {
+    queue<int> r;
+    while (not a.empty() and not b.empty()) {
+        if (a.front() <= b.front()) {
+            r.push(a.front());
+            a.pop();
+        }
+        else {
+            r.push(b.front());
+            b.pop();
+        }
+    }
+    // Només una de les dues pot tenir elements: els afegim tal com estan.
+    while (not a.empty()) {
+        r.push(a.front());
+        a.pop();
+    }
+    while (not b.empty()) {
+        r.push(b.front());
+        b.pop();
+    }
+    return r;
+}
+```
+
+Cada iteració de qualsevol dels tres bucles passa un element al resultat, i n'hi ha $n + m$: cost $\Theta(n + m)$. Les cues es passen per valor perquè les buidem; així les originals no canvien.
+
+Aquesta idea, la **fusió**, és el cor de l'ordenació per fusió (*mergesort*), i la tornaràs a veure amb [llistes](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes).
+</Solucio>
+</Exercici>
+
+<Exercici titol="Simula un caixer">
+A un supermercat hi ha un sol caixer. Els clients arriben en ordre, i de cadascun saps el minut en què arriba i quants minuts triga a ser atès. Quan el caixer està ocupat, els clients esperen a la cua. Escriu una funció que retorni la suma dels minuts que han esperat tots els clients abans que els comencin a atendre.
+
+Per exemple, amb els clients (arribada, durada) = (0, 5), (1, 3), (2, 4), (20, 2) i (21, 1), l'espera total és 11.
+
+```cpp
+struct Client {
+    int arribada;  // minut en què arriba
+    int durada;    // minuts que triga a ser atès
+};
+
+// Pre: els clients de c estan en ordre d'arribada.
+// Post: retorna la suma dels minuts que han esperat tots els clients.
+int espera_total(queue<Client> c);
+```
+
+<Solucio>
+Portem el compte de **quan quedarà lliure el caixer**. Cada client comença a ser atès quan arriba o quan el caixer queda lliure, el que passi més tard. La seva espera és la diferència entre l'inici i l'arribada.
+
+```cpp
+int espera_total(queue<Client> c) {
+    int lliure = 0;  // minut en què el caixer acaba amb el client anterior
+    int total = 0;
+    while (not c.empty()) {
+        Client cl = c.front();
+        c.pop();
+        int inici = cl.arribada > lliure ? cl.arribada : lliure;
+        total += inici - cl.arribada;
+        lliure = inici + cl.durada;
+    }
+    return total;
+}
+```
+
+Amb l'exemple:
+
+| Client | Arriba | Comença | Espera | Caixer lliure |
+|---|---|---|---|---|
+| 1 | 0 | 0 | 0 | 5 |
+| 2 | 1 | 5 | 4 | 8 |
+| 3 | 2 | 8 | 6 | 12 |
+| 4 | 20 | 20 | 0 | 22 |
+| 5 | 21 | 22 | 1 | 23 |
+
+Total: $0 + 4 + 6 + 0 + 1 = 11$. El client 4 arriba quan el caixer ja fa estona que està lliure, i no espera gens.
+</Solucio>
+</Exercici>

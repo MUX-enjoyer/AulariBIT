@@ -1,0 +1,266 @@
+---
+// Targeta d'una assignatura per a la portada: capçalera i la llista de temes,
+// perquè puguis anar directament al tema que vols. Amb sessió, cada tema porta el seu estat (ho omple
+// Progres.astro): fet, el ✓ dins del cercle ple; començat, un anell que s'omple i el comptador (2/12). Si l'has
+// començada i no l'has acabada, surt un «Continua» sota
+// del quadrimestre que porta al primer capítol que et falta.
+import type { AssignaturaAmbTemes } from '../lib/contingut';
+import { nomQuadrimestre, plural } from '../lib/contingut';
+import { ICONES } from '../lib/icones';
+
+interface Props {
+	assignatura: AssignaturaAmbTemes;
+}
+
+const { assignatura: a } = Astro.props;
+const d = a.entrada.data;
+
+// Els capítols en l'ordre del temari, perquè el navegador trobi el primer que et falta:
+// [identificador, ruta, «2.1»]
+const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.numero}.${c.numero}`]));
+---
+
+<article class="targeta-assig tallat" id={a.slug}>
+	<header class="cap">
+		<a class="sigla travesser" href={a.ruta}>{d.sigla}</a>
+		<div class="dreta">
+			<span class="etiqueta">{nomQuadrimestre(d.quadrimestre)}</span>
+			<a class="continua tallat" href={a.ruta} data-continua={a.slug} data-ordre={JSON.stringify(ordre)} hidden>
+				Continua <span class="on"></span>
+				<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta} /></svg>
+			</a>
+		</div>
+	</header>
+	<h3><a href={a.ruta}>{d.nom}</a></h3>
+	<p class="xifres suau">
+		{plural(a.temes.length, 'tema', 'temes')} · {plural(a.nCapitols, 'capítol', 'capítols')}
+	</p>
+	<ol class="temes">
+		{
+			a.temes.map((t) => (
+				<li>
+					<a href={t.ruta}>
+						<span class="num">T{t.numero}</span>
+						<span class="titol">{t.titol}</span>
+						<span
+							class="estat-tema"
+							data-progres-tema={`${a.slug}/${t.slug}`}
+							data-total={t.capitols.length}
+							data-format="curt"
+							hidden
+						>
+							<svg class="anell" viewBox="0 0 20 20" aria-hidden="true">
+								<circle class="fons-anell" cx="10" cy="10" r="8" />
+								<circle class="ple-anell" cx="10" cy="10" r="8" pathLength="1" />
+								<path class="marca" d="M5.5 10.3l3 3 6-6.3" />
+							</svg>
+							<span class="text-progres"></span>
+						</span>
+					</a>
+				</li>
+			))
+		}
+	</ol>
+</article>
+
+<script>
+	import { escolta } from '../lib/jo';
+
+	// El primer capítol sense llegir, en l'ordre del temari (com el «Reprèn-ho» de /compte).
+	// Només si n'has llegit algun i no els tens tots.
+	escolta((jo) => {
+		const llegits = new Set(jo.llegits);
+		document.querySelectorAll<HTMLAnchorElement>('[data-continua]').forEach((boto) => {
+			const ordre = JSON.parse(boto.dataset.ordre!) as [string, string, string][];
+			const fets = ordre.filter(([id]) => llegits.has(id)).length;
+			const seguent = ordre.find(([id]) => !llegits.has(id));
+			if (!jo.usuari || fets === 0 || !seguent) {
+				boto.hidden = true;
+				return;
+			}
+			boto.href = seguent[1];
+			boto.querySelector('.on')!.textContent = seguent[2];
+			boto.title = `Continua pel capítol ${seguent[2]}`;
+			boto.hidden = false;
+		});
+	});
+</script>
+
+<style>
+	.targeta-assig {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		height: 100%;
+		padding: 1.5rem;
+		background: var(--fons-targeta);
+	}
+	.cap {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.sigla {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xifra);
+		font-weight: 700;
+		line-height: 1;
+		color: var(--accent-text);
+		text-decoration: none;
+	}
+	h3 {
+		margin: 0.25rem 0 0;
+	}
+	h3 a {
+		text-decoration: none;
+	}
+	h3 a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.xifres {
+		margin: 0;
+		font-size: var(--mida-s);
+	}
+	.temes {
+		margin: 0.75rem 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--vora);
+	}
+	.temes a {
+		display: flex;
+		gap: 0.75rem;
+		padding: 0.55rem 0.25rem;
+		border-bottom: 1px solid var(--vora);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	/* Per sobre, el fons s'enfosqueix (la fila porta al tema) i el número i el títol es fan com un
+	   enllaç: corall, i el títol amb el subratllat corall */
+	.temes a:hover {
+		background: var(--fons-sobre);
+	}
+	.temes a:hover .num,
+	.temes a:hover .titol {
+		color: var(--corall);
+	}
+	.temes a:hover .titol {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	.titol {
+		flex: 1;
+	}
+	/* Estat del tema: res si no n'has fet cap capítol, un anell que s'omple i el comptador si el
+	   tens a mitges, i la marca (el ✓ dins del cercle ple) quan l'has acabat. És l'única excepció
+	   als dos estats (fet i pendent): aquí el progrés diu quant et falta. Ho omple Progres.astro. */
+	.estat-tema {
+		display: none;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.35rem;
+		align-self: center;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 500;
+		color: var(--tinta-suau);
+	}
+	.estat-tema.vist,
+	.estat-tema.complet {
+		display: inline-flex;
+	}
+	.anell {
+		width: 1.15rem;
+		height: 1.15rem;
+		transform: rotate(-90deg);
+	}
+	.anell circle {
+		fill: none;
+		stroke-width: 2.5;
+	}
+	.fons-anell {
+		stroke: var(--vora);
+	}
+	.ple-anell {
+		stroke: var(--corall);
+		stroke-dasharray: var(--progres, 0) 1;
+	}
+	.marca {
+		display: none;
+		fill: none;
+		stroke: var(--sobre-corall);
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transform: rotate(90deg);
+		transform-origin: center;
+	}
+	.complet .anell circle {
+		fill: var(--corall);
+		stroke: var(--corall);
+		stroke-dasharray: none;
+	}
+	.complet .marca {
+		display: block;
+	}
+	.complet .text-progres {
+		display: none;
+	}
+	.num {
+		flex-shrink: 0;
+		width: 1.9rem;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	/* Quadrimestre i, a sota, «Continua». El botó flota: no ocupa alçada, perquè les targetes
+	   quedin alineades tant si hi és com si no; el títol li deixa lloc al costat. */
+	.dreta {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+	}
+	.targeta-assig:has(.continua:not([hidden])) h3 {
+		padding-right: 8rem;
+	}
+	.continua {
+		position: absolute;
+		top: calc(100% + 0.5rem);
+		right: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		--tall: 0.4rem;
+		padding: 0.3rem 0.6rem 0.3rem 0.75rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 700;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.continua[hidden] {
+		display: none;
+	}
+	.continua .on {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		opacity: 0.85;
+	}
+	.continua svg {
+		width: 0.9rem;
+		height: 0.9rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>

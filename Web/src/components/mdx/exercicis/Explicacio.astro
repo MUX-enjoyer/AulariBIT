@@ -1,0 +1,15 @@
+---
+// <Explicacio>…</Explicacio>: què ha pensat malament qui ha triat aquesta resposta, i per què no és així.
+// Va dins de l'opció o la peça que explica. Segons la mecànica, pot dir a quin cas correspon:
+// si="…" (el forat o el grup on s'ha posat la peça; a Ordena, «abans» o «despres»),
+// valor="…" (a Escriu, el número) o linia="…" (a Assenyala, la línia tocada).
+interface Props {
+	si?: string | number;
+	valor?: string | number;
+	linia?: string | number;
+}
+const { si, valor, linia } = Astro.props;
+const s = (v: string | number | undefined) => (v !== undefined ? String(v) : undefined);
+---
+
+<div class="exint-explicacio" data-explicacio data-si={s(si)} data-valor={s(valor)} data-linia={s(linia)}><slot /></div>

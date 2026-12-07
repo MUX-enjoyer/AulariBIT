@@ -1,0 +1,5 @@
+numero: 4
+titol: "Arquitectures paral·leles"
+resum: "El hardware que hi ha sota el paral·lelisme. Coherència de cache en sistemes de memòria compartida (snooping i directoris), la política first touch i la sincronització de baix nivell."
+pdf: par-teoria.pdf
+pagines: 20

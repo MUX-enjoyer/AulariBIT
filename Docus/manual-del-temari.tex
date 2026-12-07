@@ -1,0 +1,691 @@
+% !TeX program = xelatex
+% Manual del temari d'AulariBIT: com es parteix una assignatura, com és un capítol, com s'escriu,
+% quins elements es fan servir i com són els exercicis. Per a totes les assignatures.
+% Compilar des d'aquesta carpeta, dues vegades: xelatex manual-del-temari.tex
+\documentclass[11pt,a4paper]{article}
+\input{normes-comu}
+\usepackage{fancyvrb}
+\renewcommand{\nomdocument}{Manual del temari}
+\hypersetup{pdftitle={AulariBIT · Manual del temari},pdfsubject={Manual del temari · Versió 1.0}}
+
+\begin{document}
+% ================================================================ Portada
+\thispagestyle{portada}
+\pdfbookmark[0]{AulariBIT · Manual del temari}{manual}
+\vspace*{8mm}
+{\small\bfseries APUNTS I EXERCICIS}\par
+\vspace{9mm}
+\Imagotip{.92\linewidth}\par
+\vfill
+{\color{corall}\rule{22mm}{2mm}}\par
+\vspace{4mm}
+{\fonttitols\fontsize{64}{68}\selectfont\bfseries Manual\\del temari\par}
+\vspace{2mm}
+{\Large\itshape Content Guide\par}
+\vspace{7mm}
+{\Large\setlength{\baselineskip}{24pt}Coneixement de \etiqueta{qualitat,}\\en \textbf{català} i \subratllat{accessible a tothom}.\par}
+\vfill
+\begin{minipage}[t]{.57\linewidth}
+  \textbf{Una guia per explicar una assignatura}\par
+  \small Parteix-la en peces petites, explica-les en ordre\\i comprova que s'han entès.
+\end{minipage}\hfill
+\begin{minipage}[t]{.37\linewidth}
+  \raggedleft\small\textbf{Versió 1.0}\par Desembre de 2026\par
+\end{minipage}\par
+\vspace{5mm}
+
+% ================================================================ 00
+% ---------------------------------------------------------------- Peces pròpies d'aquest manual
+% Sí i No petits, un al costat de l'altre
+\newcommand{\parell}[2]{\par\vspace{1.5mm}\noindent\begingroup\setlength{\parskip}{0pt}%
+  \begin{minipage}[t]{.485\linewidth}\leavevmode{\color{c-suau}\scriptsize\No}\par\vspace{.8mm}{\small\raggedright #1\par}\end{minipage}\hfill
+  \begin{minipage}[t]{.485\linewidth}\leavevmode{\scriptsize\Si}\par\vspace{.8mm}{\small\raggedright #2\par}\end{minipage}\par\endgroup\vspace{3mm}}
+% Codi d'exemple
+\fvset{fontsize=\footnotesize,formatcom=\color{indi},frame=leftline,framerule=1.2pt,rulecolor=\color{c-vora},xleftmargin=2mm,framesep=2.5mm}
+% Una mecànica d'exercici: dibuix, nom, què fas i un exemple
+\newcommand{\meca}[4]{\begin{minipage}[t]{.235\linewidth}\centering
+  \begin{tikzpicture}[x=1mm,y=1mm]\modeclar
+    \fill[tk-targeta] (0,0) rectangle (36,24);
+    #2
+  \end{tikzpicture}\par\vspace{1.2mm}
+  \raggedright{\fonttitols\bfseries #1\par}\vspace{.4mm}{\footnotesize #3\par}\vspace{.6mm}{\footnotesize\color{c-suau}\itshape #4\par}\end{minipage}}
+% Una nota de la xuleta, a l'altura de la línia n del codi del costat: \alinia{n}{text}
+\newlength{\liniacodi}{\footnotesize\global\setlength{\liniacodi}{\baselineskip}}
+\newcommand{\alinia}[2]{\makebox[0pt][l]{\raisebox{-\dimexpr\liniacodi*(#1-1)\relax}[0pt]{\parbox[t]{\linewidth}{\small\raggedright #2}}}}
+% Caixeta d'una mecànica
+\tikzset{mk/.style={fill=tk-fons,draw=tk-vora,line width=.5pt,minimum height=3.6mm,inner xsep=1mm,font=\fontsize{5}{6}\selectfont,text=tk-tinta}}
+
+% ================================================================ 00
+\apartat{00 / Cop d'ull}{Per a qui és aquest manual}
+\begingroup\setlength{\parskip}{5pt}
+Aquest manual és per a qui vulgui escriure els apunts d'una assignatura a AulariBIT.
+No cal ser escriptor ni haver escrit mai apunts: si coneixes bé l'assignatura i et llegeixes això, en tens prou.
+
+La idea és que qualsevol persona, amb aquest manual a la mà, pugui escriure el temari sencer d'una assignatura i que s'assembli a la resta.
+No perquè totes les assignatures hagin de ser iguals, sinó perquè qui estudia ja sap on trobarà cada cosa i pot dedicar tota l'atenció a aprendre.
+
+Hi trobaràs, en aquest ordre:
+\begin{claus}
+\item \textbf{Com es parteix una assignatura}: temes, capítols, PDF i vídeos, i què ha de tenir cada peça.
+\item \textbf{Com és un capítol} per dins, de dalt a baix.
+\item \textbf{Com s'explica}: la manera d'escriure que fa que s'entengui a la primera.
+\item \textbf{Els elements}: caixes, dibuixos i pas a pas, i quan va cadascun.
+\item \textbf{Els exercicis}: per a què serveixen i com es fan.
+\item \textbf{La xuleta}: com s'escriu tot això en un fitxer.
+\end{claus}
+
+\vspace{3mm}
+\titolet{Les bases}
+Set idees. Tota la resta del manual en surt.
+\par\vspace{2mm}
+\begin{fitxa}[.06]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 1} & {\fonttitols\large\bfseries Un capítol, un concepte.}\newline
+Com més petit és el pas, més fàcil és fer-lo. Si un capítol explica tres coses, en són tres.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 2} & {\fonttitols\large\bfseries Primer la idea, després l'exemple.}\newline
+Concepte, exemple bàsic, detall i exemple real. Sempre en aquest ordre.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 3} & {\fonttitols\large\bfseries Res per sentat.}\newline
+Cada paraula nova es presenta abans de fer-la servir. Escrivim per a algú que no en sap res.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 4} & {\fonttitols\large\bfseries Un dibuix per a cada idea.}\newline
+Una estructura s'entén veient-la. Si es pot dibuixar, es dibuixa.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 5} & {\fonttitols\large\bfseries Que es llegeixi de gust.}\newline
+Frases curtes, paràgrafs curts, llistes, taules. Mai una paret de text.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 6} & {\fonttitols\large\bfseries Els exercicis porten al concepte.}\newline
+No s'hi aprèn a fer l'exercici: s'hi acaba d'entendre la idea.\\[1.5mm]
+\leavevmode{\color{corall}\fonttitols\Large\bfseries 7} & {\fonttitols\large\bfseries Ho fem nosaltres.}\newline
+Som un projecte independent: res de material de la FIB. Ens el mirem, però l'escrivim de zero.\\
+\end{fitxa}
+\endgroup
+
+\apartat{00 / Cop d'ull}{A tenir en compte}
+\begingroup\setlength{\parskip}{5pt}
+El que més s'oblida. Abans de donar un capítol per acabat, repassa aquesta llista.
+\par\vspace{2mm}
+\begin{claus}
+\item \textbf{El resum}, una o dues frases: què veurem i per a què serveix.
+\item \textbf{Cada paraula nova}, en negreta i presentada amb una frase la primera vegada que surt.
+\item \textbf{Un concepte, un nom}: el que es diu d'una manera es diu sempre igual, sense sinònims.
+\item \textbf{L'explicació, en «nosaltres}» («ara declarem un punter»). La interfície i els exercicis, en «tu».
+\item \textbf{Les comandes, amb la seva sintaxi} (\texttt{g++ -c <fitxer.cc>}), no amb un exemple.
+\item \textbf{Cap nota abans d'hora}: una \texttt{<Nota>} o un \texttt{<Compte>} van on ja s'entenen.
+\item \textbf{Els dibuixos, de la mateixa mida a cada pas}: si salten, no es veu què ha canviat.
+\item \textbf{Cap exercici dins de la teoria}: van a la pràctica del capítol.
+\item \textbf{Cada error d'un exercici, amb la seva explicació}, que no diu la resposta.
+\item \textbf{Res d'Atenea}, diapositives ni enunciats d'examen de la FIB.
+\item \textbf{L'estat del capítol}, al dia: \texttt{en-preparacio}, \texttt{esborrany} o \texttt{revisat}.
+\end{claus}
+\endgroup
+
+% ================================================================ 01
+\apartat{01 / Estructura}{Com es parteix una assignatura}
+\begingroup\setlength{\parskip}{5pt}
+Una assignatura es parteix en \textbf{temes}, i cada tema en \textbf{capítols}.
+Al voltant hi ha la resta: els PDF, els enllaços d'interès, els vídeos i la pràctica de cada capítol.
+\par\vspace{3mm}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  nivell/.style={tallat=1mm,fill=indi,text=crema,font=\fonttitols\bfseries,inner xsep=2.4mm,inner ysep=1.6mm,anchor=west},
+  peca/.style={tallat=.8mm,fill=c-targeta,text=indi,font=\small,inner xsep=2mm,inner ysep=1.2mm,anchor=west},
+  extra/.style={font=\small,text=c-suau,anchor=west},
+  lin/.style={c-vora,line width=1pt}]
+  \node[nivell] (A) at (0,0) {Assignatura};
+  \node[extra] at (36,0) {fitxa · PDF sencer i xuletes · enllaços d'interès};
+  \draw[lin] (4,-3) |- (9,-11);
+  \node[nivell] (T) at (9,-11) {Tema};
+  \node[extra] at (31,-11) {resum · PDF del tema};
+  \draw[lin] (13,-14) |- (18,-22) (13,-22) |- (18,-32) (13,-32) |- (18,-42) (13,-42) |- (18,-52);
+  \node[peca] at (18,-22) {\textbf{Capítol 0} · presentació, si cal};
+  \node[peca] (C) at (18,-32) {\textbf{Capítol} · \textbf{Teo} (teoria) + \textbf{Pra} (pràctica)};
+  \node[extra] at (92,-32) {+ vídeo, si en té};
+  \node[peca] at (18,-42) {\textbf{Prova-ho} · una eina per tocar};
+  \node[peca] at (18,-52) {\textbf{Consolidació} · el repàs del tema};
+\end{tikzpicture}
+\end{center}
+\vspace{3mm}
+\titolet{Per què així}
+Tres nivells, i cap més: és la manera més senzilla d'ordenar-ho.
+L'assignatura és el que tries; el tema és un bloc que es recolza en els anteriors; el capítol és el que llegeixes d'una tirada.
+\par\vspace{2mm}
+\begingroup\small\setlength{\tabcolsep}{1.8mm}\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\linewidth}{@{}P{24mm} L L@{}}
+\textbf{Nivell} & \textbf{Què és} & \textbf{Què hi ha d'haver}\\[1mm]\hline\noalign{\vspace{1.6mm}}
+Assignatura & L'assignatura de la FIB, sencera. & La fitxa (sigla, nom, quadrimestre, una descripció de 2–3 línies, autors), els temes i, si n'hi ha, PDF i enllaços d'interès.\\
+Tema & Un bloc del temari, en l'ordre en què s'aprèn. & Un número, un títol, un resum d'una frase i els capítols. El seu PDF.\\
+Capítol & Un sol concepte, que es llegeix d'una tirada. & La teoria i, quan toca, la pràctica i un vídeo. Totes les peces de 02 / El capítol.\\
+\end{tabularx}\endgroup
+\endgroup
+
+\apartat{01 / Estructura}{L'assignatura i el tema}
+\begingroup\setlength{\parskip}{5pt}
+\titolet{L'assignatura}
+És la porta d'entrada. Qui hi arriba vol saber de què va, què hi trobarà i per on començar.
+\begin{claus}
+\item \textbf{La fitxa}: la sigla, el nom, el quadrimestre i una descripció de dues o tres línies que digui de què va l'assignatura, no com és el curs. També els autors i, si es vol, l'enllaç a la guia docent.
+\item \textbf{Els PDF}: el dossier sencer de teoria, i el que vingui a més, com una xuleta o una guia de laboratoris. Cada un amb títol i una línia que digui què hi ha.
+\item \textbf{Els enllaços d'interès}: repositoris, apunts o webs d'altres bandes que valen la pena. Cada un amb títol, una línia que digui què hi ha i, si se sap, qui l'ha fet. Només amb \texttt{https}. Són de tota l'assignatura: si un enllaç és d'un tema concret, va aquí igualment, i la descripció diu de quin tema és.
+\item \textbf{Els temes}, en ordre. Si n'hi ha un de repàs del que ja s'ha de saber, és el tema 0.
+\end{claus}
+\titolet{El tema}
+És un bloc que té sentit sol i que es recolza en els anteriors.
+\begin{claus}
+\item \textbf{El títol}, el nom del bloc tal com se'l coneix.
+\item \textbf{El resum}: una frase que digui què s'hi aprèn. Surt a la llista de temes.
+\item \textbf{Els capítols}, en ordre. El primer pot ser un capítol 0 que presenta el tema: què hi veurem i per què.
+\item \textbf{L'últim, la consolidació}: el repàs del tema sencer.
+\item \textbf{El PDF del tema}: el temari d'aquest tema, el mateix que hi ha al dossier sencer. Cada tema té el seu.
+\end{claus}
+\endgroup
+
+\apartat{01 / Estructura}{Quatre menes de capítol}
+\begingroup\setlength{\parskip}{5pt}
+Gairebé tots els capítols són de teoria, amb la seva pràctica. Però n'hi ha de tres menes més, i cada una té la seva feina.
+\par\vspace{3mm}
+\begingroup\small\setlength{\tabcolsep}{1.8mm}\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\linewidth}{@{}P{26mm} L L@{}}
+\textbf{Capítol} & \textbf{Per a què} & \textbf{Què hi ha d'haver}\\[1mm]\hline\noalign{\vspace{1.6mm}}
+\textbf{Teoria}\newline{\footnotesize\color{c-suau}7.1 Teo} & Explicar un concepte. & El text, amb els seus dibuixos i pas a pas. Cap exercici.\\
+\textbf{Pràctica}\newline{\footnotesize\color{c-suau}7.1 Pra} & Treballar el que s'ha llegit, just després. És la mateixa peça de l'altra banda: té el mateix número. & Fins a 6 exercicis, un per idea important de la teoria. Vegeu 05 / Exercicis.\\
+\textbf{Prova-ho}\newline{\footnotesize\color{c-suau}7.3} & Tocar el que s'ha après amb una eina interactiva, just després de la teoria que la fa entendre. & L'eina i, al voltant, què provar i què se n'ha de treure. Els exemples, només del que ja s'ha vist.\\
+\textbf{Consolidació}\newline{\footnotesize\color{c-suau}l'últim del tema} & Tancar el tema: tornar a veure junts els conceptes importants. & El tema en una pàgina (cada capítol, amb la seva idea clau), els errors més habituals i exercicis de repàs.\\
+\end{tabularx}\endgroup
+\vspace{3mm}
+\titolet{Capítol 0}
+Opcional. Presenta el tema: què hi veurem, per què ens fa falta i com encaixa amb el que ja sabem. Té la forma d'un capítol de teoria, però sense pràctica.
+\titolet{Quan es parteix un capítol}
+Si un capítol necessita més de 6 exercicis per treballar-lo, o si en llegir-lo et cal aturar-te a mig camí, és que explica més d'una cosa. Parteix-lo.
+\parell{\fonttitols\bfseries 7.2 – Piles i cues\par\normalfont\footnotesize Piles · Cues · Piles enllaçades}{\fonttitols\bfseries 7.2 – Piles · 7.3 – Cues · 7.4 – Piles enllaçades}
+\endgroup
+
+\apartat{01 / Estructura}{PDF, vídeos i material}
+\begingroup\setlength{\parskip}{5pt}
+El que acompanya els capítols, i el que no hi pot anar mai.
+\titolet{Els PDF}
+Els apunts també es poden baixar, per llegir-los sense pantalla, imprimir-los o subratllar-los.
+\begin{claus}
+\item \textbf{El dossier sencer}: tota la teoria de l'assignatura, tema per tema. És el text que hi ha a la web, ordenat per llegir-lo en paper. Els exercicis i els vídeos en queden fora: són de la web.
+\item \textbf{El PDF de cada tema}: el temari d'aquell tema sol, igual que al dossier. Surt a la pàgina del tema.
+\item \textbf{Els extres}: una xuleta, una guia de laboratoris\dots\ El que vingui bé tenir a mà.
+\end{claus}
+Tots tenen l'aspecte de marca comú i surten d'una sola font en LaTeX. Es fan amb una comanda que també apunta a quina pàgina comença cada capítol (vegeu 06 / La xuleta).
+\titolet{Els vídeos}
+Només en alguns capítols, i se n'aniran afegint.
+\begin{claus}
+\item \textbf{Curts}: un vídeo explica el capítol on és, i res més.
+\item \textbf{Surten sota el resum}, abans del text: qui prefereix mirar que llegir comença per aquí.
+\item \textbf{No substitueixen el text}: el capítol s'ha d'entendre sense el vídeo.
+\end{claus}
+Com es graven tindrà el seu propi manual.
+\titolet{El material de la FIB}
+\textbf{No es publica mai.} Ni Atenea, ni diapositives, ni enunciats d'examen.
+Som un projecte independent de la FIB i la UPC: tot el que hi ha a AulariBIT ho hem escrit nosaltres.
+El material oficial ens el podem mirar com a referència, per saber què entra i acabar d'escriure bé els apunts. Es guarda a part, a \path{Material/<sigla>/fib/}, on la web no el veu.
+\endgroup
+
+% ================================================================ 02
+\apartat{02 / El capítol}{De dalt a baix}
+\begingroup\setlength{\parskip}{5pt}
+Qui obre un capítol ho troba sempre en aquest ordre. A l'esquerra, el que veu; a la dreta, d'on surt.
+\par\vspace{3mm}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  bloc/.style={tallat=.8mm,fill=c-targeta,text=indi,anchor=north west,text width=76mm,inner sep=2mm,align=left,font=\small},
+  ori/.style={anchor=west,font=\footnotesize\ttfamily,text=indi},
+  fl/.style={c-vora,line width=.8pt,->}]
+  \node[bloc,fill=none,inner sep=0pt] (t) at (0,0) {{\fonttitols\Large\bfseries 7.1 – Punters}\\[-.5mm]{\footnotesize\color{c-suau}Fet per RogeR Bitlloch · 36 min}};
+  \node[bloc] (r) at ([yshift=-3mm]t.south -| 0,0) {\textbf{Resum.} Un punter guarda on és una dada. Veurem com fer-lo servir per arribar-hi.};
+  \node[bloc,minimum height=9mm] (v) at ([yshift=-3mm]r.south -| 0,0) {\textbf{Vídeo}, si n'hi ha};
+  \node[bloc] (e) at ([yshift=-3mm]v.south -| 0,0) {\textbf{En aquest capítol} · \textbf{Practica-ho →}};
+  \node[bloc,fill=none,inner sep=0pt] (a) at ([yshift=-4mm]e.south -| 0,0) {{\fonttitols\bfseries Per què punters?}\\[.5mm]{\footnotesize Text, dibuixos, caixes i pas a pas\dots}\\[1.5mm]{\fonttitols\bfseries La memòria i les adreces}\\[.5mm]{\footnotesize \dots}};
+  \node[bloc,fill=none,inner sep=0pt] (c) at ([yshift=-4mm]a.south -| 0,0) {{\fonttitols\bfseries Què n'has de treure}\ {\footnotesize\color{c-suau}(opcional)}};
+  \node[bloc] (p) at ([yshift=-3mm]c.south -| 0,0) {\textbf{Practica-ho}: quants exercicis i «Comença»};
+  \node[bloc,fill=none,inner sep=0pt] (s) at ([yshift=-3mm]p.south -| 0,0) {{\footnotesize ← Anterior}\hfill{\footnotesize Següent →}};
+  \foreach \b/\o in {t/{titol: · autors:},r/{resum:},v/{video:},e/{els títols \#\#},a/{\#\# Apartats (el text)},c/{\#\# Què n'has de treure},p/{practica/01-punters.mdx},s/{l'ordre dels fitxers}}{
+    \node[ori] (o\b) at (96,0 |- \b.west) {\o};
+    \draw[fl] (o\b.west) -- ++(-11,0);}
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+{\small Tot el que hi ha a dalt del text (títol, resum i vídeo) s'escriu a la \textbf{capçalera} del fitxer. Si en falta un, la web no es construeix i et diu quin.\par}
+\endgroup
+
+\apartat{02 / El capítol}{Cada peça}
+\begingroup\setlength{\parskip}{5pt}
+\titolet{El títol}
+El nom del concepte, curt: «Punters», «Llei d'Amdahl». Si se'l coneix en anglès, en anglès; si se'l coneix en català, en català.
+\titolet{El resum}
+Una o dues frases: \textbf{què veurem i per a què ens servirà}. És la introducció del capítol, i només surt allà, a dalt de tot.
+No és un índex. La llista del que hi ha ja la dona el sumari; el resum ha de fer venir ganes de llegir.
+\parell{Els punters són variables que guarden adreces. Veurem com es declaren, com s'accedeix al valor apuntat, què és \texttt{nullptr}, com es passen a funcions i per què són la base de les estructures enllaçades.}
+{Un punter guarda on és una dada. Veurem com fer-lo servir per arribar-hi, i per què és la peça amb què es construeixen les estructures enllaçades.}
+\titolet{Els apartats}
+Cada \texttt{\#\#} és un apartat i surt al sumari de la dreta. El títol diu de què va l'apartat, no és una frase enginyosa.
+Si els apartats són passos d'un procés, es numeren: \texttt{\#\#\# 1. Compilar}, \texttt{\#\#\#\# 1.1. Preprocessar}. Els \texttt{\#\#\#\#} no surten al sumari: són per als detalls.
+\titolet{La conclusió}
+Opcional. Quan el capítol és llarg, un últim apartat breu, «Què n'has de treure», amb les dues o tres idees que han de quedar.
+\titolet{La pràctica}
+Si el capítol té pràctica, la porta hi és dues vegades: a dalt, a «En aquest capítol», i a baix, en acabar. El «Següent» del final salta la pràctica: és la drecera de qui ja la vol saltar.
+\endgroup
+
+% ================================================================ 03
+\apartat{03 / Redacció}{Per a qui escrivim}
+\begingroup\setlength{\parskip}{5pt}
+Escrivim per a algú que \textbf{no en sap res}, però que té ganes d'entendre-ho. No és un expert que només vol repassar, ni algú a qui s'ha de parlar com a un nen.
+
+Això vol dir dues coses que semblen contràries, i no ho són.
+\begin{claus}
+\item \textbf{Fàcil}: cada idea, a poc a poc, i sense saltar-se res. El que per a nosaltres és obvi, per a qui ho llegeix per primera vegada no ho és.
+\item \textbf{Precís}: el vocabulari tècnic correcte, sense simplificar-lo fins que deixi de ser veritat. Si una cosa és «fitxer objecte», és «fitxer objecte»; però la primera vegada diem què és.
+\end{claus}
+Que un dibuix sigui simple no vol dir que el text ho hagi de ser. El to és proper i directe, però mai infantil.
+
+\titolet{En quina persona}
+\textbf{L'explicació, en «nosaltres».} «Ara declarem un punter», «tenim tres nodes», «ens interessa saber on és». És com si ho féssim junts: qui escriu acompanya qui llegeix, no li dona ordres.
+
+\textbf{La interfície i els exercicis, en «tu».} «Relaciona cada tros de codi amb el que vol dir», «Mira els dubtes». Aquí sí que parlem a qui llegeix: és qui ha de fer alguna cosa.
+\parell{Ara declares un punter i li assignes l'adreça de \texttt{x}.}{Ara declarem un punter i li assignem l'adreça de \texttt{x}.}
+\endgroup
+
+\apartat{03 / Redacció}{L'ordre}
+\begingroup\setlength{\parskip}{5pt}
+\textbf{L'ordre és el més important.} Una bona explicació desordenada no s'entén; una de senzilla, en bon ordre, sí.
+Per això tots els apartats segueixen els mateixos quatre passos.
+\par\vspace{3mm}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={tallat=1mm,fill=c-targeta,text width=33mm,align=flush center,minimum height=13mm,font=\small}]
+  \node (a) at (0,0) {\textbf{1. Concepte}\\una idea general};
+  \node (b) at (42.5,0) {\textbf{2. Exemple bàsic}\\el més petit possible};
+  \node (c) at (85,0) {\textbf{3. Detall}\\com funciona del tot};
+  \node (d) at (127.5,0) {\textbf{4. Exemple real}\\una situació de debò};
+  \foreach \x/\y in {a/b,b/c,c/d}{\draw[corall,line width=1.2pt,->] (\x.east) -- (\y.west);}
+\end{tikzpicture}
+\end{center}
+\vspace{2mm}
+\begin{claus}
+\item \textbf{1. El concepte.} Una introducció per sobre: què és i per a què serveix, en abstracte, sense noms de cap exemple. Qui llegeix ha de saber cap on anem abans d'entrar-hi.
+\item \textbf{2. Un exemple bàsic.} El cas més petit en què es veu la idea. Aquí és on molta gent l'entén de veritat.
+\item \textbf{3. El detall.} Ara que ja se sap de què parlem, com funciona del tot: els casos, les regles, el que pot fallar.
+\item \textbf{4. Un exemple real.} Una situació de debò, on la idea fa servei. És el que lliga el capítol amb el que es trobarà a la pràctica i a l'examen.
+\end{claus}
+Hi ha qui aprèn llegint la regla i hi ha qui aprèn veient l'exemple. En aquest ordre, tots dos hi arriben.
+
+\titolet{Dins d'un procés}
+Primer expliquem com funciona tot el procés. Després, el problema que pot causar. I al final, com se soluciona. No comencem pel problema: sense saber com funciona, no s'entén per què passa.
+
+\titolet{Una idea cada vegada}
+Cada paràgraf es recolza només en el que ja s'ha dit. Si per explicar una cosa en necessites una altra que encara no s'ha vist, o l'expliques abans o la deixes per més endavant.
+\parell{\texttt{Song} no depèn de ningú, així que es compila primer.}{Un mòdul del qual no surt cap fletxa no depèn de ningú: es compila primer. \emph{\texttt{Song}, per exemple.}}
+\endgroup
+
+\apartat{03 / Redacció}{Com aprèn qui llegeix}
+\begingroup\setlength{\parskip}{5pt}
+Quan aprenem una cosa nova, només en podem tenir unes poques al cap alhora: tres o quatre. Si n'arriben més, se'n perden. Tot el que fem en escriure és per no omplir aquest espai de cop.
+\begin{claus}
+\item \textbf{Poques coses noves de cop.} Si un paràgraf presenta tres paraules noves, és massa. Parteix-lo.
+\item \textbf{Primer el perquè.} Abans d'explicar com es fa una cosa, diem per què ens fa falta. Una idea que respon una pregunta s'entén i es recorda; una que arriba sense motiu, no.
+\item \textbf{Lliga-ho amb el que ja sap.} «Fins ara hem fet servir piles i cues sense preguntar-nos com són per dins.» Una idea nova s'enganxa a una de vella.
+\item \textbf{Avisa d'on anem.} «El compilador ho fa en tres fases.» Qui sap quantes peces vénen, no es perd.
+\item \textbf{Torna-ho a dir.} Una idea important es pot dir dues vegades, amb altres paraules o amb un dibuix. No és repetir-se: és donar una segona porta d'entrada.
+\item \textbf{Lliga cada part amb la següent.} «Els forats només es poden omplir quan se sap on són tots els trossos. D'això se n'encarrega el pas següent: enllaçar.» Així, el text és un camí i no una llista.
+\item \textbf{Els errors, com a part del camí.} Diem quins són els errors habituals i per què passen. Qui s'equivoca i ho entén, ho aprèn millor que qui l'encerta per sort.
+\item \textbf{Un dibuix descansa.} Un text llarg cansa; un dibuix al mig deixa respirar i diu el mateix d'una altra manera.
+\end{claus}
+\endgroup
+
+\apartat{03 / Redacció}{Les paraules}
+\begingroup\setlength{\parskip}{5pt}
+\titolet{Un terme nou}
+La primera vegada que surt una paraula tècnica, va \textbf{en negreta} i amb una frase que digui què és. A partir d'aquí, ja es pot fer servir.
+\par\vspace{2mm}\noindent\hspace*{2mm}{\color{c-vora}\vrule width 1.2pt}\hspace{2.5mm}\begin{minipage}[c]{\dimexpr\linewidth-5.7mm\relax}\px{15}
+Per fer-ho, el compilador consulta les \textbf{capçaleres} o \emph{headers}: fitxers que descriuen les funcions, però que no en porten el codi.
+\end{minipage}\par\vspace{2mm}
+Si el terme és important de veritat, d'aquells que s'han de saber definir a l'examen, va dins d'una \texttt{<Definicio>} (vegeu 04 / Elements).
+\titolet{Un concepte, un nom}
+Un cop triat un nom, no el canviem per un sinònim per no repetir-nos. A qui aprèn, un nom nou li sembla una cosa nova.
+\parell{Una \textbf{pila} guarda els elements en ordre. [\dots] Quan l'estructura és buida\dots}{Una \textbf{pila} guarda els elements en ordre. [\dots] Quan la pila és buida\dots}
+Quin nom es tria (en català, en anglès, el de l'enunciat) és cosa de cada assignatura: el que no canvia és que, un cop triat, és sempre el mateix.
+\titolet{En català, i l'anglès quan cal}
+El terme anglès es posa, en cursiva, quan és el que es trobarà qui llegeix: als missatges d'error, als enunciats, als fòrums. «Una referència indefinida (\emph{undefined reference})».
+\endgroup
+
+\apartat{03 / Redacció}{Que es llegeixi de gust}
+\begingroup\setlength{\parskip}{5pt}\setlength{\emergencystretch}{2em}
+Ningú no es llegeix una paret de text. Si veu un bloc gris, se'l salta. Tot el que segueix és per evitar-ho.
+\begin{claus}
+\item \textbf{Frases curtes.} Una idea per frase. Si una frase té tres comes, segur que en són dues.
+\item \textbf{Paràgrafs curts.} Una idea per paràgraf, i una frase per línia dins del paràgraf: així es llegeix d'un cop d'ull, al fitxer i a la pàgina.
+\item \textbf{Canvia de format.} Un paràgraf, una llista, un dibuix, un tros de codi, una taula. El canvi fa de pausa i ajuda a no perdre's.
+\item \textbf{Llistes} per al que són peces o passos d'una mateixa cosa. \textbf{Taules} per al que es compara: opcions, instruccions amb el seu cost.
+\item \textbf{Negreta} per a la idea, no per decorar. Si tot és negreta, res no ho és.
+\item \textbf{Títols que diguin.} Qui només llegeix els títols ha de saber de què va el capítol.
+\item \textbf{Breu abans que complet.} Si un detall no ajuda a entendre la idea principal, va a una nota o fora. Encara que el capítol quedi menys detallat.
+\item \textbf{Exemples en cursiva}, com un punt a part: \emph{«\texttt{cout}, per exemple, el descriu la capçalera \texttt{<iostream>}»}. Es veu d'una ullada què és la regla i què és l'exemple.
+\item \textbf{Alertes curtes, dins del text}: \textbf{Alerta:} i la frase. Si és llarga, una caixa \texttt{<Compte>}.
+\end{claus}
+\titolet{Les comandes}
+Posem la \textbf{sintaxi}, amb \texttt{<…>} per al que canvia cada vegada i \texttt{[…]} només per al que és opcional. Cada comanda va al lloc on s'explica el pas que fa.
+\parell{\ttfamily g++ -c main.cc}{\ttfamily g++ -c <fitxer.cc>}
+\titolet{El codi}
+Codi curt, només el que cal per veure la idea. Les funcions, sempre amb claus i el cos a la línia de sota. Si són dues formes de fer el mateix, l'una al costat de l'altra.
+\endgroup
+
+% ================================================================ 04
+\apartat{04 / Elements}{Les caixes}
+\begingroup\setlength{\parskip}{5pt}
+Quatre caixes, cadascuna amb la seva feina. Es reconeixen per la capçalera: la icona i el nom diuen què hi ha a dins abans de llegir-ho.
+Una caixa destaca, i per això n'hi ha de ser poques: si n'hi ha a cada paràgraf, ja no destaquen.
+\par\vspace{4mm}
+\regla{Definició}{\textbf{Un terme que s'ha de saber definir}, la primera vegada que surt. El terme, en negreta a la primera línia; després, la definició en una o dues frases.\newline{\footnotesize\color{c-suau}No per a cada paraula nova: només per a les que són la base del tema.}}
+{\CaixaInv[62mm]{\icDefinicio}{Definició}{\textbf{Punter.} Una variable que guarda l'adreça d'una altra dada.}{tk-tinta}{tk-fons}}
+\regla{Idea clau}{\textbf{El que t'has d'endur} d'un apartat, en una o dues frases. Com a molt una per apartat, normalment al final.\newline{\footnotesize\color{c-suau}Si en tens tres, cap no és la clau.}}
+{\CaixaInv[62mm]{\icIdea}{Idea clau}{Cada \texttt{new}, un sol \texttt{delete}.}{tk-tinta}{tk-fons}}
+\regla{Compte!}{\textbf{Un error fàcil de cometre} o una norma especial que trenca el que s'esperaria. És l'única caixa amb corall: és la que no et pots saltar. Si cal, amb el codi malament i el bo un al costat de l'altre.}
+{\CaixaInv[62mm]{\icCompte}{Compte!}{\texttt{delete p} allibera la dada, però \texttt{p} continua apuntant-hi.}{corall}{tk-sobre}}
+\regla{Nota}{\textbf{El que va bé saber però no cal per seguir}: com funciona per dins, el maquinari, una diferència entre sistemes. Qui se la salta no perd el fil. Amb un títol que digui de què va.}
+{\CaixaInv[62mm]{\icNota}{Nota}{\textbf{Compilat o interpretat.} Python es va traduint mentre s'executa.}{tk-tinta}{tk-fons}}
+\titolet{Com triar}
+\begin{fitxa}[.48]
+És la base del tema i s'ha de saber dir? & \textbf{Definició}\\
+És el que ha de quedar d'aquest apartat? & \textbf{Idea clau}\\
+Si no ho saps, t'equivocaràs? & \textbf{Compte!}\\
+Si te la saltes, ho entens igual? & \textbf{Nota}\\
+És curt i va dins d'una frase? & Cap caixa: \textbf{Alerta:} en negreta, dins del text.\\
+Són dues formes de fer el mateix? & Cap caixa: \texttt{<Costat>}, l'una al costat de l'altra.\\
+\end{fitxa}
+\endgroup
+
+\apartat{04 / Elements}{Dibuixos i pas a pas}
+\begingroup\setlength{\parskip}{5pt}
+\titolet{Molts dibuixos}
+Un dibuix per a cada idea. Una estructura s'entén veient-la; un procés, veient-lo avançar. Si dubtes si un dibuix fa falta, fa falta.
+\begin{claus}
+\item \textbf{Abans i després}, quan una operació canvia alguna cosa.
+\item \textbf{El mateix dibuix a cada pas}, amb el pas que toca ressaltat. Així es veu què canvia.
+\item \textbf{Un sol color per ressaltar} (el corall), i només per a una cosa: el que s'ha d'aprendre. Res que es distingeixi només pel color: també amb un número o una línia diferent.
+\item \textbf{Un peu} que digui què s'hi veu.
+\end{claus}
+Cada assignatura dibuixa com vol: els seus dibuixos són seus, fets a la mida del que explica. El que és comú és el marc i els colors, que surten bé en clar i en fosc sols.
+\titolet{Pas a pas}
+Per veure com s'executa un tros de codi línia a línia: a l'esquerra el codi amb la línia que s'executa, al costat el dibuix i a sota l'explicació. Es va endavant i enrere amb els botons o amb el teclat.
+\begin{claus}
+\item \textbf{Cada instrucció o operació, amb el seu pas a pas}, just després de la teoria que l'explica.
+\item \textbf{Un pas, una cosa}: una línia de codi i què ha canviat. L'explicació, d'una o dues frases.
+\item \textbf{El codi, curt}: com a molt 40 caràcters d'ample.
+\item \textbf{Sense codi}, si el que es vol veure és un procés: el dibuix ocupa tot el lloc.
+\end{claus}
+\titolet{Prova-ho}
+Quan el que s'ha après es pot tocar (canviar un número i veure què passa, fer \texttt{push} i \texttt{pop}), una eina interactiva, en un capítol «Prova-ho» propi. Dins d'un capítol de teoria passa desapercebuda.
+Al costat de l'eina, què provar i què se n'ha de treure, en una llista curta.
+\endgroup
+
+% ================================================================ 05
+\apartat{05 / Exercicis}{Per entendre el concepte}
+\begingroup\setlength{\parskip}{5pt}
+Un exercici no serveix per aprendre a fer aquell exercici. Serveix per \textbf{arribar al concepte}: per adonar-te de si l'has entès i, si no, per entendre'l en aquell moment.
+Per això el que importa més d'un exercici no és l'enunciat, sinó \textbf{el que diu quan t'equivoques}.
+\titolet{Què es treballa}
+\begin{claus}
+\item \textbf{Sempre les idees importants} del capítol, una per exercici. Res de detalls que no surten a la teoria ni de trampes de lletra petita.
+\item \textbf{De fer, no de recitar}: llegir un codi, seguir un dibuix, fer un càlcul. No «quina és la definició de\dots».
+\item \textbf{Enunciats que s'entenen sols}, sense haver de tornar a la teoria.
+\item \textbf{Fins a 6 per capítol}: un per idea important i, com a molt, un d'obert al final. Prou per saber que ho tens; no tants que facin mandra.
+\end{claus}
+\titolet{Quan t'equivoques}
+Cada resposta errònia té la seva \textbf{explicació}: la de l'error que has fet tu, no una de genèrica. L'explicació \textbf{no diu la resposta}: diu per què el que has triat no pot ser, i et dona una pista per tornar-hi.
+Així, en el segon intent, no copies la resposta: l'has entesa.
+\parell{Incorrecte: la resposta és \texttt{5}.}{\texttt{p} és l'adreça, no el valor. Per arribar al valor, s'ha de seguir la fletxa.}
+\titolet{Quan l'encertes}
+La bona resposta té la seva \textbf{justificació}: per què és aquesta, amb un dibuix o un pas a pas si ajuda. Surt plegada, per qui la vulgui.
+Així, qui l'ha encertat per sort també acaba sabent per què.
+\titolet{La consolidació}
+L'últim capítol del tema recull \textbf{els conceptes més importants de tot el tema} en una pàgina: cada capítol amb la seva idea clau, els errors habituals i exercicis que barregen el que s'ha vist. És el repàs abans de l'examen, i serveix per veure que tot el tema encaixa.
+\endgroup
+
+\apartat{05 / Exercicis}{Vuit mecàniques}
+\begingroup\setlength{\parskip}{5pt}
+Cada exercici és d'una d'aquestes vuit menes. Serveixen per a qualsevol assignatura: tria la que fa pensar en el concepte, no la que és més fàcil de fer.
+\par\vspace{4mm}
+\noindent
+\meca{Tria}{
+  \node[mk,anchor=west,text width=28mm,align=left] at (3,19) {\hspace*{3mm}\texttt{*p} és l'adreça};
+  \node[mk,anchor=west,text width=28mm,align=left,draw=corall,line width=.8pt] at (3,12) {\hspace*{3mm}\texttt{*p} és la dada};
+  \node[mk,anchor=west,text width=28mm,align=left] at (3,5) {\hspace*{3mm}\texttt{*p} és un tipus};
+  \foreach \y in {19,5}{\draw[tk-vora,line width=.5pt] (5,\y) circle (.9);}
+  \fill[corall] (5,12) circle (.9);
+}{Una opció o diverses: text, codi o dibuixos.}{Què escriu aquest codi?}\hfill
+\meca{Escriu}{
+  \node[font=\fontsize{6}{7}\selectfont,text=tk-tinta,anchor=west] at (3,18) {Quin és el \emph{speed-up}?};
+  \node[mk,anchor=west,minimum width=16mm,minimum height=6mm,font=\fontsize{8}{9}\selectfont\ttfamily] at (3,8) {3,2};
+}{Un número, i només números.}{El \emph{speed-up} amb 4 processadors.}\hfill
+\meca{Omple}{
+  \node[font=\fontsize{6}{7}\selectfont\ttfamily,text=tk-tinta,anchor=west] at (2,18) {p = \phantom{new node;}};
+  \draw[tk-vora,line width=.6pt,dash pattern=on 1pt off 1pt] (10,15.8) rectangle (26,20.2);
+  \node[mk,anchor=west] at (3,7) {\ttfamily new node};
+  \node[mk,anchor=west] at (18,7) {\ttfamily delete};
+}{Arrossegues peces als forats. N'hi ha de trampa.}{Completa el \texttt{pop}.}\hfill
+\meca{Relaciona}{
+  \foreach \y/\t in {19/\&x,12/*p,5/nullptr}{\node[mk,anchor=west,minimum width=10mm,font=\fontsize{5}{6}\selectfont\ttfamily] at (2,\y) {\t};}
+  \foreach \y/\t in {19/on és,12/la dada,5/enlloc}{\node[mk,anchor=east,minimum width=11mm] at (34,\y) {\t};}
+  \draw[tk-tinta,line width=.5pt] (12,19) -- (23,19) (12,12) -- (23,12);
+}{Cada caixa amb la seva parella.}{Codi ↔ el que vol dir.}\par
+\vspace{6mm}\noindent
+\meca{Classifica}{
+  \draw[tk-vora,line width=.5pt] (2,2) rectangle (17,17) (19,2) rectangle (34,17);
+  \node[font=\fontsize{5}{6}\selectfont\bfseries,text=tk-tinta] at (9.5,15) {Fuita};
+  \node[font=\fontsize{5}{6}\selectfont\bfseries,text=tk-tinta] at (26.5,15) {Penjant};
+  \node[mk] at (9.5,8) {codi A};
+  \node[mk] at (18,21) {codi B};
+}{Caixes a grups.}{Correcte, fuita o penjant.}\hfill
+\meca{Ordena}{
+  \foreach \y/\n/\t in {19/1/crea el node,12/2/enllaça'l,5/3/mou el cim}{\node[font=\fontsize{5}{6}\selectfont\bfseries,text=tk-suau] at (4,\y) {\n};\node[mk,anchor=west,minimum width=24mm] at (7,\y) {\t};}
+}{Poses les caixes en ordre.}{Les línies del \texttt{push}.}\hfill
+\meca{Assenyala}{
+  \foreach \y/\t in {20/node* p = new node;,15/delete p;,10/p->seg = q;,5/return p;}{\node[font=\fontsize{5}{6}\selectfont\ttfamily,text=tk-tinta,anchor=west] at (4,\y) {\t};}
+  \draw[corall,line width=.8pt] (2.5,12.8) rectangle (33,17.2);
+}{Toques la línia que falla i, després, dius per què.}{Troba l'error.}\hfill
+\meca{Obert}{
+  \node[font=\fontsize{6}{7}\selectfont,text=tk-tinta,anchor=west,text width=30mm] at (3,17) {Escriu una funció que giri una llista.};
+  \node[mk,anchor=west] at (3,6) {Mostra la solució ↓};
+}{Ho fas pel teu compte i mires la solució. No es corregeix.}{Una funció sencera.}\par
+\vspace{6mm}
+\titolet{Detalls}
+\begin{claus}
+\item \textbf{Escriu}, només per a números. Si la resposta és text o codi, és un \textbf{Tria} o un \textbf{Obert}.
+\item \textbf{Assenyala} va en dos passos, la línia i el perquè: la línia sola es pot encertar per sort.
+\item Una opció que no és la bona però tampoc no és del tot dolenta és \textbf{acceptable}: compta com a error, i la justificació diu per què.
+\item Si les opcions són dibuixos grans, els dibuixos van a l'enunciat, amb una lletra, i les opcions són «A», «B», «C».
+\end{claus}
+\endgroup
+
+% ================================================================ 06
+\apartat{06 / La xuleta}{On és cada cosa}
+\begingroup\setlength{\parskip}{5pt}
+Els apunts són fitxers de text, en \textbf{MDX}: Markdown, el format de text senzill de sempre, amb unes quantes peces més (les caixes, els dibuixos, els exercicis). Si saps una mica de Markdown, ja en saps prou.
+
+Es poden escriure des de l'\textbf{editor de la web} (\path{aularibit.cat/editor}), amb la vista prèvia al costat, o amb qualsevol editor de text.
+\par\vspace{2mm}
+\begin{Verbatim}
+Material/pro2/                                   l'assignatura
+  07-implementacio-d-estructures-amb-punters/    un tema
+    tema.yaml                                    les dades del tema
+    01-punters.mdx                               un capítol (teoria)
+    practica/01-punters.mdx                      la seva pràctica: el mateix nom
+    pro2-tema-7.pdf                              el PDF del tema
+    pro2-tema-7.tex                              les seves fonts, al costat
+  extres/                                        el dossier sencer i les xuletes
+  fib/                                           referència: no es publica
+Web/src/content/assignatures/pro2.yaml           la fitxa de l'assignatura
+\end{Verbatim}
+\begin{claus}
+\item El número del davant (\texttt{01-}) només serveix per ordenar: a l'adreça no hi surt.
+\item Els números van seguits, des de l'1 (o des del 0 si hi ha capítol 0), i han de coincidir amb el camp \texttt{numero}.
+\end{claus}
+\titolet{La capçalera d'un capítol}
+\begin{Verbatim}
+---
+titol: "Punters"
+numero: 1
+resum: "Un punter guarda on és una dada. Veurem com fer-lo servir per arribar-hi."
+video: "https://youtu.be/…"        # opcional
+estat: esborrany                   # en-preparacio · esborrany · revisat
+autors:
+  - roger-bitlloch
+---
+\end{Verbatim}
+{\small Al resum es pot fer servir \texttt{**negreta**}, \texttt{`codi`} i \texttt{\$fórmules\$}. Dins de les cometes, la barra invertida va doble: \texttt{"\$\textbackslash\textbackslash varphi\$"}.\par}
+\endgroup
+
+\apartat{06 / La xuleta}{El text}
+\begingroup\setlength{\parskip}{4pt}
+\noindent\begin{minipage}[t]{.5\linewidth}\vspace{0pt}
+\begin{Verbatim}
+## Un apartat
+### 1. Un pas
+#### 1.1. Un detall
+
+Una frase per línia.
+La segona, a la línia de sota.
+
+Una línia en blanc: paràgraf nou.
+
+Text amb **negreta**, *cursiva*,
+`codi` i [un enllaç](/pro2).
+
+**Alerta:** una alerta curta.
+
+- *`cout`, per exemple, …*
+- Un punt
+- Un altre punt
+
+| Codi | Què fa |
+|---|---|
+| `push(x)` | Posa `x` al cim |
+
+El *speed-up* és $S_p = T_1/T_p$.
+
+$$
+S_p = \frac{1}{(1-\varphi) + \varphi/p}
+$$
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{.46\linewidth}\vspace{0pt}\small\strut
+\alinia{1}{\textbf{Apartats.} \texttt{\#\#} surt al sumari. \texttt{\#\#\#} i \texttt{\#\#\#\#}, per als passos i els detalls. El \texttt{\#} sol no es fa servir: és el títol.}%
+\alinia{5}{\textbf{Línies.} Un salt de línia és una línia nova dins del mateix paràgraf. Una línia en blanc, un paràgraf nou.}%
+\alinia{10}{\textbf{Format.} Negreta per a les idees i els termes nous. Els enllaços dins de la web, sense el domini.}%
+\alinia{15}{\textbf{Exemples.} Un punt en cursiva.}%
+\alinia{19}{\textbf{Taules.} Per comparar. El codi, a la primera columna.}%
+\alinia{23}{\textbf{Fórmules.} En LaTeX: \texttt{\$…\$} dins del text i \texttt{\$\$…\$\$} a part.}
+\end{minipage}
+\titolet{Codi}
+\noindent\begin{minipage}[t]{.5\linewidth}\vspace{0pt}
+\begin{Verbatim}
+```cpp
+int* p = &x;
+```
+
+```bash
+g++ -c <fitxer.cc>
+```
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{.46\linewidth}\vspace{0pt}\small\raggedright
+Amb el llenguatge al costat de les tres cometes: \texttt{cpp}, \texttt{c}, \texttt{bash}, \texttt{python}\dots\ Així surt amb colors.
+\end{minipage}
+\endgroup
+
+\apartat{06 / La xuleta}{Les peces}
+\begingroup\setlength{\parskip}{4pt}
+Es poden fer servir a qualsevol capítol, sense res més. Si dins hi ha llistes o més d'un paràgraf, deixa una línia en blanc a dalt i a baix.
+\par\vspace{2mm}
+\noindent\begin{minipage}[t]{.56\linewidth}\vspace{0pt}
+\begin{Verbatim}
+<Definicio terme="Punter">
+Una variable que guarda una adreça.
+</Definicio>
+
+<IdeaClau>Cada `new`, un sol `delete`.</IdeaClau>
+
+<Compte titol="Punter penjant">
+Després del `delete`, `p` encara hi apunta.
+</Compte>
+
+<Nota titol="Compilat o interpretat">
+Python es va traduint mentre s'executa.
+</Nota>
+
+<Costat>
+(una cosa)
+(l'altra)
+</Costat>
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{.4\linewidth}\vspace{0pt}\small\strut
+\alinia{1}{\textbf{Caixes.} Vegeu 04 / Elements per saber quan va cadascuna.}%
+\alinia{15}{\textbf{Costat.} Dues coses, l'una al costat de l'altra: dues formes d'escriure el mateix, el codi malament i el bo.}
+\end{minipage}
+\titolet{Dibuixos}
+\begin{Verbatim}
+<DibuixPila elements={[3, 7, 1]} peu="Una pila amb l'1 al cim." />
+<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 7 }]} />
+<Figura peu="Què s'hi veu.">  …un dibuix fet a mà, en SVG…  </Figura>
+\end{Verbatim}
+{\small Cada assignatura té els seus dibuixos ja fets (piles, arbres, cronogrames\dots). La llista sencera, amb totes les opcions, és a \path{Docus/com-escriure.md}. Si en falta un, es fa: demana-ho.\par}
+\titolet{Pas a pas}
+\begin{Verbatim}
+<PasAPas titol="push i pop" codi={`stack<int> p;
+p.push(3);`}>
+  <Pas linia={1} text="Una pila nova és buida.">
+    <DibuixPila elements={[]} capacitat={1} />
+  </Pas>
+  <Pas linia={2} text="`push(3)` el posa a dalt.">
+    <DibuixPila elements={[3]} ressalta={[0]} capacitat={1} />
+  </Pas>
+</PasAPas>
+\end{Verbatim}
+{\small \texttt{capacitat} fa que el dibuix tingui la mateixa mida a tots els passos.\par}
+\endgroup
+
+\apartat{06 / La xuleta}{Un exercici}
+\begingroup\setlength{\parskip}{4pt}
+La pràctica és un fitxer a \path{practica/}, amb el mateix nom que la teoria i la mateixa capçalera. A sota, els exercicis, l'un darrere l'altre.
+\par\vspace{2mm}
+\noindent\begin{minipage}[t]{.56\linewidth}\vspace{0pt}
+\begin{Verbatim}
+<Tria titol="La dada">
+Què escriu aquest codi?
+(l'enunciat, amb codi si cal)
+
+<Opcio bona>
+`5`
+</Opcio>
+
+<Opcio>
+L'adreça de `x`
+
+<Explicacio>
+Això és el que guarda `p`.
+Què fa l'asterisc?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`*p` segueix la fletxa fins a `x`.
+</Justificacio>
+</Tria>
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{.4\linewidth}\vspace{0pt}\small\strut
+\alinia{2}{\textbf{L'enunciat}, a dalt, en «tu».}%
+\alinia{5}{\textbf{La bona}, marcada amb \texttt{bona}.}%
+\alinia{9}{\textbf{Cada dolenta}, amb la seva \texttt{<Explicacio>}: per què no, sense dir la resposta.}%
+\alinia{18}{\textbf{La justificació}, al final: per què és la bona.\par\vspace{3mm}
+{\color{c-suau}Cada mecànica té les seves peces (\texttt{<Grup>}, \texttt{<Peca>}, \texttt{<Forat>}\dots). Les trobaràs a l'editor, al menú «Insereix», amb la seva ajuda.\par}}
+\end{minipage}
+\titolet{Abans de publicar}
+\begin{claus}
+\item Mira el capítol a la vista prèvia, en clar i en fosc.
+\item Si l'escrius a l'ordinador, \texttt{npm run build}: si falta un camp o un número no lliga, s'atura i et diu on.
+\item Canvia l'estat: \texttt{esborrany} quan el text és escrit; \texttt{revisat} quan l'ha llegit algú altre.
+\item Si canvia la paginació dels PDF, torna'ls a fer: \texttt{python eines/compila-apunts.py <sigla>}.
+\end{claus}
+\endgroup
+
+\end{document}

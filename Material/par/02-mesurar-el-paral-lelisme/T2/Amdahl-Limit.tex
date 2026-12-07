@@ -1,0 +1,32 @@
+% Figures/Amdahl-Limit.tex
+\begin{tikzpicture}[
+  font=\small,
+  bar/.style={draw, rounded corners, minimum height=7mm},
+  lab/.style={font=\scriptsize, align=center},
+  >={Stealth}
+]
+
+% --- Títol centrat ---
+\node[font=\small\bfseries, anchor=south] at (2.75, 0.8) {$\varphi$ petit $\rightarrow$ $T_{\text{seq}}$ domina};
+
+% --- Cas A: molt Tseq, poc Tpar ---
+\begin{scope}[xshift=0cm]
+  \draw[bar, fill=green!20]  (0, 0.15) rectangle (2.5,-0.55);
+  \draw[bar, fill=blue!20]   (2.5,0.15) rectangle (3.5,-0.55);
+  \draw[bar, fill=orange!25] (3.5,0.15) rectangle (5.5,-0.55);
+  \node[lab] at (1.25,-0.2)  {$T_{\text{seq}}$};
+  \node[lab] at (3.0, -0.2)  {$T_{\text{par}}$};
+  \node[lab] at (4.5, -0.2)  {$T_{\text{seq}}$};
+
+  % P=8: gairebé no millora
+  \draw[bar, fill=green!20]  (0,-0.85) rectangle (2.5,-1.55);
+  \draw[bar, fill=blue!30]   (2.5,-0.85) rectangle (2.625,-1.55);
+  \draw[bar, fill=orange!25] (2.625,-0.85) rectangle (5.125,-1.55);
+  \node[lab] at (1.25,-1.2)  {$T_{\text{seq}}$};
+  \node[lab] at (3.875,-1.2) {$T_{\text{seq}}$};
+
+  \node[lab, text=red!70!black] at (6,-1.2) {$P{=}8$};
+  \node[lab, text=black!50]     at (6,-0.2) {$P{=}1$};
+\end{scope}
+
+\end{tikzpicture}

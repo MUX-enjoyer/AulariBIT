@@ -1,0 +1,583 @@
+---
+// Taulell dels editors: les propostes de canvi i els comptes. Les contribucions es gestionen al Fòrum
+// (/forum, pestanya Comunitat), on els editors ho veuen tot; aquí només n'hi ha l'enllaç.
+// Hi entres com un usuari normal (la mateixa sessió i el mateix /login), però és una finestra a
+// part: /admin no és una pestanya de l'editor. Sense sessió, a /login; amb sessió d'un altre, 404,
+// igual que /editor.
+// La pestanya i la fitxa oberta van a l'adreça (?vista=propostes&id=12), així es poden enllaçar.
+import Base from '../../layouts/Base.astro';
+import Diferencies from '../../components/Diferencies.astro';
+import Icona from '../../components/Icona.astro';
+import TitolPagina from '../../components/TitolPagina.astro';
+import { llegeixDeMain, llistaUsuaris } from '../../lib/admin';
+import { comSurt } from '../../lib/compte';
+import { MAX_NOTA, proposta, safataContribucions, safataPropostes } from '../../lib/contribucions';
+import { rutaWeb } from '../../lib/editor/camins';
+import { codiAfegit } from '../../lib/editor/codi';
+import { ambParaules, diferencies, resumDiferencies, trossos, type LiniaAmbParaules } from '../../lib/editor/diferencies';
+import { db, esEditor, noTrobat, usuariActual } from '../../lib/servidor';
+
+export const prerender = false;
+
+const usuari = await usuariActual(Astro.cookies);
+if (!usuari) return Astro.redirect('/login?torna=/admin', 303);
+if (!esEditor(usuari.correu)) return noTrobat(Astro.url);
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+const VISTES = [
+	{ id: 'propostes', text: 'Propostes' },
+	{ id: 'usuaris', text: 'Usuaris' },
+] as const;
+type Vista = (typeof VISTES)[number]['id'];
+const demanada = Astro.url.searchParams.get('vista');
+// Les contribucions ja no són aquí: els enllaços d'abans (?vista=contribucions&id=12) van al Fòrum
+if (demanada === 'contribucions') {
+	const id = Number(Astro.url.searchParams.get('id')) || null;
+	return Astro.redirect(id ? `/forum?id=${id}#comunitat` : '/forum#comunitat', 303);
+}
+const vista: Vista = (VISTES.find((v) => v.id === demanada)?.id ?? 'propostes') as Vista;
+const obert = Number(Astro.url.searchParams.get('id')) || null;
+
+// Les dues safates, sempre: són curtes i el comptador de les pestanyes les necessita
+const [safataP, safataC] = await Promise.all([safataPropostes(db()), safataContribucions(db())]);
+const pendents = {
+	propostes: safataP.filter((p) => p.estat === 'pendent').length,
+	usuaris: 0,
+};
+/** Les contribucions obertes, per al comptador de l'enllaç al Fòrum */
+const obertesForum = safataC.filter((c) => c.estat === 'pendent' || c.estat === 'en-curs').length;
+
+const NOMS_ESTAT: Record<string, string> = {
+	pendent: 'Pendent',
+	'en-curs': 'En curs',
+	canvis: 'Cal corregir-la',
+	acceptada: 'Acceptada',
+	rebutjada: 'Rebutjada',
+	desfasada: 'Desfasada',
+	resolta: 'Resolta',
+};
+const CLASSE_ESTAT: Record<string, string> = {
+	acceptada: 'feta',
+	resolta: 'feta',
+	rebutjada: 'tancada',
+	desfasada: 'tancada',
+};
+const nomEstat = (estat: string) => NOMS_ESTAT[estat] ?? estat;
+
+const quan = new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dia = new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const data = (ms: number | null) => (ms ? quan.format(new Date(ms)) : '—');
+
+// ---- La proposta oberta: el diff contra el que hi ha ara a main ----------------
+const p = vista === 'propostes' && obert ? await proposta(db(), obert) : null;
+const deMain = p ? await llegeixDeMain(p.cami, Astro.url) : null;
+const actual = deMain && 'sha' in deMain ? deMain : null;
+const errorFitxer = deMain && 'error' in deMain ? deMain.error : null;
+// Amb les paraules que canvien marcades dins de cada línia
+const canvis: LiniaAmbParaules[] = p && actual ? ambParaules(diferencies(actual.text, p.text)) : [];
+const compte = resumDiferencies(canvis);
+const grups = trossos(canvis);
+/** El fitxer s'ha mogut des que es va fer la proposta: acceptar-la s'enduria els canvis del mig */
+const desfasada = Boolean(p && actual && actual.sha !== p.shaBase);
+/** Codi nou (import, export, expressions…): no es pot acceptar des d'aquí (src/lib/editor/codi.ts) */
+const codiNou = p && actual && p.estat === 'pendent' ? codiAfegit(actual.text, p.text) : [];
+
+// ---- Els comptes ---------------------------------------------------------------
+const ara = Date.now();
+const gent = vista === 'usuaris' ? await llistaUsuaris(db(), ara) : [];
+const ambSessio = gent.filter((u) => u.sessionsObertes > 0).length;
+
+---
+
+<Base titol="Taulell" descripcio="Taulell dels editors d'AulariBIT." usuari={usuari.correu}>
+	<div class="contenidor admin">
+		<TitolPagina icona="taulell">Taulell</TitolPagina>
+
+		<nav class="vistes" aria-label="Seccions del taulell">
+			{
+				VISTES.map((v) => (
+					<a href={`/admin?vista=${v.id}`} aria-current={v.id === vista ? 'page' : undefined}>
+						{v.text}
+						{pendents[v.id] > 0 && <span class="comptador">{pendents[v.id]}</span>}
+					</a>
+				))
+			}
+			{/* Les contribucions es gestionen al Fòrum; les visites i la redacció, a /estat */}
+			<a href="/forum?e=pendent#comunitat">
+				<Icona nom="forum" />Contribucions (al Fòrum)
+				{obertesForum > 0 && <span class="comptador">{obertesForum}</span>}
+			</a>
+			<a href="/estat"><Icona nom="grafic" />Estat i visites</a>
+		</nav>
+
+		{/* ---- Propostes ---------------------------------------------------- */}
+		{
+			vista === 'propostes' && !p && (
+				<section aria-label="Propostes">
+					{obert && <p class="avis-pagina">Aquesta proposta no existeix.</p>}
+					{safataP.length === 0 ? (
+						<p class="suau">Encara no hi ha cap proposta.</p>
+					) : (
+						<ul class="safata">
+							{safataP.map((f) => (
+								<li>
+									<a class="obre" href={`/admin?vista=propostes&id=${f.id}`}>
+										<span class="titol-fila">{comSurt(f.alies)}</span>
+										<span class="suau petit correu">{f.correu}</span>
+										<span class="nota">{f.nota || <span class="suau">Sense nota: mira’n el diff.</span>}</span>
+										<span class="suau petit cami">{f.cami.replace(/^Material\//, '').replace(/^Web\/src\/content\//, '')}</span>
+									</a>
+									<div class="costat">
+										<span class:list={['etiqueta', CLASSE_ESTAT[f.estat]]}>{nomEstat(f.estat)}</span>
+										<span class="suau petit">{data(f.creat)}</span>
+										<a class="petit" href={rutaWeb(f.cami)} target="_blank" rel="noopener">
+											A la web
+										</a>
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)
+		}
+
+		{
+			vista === 'propostes' && p && (
+				<section class="fitxa" aria-label="Proposta">
+					<p class="torna">
+						<a href="/admin?vista=propostes"><Icona nom="fletxaEsq" /> Totes les propostes</a>
+					</p>
+					<header class="cap-fitxa">
+						<h2>
+							Proposta de {comSurt(p.alies)} <span class:list={['etiqueta', CLASSE_ESTAT[p.estat]]}>{nomEstat(p.estat)}</span>
+						</h2>
+						<p class="suau petit">
+							{p.correu} · {data(p.creat)}
+							{p.resolt && ` · resolta el ${data(p.resolt)}`}
+						</p>
+						<p class="petit">
+							<code>{p.cami}</code> ·{' '}
+							<a href={rutaWeb(p.cami)} target="_blank" rel="noopener">
+								mira-ho a la web
+							</a>
+						</p>
+					</header>
+
+					{p.nota && (
+						<div class="quadre nota-proposta">
+							<h3>Què diu que ha canviat</h3>
+							<p>{p.nota}</p>
+						</div>
+					)}
+
+					{errorFitxer && <p class="avis-pagina">{errorFitxer}</p>}
+
+					{codiNou.length > 0 && (
+						<p class="avis-pagina">
+							<strong>Aquesta proposta afegeix codi i no es pot acceptar.</strong> Una proposta només pot canviar text i dades;
+							això s’executaria en compilar la web: <code>{codiNou[0].slice(0, 80)}</code>
+						</p>
+					)}
+
+					{desfasada && (
+						<p class="avis-pagina">
+							<strong>Compte: la proposta és desfasada.</strong> El fitxer ha canviat a main des que es va fer (el sha no coincideix).
+							Si l’acceptes, el text proposat substituirà el que hi ha ara i s’esborraran els canvis del mig.
+						</p>
+					)}
+
+					{actual && (
+						<>
+							<h3>
+								Diferències <span class="suau petit">({compte.tretes} línies tretes, {compte.posades} posades)</span>
+							</h3>
+							{grups.length === 0 ? (
+								<p class="suau">No hi ha cap diferència: el text proposat és igual que el que hi ha a main.</p>
+							) : (
+								<Diferencies grups={grups} />
+							)}
+						</>
+					)}
+
+					{p.estat === 'pendent' ? (
+						<form class="respon" data-proposta={p.id} data-desfasada={desfasada ? 'si' : undefined} onsubmit="return false">
+							<label>
+								Resposta{' '}
+								<span class="suau petit">
+									(obligatòria per rebutjar-la o per demanar-hi canvis; si l’acceptes, només si vols dir-hi alguna cosa)
+								</span>
+								<textarea rows="3" maxlength={MAX_NOTA} data-resposta></textarea>
+							</label>
+							<p class="avis-accio" data-avis role="status" hidden></p>
+							<div class="botons">
+								<button class="boto" type="button" data-accio="accepta">
+									Accepta i publica
+								</button>
+								<a class="boto boto-secundari" href={`/editor?proposta=${p.id}`}>
+									Retoca-la a l’editor
+								</a>
+								<button class="boto boto-secundari" type="button" data-accio="canvis" title="La torna a qui l’ha feta perquè la corregeixi">
+									Demana canvis
+								</button>
+								<button class="boto boto-secundari" type="button" data-accio="rebutja">
+									Rebutja
+								</button>
+							</div>
+						</form>
+					) : (
+						<div class="quadre">
+							<h3>Resposta</h3>
+							<p>{p.resposta || <span class="suau">Sense resposta.</span>}</p>
+						</div>
+					)}
+				</section>
+			)
+		}
+
+		{/* ---- Usuaris ----------------------------------------------------- */}
+		{
+			vista === 'usuaris' && (
+				<section aria-label="Usuaris">
+					<p class="totals">
+						<strong>{gent.length}</strong> {gent.length === 1 ? 'compte' : 'comptes'} · <strong>{ambSessio}</strong> amb la sessió oberta
+						ara mateix
+					</p>
+					<p class="suau petit nota-dades">
+						D’una sessió només en sabem que existeix i quan caduca: no desem ni l’adreça IP ni res que identifiqui el dispositiu
+						(ni el navegador, ni el sistema, ni el lloc). Per això aquí no hi surt.
+					</p>
+					{gent.length === 0 ? (
+						<p class="suau">Encara no hi ha cap compte.</p>
+					) : (
+						<div class="taula-ampla">
+							<table>
+								<thead>
+									<tr>
+										<th scope="col">Correu</th>
+										<th scope="col">Àlies</th>
+										<th scope="col">Des de</th>
+										<th scope="col">Darrer accés</th>
+										<th scope="col" class="xifra">Sessions</th>
+										<th scope="col" class="xifra">Capítols</th>
+										<th scope="col" class="xifra">Propostes</th>
+										<th scope="col" class="xifra">Contribucions</th>
+									</tr>
+								</thead>
+								<tbody>
+									{gent.map((u) => (
+										<tr>
+											<td>{u.correu}</td>
+											<td>{u.alies ?? <span class="suau">—</span>}</td>
+											<td>{dia.format(new Date(u.creat))}</td>
+											<td>{data(u.darrerAcces)}</td>
+											<td class="xifra">{u.sessionsObertes}</td>
+											<td class="xifra">{u.capitolsFets}</td>
+											<td class="xifra">{u.propostes}</td>
+											<td class="xifra">{u.contribucions}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
+				</section>
+			)
+		}
+	</div>
+</Base>
+
+<script>
+	// Respondre una proposta o una contribució: es crida l'API i, si va bé, es torna a carregar la
+	// pàgina (el que es veu ve del servidor).
+	const avisa = (form: HTMLElement, text: string) => {
+		const avis = form.querySelector<HTMLElement>('[data-avis]')!;
+		avis.textContent = text;
+		avis.hidden = false;
+	};
+
+	async function envia(cami: string, cos: unknown): Promise<any> {
+		const resposta = await fetch(cami, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(cos),
+		});
+		if (resposta.status === 404 && !resposta.headers.get('content-type')?.includes('json')) {
+			location.href = '/login?torna=/admin';
+			throw new Error('Cal tornar a entrar.');
+		}
+		const dades = (await resposta.json().catch(() => ({}))) as Record<string, unknown>;
+		return { ok: resposta.ok, ...dades };
+	}
+
+	// ---- Propostes -------------------------------------------------------------
+	const formProposta = document.querySelector<HTMLFormElement>('[data-proposta]');
+	if (formProposta) {
+		const id = Number(formProposta.dataset.proposta);
+		const resposta = formProposta.querySelector<HTMLTextAreaElement>('[data-resposta]')!;
+		// Si és desfasada, acceptar-la demana una confirmació a part
+		let calConfirmar = formProposta.dataset.desfasada === 'si';
+		for (const boto of formProposta.querySelectorAll<HTMLButtonElement>('[data-accio]')) {
+			boto.addEventListener('click', async () => {
+				const accio = boto.dataset.accio!;
+				let confirma = false;
+				if (accio === 'accepta' && calConfirmar) {
+					confirma = confirm(
+						'El fitxer ha canviat a main des que es va fer la proposta. Si l’acceptes, s’esborraran els canvis del mig. Vols acceptar-la igualment?',
+					);
+					if (!confirma) return;
+				}
+				boto.disabled = true;
+				try {
+					const r = await envia('/api/admin/propostes', { id, accio, resposta: resposta.value, confirma });
+					if (r.ok) {
+						location.href = '/admin?vista=propostes';
+						return;
+					}
+					if (r.desfasada) calConfirmar = true;
+					avisa(formProposta, r.error ?? 'No s’ha pogut respondre.');
+				} catch (error) {
+					avisa(formProposta, (error as Error).message);
+				} finally {
+					boto.disabled = false;
+				}
+			});
+		}
+	}
+
+</script>
+
+<style>
+	.admin {
+		padding: 2rem 1.25rem 4rem;
+	}
+	.admin > :global(h1) {
+		margin-bottom: 0.5rem;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+	.boto.petit {
+		padding: 0.4rem 0.9rem;
+		font-size: var(--mida-s);
+	}
+
+	/* Pestanyes: enllaços de debò (es poden enllaçar i obrir en una pestanya nova) */
+	.vistes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 1rem 0 1.75rem;
+		border-bottom: 2px solid var(--vora);
+	}
+	.vistes a {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.5rem 1rem;
+		margin-bottom: -2px;
+		border-bottom: 2px solid transparent;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--tinta-suau);
+		text-decoration: none;
+	}
+	.vistes a:hover {
+		color: var(--accent-text);
+	}
+	.vistes a[aria-current] {
+		border-bottom-color: var(--corall);
+		color: var(--tinta);
+	}
+	.comptador {
+		padding: 0 0.4rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-size: var(--mida-xs);
+	}
+
+	/* Safates */
+	.safata {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+	.safata > li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		padding: 0.8rem 1rem;
+		background: var(--fons-targeta);
+	}
+	.obre {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 20rem;
+		min-width: 0;
+		gap: 0.1rem;
+		text-decoration: none;
+	}
+	.obre:hover .titol-fila {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.titol-fila {
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.correu,
+	.cami {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		overflow-wrap: anywhere;
+	}
+	.costat {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.25rem;
+		text-align: right;
+	}
+	.etiqueta.feta {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.etiqueta.tancada {
+		opacity: 0.7;
+	}
+
+	@media (max-width: 40rem) {
+		.costat {
+			grid-column: 2;
+			flex-direction: row;
+			align-items: center;
+			gap: 0.6rem;
+			padding-bottom: 0.75rem;
+		}
+	}
+
+	/* Fitxa oberta */
+	.torna {
+		margin: 0 0 1rem;
+	}
+	.torna a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.torna a :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	.cap-fitxa h2 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.25rem;
+	}
+	.cap-fitxa p {
+		margin: 0.15rem 0;
+	}
+	.cap-fitxa code {
+		overflow-wrap: anywhere;
+	}
+	.quadre {
+		margin: 1.25rem 0;
+		padding: 1rem 1.25rem;
+		background: var(--fons-targeta);
+	}
+	.quadre h3 {
+		margin-top: 0;
+	}
+	
+	.avis-pagina {
+		padding: 0.8rem 1.1rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--tinta);
+	}
+	.avis-accio {
+		margin: 0.5rem 0;
+		padding: 0.6rem 0.9rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--tinta);
+		font-weight: 600;
+	}
+
+	/* Formulari de resposta */
+	.respon {
+		margin: 1.5rem 0 0;
+	}
+	.respon label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.respon label .petit {
+		font-family: var(--font-text);
+		font-weight: 400;
+	}
+	.respon textarea {
+		width: 100%;
+		padding: 0.5rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	.respon textarea:focus {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.botons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin: 0.75rem 0;
+	}
+
+	.fitxa .respon {
+		max-width: var(--amplada-text);
+		margin-top: 2rem;
+	}
+
+	/* Usuaris */
+	.totals {
+		margin: 0;
+		font-size: var(--mida-text);
+	}
+	.nota-dades {
+		max-width: var(--amplada-text);
+	}
+	.taula-ampla {
+		overflow-x: auto;
+	}
+	table {
+		border-collapse: collapse;
+		width: 100%;
+		font-size: var(--mida-s);
+	}
+	th,
+	td {
+		border-bottom: 1.5px solid var(--vora);
+		padding: 0.45rem 0.7rem;
+		text-align: left;
+		white-space: nowrap;
+	}
+	th {
+		font-family: var(--font-titol);
+	}
+	.xifra {
+		text-align: right;
+	}
+
+</style>

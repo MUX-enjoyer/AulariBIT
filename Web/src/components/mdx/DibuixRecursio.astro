@@ -1,0 +1,122 @@
+---
+// <DibuixRecursio estrategia="leaf" nivells={4} />
+// L'arbre de crides d'un divide-and-conquer binari i on es creen les tasques.
+//   leaf: el thread del single recorre l'arbre (cercles i arestes discontínues corall) i crea una tasca (caixa) a cada fulla.
+//   tree: cada crida és una tasca (caixa) que crea les tasques dels seus fills (arestes contínues corall).
+// tall: profunditat del cut-off (línia corall). Per sota del tall no es creen tasques: cada tasca del tall
+// fa el seu subarbre de manera seqüencial (triangle ratllat, amb les fulles a sota).
+// n: mida del problema a l'arrel; a l'esquerra surt la mida de cada nivell (d=…, n=…).
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { nouId } from './dibuix';
+
+interface Props {
+	estrategia: 'leaf' | 'tree';
+	/** Nivells per sota de l'arrel (fulles a profunditat `nivells`) */
+	nivells?: number;
+	tall?: number;
+	n?: number;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	nu?: boolean;
+}
+const { estrategia, nivells = 4, tall, n = 1024, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const FULLES = 2 ** nivells;
+const SEP = FULLES > 8 ? 34 : 48;
+const XL = 104;
+const DY = 62;
+const Y0 = 22;
+const ample = XL + FULLES * SEP + 70;
+const xNode = (d: number, k: number) => XL + ((k + 0.5) * FULLES * SEP) / 2 ** d;
+const yNivell = (d: number) => Y0 + d * DY;
+const alt_ = yNivell(nivells) + 30;
+const id = nouId('recursio');
+const ambTall = tall !== undefined && tall < nivells;
+const fins = ambTall ? tall! : nivells;
+
+type Tipus = 'crida' | 'tasca' | 'buit';
+/** Com es dibuixa el node (d, k) */
+function tipus(d: number): Tipus {
+	if (ambTall && d > tall!) return 'buit';
+	if (estrategia === 'tree') return d === 0 ? 'crida' : 'tasca';
+	// leaf: el thread del single crida fins a la fulla (o fins al tall) i allà crea la tasca
+	return d === fins ? 'tasca' : 'crida';
+}
+const nodes = Array.from({ length: fins + 1 }, (_, d) => Array.from({ length: 2 ** d }, (_, k) => ({ d, k, x: xNode(d, k), y: yNivell(d), t: tipus(d) }))).flat();
+const W = Math.min(SEP * 0.9, 40);
+
+const nTasques = estrategia === 'leaf' ? 2 ** fins : 2 ** (fins + 1) - 2;
+const descripcio =
+	alt ??
+	(estrategia === 'leaf'
+		? `Estratègia leaf: el thread del single recorre l'arbre i crea ${nTasques} tasques ${ambTall ? `a la profunditat ${tall}, i cadascuna fa el seu subarbre seqüencialment` : 'a les fulles'}.`
+		: `Estratègia tree: cada crida crea les tasques dels seus fills; ${nTasques} tasques en total${ambTall ? `, fins a la profunditat ${tall}; per sota, cada tasca continua seqüencialment` : ''}.`);
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			Array.from({ length: nivells + 1 }, (_, d) => (
+				<text class="f-petit f-inici" x="0" y={yNivell(d)}>
+					d={d}, n={n / 2 ** d}
+				</text>
+			))
+		}
+		{
+			nodes
+				.filter((nd) => nd.d > 0)
+				.map((nd) => {
+					const px = xNode(nd.d - 1, Math.floor(nd.k / 2));
+					const py = yNivell(nd.d - 1);
+					// Qui crea les tasques, en corall: a leaf, el thread del single en recórrer l'arbre (discontinu);
+					// a tree, cada tasca crea les dues filles (continu)
+					const leaf = estrategia === 'leaf';
+					return <line class="f-linia-corall" style={leaf ? 'stroke-dasharray: 5 3' : 'stroke-width: 1.5'} x1={px} y1={py + 11} x2={nd.x} y2={nd.y - 12} />;
+				})
+		}
+		{
+			nodes.map((nd) =>
+				nd.t === 'tasca' ? (
+					<g>
+						<rect class="f-t1" x={nd.x - W / 2} y={nd.y - 11} width={W} height="22" />
+						<text class="f-tt1" x={nd.x} y={nd.y} style="font-size: 10px">
+							task
+						</text>
+					</g>
+				) : (
+					<circle class="f-caixa" cx={nd.x} cy={nd.y} r="9" />
+				),
+			)
+		}
+		{
+			ambTall &&
+				Array.from({ length: 2 ** tall! }, (_, k) => {
+					const x = xNode(tall!, k);
+					const y1 = yNivell(tall!) + 14;
+					const y2 = yNivell(nivells) - 8;
+					const mig = (FULLES * SEP) / 2 ** tall! / 2 - 6;
+					return <path class="f-caixa" d={`M${x},${y1} L${x + mig},${y2} L${x - mig},${y2} Z`} style={`fill: url(#${id}-ratllat)`} />;
+				})
+		}
+		{
+			ambTall &&
+				Array.from({ length: FULLES }, (_, k) => <rect class="f-t0" x={xNode(nivells, k) - 7} y={yNivell(nivells) - 7} width="14" height="14" />)
+		}
+		{ambTall && (
+			<g>
+				<line class="f-linia-corall" x1={XL - 10} y1={yNivell(tall!) + DY / 2 - 6} x2={XL + FULLES * SEP + 6} y2={yNivell(tall!) + DY / 2 - 6} style="stroke-dasharray: 7 4" />
+				<text class="f-etiqueta-forta f-inici" x={XL + FULLES * SEP + 10} y={yNivell(tall!) + DY / 2 - 6}>
+					cut-off
+				</text>
+			</g>
+		)}
+		{estrategia === 'leaf' && (
+			<text class="f-etiqueta-forta f-inici" x={xNode(0, 0) + 16} y={yNivell(0) - 4} style="font-family: var(--font-text); font-weight: 400">
+				thread del single (recorregut en profunditat)
+			</text>
+		)}
+	</svg>
+</Embolcall>

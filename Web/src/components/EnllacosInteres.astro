@@ -1,0 +1,242 @@
+---
+// «Enllaços d'interès»: repositoris, apunts o webs d'altres bandes que poden anar bé per a
+// l'assignatura. És un quadre petit al costat del dels apunts, amb el mateix aspecte: un botó obre
+// una finestra amb tots els enllaços. Cada enllaç porta el seu autor, si en té. Si l'assignatura
+// no en té cap, no surt res.
+import type { AssignaturaAmbTemes } from '../lib/contingut';
+import { ICONES } from '../lib/icones';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+}
+
+const { a } = Astro.props;
+const enllacos = a.entrada.data.enllacos;
+/** «https://www.github.com/algu/repo» → «github.com» */
+const domini = (href: string) => new URL(href).hostname.replace(/^www\./, '');
+const quants = enllacos.length === 1 ? '1 enllaç' : `${enllacos.length} enllaços`;
+---
+
+{
+	enllacos.length > 0 && (
+		<>
+			<div class="enllacos targeta tallat">
+				<p class="titol-enllacos">Enllaços d'interès</p>
+				<div class="fila-enllacos">
+					<svg class="icona-enllac" viewBox="0 0 24 24" aria-hidden="true">
+						<path d={ICONES.enllac} />
+					</svg>
+					<button class="boto" type="button" data-obre-enllacos>
+						Mostra'ls
+					</button>
+				</div>
+				<p class="quants suau">{quants} d'altres bandes</p>
+			</div>
+
+			<dialog class="dialeg-enllacos tallat" aria-labelledby="titol-dialeg-enllacos" data-dialeg-enllacos>
+				<form method="dialog">
+					<header>
+						<h2 id="titol-dialeg-enllacos">Enllaços d'interès</h2>
+						<button class="tanca" type="submit" value="cancel" aria-label="Tanca" title="Tanca">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.creu}></path></svg>
+						</button>
+					</header>
+					<p class="suau explicacio">Webs, repositoris i apunts d'altres bandes que et poden anar bé per a {a.sigla}.</p>
+					<ul class="llista">
+						{enllacos.map((e) => (
+							<li>
+								<a href={e.href} target="_blank" rel="noopener noreferrer">
+									<span class="titol-enllac">{e.titol}</span>
+									<svg class="icona-extern fletxa-fora" viewBox="0 0 24 24" aria-hidden="true">
+										<path d={ICONES.fletxaFora} />
+									</svg>
+									<span class="visualment-amagat"> (s'obre en una pestanya nova)</span>
+								</a>
+								{e.descripcio && <p class="descripcio">{e.descripcio}</p>}
+								<p class="detall suau">
+									{domini(e.href)}
+									{e.autor && <> · Per {e.autor}</>}
+								</p>
+							</li>
+						))}
+					</ul>
+				</form>
+			</dialog>
+		</>
+	)
+}
+
+<script>
+	const dialeg = document.querySelector<HTMLDialogElement>('[data-dialeg-enllacos]');
+	const obre = document.querySelector<HTMLButtonElement>('[data-obre-enllacos]');
+	if (dialeg && obre) {
+		obre.addEventListener('click', () => dialeg.showModal());
+		// Un clic fora de la finestra la tanca
+		dialeg.addEventListener('click', (e) => {
+			if (e.target === dialeg) dialeg.close();
+		});
+	}
+</script>
+
+<style>
+	/* Quadre petit, amb el mateix aspecte que el dels apunts */
+	.enllacos {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 1rem 1.5rem 1.1rem;
+		text-align: center;
+	}
+	.titol-enllacos {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 700;
+	}
+	.fila-enllacos {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	.icona-enllac {
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* El botó, igual que el de «Descarrega»: amb icona i com a mínim igual d'ample */
+	.fila-enllacos .boto {
+		min-width: 9.75rem;
+	}
+	.boto svg {
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.quants {
+		margin: 0;
+		font-size: var(--mida-m);
+	}
+
+	/* Finestra amb tots els enllaços */
+	.dialeg-enllacos {
+		--tall: 1rem;
+		width: min(34rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - 2rem);
+		padding: 1.5rem;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	/* La llista es desplaça per dins: el títol queda sempre a la vista */
+	.dialeg-enllacos[open] {
+		display: flex;
+	}
+	.dialeg-enllacos::backdrop {
+		background: rgb(30 27 75 / 0.55);
+	}
+	form {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		width: 100%;
+	}
+	header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	h2 {
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.tanca {
+		display: inline-flex;
+		flex-shrink: 0;
+		padding: 0.25rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	.tanca:hover {
+		color: var(--accent-text);
+	}
+	.tanca svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+	}
+	.explicacio {
+		margin: 0.5rem 0 0.75rem;
+		font-size: var(--mida-m);
+	}
+	.llista {
+		flex: 1 1 auto;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		list-style: none;
+	}
+	li {
+		padding: 0.75rem 0;
+	}
+	li + li {
+		border-top: 1px solid var(--vora);
+	}
+	a {
+		font-weight: 600;
+		text-decoration: none;
+	}
+	a:hover .titol-enllac {
+		text-decoration: underline;
+	}
+	.icona-extern {
+		display: inline-block;
+		width: 0.9em;
+		height: 0.9em;
+		margin-left: 0.25em;
+		vertical-align: -0.05em;
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.descripcio {
+		margin: 0.2rem 0 0;
+		font-size: var(--mida-m);
+	}
+	.detall {
+		margin: 0.2rem 0 0;
+		font-size: var(--mida-s);
+	}
+	.visualment-amagat {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	@media (max-width: 30rem) {
+		.dialeg-enllacos {
+			padding: 1.25rem 1rem;
+		}
+	}
+</style>

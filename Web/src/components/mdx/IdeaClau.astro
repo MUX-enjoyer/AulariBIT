@@ -1,0 +1,9 @@
+---
+// <IdeaClau>text</IdeaClau>: la idea que t'has d'endur de l'apartat (les «Idea clau» dels dossiers).
+import Caixa from './Caixa.astro';
+interface Props {
+	titol?: string;
+}
+---
+
+<Caixa tipus="idea" titol={Astro.props.titol}><slot /></Caixa>

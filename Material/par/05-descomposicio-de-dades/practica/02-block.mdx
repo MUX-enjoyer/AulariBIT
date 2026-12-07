@@ -1,0 +1,202 @@
+---
+titol: "Estratègia block"
+numero: 2
+resum: "Comprova que saps quin thread fa cada iteració amb block, què passa amb el residu, com es reparteix i per què block pot desequilibrar el temps encara que tots facin les mateixes iteracions."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Qui fa la iteració 7?" resposta="2">
+Un bucle de $N = 12$ iteracions (de la 0 a l'11) es reparteix amb **block** entre 4 threads (P0…P3).
+
+Quin thread fa la iteració 7?
+
+<Explicacio valor="3">
+Això seria repartint per torns: 0, 1, 2, 3, 0, 1…
+Amb block, cada thread fa un tros **contigu**. De quina mida és cada tros?
+</Explicacio>
+
+<Explicacio valor="1">
+Compta bé on comença cada tros: P0 fa les iteracions 0, 1 i 2. I P1?
+</Explicacio>
+
+<Explicacio>
+Amb block, cada thread fa $N / nt$ iteracions seguides. Quin tros conté la 7?
+</Explicacio>
+
+<Justificacio>
+Cada thread fa $12 / 4 = 3$ iteracions seguides: P0 de la 0 a la 2, P1 de la 3 a la 5, **P2 de la 6 a la 8** i P3 de la 9 a l'11.
+La iteració 7 és de **P2** (és $\lfloor 7 / 3 \rfloor = 2$).
+
+<DibuixIteracions n={12} nt={4} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]} ressaltaThread={2} alt="12 iteracions en block entre 4 threads: 0–2 a P0, 3–5 a P1, 6–8 a P2 (ressaltat) i 9–11 a P3." />
+</Justificacio>
+</Escriu>
+
+<Escriu titol="L'últim s'ho emporta tot" resposta="4">
+Fas servir el primer codi del capítol, el que fa `if (id == nt-1) end = N;`.
+Hi ha $N = 10$ iteracions i 4 threads.
+
+Quantes iteracions fa l'últim thread?
+
+<Explicacio valor="2">
+2 és `BS = N / nt` (divisió entera), el que fan els altres.
+Però $4 \cdot 2 = 8$: qui fa les 2 iteracions que sobren?
+</Explicacio>
+
+<Explicacio valor="3">
+Això seria repartint el residu d'un en un.
+Aquest codi, a qui dona **tot** el residu?
+</Explicacio>
+
+<Explicacio>
+Calcula `BS = N / nt` i el residu `N % nt`. Aquest codi dona tot el residu a l'últim.
+</Explicacio>
+
+<Justificacio>
+`BS = 10 / 4 = 2` i el residu és `10 % 4 = 2`.
+P0, P1 i P2 fan 2 iteracions, i P3, que acaba a `N`, en fa **4** ($2 + 2$): el doble que els altres.
+
+<DibuixIteracions n={10} nt={4} propietaris={[0, 0, 1, 1, 2, 2, 3, 3, 3, 3]} grups ressaltaThread={3} alt="10 iteracions: P0, P1 i P2 en fan 2 i P3 (ressaltat) en fa 4." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="El residu repartit" ordreFix>
+Fas servir el codi del capítol que reparteix el residu.
+Hi ha $N = 10$ iteracions i 4 threads.
+
+Quin dibuix mostra com queden repartides?
+
+<Figura quadricula>
+<DibuixIteracions nu lletra="A" n={10} nt={4} propietaris={[0, 0, 1, 1, 2, 2, 3, 3, 3, 3]} grups alt="A: P0, P1 i P2 fan 2 iteracions seguides i P3 en fa 4." />
+<DibuixIteracions nu lletra="B" n={10} nt={4} propietaris={[0, 1, 2, 3, 0, 1, 2, 3, 0, 1]} grups alt="B: les iteracions van per torns: 0, 1, 2, 3, 0, 1, 2, 3, 0, 1." />
+<DibuixIteracions nu lletra="C" n={10} nt={4} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 3, 3]} grups alt="C: P0 fa les iteracions 0 a 2, P1 de la 3 a la 5, P2 la 6 i la 7, i P3 la 8 i la 9." />
+<DibuixIteracions nu lletra="D" n={10} nt={4} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 2, 3]} grups alt="D: P0, P1 i P2 fan 3 iteracions seguides i P3 només en fa 1." />
+</Figura>
+
+<Opcio>
+A
+
+<Explicacio>
+Aquest és el codi d'abans: l'últim thread s'emporta tot el residu.
+Repartir-lo vol dir que alguns threads en fan **una** de més.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+B
+
+<Explicacio>
+Aquí també hi ha com a molt 1 iteració de diferència, però les iteracions van per torns.
+Continua sent block: cada thread ha de fer un tros **contigu**.
+</Explicacio>
+</Opcio>
+
+<Opcio bona>
+C
+</Opcio>
+
+<Opcio>
+D
+
+<Explicacio>
+Has donat 3 iteracions a tothom fins que s'acaben, i l'últim es queda amb 1.
+Quina diferència hi ha entre el que més en fa i el que menys? Repartint bé el residu, quina hauria de ser?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`BS = 2` i `res = 2`: els **2 primers** threads fan `BS + 1 = 3` iteracions, i els altres en fan 2.
+Cada thread continua tenint un tros contigu, i el desbalanceig és d'**1 sola iteració**: és el dibuix **C**.
+
+<DibuixIteracions n={10} nt={4} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 3, 3]} grups alt="P0 fa les iteracions 0 a 2, P1 de la 3 a la 5, P2 la 6 i la 7, i P3 la 8 i la 9." />
+</Justificacio>
+</Tria>
+
+<Tria titol="Tots fan 3 iteracions">
+Un bucle triangular de 12 iteracions: la iteració $i$ costa $i + 1$.
+El reparteixes amb block entre 4 threads, i cadascun fa 3 iteracions.
+Tot i això, el programa va més lent del que esperaves.
+
+Per què?
+
+<Opcio bona>
+L'últim thread té les iteracions més cares: fa molta més feina que el primer, i tots l'esperen.
+</Opcio>
+
+<Opcio>
+Perquè l'últim thread s'emporta el residu.
+
+<Explicacio>
+$12 / 4 = 3$ exacte: aquí no hi ha residu.
+Tots fan el mateix **nombre** d'iteracions. Fan la mateixa **feina**?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè amb block hi ha false sharing a totes les línies.
+
+<Explicacio>
+Amb block, cada thread treballa sobre línies seves: el false sharing, si n'hi ha, és només a les fronteres.
+Mira el cost de les iteracions de cada thread.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè block té mala localitat.
+
+<Explicacio>
+Al contrari: block és la millor estratègia per localitat, perquè cada thread recorre un tros contigu.
+El problema és en el cost de cada tros.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El balanceig **en elements** és perfecte, però el balanceig **en temps** no: P0 fa $1 + 2 + 3 = 6$ unitats de feina i P3, $10 + 11 + 12 = 33$.
+El programa acaba quan acaba P3.
+
+<DibuixIteracions n={12} nt={4} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} alt="Block amb cost i + 1: P0 fa 6 unitats de feina, P1 15, P2 24 i P3 33." />
+</Justificacio>
+</Tria>
+
+<Tria titol="On hi ha false sharing?">
+Repartint amb block, on pot aparèixer false sharing?
+
+<Opcio bona>
+Només a les fronteres entre blocs, si el final d'un thread i l'inici del següent cauen a la mateixa línia de cache.
+</Opcio>
+
+<Opcio>
+A totes les línies de cache, perquè tots els threads escriuen al mateix vector.
+
+<Explicacio>
+El false sharing no depèn del vector, sinó de la **línia**: hi ha d'haver dos threads a la mateixa línia.
+Amb trossos contigus, quines línies toquen dos threads?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Enlloc: amb block, el false sharing és impossible.
+
+<Explicacio>
+Dins de cada bloc, cap problema. Però on s'acaba el tros d'un thread comença el de l'altre.
+Aquells dos elements, han de ser per força a línies diferents?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Al mig de cada bloc, on el thread escriu més seguit.
+
+<Explicacio>
+Que un thread escrigui molt a les seves línies no és false sharing.
+Cal que **dos threads diferents** escriguin a la mateixa línia.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cada thread recorre un tros contigu, o sigui que gairebé totes les línies són d'un sol thread.
+Només la línia on s'acaba un bloc i comença el següent pot quedar compartida.
+
+<DibuixIteracions n={18} nt={3} propietaris={[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]} linia={4} falsSharing peu="18 elements en block entre 3 threads, amb 4 elements per línia. Només la segona línia (corall) té elements de dos threads: és la frontera entre P0 i P1." alt="18 elements en block entre 3 threads amb 4 elements per línia: només la línia dels elements 4 a 7 és compartida." />
+</Justificacio>
+</Tria>

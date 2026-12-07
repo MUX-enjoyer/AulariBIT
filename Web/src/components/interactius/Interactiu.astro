@@ -1,0 +1,12 @@
+---
+// Tria l'eina interactiva pel nom (el que es posa a «interactius» al frontmatter d'un capítol).
+import type { NomInteractiu } from '../../lib/interactius';
+import { PER_NOM } from './registre';
+
+interface Props {
+	nom: NomInteractiu;
+}
+const Eina = PER_NOM[Astro.props.nom];
+---
+
+<Eina />

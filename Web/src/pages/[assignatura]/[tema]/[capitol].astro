@@ -1,0 +1,1846 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import BarraTemari from '../../../components/BarraTemari.astro';
+import SobreCapitol from '../../../components/SobreCapitol.astro';
+import Interactiu from '../../../components/interactius/Interactiu.astro';
+import { componentsMdx } from '../../../components/mdx';
+import {
+	totesLesAssignatures,
+	veinsLectura,
+	enPreparacio,
+	numCapitol,
+	persones,
+	plural,
+	type AssignaturaAmbTemes,
+	type Tema,
+	type Capitol,
+} from '../../../lib/contingut';
+import { textEnLinia, textPla } from '../../../lib/text';
+import { enllacosEdita } from '../../../lib/edita';
+import { embedYoutube, idYoutube } from '../../../lib/video';
+import { lletraExercici } from '../../../lib/exercicis/mecaniques';
+import { ICONES } from '../../../lib/icones';
+
+export async function getStaticPaths() {
+	const assignatures = await totesLesAssignatures();
+	return assignatures.flatMap((a) =>
+		a.temes.flatMap((t) =>
+			// Els capítols en preparació no tenen pàgina (a les llistes surten sense enllaç)
+			t.capitols.filter((c) => !enPreparacio(c)).map((c) => ({
+				params: { assignatura: a.slug, tema: t.slug, capitol: c.slug },
+				props: { a, t, c },
+			})),
+		),
+	);
+}
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	t: Tema;
+	c: Capitol;
+}
+
+const { a, t, c } = Astro.props;
+const d = c.entrada.data;
+const sigla = a.entrada.data.sigla;
+// Si el capítol té pràctica, la porta la barra de dalt i la targeta «Practica-ho» del final: el
+// «Següent» salta la pràctica i va al capítol següent
+const { anterior } = veinsLectura(a, c.id);
+const { seguent } = veinsLectura(a, c.practica?.id ?? c.id);
+// Les fletxetes del costat del títol: el capítol anterior i el següent (la teoria, saltant pràctiques)
+const totsCapitols = a.temes.flatMap((tm) => tm.capitols.map((cc) => ({ ruta: cc.ruta, etiqueta: `${tm.numero}.${cc.numero}`, titol: cc.titol })));
+const posCapitol = totsCapitols.findIndex((x) => x.ruta === c.ruta);
+const capAnterior = totsCapitols[posCapitol - 1] ?? null;
+const capSeguent = totsCapitols[posCapitol + 1] ?? null;
+// La darrera paraula del títol va enganxada a l'estrella, perquè l'estrella no quedi sola en una línia
+const paraulesTitol = d.titol.split(' ');
+const darreraParaula = paraulesTitol.pop();
+const iniciTitol = paraulesTitol.length > 0 ? `${paraulesTitol.join(' ')} ` : '';
+const { Content, headings } = await render(c.entrada);
+// Índex del capítol: només els apartats (##), i només si n'hi ha prou perquè valgui la pena
+const index = headings.filter((h) => h.depth === 2);
+// «Has vist algun error?» i «Tinc un dubte»: al formulari del Fòrum amb el tipus i el capítol
+// ja posats (d'aquí en surten l'assignatura, el capítol i l'assumpte)
+const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capitol=${c.id}`;
+const avisaError = perCollaborar('error');
+const preguntaDubte = perCollaborar('dubte');
+const teText = (c.entrada.body ?? '').trim().length > 0;
+// Les eines que ja surten dins del text (<Eina nom="…">) no es repeteixen a dalt
+const einesDalt = d.interactius.filter((nom) => !(c.entrada.body ?? '').includes(`<Eina nom="${nom}"`));
+// El sumari porta els apartats, si n'hi ha
+const ambApartats = teText && index.length > 0;
+// El quadre «En aquest capítol» (només si hi ha prou apartats). La porta als exercicis va a la seva
+// dreta; si no hi ha quadre, a la fila de l'autor.
+const ambIndex = teText && index.length >= 3;
+const autors = await persones(d.autors);
+// Només en local: botó per obrir el capítol al VS Code i un llapis a cada apartat
+const edita = await enllacosEdita(c.entrada.id);
+const llapis = edita ? index.map((h, i) => ({ id: h.slug, href: edita.apartats[i] })).filter((l) => l.href) : [];
+const video = d.video ? idYoutube(d.video) : null;
+// El fitxer del capítol dins del repositori: «Material/par/02-mesurar/03-amdahl.mdx»
+const camiMdx = `Material/${c.entrada.id}.mdx`;
+---
+
+<Base titol={`${d.titol} · ${sigla}`} descripcio={textPla(d.resum)}>
+	{teText && <div class="barra-lectura" aria-hidden="true" data-barra-lectura></div>}
+	<div class="amb-temari">
+		<BarraTemari a={a} actual={c} proposa={{ cami: camiMdx, torna: c.ruta }} />
+		<div class="centre">
+			{/* data-pagefind-*: el cercador (Pagefind) només indexa els capítols. Del capítol en treu
+			    el títol (h1), on és (meta «on» aquí i «num» a l'h1: un camp per atribut) i el text;
+			    els controls no hi compten. */}
+			{/* La barra de dalt: el capítol al mig, amb dues fletxetes tènues cap als capítols veïns. Al
+			    mòbil, enganxada sota la capçalera, amb «← Torna a PRO2» i l'apartat que llegeixes a
+			    l'esquerra i el ↑ a la dreta. */}
+			<nav class="fil" aria-label="On ets" data-fil data-pagefind-ignore>
+				<span class="fil-on" data-fil-on>
+					<a class="fil-tema enrere" href={t.ruta} title={`Torna al tema: T${t.numero} · ${t.titol}`}>
+						<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
+						<span>Torna a {sigla}</span>
+					</a>
+					<span class="fil-apartat" data-fil-apartat></span>
+				</span>
+				<span class="fil-mig">
+					{
+						capAnterior ? (
+							<a class="vei-titol" href={capAnterior.ruta} title={`Anterior: ${capAnterior.etiqueta} · ${capAnterior.titol}`} aria-label={`Capítol anterior: ${capAnterior.titol}`}>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.anterior}></path></svg>
+							</a>
+						) : (
+							<span class="vei-titol" aria-hidden="true" />
+						)
+					}
+					<strong class="fil-capitol" aria-current="page" title={`${numCapitol(t, c)} · ${d.titol}`}>
+						<span class="num">{numCapitol(t, c)} –</span> {d.titol}
+					</strong>
+					{
+						capSeguent ? (
+							<a class="vei-titol" href={capSeguent.ruta} title={`Següent: ${capSeguent.etiqueta} · ${capSeguent.titol}`} aria-label={`Capítol següent: ${capSeguent.titol}`}>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.seguent}></path></svg>
+							</a>
+						) : (
+							<span class="vei-titol" aria-hidden="true" />
+						)
+					}
+				</span>
+				<span class="fil-eines">
+					<button class="amunt" type="button" data-amunt aria-label="Torna a dalt" title="Torna a dalt">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.amunt}></path></svg>
+					</button>
+				</span>
+			</nav>
+			{/* A l'ordinador, «Torna», tornar a dalt i pantalla completa van als marges, enganxats a dalt
+			    mentre baixes; la barra del títol no s'enganxa i se'n va amb el text. (Al mòbil, la barra
+			    sí que s'enganxa i porta «Torna» i el ↑.) */}
+			<div class="eines-costat esquerra" data-pagefind-ignore>
+				<div class="enganxat">
+					<a class="boto-costat enrere-costat" href={t.ruta} title={`Torna a ${sigla}: T${t.numero} · ${t.titol}`}>
+						<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
+						<span class="text">Torna a {sigla}</span>
+					</a>
+				</div>
+			</div>
+			<div class="eines-costat dreta" data-pagefind-ignore>
+				<div class="enganxat">
+					<button class="boto-costat" type="button" data-amunt aria-label="Torna a dalt" title="Torna a dalt">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.amunt}></path></svg>
+					</button>
+					<button class="boto-costat boto-quadre" type="button" data-pantalla-completa aria-pressed="false" title="Pantalla completa (F11)" aria-label="Pantalla completa">
+						<svg viewBox="0 0 24 24" aria-hidden="true" class="entra"><path d={ICONES.pantallaCompleta}></path></svg>
+						<svg viewBox="0 0 24 24" aria-hidden="true" class="surt"><path d={ICONES.surtPantalla}></path></svg>
+					</button>
+				</div>
+			</div>
+			<article
+				class="contenidor-text capitol"
+				data-pagefind-body
+				data-pagefind-meta={`on:${sigla} · T${t.numero} ${t.titol}`}
+				data-pagefind-filter={`assignatura:${sigla}`}
+			>
+				<header>
+					{/* El títol. El fet es marca sol en arribar al final (allà es pot desfer). L'estrella de preferit va enganxada al final del títol (sense sessió també hi és: en
+					    prémer-la, et porta a iniciar sessió i et torna aquí). */}
+					<h1 data-pagefind-meta={`num:${t.numero}.${c.numero}`}>
+						{iniciTitol}<span class="sense-tall">{darreraParaula}<button class="estrella" type="button" data-desa={c.id} aria-pressed="false" aria-label="Afegeix-lo als preferits" title="Afegeix-lo als preferits" hidden data-pagefind-ignore>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d={ICONES.estrella}></path>
+							</svg>
+						</button></span>
+					</h1>
+					{/* Qui l'ha fet a l'esquerra i la porta als exercicis a la dreta, en corall. El botó no depèn
+					    del títol: el títol, sigui llarg o curt, ocupa tota l'amplada. */}
+					<div class="fila-autoria">
+						{
+							(autors.length > 0 || d.collaboradors.length > 0) && (
+								<div class="autoria" data-pagefind-ignore>
+									<SobreCapitol autors={autors} collaboradors={d.collaboradors} avisaError="" parts="autor" />
+								</div>
+							)
+						}
+						{
+							c.practica && !ambIndex && (
+								<a class="a-practica" href={c.practica.ruta} title={`Els exercicis del capítol: ${plural(c.practica.exercicis.length, 'exercici', 'exercicis')}`} data-pagefind-ignore>
+									<svg class="llapis" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
+									<span>Exercicis {t.numero}.{c.numero}</span>
+									<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
+								</a>
+							)
+						}
+					</div>
+					<p class="avis-progres" role="status" data-avis-progres hidden data-pagefind-ignore></p>
+					<p class="resum" set:html={textEnLinia(d.resum)} />
+					{
+						edita && (
+							<a class="boto boto-secundari edita" href={edita.fitxer} title="Obre el capítol al VS Code (només en local)">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
+								Edita
+							</a>
+						)
+					}
+				</header>
+				{
+					video && (
+						<div class="video tallat" id="video">
+							<iframe
+								src={embedYoutube(video)}
+								title={`Vídeo: ${d.titol}`}
+								loading="lazy"
+								allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+								referrerpolicy="strict-origin-when-cross-origin"
+								allowfullscreen
+							/>
+						</div>
+					)
+				}
+				{
+					llapis.length > 0 && (
+						<script is:inline type="application/json" data-llapis set:html={JSON.stringify(llapis)} />
+					)
+				}
+
+
+				{einesDalt.map((nom) => <Interactiu nom={nom} />)}
+
+				{
+					ambIndex && (
+						<nav class="index-capitol tallat" aria-label="Apartats del capítol">
+							{/* Al mòbil, plegat: el text comença de seguida i l'índex s'obre amb un toc */}
+							<details class="llista-index" open data-index-capitol>
+								<summary>
+									En aquest capítol
+									<span class="nombre-index">{index.length} apartats</span>
+									<svg class="xebro-index" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.avall}></path></svg>
+								</summary>
+								<ol>
+									{index.map((h) => (
+										<li>
+											<a href={`#${h.slug}`}>{h.text}</a>
+										</li>
+									))}
+								</ol>
+							</details>
+							<script is:inline>
+								if (matchMedia('(max-width: 40rem)').matches) document.querySelector('[data-index-capitol]')?.removeAttribute('open');
+							</script>
+							{/* La meitat dreta: la porta als exercicis, amb la llista (a, b, c…) com la dels apartats */}
+							{
+								c.practica && (
+									<div class="porta-index" data-pagefind-ignore>
+										<a class="cap-porta" href={c.practica.ruta}>
+											<svg class="llapis" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
+											<span>
+												<strong>Practica-ho</strong>
+												<span class="suau">{plural(c.practica.exercicis.length, 'exercici', 'exercicis')} del {t.numero}.{c.numero}</span>
+											</span>
+										</a>
+										<ol class="exercicis-porta">
+											{c.practica.exercicis.map((e, i) => (
+												<li>
+													<a href={`${c.practica!.ruta}#${lletraExercici(i)}`} title={`Exercici ${t.numero}.${c.numero}${lletraExercici(i)}`}>
+														<span class="lletra-porta">{lletraExercici(i)}</span>
+														<span class="nom-porta" set:html={e.titol ? textEnLinia(e.titol) : 'Exercici'} />
+													</a>
+												</li>
+											))}
+										</ol>
+										<a class="boto-porta" href={c.practica.ruta}>
+											<span class="dins-boto-porta">
+												<svg class="llapis-boto" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
+												Exercicis {t.numero}.{c.numero}
+											</span>
+											<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
+										</a>
+									</div>
+								)
+							}
+						</nav>
+					)
+				}
+
+				{
+					teText && (
+						<div class="text-capitol">
+							<Content components={componentsMdx} />
+						</div>
+					)
+				}
+
+				{/* Just després del text: quan això es veu, el capítol queda fet (Progres.astro).
+				    Només als capítols amb text: si no n’hi ha, no hi ha res que hagis acabat de llegir. */}
+				{teText && <div class="sentinella" data-sentinella={c.id} aria-hidden="true" />}
+
+				{/* Al final, un sol botó que diu l'estat i el canvia: el cercle buit i «Marca'l com a fet»;
+				    fet, el cercle corall amb la ✓ i «Marcat com a fet» (clicar-lo el desmarca) */}
+				<p class="estat-fet" data-estat-fet={c.id} hidden>
+					<button type="button" class="boto boto-secundari" data-commuta-fet aria-pressed="false">
+						<span class="rodona-estat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICONES.fetRodona}></path></svg></span>
+						<span data-text-estat>Marca'l com a fet</span>
+					</button>
+				</p>
+
+				{/* Has acabat de llegir: la pràctica del capítol, d'un clic */}
+				{
+					c.practica && (
+						<a class="practica-ho" href={c.practica.ruta} data-marca-en-sortir={c.id} data-pagefind-ignore>
+							<svg class="llapis" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
+							<span class="text-practica-ho">
+								<strong>Practica-ho</strong>
+								<span class="suau">{plural(c.practica.exercicis.length, 'exercici', 'exercicis')} del {t.numero}.{c.numero}</span>
+							</span>
+							<span class="boto">
+								Comença
+								<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
+							</span>
+						</a>
+					)
+				}
+
+				<footer class="peu-capitol" data-pagefind-ignore>
+					<div class="meta-peu">
+						<SobreCapitol autors={autors} collaboradors={d.collaboradors} avisaError={avisaError} preguntaDubte={preguntaDubte} parts="ajuda" />
+					</div>
+					<nav class="veins" aria-label="Capítols veïns">
+						{
+							anterior ? (
+								<a class="boto boto-secundari vei" href={anterior.ruta}>
+									<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
+									<span class="text-vei">
+										<span class="direccio">Anterior · {anterior.etiqueta}</span>
+										{anterior.titol}
+									</span>
+								</a>
+							) : (
+								<span />
+							)
+						}
+						{
+							seguent && (
+								<a class="boto vei seguent" href={seguent.ruta} data-marca-en-sortir={c.id}>
+									<span class="text-vei">
+										<span class="direccio">Següent · {seguent.etiqueta}</span>
+										{seguent.titol}
+									</span>
+									<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
+								</a>
+							)
+						}
+					</nav>
+				</footer>
+			</article>
+		</div>
+		<script is:inline>
+			// Abans de pintar: el sumari de la dreta, obert o plegat com el vas deixar; si no has
+			// triat mai, obert només si hi cap sense estrènyer el text
+			(() => {
+				let estat = null;
+				try {
+					estat = localStorage.getItem('sumari');
+				} catch {}
+				document.documentElement.dataset.sumari =
+					estat === 'obert' || estat === 'plegat' ? estat : matchMedia('(min-width: 92rem)').matches ? 'obert' : 'plegat';
+			})();
+		</script>
+		{/* A l'ordinador el sumari és fix (passa per sobre del peu): aquest és el seu lloc a la pàgina */}
+		<div class="lloc-lateral" aria-hidden="true"></div>
+		<aside class="lateral" id="sumari" aria-label="Sumari del capítol" data-lateral>
+			<div class="cap-lateral">
+				<button class="plega-sumari" type="button" data-plega-sumari aria-controls="sumari" aria-label="Plega el sumari" title="Plega el sumari">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.desplega}></path></svg>
+				</button>
+				<p class="titol-lateral">Sumari</p>
+			</div>
+			<div class="cos-lateral">
+				{
+					ambApartats && (
+						<nav class="aquesta-pagina" id="sumari-apartats" aria-label="Apartats">
+							<ol>
+								{index.map((h) => (
+									<li>
+										<a href={`#${h.slug}`} data-apartat={h.slug} title={h.text}>
+											{h.text}
+										</a>
+									</li>
+								))}
+							</ol>
+						</nav>
+					)
+				}
+				<div class="sobre-capitol">
+					<SobreCapitol autors={autors} collaboradors={d.collaboradors} avisaError={avisaError} preguntaDubte={preguntaDubte} parts="ajuda" />
+				</div>
+			</div>
+		</aside>
+	</div>
+</Base>
+
+<script>
+	import { iniciaPantallaCompleta } from '../../../lib/pantalla-completa';
+	iniciaPantallaCompleta(document.querySelector<HTMLButtonElement>('[data-pantalla-completa]'));
+
+	// Només en local: un llapis al costat de cada apartat que l'obre al VS Code
+	const dadesLlapis = document.querySelector('[data-llapis]');
+	if (dadesLlapis) {
+		for (const { id, href } of JSON.parse(dadesLlapis.textContent ?? '[]') as { id: string; href: string }[]) {
+			const titol = document.getElementById(id);
+			if (!titol) continue;
+			const a = document.createElement('a');
+			a.className = 'llapis';
+			a.href = href;
+			a.title = 'Edita aquest apartat al VS Code';
+			a.setAttribute('aria-label', 'Edita aquest apartat');
+			// El ✎ va amb CSS: així no entra al textContent del títol (la franja de dalt el copia)
+			titol.appendChild(a);
+		}
+	}
+
+	// Barra de lectura (només si el capítol té text)
+	const barra = document.querySelector<HTMLElement>('[data-barra-lectura]');
+	if (barra) {
+		const actualitza = () => {
+			const article = document.querySelector<HTMLElement>('.capitol')!;
+			const total = article.offsetTop + article.offsetHeight - innerHeight;
+			barra.style.setProperty('--llegit', String(Math.min(1, Math.max(0, scrollY / Math.max(1, total)))));
+		};
+		addEventListener('scroll', actualitza, { passive: true });
+		actualitza();
+	}
+
+	// Botó de tornar a dalt: gris (desactivat) mentre ja ets a dalt de tot, perquè es vegi que no fa res
+	// L'índex del capítol: en prémer un apartat, hi baixa lliscant en lloc de saltar-hi
+	document.querySelectorAll<HTMLAnchorElement>('.llista-index a[href^="#"]').forEach((enllac) =>
+		enllac.addEventListener('click', (e) => {
+			const desti = document.getElementById(decodeURIComponent(enllac.hash.slice(1)));
+			if (!desti) return;
+			e.preventDefault();
+			desti.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			history.pushState(null, '', enllac.hash);
+		}),
+	);
+
+	const amunts = document.querySelectorAll<HTMLButtonElement>('[data-amunt]');
+	amunts.forEach((amunt) =>
+		amunt.addEventListener('click', () =>
+			scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+		),
+	);
+	const marcaAmunt = () => {
+		const aDalt = scrollY < 8;
+		amunts.forEach((amunt) => (amunt.disabled = aDalt));
+	};
+	addEventListener('scroll', marcaAmunt, { passive: true });
+	marcaAmunt();
+
+	// Barra: si on ets no hi cap a l'esquerra, retalla per passos (el tema queda en «T7», després fora l'apartat)
+	const fil = document.querySelector<HTMLElement>('[data-fil]')!;
+	const on = fil.querySelector<HTMLElement>('[data-fil-on]')!;
+	const ajustaFil = () => {
+		fil.classList.remove('tema-curt', 'sense-apartat');
+		fil.classList.add('mesura');
+		const noHiCap = () => on.scrollWidth > on.clientWidth + 1;
+		if (noHiCap()) fil.classList.add('tema-curt');
+		if (noHiCap()) fil.classList.add('sense-apartat');
+		fil.classList.remove('mesura');
+	};
+	new ResizeObserver(ajustaFil).observe(on);
+	document.fonts.ready.then(ajustaFil);
+
+	// L'apartat que estàs llegint: el darrer ## que ha passat del primer terç de la pantalla.
+	// Surt a la franja i l'avisa amb l'event «apartat» (la barra del temari el marca).
+	const titols = [...document.querySelectorAll<HTMLElement>('.text-capitol h2[id]')];
+	const textApartat = document.querySelector<HTMLElement>('[data-fil-apartat]')!;
+	if (titols.length) {
+		let pendent = false;
+		let anterior: string | undefined;
+		const marca = () => {
+			pendent = false;
+			let vist: HTMLElement | undefined;
+			for (const h of titols) if (h.getBoundingClientRect().top < innerHeight * 0.3) vist = h;
+			if (vist?.id === anterior) return;
+			anterior = vist?.id;
+			textApartat.textContent = vist?.textContent ?? '';
+			ajustaFil();
+			document
+				.querySelectorAll<HTMLAnchorElement>('[data-apartat]')
+				.forEach((a) => a.classList.toggle('vist', a.dataset.apartat === vist?.id));
+			document.dispatchEvent(new CustomEvent('apartat', { detail: vist?.id ?? null }));
+		};
+		addEventListener(
+			'scroll',
+			() => {
+				if (!pendent) {
+					pendent = true;
+					requestAnimationFrame(marca);
+				}
+			},
+			{ passive: true },
+		);
+		requestAnimationFrame(marca);
+	}
+
+	// Sumari de la dreta: el botó el plega o el desplega, i se'n recorda
+	const lateral = document.querySelector<HTMLElement>('[data-lateral]')!;
+	const plegaSumari = lateral.querySelector<HTMLButtonElement>('[data-plega-sumari]')!;
+	const pintaSumari = () => {
+		const plegat = document.documentElement.dataset.sumari === 'plegat';
+		const text = plegat ? 'Mostra el sumari' : 'Plega el sumari';
+		plegaSumari.setAttribute('aria-label', text);
+		plegaSumari.title = text;
+		plegaSumari.setAttribute('aria-expanded', String(!plegat));
+	};
+	plegaSumari.addEventListener('click', () => {
+		const estat = document.documentElement.dataset.sumari === 'plegat' ? 'obert' : 'plegat';
+		document.documentElement.dataset.sumari = estat;
+		plegaSumari.blur();
+		try {
+			localStorage.setItem('sumari', estat);
+		} catch {}
+		pintaSumari();
+	});
+	pintaSumari();
+
+	// Sumari plegat: les ratlletes fan de barra de desplaçament. Premes i arrossegues amunt o avall i
+	// el text et segueix; entre dues ratlletes, a mig camí entre els dos apartats.
+	const ratlletes = lateral.querySelector<HTMLOListElement>('.aquesta-pagina > ol');
+	if (ratlletes && titols.length) {
+		const plegat = () => document.documentElement.dataset.sumari === 'plegat';
+		const marge = parseFloat(getComputedStyle(titols[0]).scrollMarginTop) || 0;
+		const enllacos = [...ratlletes.querySelectorAll<HTMLAnchorElement>('a[data-apartat]')].filter((a) =>
+			document.getElementById(a.dataset.apartat!),
+		);
+		const ves = (y: number) => {
+			const centres = enllacos.map((a) => {
+				const r = a.getBoundingClientRect();
+				return r.top + r.height / 2;
+			});
+			const posicions = enllacos.map(
+				(a) => document.getElementById(a.dataset.apartat!)!.getBoundingClientRect().top + scrollY - marge,
+			);
+			let desti = posicions[0];
+			if (y >= centres[centres.length - 1]) desti = posicions[posicions.length - 1];
+			else
+				for (let i = 0; i < centres.length - 1; i++)
+					if (y >= centres[i] && y < centres[i + 1]) {
+						const f = (y - centres[i]) / (centres[i + 1] - centres[i]);
+						desti = posicions[i] + f * (posicions[i + 1] - posicions[i]);
+					}
+			scrollTo({ top: desti, behavior: 'auto' });
+		};
+		ratlletes.addEventListener('pointerdown', (e) => {
+			if (!plegat() || e.button !== 0) return;
+			e.preventDefault();
+			ratlletes.setPointerCapture(e.pointerId);
+			ratlletes.classList.add('arrossegant');
+			ves(e.clientY);
+		});
+		ratlletes.addEventListener('pointermove', (e) => {
+			if (ratlletes.hasPointerCapture(e.pointerId)) ves(e.clientY);
+		});
+		const deixa = () => ratlletes.classList.remove('arrossegant');
+		ratlletes.addEventListener('pointerup', deixa);
+		ratlletes.addEventListener('pointercancel', deixa);
+		// Plegat, el clic del ratolí ja l'ha fet l'arrossegament: que l'enllaç no torni a saltar
+		// (amb el teclat, detail és 0 i l'enllaç funciona com sempre)
+		ratlletes.addEventListener('click', (e) => {
+			if (plegat() && e.detail > 0) e.preventDefault();
+		});
+	}
+
+	// ← i → per passar al capítol anterior o al següent (si no estàs escrivint enlloc)
+	document.addEventListener('keydown', (e) => {
+		if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		const t = e.target as HTMLElement;
+		if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || document.querySelector('dialog[open]')) return;
+		// Dins de les eines interactives, dels botons o de les zones que es desplacen, les fletxes són seves
+		if (t.closest('.interactiu, button, [tabindex], pre, table, .katex-display, .astro-code')) return;
+		const vei = document.querySelector<HTMLAnchorElement>(e.key === 'ArrowLeft' ? '.veins a.vei:not(.seguent)' : '.veins a.vei.seguent');
+		// click() i no location.href: així passa pel mateix lloc que el clic, i el capítol es marca
+		if (vei) vei.click();
+	});
+</script>
+
+<style>
+	/* A l'ordinador: temari a l'esquerra, text al mig i, si hi cap, la columna de la dreta.
+	   (Per passar de capítol, els botons del final i les tecles ← i →.) */
+	.lateral,
+	.lloc-lateral {
+		display: none;
+	}
+	@media (min-width: 72rem) {
+		.amb-temari {
+			display: flex;
+			align-items: flex-start;
+		}
+		.centre {
+			flex: 1;
+			min-width: 0;
+			display: grid;
+			/* Als marges, com a mínim el lloc de les eines dels costats («← Torna a PRO2», sempre amb el
+			   text, i ↑ i pantalla completa l'un al costat de l'altre) */
+			grid-template-columns: minmax(9.5rem, 1fr) minmax(0, var(--amplada-text)) minmax(9.5rem, 1fr);
+		}
+		/* Amb el temari i el sumari tancats, el text s'eixampla per aprofitar la pantalla (la barra
+		   de dalt el segueix, perquè també es mesura amb --amplada-text) */
+		:global(html[data-temari='tancat'][data-sumari='plegat']) .centre {
+			--amplada-text: 54rem;
+		}
+		/* La barra, a tota l'amplada de la columna del mig (com la de la pràctica); el text, a sota */
+		.centre > .fil {
+			grid-row: 1;
+			grid-column: 1 / -1;
+		}
+		.centre > .capitol {
+			grid-row: 2;
+			grid-column: 2;
+		}
+		/* Les eines dels marges: ocupen la columna del costat de dalt a baix i s'hi enganxen */
+		.centre > .eines-costat {
+			grid-row: 1 / span 2;
+			z-index: 6;
+			min-width: 0;
+			container-type: inline-size;
+		}
+		.centre > .esquerra {
+			grid-column: 1;
+		}
+		.centre > .dreta {
+			grid-column: 3;
+		}
+	}
+	/* Columna de la dreta, amb una línia com la del temari i un botó per plegar-la. La capçalera
+	   es queda fixa a dalt i només es desplaça el cos, amb la barra a l'esquerra perquè no es
+	   confongui amb la de la pàgina. Plegada, el text guanya l'amplada de la columna. */
+	@media (min-width: 72rem) {
+		/* Fix (no enganxat), com el temari: al final de la pàgina el peu passa per sota i la capçalera
+		   del sumari es veu sempre. El seu lloc a la pàgina el guarda .lloc-lateral. */
+		.lloc-lateral {
+			display: block;
+			flex-shrink: 0;
+			align-self: stretch;
+			width: 20rem;
+		}
+		:global(html[data-sumari='plegat']) .lloc-lateral {
+			width: 3.25rem;
+		}
+		.lateral {
+			position: fixed;
+			top: calc(4rem + 1.5px);
+			bottom: 0;
+			right: 0;
+			z-index: 6; /* per sobre de la franja enganxada i del peu */
+			display: flex;
+			flex-direction: column;
+			width: 20rem; /* la mateixa que el temari: les dues columnes, simètriques */
+			border-left: 1.5px solid var(--vora);
+			background: var(--fons);
+			font-size: var(--mida-s);
+		}
+		.cos-lateral {
+			flex: 1;
+			min-height: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 1.5rem;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 1.5rem 1rem 1.5rem 0.75rem;
+			direction: rtl; /* la barra de desplaçament, a l'esquerra */
+		}
+		.cos-lateral > * {
+			direction: ltr;
+		}
+		/* L'ajuda ja surt a la dreta */
+		.meta-peu {
+			display: none;
+		}
+
+		/* Plegada, com el temari: una franja estreta amb el botó « i, a sota, una ratlleta per
+		   apartat (la de l'apartat que llegeixes, en corall) */
+		:global(html[data-sumari='plegat']) .lateral {
+			align-items: center;
+			width: 3.25rem;
+			border-left: 0; /* com el temari plegat: només el botó */
+		}
+		/* Plegat, el botó es queda a la mateixa altura que obert (i que els botons de la barra) */
+		:global(html[data-sumari='plegat']) .lateral .cap-lateral {
+			padding: 0 0.5rem;
+			border-bottom: 0;
+		}
+		:global(html[data-sumari='plegat']) .cos-lateral {
+			align-items: center;
+			gap: 1rem;
+			padding: 1rem 0.5rem 0.75rem;
+		}
+		:global(html[data-sumari='plegat']) .lateral .titol-lateral {
+			display: none;
+		}
+		/* Cada ratlleta és un enllaç a l'apartat, amb prou alçada per clicar-la */
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			border-left: 0;
+			cursor: grab;
+			touch-action: none;
+			user-select: none;
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol.arrossegant {
+			cursor: grabbing;
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol a {
+			cursor: inherit;
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol a {
+			width: 1.75rem;
+			margin: 0;
+			padding: 0.3rem 0;
+			border: 0;
+			overflow: hidden;
+			color: transparent;
+			font-size: 0;
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol a::before {
+			content: '';
+			display: block;
+			width: 0.9rem;
+			height: 2px;
+			margin: 0 auto;
+			background: var(--vora);
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol a:hover::before {
+			background: var(--tinta-suau);
+		}
+		:global(html[data-sumari='plegat']) .lateral .aquesta-pagina > ol a.vist::before {
+			width: 1.3rem;
+			background: var(--corall);
+		}
+		/* A baix de tot, les icones d'avisar d'un error i de col·laborar */
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(.sobre) {
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0;
+			background: none;
+			clip-path: none;
+		}
+		/* Plegat, el cos no retalla res: així les icones es poden desplegar cap al text */
+		:global(html[data-sumari='plegat']) .cos-lateral {
+			overflow: visible;
+		}
+		/* Cada icona guarda el seu quadre; en passar-hi el ratolí, el botó es desplega cap a
+		   l'esquerra i apareix el text (la icona no es mou) */
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(li) {
+			position: relative;
+			width: 2.25rem;
+			height: 2.25rem;
+		}
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(.text) {
+			max-width: 0;
+			overflow: hidden;
+			white-space: nowrap;
+			opacity: 0;
+			transition:
+				max-width 0.2s,
+				opacity 0.2s;
+		}
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(li > a:is(:hover, :focus-visible) .text) {
+			max-width: 14rem;
+			opacity: 1;
+			text-decoration: none;
+		}
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(li > a) {
+			--tall: 0.35rem;
+			position: absolute;
+			top: 0;
+			right: 0;
+			z-index: 1;
+			display: flex;
+			flex-direction: row-reverse;
+			align-items: center;
+			gap: 0;
+			box-sizing: border-box;
+			min-width: 2.25rem;
+			height: 2.25rem;
+			padding: 0 0.53rem;
+			background: var(--fons-targeta);
+			color: var(--tinta);
+			white-space: nowrap;
+			transition: gap 0.2s;
+			clip-path: polygon(
+				var(--tall) 0,
+				100% 0,
+				100% calc(100% - var(--tall)),
+				calc(100% - var(--tall)) 100%,
+				0 100%,
+				0 var(--tall)
+			);
+		}
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(li > a:is(:hover, :focus-visible)) {
+			gap: 0.5rem;
+			background: var(--fons-sobre);
+		}
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(svg) {
+			width: 1.15rem;
+			height: 1.15rem;
+			margin: 0;
+		}
+		:global(html[data-sumari='plegat']) .plega-sumari svg {
+			transform: scaleX(-1);
+		}
+	}
+	@media (min-width: 72rem) and (prefers-reduced-motion: reduce) {
+		:global(html[data-sumari='plegat']) .lateral .sobre-capitol :global(:is(li > a, .text)) {
+			transition: none;
+		}
+	}
+	/* Capçalera com la del temari, però al revés: el botó a la vora que toca el text */
+	.cap-lateral {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		box-sizing: border-box;
+		flex-shrink: 0;
+		min-height: var(--alt-capcalera-lateral); /* la mateixa que la del temari */
+		padding: 0.75rem 1rem 0.75rem 0.75rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	/* Plegar: el mateix botó que el del temari, a la vora que toca el text */
+	.plega-sumari {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		cursor: pointer;
+		clip-path: polygon(
+			var(--tall) 0,
+			100% 0,
+			100% calc(100% - var(--tall)),
+			calc(100% - var(--tall)) 100%,
+			0 100%,
+			0 var(--tall)
+		);
+	}
+	.plega-sumari:hover {
+		background: var(--fons-sobre);
+	}
+	.plega-sumari svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.15s;
+	}
+	.titol-lateral {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		font-size: var(--mida-text);
+	}
+	/* Com a GitBook: una línia i la marca corall de l'apartat que llegeixes */
+	.aquesta-pagina ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-left: 1.5px solid var(--vora);
+	}
+	.aquesta-pagina a {
+		display: block;
+		margin-left: -1.5px;
+		padding: 0.5rem 0 0.5rem 0.8rem; /* el mateix aire que els capítols del temari */
+		border-left: 4px solid transparent;
+		color: var(--tinta-suau);
+		line-height: 1.35;
+		text-decoration: none;
+	}
+	.aquesta-pagina a:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+	}
+	.aquesta-pagina a.vist {
+		border-left-color: var(--corall);
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	/* A baix de tot de la columna */
+	.sobre-capitol {
+		margin-top: auto;
+	}
+	header {
+		padding: 1.75rem 0 0.5rem;
+	}
+
+	/* La barra de dalt. Tres parts: on ets a l'esquerra, el capítol al mig (entre les fletxetes dels
+	   veïns) i, a la dreta, tornar a dalt i pantalla completa. Enganxada sota la capçalera, i amb
+	   l'alçada de les capçaleres del temari i del sumari perquè les ratlles quedin alineades. */
+	.fil {
+		position: sticky;
+		top: calc(4rem + 1.5px);
+		z-index: 5;
+		display: grid;
+		/* Els dos costats, iguals (com a mínim el que ocupa «← Torna a PRO2»): així el capítol queda just
+		   al mig. Si no hi cap, s'escurça (amb …). */
+		grid-template-columns: minmax(9rem, 1fr) auto minmax(9rem, 1fr);
+		align-items: center;
+		gap: 1rem;
+		box-sizing: border-box;
+		min-height: var(--alt-capcalera-lateral);
+		padding: 0.5rem 1rem;
+		background: var(--fons);
+		border-bottom: 1.5px solid var(--vora);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		line-height: 1.3;
+		white-space: nowrap;
+	}
+	.fil-on {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
+		overflow: hidden;
+	}
+	.fil-on > * {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.fil a {
+		color: var(--tinta-suau);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.fil a:hover {
+		color: var(--tinta);
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	/* Si no hi cap tot, primer el tema queda en «T7» i després s'amaga l'apartat (ho decideix
+	   l'script, que ho mesura) */
+	.fil-tema {
+		flex-shrink: 0;
+	}
+	/* Tornar enrere (al tema): el mateix botó que «✎ 7.1 Pra →», perquè se sàpiga on prémer */
+	.fil a.enrere {
+		--tall: 0.35rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.8rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font-weight: 700;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.fil a.enrere:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.enrere > span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.enrere svg {
+		flex-shrink: 0;
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.fil.tema-curt .fil-tema-nom,
+	.fil.sense-apartat .fil-apartat {
+		display: none;
+	}
+	.fil.mesura .fil-on > * {
+		flex-shrink: 0;
+	}
+	.sep {
+		flex-shrink: 0;
+		color: var(--accent-text);
+	}
+	/* El capítol, al mig, entre dues fletxetes molt tènues cap a l'anterior i el següent */
+	.fil-mig {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+	.fil-capitol {
+		min-width: 0;
+		max-width: 30rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: var(--mida-h3);
+		text-align: center;
+	}
+	.fil-capitol .num {
+		color: var(--accent-text);
+	}
+	.vei-titol {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 2rem;
+	}
+	.fil a.vei-titol {
+		color: var(--tinta-suau);
+		opacity: 0.3;
+		transition:
+			opacity 0.15s,
+			color 0.15s;
+	}
+	.fil a.vei-titol:hover,
+	.fil a.vei-titol:focus-visible {
+		color: var(--accent-text);
+		opacity: 1;
+		text-decoration: none;
+	}
+	.vei-titol svg {
+		width: 1.3rem;
+		height: 1.3rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fil a.vei-titol {
+			transition: none;
+		}
+	}
+	.fil-apartat {
+		flex: 0 1000 auto;
+		min-width: 0;
+		color: var(--tinta-suau);
+		font-family: var(--font-text);
+	}
+	.fil-apartat:not(:empty)::before {
+		content: '· ';
+	}
+	/* El que hi ha a la barra, alineat amb les vores del text (44rem amb 1.25rem de marge); la ratlla
+	   de sota sí que va d'una banda a l'altra */
+	@media (min-width: 72rem) {
+		.fil {
+			padding-inline: max(1rem, calc((100% - var(--amplada-text)) / 2 + 1.25rem));
+		}
+	}
+	.fil-eines {
+		justify-self: end;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	/* Pantalla completa: el mateix botó que a la pràctica */
+	.boto-quadre {
+		--tall: 0.35rem;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		cursor: pointer;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.boto-quadre:hover {
+		background: var(--fons-sobre);
+	}
+	.boto-quadre svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.boto-quadre .surt,
+	.boto-quadre[aria-pressed='true'] .entra {
+		display: none;
+	}
+	.boto-quadre[aria-pressed='true'] .surt {
+		display: block;
+	}
+	@media (max-width: 71.99rem) {
+		.boto-quadre {
+			display: none;
+		}
+	}
+	/* Les eines dels marges (només a l'ordinador): «← Torna a PRO2» a l'esquerra i ↑ i pantalla
+	   completa a la dreta, centrades al marge (entre el text i la vora o el temari i el sumari).
+	   Comencen a l'altura de la barra i s'hi queden enganxades en baixar. */
+	.eines-costat {
+		display: none;
+		--alt-boto: 2.25rem;
+		--marge-boto: calc((var(--alt-capcalera-lateral) - var(--alt-boto)) / 2);
+	}
+	@media (min-width: 72rem) {
+		.eines-costat {
+			display: block;
+		}
+	}
+	.enganxat {
+		position: sticky;
+		top: calc(4rem + 1.5px + var(--marge-boto));
+		display: flex;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: var(--marge-boto);
+		padding: 0 0.25rem;
+	}
+	:global(html[data-completa]) .enganxat {
+		top: var(--marge-boto);
+	}
+	.boto-costat {
+		--tall: 0.35rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-width: var(--alt-boto);
+		height: var(--alt-boto);
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 700;
+		line-height: 1.3;
+		white-space: nowrap;
+		text-decoration: none;
+		cursor: pointer;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.boto-costat:hover {
+		background: var(--fons-sobre);
+	}
+	/* Tornar a dalt quan ja ets a dalt: desactivat, com tots (el fons de la pàgina enfosquit) */
+	.boto-costat:disabled,
+	.boto-costat:disabled:hover,
+	.amunt:disabled,
+	.amunt:disabled:hover {
+		background: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+		color: var(--tinta-suau);
+		cursor: default;
+	}
+	.boto-costat svg {
+		flex-shrink: 0;
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.enrere-costat {
+		padding: 0 0.8rem;
+		color: var(--tinta);
+	}
+	/* A l'ordinador, la barra només porta el capítol i no s'enganxa: se'n va amb el text */
+	@media (min-width: 72rem) {
+		.fil {
+			position: static;
+			background: none;
+			border-bottom: 0;
+		}
+		.fil-on,
+		.fil-eines {
+			display: none;
+		}
+		.fil-mig {
+			grid-column: 2;
+		}
+	}
+	/* En pantalla completa, sense capçalera de la web: tot puja fins a dalt */
+	:global(html[data-completa]) .fil,
+	:global(html[data-completa]) .lateral {
+		top: 0;
+	}
+	:global(html[data-completa]) .barra-lectura {
+		top: 0;
+	}
+	/* La porta als exercicis: «✎ Exercicis 7.1 →», en corall perquè cridi */
+	.a-practica {
+		--tall: 0.35rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.8rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		line-height: 1.3;
+		text-decoration: none;
+		white-space: nowrap;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	/* El principal, per sobre: només avança la fletxa */
+	.a-practica:hover {
+		color: var(--sobre-corall);
+		text-decoration: none;
+	}
+	.a-practica svg,
+	.practica-ho svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* Al mòbil, la barra fa d'una banda a l'altra; el capítol ja surt a sota, gran */
+	@media (max-width: 71.99rem) {
+		.fil {
+			grid-template-columns: minmax(0, 1fr) auto;
+			min-height: 0;
+			padding: 0.4rem max(1rem, env(safe-area-inset-left, 0px));
+		}
+		.fil-mig {
+			display: none;
+		}
+		/* Mentre baixes llegint, marxa amb la capçalera; només queda la barra de lectura, a dalt de tot */
+		.fil,
+		.barra-lectura {
+			transition: transform 0.2s;
+		}
+		:global(html[data-botons-amagats]) .fil {
+			transform: translateY(calc(-100% - 4rem - 1.5px));
+		}
+		:global(html[data-botons-amagats]) .barra-lectura {
+			transform: translateY(-4rem) scaleX(var(--llegit, 0));
+		}
+	}
+	@media (max-width: 71.99rem) and (prefers-reduced-motion: reduce) {
+		.fil,
+		.barra-lectura {
+			transition: none;
+		}
+	}
+	/* Tornar a dalt: sempre a la vista, el mateix quadre que el de pantalla completa */
+	.amunt {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		cursor: pointer;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.amunt:hover {
+		background: var(--fons-sobre);
+	}
+	.amunt svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	@media (max-width: 40rem) {
+		.fil-apartat {
+			display: none;
+		}
+	}
+	@media print {
+		.fil {
+			display: none;
+		}
+	}
+	.sense-tall {
+		white-space: nowrap;
+	}
+	h1 {
+		margin: 0 0 0.75rem;
+	}
+	/* «Fet per» a l'esquerra i «✎ Exercicis 7.1 →» a la dreta */
+	.fila-autoria {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		margin-bottom: 1rem;
+	}
+	/* Si no hi cap tot, és l'autor el que fa dues línies: el botó no es mou */
+	.autoria {
+		min-width: 0;
+		margin: 0;
+	}
+	.fila-autoria .a-practica {
+		flex-shrink: 0;
+		margin-left: auto;
+	}
+	.resum {
+		font-size: var(--mida-h3);
+	}
+	.video {
+		--tall: 0.75rem;
+		margin: 1.5rem 0;
+		aspect-ratio: 16 / 9;
+		background: var(--fons-targeta);
+	}
+	.video iframe {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+	.text-capitol {
+		margin-top: 2.5rem;
+	}
+	/* Paràgrafs justificats, amb guionatge en català (lang="ca") perquè no quedin forats.
+	   Només a pantalles amples: en una columna estreta (mòbil) els forats entre paraules
+	   es fan massa grans, i allà el text va alineat a l'esquerra.
+	   Els peus de figura es queden centrats. */
+	.text-capitol :global(p:not(figcaption p, figcaption)) {
+		hyphens: auto;
+	}
+	@media (min-width: 48rem) {
+		.text-capitol :global(p:not(figcaption p, figcaption)) {
+			text-align: justify;
+		}
+	}
+	.text-capitol :global(h2) {
+		margin-top: 2.5rem;
+	}
+	.text-capitol :global(code:not(pre code)) {
+		padding: 0.1em 0.3em;
+		background: var(--fons-targeta);
+	}
+	/* Les taules que no hi caben llisquen de costat. Una ombra al costat que amaga columnes
+	   avisa que n'hi ha més: les capes «local» (del color del fons) la tapen quan ja ets a la vora. */
+	.text-capitol :global(table) {
+		display: block;
+		max-width: 100%;
+		width: max-content;
+		overflow-x: auto;
+		border-collapse: collapse;
+		background:
+			linear-gradient(to right, var(--fons) 30%, transparent) left / 2.5rem 100% no-repeat local,
+			linear-gradient(to left, var(--fons) 30%, transparent) right / 2.5rem 100% no-repeat local,
+			radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.22), transparent) left / 0.9rem 100% no-repeat scroll,
+			radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.22), transparent) right / 0.9rem 100% no-repeat scroll;
+	}
+	/* El codi d'una cel·la no es parteix («load x» en una línia) */
+	.text-capitol :global(td code),
+	.text-capitol :global(th code) {
+		white-space: nowrap;
+	}
+	.text-capitol :global(th),
+	.text-capitol :global(td) {
+		padding: 0.4rem 0.75rem;
+		border: 1px solid var(--vora);
+	}
+	/* Al mòbil, taules i fórmules una mica més petites: hi cap més sense haver de lliscar */
+	@media (max-width: 40rem) {
+		.text-capitol :global(table) {
+			font-size: var(--mida-s);
+		}
+		.text-capitol :global(th),
+		.text-capitol :global(td) {
+			padding: 0.3rem 0.45rem;
+		}
+		.text-capitol :global(.katex-display) {
+			font-size: 0.9em;
+		}
+	}
+	.estrella svg {
+		width: 1.35rem;
+		height: 1.35rem;
+		flex-shrink: 0;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* L'estrella és una altra cosa que «fet» («això m'agrada o ho vull tenir a mà»): petita,
+	   enganxada al final del títol, com un adorn. Plena de corall quan és als preferits. */
+	.estrella {
+		display: inline-grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		margin-left: 0.4rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		vertical-align: 0.1em;
+		cursor: pointer;
+	}
+	.estrella:hover {
+		color: var(--tinta);
+	}
+	.estrella[aria-pressed='true'] {
+		color: var(--tinta);
+	}
+	.estrella[aria-pressed='true'] svg {
+		fill: var(--tinta);
+	}
+	.estrella[hidden],
+	.avis-progres[hidden] {
+		display: none;
+	}
+	/* Desactivada: apagada */
+	.estrella:disabled {
+		opacity: var(--apagat);
+		cursor: default;
+	}
+	.avis-progres {
+		margin: 0;
+		font-size: var(--mida-s);
+	}
+	.avis-progres {
+		color: var(--accent-text);
+	}
+
+	/* Sentinella: no es veu, només serveix per saber que has arribat al final del text */
+	.sentinella {
+		height: 1px;
+	}
+
+	/* El botó del final: diu l'estat i el canvia (Progres.astro) */
+	.estat-fet {
+		margin: 2.5rem 0 2rem;
+	}
+	.estat-fet[hidden] {
+		display: none;
+	}
+	.estat-fet .boto {
+		padding: 0.35rem 0.8rem;
+		font-size: var(--mida-s);
+	}
+	/* El cercle d'estat, com els del temari: buit si no està fet; fet, corall amb la ✓ */
+	.rodona-estat {
+		display: grid;
+		place-items: center;
+		width: 1.15em;
+		height: 1.15em;
+		border: 1.5px solid var(--tinta);
+		border-radius: 50%;
+	}
+	.rodona-estat svg {
+		width: 90%;
+		height: 90%;
+		fill: none;
+		stroke: var(--sobre-corall);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		visibility: hidden;
+	}
+	.estat-fet.fet .rodona-estat {
+		border-color: var(--corall);
+		background: var(--corall);
+	}
+	.estat-fet.fet .rodona-estat svg {
+		visibility: visible;
+	}
+
+	@media print {
+		.eines-capitol,
+		.estat-fet {
+			display: none !important;
+		}
+	}
+	/* Només en local (npm run dev) */
+	.edita {
+		margin-top: 0.5rem;
+	}
+	.edita svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linejoin: round;
+	}
+	.text-capitol :global(.llapis)::after {
+		content: '✎';
+	}
+	.text-capitol :global(.llapis) {
+		margin-left: 0.4em;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		text-decoration: none;
+	}
+	.text-capitol :global(.llapis:hover) {
+		color: var(--tinta);
+	}
+	.peu-capitol {
+		padding-top: 1.5rem;
+		border-top: 1.5px solid var(--vora);
+	}
+	.meta-peu {
+		margin-bottom: 1.5rem;
+	}
+	.index-capitol {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 1rem;
+		margin: 2rem 0 0;
+		padding: 1rem 1.25rem;
+		background: var(--fons-targeta);
+	}
+	.llista-index {
+		flex: 1 1 16rem;
+		min-width: 0;
+	}
+	/* La porta als exercicis: la meitat dreta del quadre, una targeta que es pot prémer sencera, amb
+	   la llista d'exercicis i el botó corall a baix */
+	.porta-index {
+		--tall: 0.5rem;
+		flex: 1 1 16rem;
+		min-width: 0;
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin: -0.25rem -0.5rem -0.25rem 0;
+		padding: 0.9rem 1rem 1rem;
+		background: var(--fons);
+		border-left: 1.5px solid var(--vora);
+		color: var(--tinta);
+		text-decoration: none;
+		clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%);
+	}
+	.porta-index a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.cap-porta {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.cap-porta:hover strong {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.cap-porta > span {
+		display: flex;
+		flex-direction: column;
+	}
+	.cap-porta strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+	}
+	.cap-porta .suau {
+		font-size: var(--mida-s);
+	}
+	.porta-index .llapis {
+		flex-shrink: 0;
+		width: 1.6rem;
+		height: 1.6rem;
+		fill: none;
+		stroke: var(--accent-text);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* Cada exercici, una fila que es pot prémer i porta directament a l'exercici (…/practica#c) */
+	.exercicis-porta {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		margin: 0 -0.5rem;
+		padding: 0;
+		list-style: none;
+		font-size: var(--mida-s);
+	}
+	.exercicis-porta li {
+		min-width: 0;
+	}
+	.exercicis-porta a {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		min-width: 0;
+		padding: 0.2rem 0.5rem;
+		border-left: 2px solid transparent;
+		transition:
+			background 0.15s,
+			border-color 0.15s;
+	}
+	.exercicis-porta a:hover,
+	.exercicis-porta a:focus-visible {
+		background: var(--fons-targeta);
+	}
+	.exercicis-porta a:hover .nom-porta {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.lletra-porta {
+		flex-shrink: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	.nom-porta {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* «Exercicis 7.1 →»: tota l'amplada de la targeta, en corall i amb les cantonades tallades com
+	   els altres botons, el text a l'esquerra; en passar-hi per sobre la fletxa avança */
+	.porta-index .boto-porta {
+		--tall: 0.5rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-top: auto;
+		padding: 0.55rem 0.9rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		line-height: 1.2;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.boto-porta svg {
+		flex-shrink: 0;
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.dins-boto-porta {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.exercicis-porta a,
+		.porta-index .boto-porta {
+			transition: none;
+		}
+	}
+	.index-capitol summary {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0 0 0.5rem;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		list-style: none;
+		pointer-events: none;
+	}
+	.index-capitol summary::-webkit-details-marker {
+		display: none;
+	}
+	.nombre-index,
+	.xebro-index {
+		display: none;
+	}
+	/* Al mòbil, l'índex es plega (la fila sencera és el botó, amb la fletxeta a la dreta) i la porta
+	   als exercicis queda en el títol i el botó: la llista a, b, c ja és a la pràctica */
+	@media (max-width: 40rem) {
+		.index-capitol {
+			gap: 0.75rem;
+		}
+		.llista-index {
+			flex-basis: 100%;
+		}
+		.index-capitol summary {
+			min-height: 2.25rem;
+			margin: 0;
+			cursor: pointer;
+			pointer-events: auto;
+		}
+		.xebro-index {
+			display: block;
+			width: 1.25rem;
+			height: 1.25rem;
+			margin-left: auto;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 2.5;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			transition: transform 0.2s;
+		}
+		.llista-index[open] .xebro-index {
+			transform: rotate(180deg);
+		}
+		.llista-index[open] summary {
+			margin-bottom: 0.5rem;
+		}
+		.nombre-index {
+			display: inline;
+			font-family: var(--font-text);
+			font-size: var(--mida-s);
+			font-weight: 400;
+			color: var(--tinta-suau);
+		}
+		.exercicis-porta {
+			display: none;
+		}
+	}
+	.index-capitol ol {
+		margin: 0;
+		padding-left: 1.25rem;
+	}
+	.index-capitol li::marker {
+		color: var(--accent-text);
+	}
+	/* Que el títol no quedi tapat per la capçalera i la barra */
+	.text-capitol :global(h2) {
+		scroll-margin-top: 7.5rem;
+	}
+	@media (min-width: 72rem) {
+		.text-capitol :global(h2) {
+			scroll-margin-top: 10.5rem;
+		}
+	}
+	/* «Practica-ho»: al final del text, la pràctica del capítol d'un clic */
+	.practica-ho {
+		--tall: 0.75rem;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		margin: 2.5rem 0 1.5rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		text-decoration: none;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.practica-ho .llapis {
+		flex-shrink: 0;
+		width: 1.6rem;
+		height: 1.6rem;
+		color: var(--accent-text);
+	}
+	.text-practica-ho {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+	}
+	.text-practica-ho strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+	}
+	.text-practica-ho .suau {
+		font-size: var(--mida-s);
+	}
+	.practica-ho .boto {
+		flex-shrink: 0;
+		gap: 0.4rem;
+	}
+	/* Per sobre de la targeta no canvia res; el botó de dins reacciona quan hi ets a sobre */
+	@media print {
+		.practica-ho {
+			display: none;
+		}
+	}
+	/* Barra de lectura: quant portes del capítol, just sota la capçalera */
+	.barra-lectura {
+		position: fixed;
+		top: 4rem;
+		left: 0;
+		z-index: 9;
+		height: 3px;
+		width: 100%;
+		background: var(--corall);
+		transform-origin: 0 50%;
+		transform: scaleX(var(--llegit, 0));
+	}
+	/* Anterior i següent: botons com els de la resta de la web, amb la fletxa */
+	.veins {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.vei {
+		max-width: 48%;
+		text-align: left;
+	}
+	.text-vei {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	.direccio {
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		opacity: 0.8;
+	}
+	.vei svg {
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.seguent {
+		margin-left: auto;
+		text-align: right;
+	}
+	@media (max-width: 40rem) {
+		.veins {
+			flex-direction: column;
+		}
+		.vei {
+			max-width: none;
+		}
+		.seguent {
+			margin-left: auto;
+		}
+	}
+</style>

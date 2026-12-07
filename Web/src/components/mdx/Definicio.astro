@@ -1,0 +1,9 @@
+---
+// <Definicio terme="Speed-up">text</Definicio>: la definició formal d'un concepte.
+import Caixa from './Caixa.astro';
+interface Props {
+	terme: string;
+}
+---
+
+<Caixa tipus="definicio" titol={Astro.props.terme}><slot /></Caixa>

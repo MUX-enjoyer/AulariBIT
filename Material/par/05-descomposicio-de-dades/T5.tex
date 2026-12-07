@@ -1,0 +1,409 @@
+% =============================================================================
+% TEMA 5 — Descomposició de tasques amb consciència de les dades (Data Decomposition)
+% =============================================================================
+
+\section{Descomposició de dades (\emph{Data Decomposition})}
+\sectionmark{Data Decomposition}
+
+Com hem vist al tema anterior, en arquitectures amb memòria jeràrquica i NUMA cada bloc de dades pot estar a la memòria local d'un node, a la caché d'un core concret, o fins i tot en diverses cachés alhora. Quan modifiquem aquestes dades podem provocar invalidacions que donen lloc a actualitzacions de línies de caché (coherència de dades) i, per tant, a missatges entre nodes NUMA causant \emph{overheads} de comunicació.
+
+Per això, quan definim les tasques no n'hi ha prou amb tenir en compte només la càrrega de treball: \textbf{cal repartir de forma estratègica les dades i qui les computa} per tal d'aprofitar al màxim:
+\begin{itemize}
+    \item Aprofitar al màxim la localitat de la memòria caché
+    \item Minimitzar el nombre de missatges de coherència i de comunicacions
+    \item Mantenir un \emph{load balance} raonable
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\subsection{Objectius de la descomposició de dades}
+% -----------------------------------------------------------------------------
+
+\begin{enumerate}
+    \item \textbf{Generar tasques amb càrrega similar (\emph{load balance}):}\\
+    Cada thread hauria de tenir aproximadament el mateix nombre d'iteracions o elements. Però no n'hi ha prou amb això: pot haver-hi iteracions que triguin molt més que les altres, i cal repartir bé sobretot els fragments més costosos.
+
+    \item \textbf{Maximitzar la localitat de dades:}\\
+    Volem que cada processador treballi sobre el seu tros de memòria. D'aquesta manera les dades tendeixen a estar ja carregades a la memòria caché (i, en NUMA, a memòria local) i reduïm fa\lgem{}ades de caché i accessos remots.
+
+    \item \textbf{Minimitzar dades compartides entre tasques:}\\
+    Compartir dades entre threads implica invalidacions de caché, manteniment de coherència dins del NUMA node (bus snoopy) o entre NUMA nodes (directori MSU). Com menys dades es comparteixin de forma activa, menys tràfic de coherència generem.
+
+    \item \textbf{Minimitzar volum i freqüència de transmissió de dades:}\\
+    Com menys transmissions fem, millor. Si la transmissió és inevitable, és preferible fer-ho una sola vegada amb blocs grans i contigus que no pas moltes transferències petites i disperses (ens estalviem el temps d'\emph{start-up}).
+
+    \item \textbf{Solapar les transmissions de dades:}\\
+    Si n'hi ha d'haver, intentarem fer-les de manera solapada per mitigar l'\emph{overhead} de comunicació.
+
+    \item \textbf{Minimitzar zones molt concurrents (\emph{hot spots}):}\\
+    Variables molt utilitzades per varis threads alhora (per exemple sumes globals) provoquen llarga espera per sincronització i molta activitat de coherència. Sempre que sigui possible, aplicarem estratègies de reducció (cada thread acumula localment i al final es combinen els resultats).
+\end{enumerate}
+
+\clearpage
+
+% -----------------------------------------------------------------------------
+\subsection{Estratègies geomètriques de descomposició}
+% -----------------------------------------------------------------------------
+
+Les estratègies geomètriques particionen l'espai d'iteracions (o dades) de forma regular. Totes s'implementen amb \textbf{tasques implícites} (\code{omp parallel}) usant la id i nt (\code{omp\_get\_thread\_num()} i \code{omp\_get\_num\_threads()}) per decidir quin tros processa cada thread.
+
+\input{T5/fig-decomp-1d}
+
+% ---- BLOCK ----
+\subsubsection{Block}
+
+Dividim el rang d'iteracions en blocs contigus de mida similar (idealment un bloc per processador). Cada tasca executa totes les iteracions del seu bloc.
+
+\begin{lstlisting}[style=cstyle]
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+    int BS  = N / nt;
+    int start = id * BS;
+    int end = start + BS;
+    if (id == nt-1) end = N; // ultim thread agafa el residu
+
+    for (int i = start; i < end; i++) {
+        ...
+    }
+}
+\end{lstlisting}
+
+Quan \code{N} no és divisible per \code{nt}, la divisió entera \code{N/nt} deixa un residu de \code{N \% nt} iteracions. En el codi anterior, la condició \code{if (id == nt-1) end = N} fa que l'últim thread s'emporti \emph{tot} el sobrant, provocant un desbalanceig que pot arribar a \code{nt-1} iteracions extra:
+
+\input{T5/fig-block-residu-naive}
+
+\clearpage
+\subsubsection{Block amb el residu repartit:}
+
+Per evitar-ho, podem repartir el residu entre els primers \code{res} threads, de manera que cadascun d'ells fa \code{BS+1} iteracions en lloc de \code{BS}. Així el desbalanceig màxim és sempre d'1 sola iteració:
+
+\begin{lstlisting}[style=cstyle]
+int id  = omp_get_thread_num();
+int nt  = omp_get_num_threads();
+int BS  = N / nt;
+int res = N % nt;
+
+// Els primers 'res' threads fan BS+1 iteracions, la resta fan BS
+int start = BS * id + ((id < res) ? id : res);
+int end   = start + BS + ((id < res) ? 1 : 0);
+
+for (int i = start; i < end; i++) {
+    ...
+}
+\end{lstlisting}
+
+\input{T5/fig-block-residu-repartit}
+
+\textbf{Propietats de l'estratègia Block:}
+\begin{itemize}
+    \item \textbf{Localitat:} cada thread recorre un rang contigu $\Rightarrow$ maximitza la localitat espacial de caché.
+    \item \textbf{Coherència / false sharing:} baix en general, perquè els threads treballen sobre línies de caché diferents. Pot aparèixer \emph{només} a les fronteres entre blocs si diversos threads escriuen a elements que cauen dins la mateixa línia de caché.
+    \item \textbf{Load balance:}
+    \begin{itemize}
+        \item \textbf{En elements:} amb el residu repartit, el desbalanceig és com a màxim d'1 iteració.
+        \item \textbf{En temps de còmput:} si el cost per iteració no és uniforme, els processadors amb les iteracions més costoses acumulen molta més feina que els altres, provocant que alguns treballin molt més que d'altres.
+    \end{itemize}
+\end{itemize}
+
+\input{T5/fig-block-triangular}
+\clearpage
+
+% ---- CYCLIC ----
+\subsubsection{Cyclic}
+
+Dividim el rang d'iteracions assignant-les de manera saltejada: cada thread executa les iteracions \code{id}, \code{id+nt}, \code{id+2*nt}, \ldots fins a sobrepassar N.
+
+\begin{lstlisting}[style=cstyle]
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+    
+    for (int i = id; i < N; i += nt) {
+        ...
+    }
+}
+\end{lstlisting}
+
+\input{T5/fig-cyclic-salts}
+
+\textbf{Propietats de l'estratègia Cyclic:}
+\begin{itemize}
+    \item \textbf{Localitat:} molt dolenta --- cada thread salta de \code{nt} en \code{nt} elements, destruint la localitat espacial i gairebé mai reutilitzant una línia de caché ja carregada.
+    \item \textbf{Coherència / false sharing:} molt alt. Els elements consecutius pertanyen a threads diferents, de manera que dins de cada línia de caché hi escriuen múltiples processadors, provocant invalidacions constants.
+    \item \textbf{Load balance:}
+    \begin{itemize}
+        \item \textbf{En elements:} diferència $\leq 1$ iteració sense cap correcció de residu.
+        \item \textbf{En temps de còmput:} les iteracions es reparteixen intercalades, barrejant les cares amb les barates i equilibrant la càrrega total.
+    \end{itemize}
+\end{itemize}
+
+\input{T5/fig-cyclic-triangular}
+
+\clearpage
+
+% ---- BLOCK-CYCLIC ----
+\subsubsection{Block-Cyclic}
+
+L'espai d'iteracions es parteix en blocs contigus de mida fixa \code{BS} i aquests blocs es reparteixen de manera cíclica entre els threads. És el \textbf{punt mig} entre block i cyclic, ja que:
+\begin{itemize}
+    \item Si \code{BS = 1} $\Rightarrow$ cyclic pur (màxim balanceig, mínima localitat).
+    \item Si \code{BS = N/nt} $\Rightarrow$ block pur (màxima localitat, mínim balanceig temporal).
+\end{itemize}
+
+
+\begin{lstlisting}[style=cstyle]
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+    const int BS = 3; // mida del bloc fixa (iteracions)
+
+    // ii = inici del bloc actual
+    // min(ii+BS,N) = fi del bloc (evita sobrepassar N)
+    for (int ii = id * BS; ii < N; ii += nt * BS) {
+        for (int i = ii; i < min(ii+BS, N); i++) {
+            ...
+        }
+    }
+}
+\end{lstlisting}
+
+\input{T5/fig-block-cyclic-salts}
+
+\subsubsection{Propietats de l'estratègia Block-Cyclic:}
+\begin{itemize}
+    \item \textbf{Localitat:} millor que cyclic --- dins de cada bloc, el thread recorre \code{BS} elements contigus, aprofitant la localitat espacial. Com més gran sigui \code{BS}, millor localitat (s'apropa a block).
+
+    \item \textbf{Coherència / false sharing:} el risc depèn de \code{BS}. Si \code{BS} està alineat amb la línia de caché (per exemple, \code{BS} = múltiple d'elements per línia), cada bloc ocupa línies senceres i no hi ha false sharing a les fronteres. Un \code{BS} petit o no alineat pot provocar que el final d'un bloc i l'inici del següent (d'un altre thread) comparteixin línia.
+
+    \item \textbf{Load balance:}
+    \begin{itemize}
+        \item \textbf{En elements:} el desbalanceig pot arribar a \code{BS} iteracions (un processador executa un bloc més que els altres).
+        \item \textbf{En temps de còmput:} millora respecte block perquè els blocs es reparteixen cíclicament, barrejant zones de cost diferent entre els threads. Com més petit sigui \code{BS}, millor balanceig temporal (s'apropa a cyclic).
+    \end{itemize}
+\end{itemize}
+
+\clearpage
+
+% ---- BLOCK-CYCLIC ALINEAT ----
+\subsubsection{Block-Cyclic alineat a línia de caché}
+
+Un dels problemes del block-cyclic és que si \code{BS} no coincideix amb la mida de la línia de caché, la frontera entre blocs de threads diferents pot caure \emph{dins} d'una mateixa línia, provocant false sharing.
+
+\input{T5/fig-bc-no-alineat}
+
+La solució és escollir \code{BS} com a múltiple del nombre d'elements que caben en una línia de caché:
+\[
+\text{BS} = k \times \frac{\text{cache\_line\_size}}{\text{sizeof(element)}} \quad (k = 1, 2, \ldots)
+\]
+
+\input{T5/fig-bc-alineat}
+
+Amb \code{BS} alineat, cada bloc ocupa línies de caché senceres i cap línia és compartida entre threads, eliminant el false sharing.
+
+% ---- Comparativa ----
+\subsubsection{Comparativa de les estratègies}
+
+\begin{center}
+\small
+\begin{tabular}{m{3.5cm} m{3.5cm} m{4cm} m{2.2cm} m{2.2cm}}
+\toprule
+\textbf{Estratègia}
+  & \textbf{Localitat}
+  & \textbf{False sharing}
+  & \textbf{Imbalance elements}
+  & \textbf{Imbalance temps} \\
+\midrule
+\textbf{Block}
+  & \textcolor{accentblue}{Bona}
+  & \textcolor{accentgreen}{Baix} (fronteres)
+  & \textcolor{accentred}{$\leq$ nt-1}
+  & \textcolor{accentred}{Alt} \\
+\addlinespace
+\textbf{Block Repartit}
+  & \textcolor{accentblue}{Bona}
+  & \textcolor{accentgreen}{Baix} (fronteres)
+  & \textcolor{accentgreen}{$\leq$ 1}
+  & \textcolor{accentred}{Alt} \\
+\addlinespace
+\textbf{Cyclic}
+  & \textcolor{accentred}{Dolenta}
+  & \textcolor{accentred}{Molt alt}
+  & \textcolor{accentgreen}{$\leq$ 1}
+  & \textcolor{accentgreen}{Baix} \\
+\addlinespace
+\textbf{Block-Cyclic}
+  & \textcolor{accentblue}{Bona}
+  & \textcolor{accentblue}{Depèn de BS}
+  & \textcolor{accentblue}{$\leq$ BS}
+  & \textcolor{accentblue}{Mig} \\
+\addlinespace
+\parbox[t]{3.1cm}{\textbf{Block-Cyclic \\Alineat}}
+  & \textcolor{accentgreen}{Exce\lgem{}ent}
+  & \textcolor{accentgreen}{No n'hi ha!}
+  & \textcolor{accentblue}{$\leq$ BS}
+  & \textcolor{accentblue}{Mig} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+    \item Si el cost per iteració és \textbf{uniforme} i volem \textbf{màxima localitat}: \textbf{Block (Repartit)} és la millor opció, ja que combina rang contigu amb desbalanceig mínim.
+
+    \item Si el cost per iteració és \textbf{molt irregular} i el que més importa és \textbf{equilibrar la càrrega}: \textbf{Cyclic} reparteix millor el temps, però a costa de destruir la localitat i provocar false sharing.
+
+    \item Si volem un \textbf{compromís} entre localitat i balanceig: \textbf{Block-Cyclic Alineat} és l'opció més versàtil. Ajustant BS controlem el balanç entre més localitat o més balanceig.
+\end{itemize}
+
+En general, \textbf{Block-Cyclic Alineat} amb un BS múltiple de la línia de caché sol ser l'estratègia per defecte més segura, ja que ofereix bona localitat, elimina el false sharing i manté un balanceig raonable.
+
+\clearpage
+\subsection{Padding per solucionar false sharing}
+\label{sec:solucions-fs}
+
+A més d'alinear BS a la línia de caché, podem aplicar \textbf{padding} directament a les estructures de dades per garantir que elements de threads diferents ocupin línies separades.
+
+\textbf{Padding en structs}
+
+L'objectiu és que cada instància d'struct ocupi exactament un múltiple de la línia de caché. S'afegeix un camp \code{padding} dins l'struct per omplir fins al proper múltiple:
+
+\begin{lstlisting}[style=cstyle]
+#define CL <cache_line_size_bytes>
+
+struct telem {
+    <camps_utils>
+    char padding[CL - (sizeof(<camps_utils>)%CL)];
+};// Utilitzem char pq ocupa 1 byte, aixi controlem els bytes de padding
+\end{lstlisting}
+
+\input{T5/fig-padding-struct}
+
+\textbf{Padding en vectors}
+
+Quan threads escriuen a posicions contigües d'un vector compartit type vec[nt], diversos elements poden caure en la mateixa línia de caché, causant false sharing. Per evitar-ho, es separen els elements amb un factor PAD igual al nombre d'elements per línia de caché.
+
+\begin{lstlisting}[style=cstyle]
+#define CL  <cache_line_size_bytes>
+#define PAD (CL / sizeof(type))
+type vec[nt * PAD];   // cada thread a una linia diferent
+
+// Acces: vec[id * PAD] en lloc de vec[id]
+\end{lstlisting}
+
+\input{T5/fig-padding-vector}
+
+El padding augmenta l'ús de memòria (la major part de l'array és espai buit), però en vectors petits de control com comptadors o sumes parcials, el cost és negligible comparat amb la millora de rendiment.
+
+\clearpage
+% -----------------------------------------------------------------------------
+\subsection{Descomposicions 2D (matrius)}
+% -----------------------------------------------------------------------------
+
+Per a descompondre matrius, podem aplicar les mateixes estratègies per files, o bé per columnes:
+
+\input{T5/fig-decomp-2d}
+
+\begin{center}
+\small
+\begin{tabular}{m{3.5cm} m{3.5cm} m{2.5cm} m{2.2cm} m{2.2cm}}
+\toprule
+\textbf{Estratègia 2D}
+  & \textbf{Localitat}
+  & \textbf{False sharing}
+  & \textbf{Imbalance elements}
+  & \textbf{Imbalance temps} \\
+\midrule
+\textbf{Block per files}
+  & \parbox[t]{3.5cm}{\textcolor{accentgreen}{Bona} \\ (files contigues)}
+  & \textcolor{accentgreen}{Baix}
+  & \textcolor{accentgreen}{$\leq$ 1 fila}
+  & \textcolor{accentred}{Alt} \\
+\addlinespace
+\textbf{Cyclic per files}
+  & \parbox[t]{3.5cm}{\textcolor{accentblue}{Acceptable} \\ (tot i anar saltant)}
+  & \textcolor{accentgreen}{Baix}
+  & \textcolor{accentgreen}{$\leq$ 1 fila}
+  & \textcolor{accentgreen}{Baix}
+  \\
+\addlinespace
+\parbox[t]{3.5cm}{\textbf{Block-Cyclic\\ per files}}
+  & \parbox[t]{3.5cm}{\textcolor{accentgreen}{Bona} \\ (files contigues)}
+  & \textcolor{accentgreen}{Baix}
+  & \textcolor{accentblue}{$\leq$ BS files}
+  & \textcolor{accentblue}{Mig} \\
+\midrule
+\textbf{Block per columnes}
+  & \textcolor{accentred}{Dolenta}
+  & \textcolor{accentgreen}{Baix}
+  & \textcolor{accentgreen}{$\leq$ 1 col}
+  & \textcolor{accentred}{Alt} \\
+\addlinespace
+\textbf{Cyclic per columnes}
+  & \textcolor{accentred}{Molt dolenta}
+  & \textcolor{accentred}{Molt alt}
+  & \textcolor{accentgreen}{$\leq$ 1 col}
+  & \textcolor{accentgreen}{Baix} \\
+\addlinespace
+\parbox[t]{3.5cm}{\textbf{Block-Cyclic\\ per columnes}}
+  & \textcolor{accentred}{Dolenta}
+  & \textcolor{accentblue}{Depèn de BS}
+  & \textcolor{accentblue}{$\leq$ BS cols}
+  & \textcolor{accentblue}{Mig} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La diferència clau entre files i columnes és la \textbf{disposició en memòria}. Les matrius es guarden per files (\emph{row-major}), de manera que elements consecutius d'una fila són contigus en memòria. Per això qualsevol estratègia per files té millor localitat que la seva equivalent per columnes.
+
+
+\clearpage
+\subsection{Padding en matrius}
+
+Quan el nombre de columnes no és múltiple de la línia de caché, el final d'una fila i l'inici de la següent comparteixen línia de caché en memòria (row-major), provocant false sharing entre threads que treballen sobre files adjacents. La solució és afegir columnes extra de padding perquè cada fila ocupi un nombre enter de línies de caché:
+
+\begin{lstlisting}[style=cstyle]
+#define CL       <cache_line_size_bytes>
+#define ELEM_CL  (CL / sizeof(type))  // elements per linia de cache
+#define PAD      ((COLS % ELEM_CL == 0) ? 0 : (ELEM_CL - COLS % ELEM_CL))
+
+type M[ROWS][COLS + PAD];  // cada fila = multiple de CL bytes
+// Acces: nomes columnes [0..COLS-1], ignorar el padding
+\end{lstlisting}
+
+\vspace{0.5cm}
+\input{T5/fig-padding-matriu}
+\vspace{0.5cm}
+
+El padding en matrius es combina amb qualsevol estratègia de descomposició. Per exemple, amb block-cyclic per columnes, \code{BS} pot servir alhora com a mida del bloc i com a unitat de padding, alineant cada bloc a una línia de caché sencera. El padding augmenta l'ús de memòria però pot millorar dràsticament el rendiment.
+
+\clearpage
+% -----------------------------------------------------------------------------
+\subsection{Consolidació T5 --- Data decomposition}
+% -----------------------------------------------------------------------------
+
+
+\textbf{Objectius:}
+\begin{itemize}
+    \item Balanceig de càrrega: generar tasques amb temps de còmput similar (no només el mateix nombre d'iteracions).
+    \item Maximitzar la localitat de dades (caché i NUMA).
+    \item Minimitzar dades compartides entre tasques $\rightarrow$ menys tràfic de coherència.
+    \item Minimitzar volum i freqüència de transmissions.
+    \item Minimitzar zones molt concurrents (\emph{hot spots}) $\rightarrow$ usar reduccions.
+    \item Solapar transmissions per amagar-ne l'\emph{overhead}.
+\end{itemize}
+
+\textbf{Estratègies de descomposició geomètrica:}
+\begin{itemize}
+    \item \textbf{Block:} cada processador executa un rang contigu. Molt bona localitat, poc tràfic de coherència. Mal balanceig si el cost per iteració no és uniforme.
+    \item \textbf{Cyclic:} iteracions saltejades. Exce\lgem{}ent balanceig, però mala localitat i alt risc de false sharing.
+    \item \textbf{Block-Cyclic:} compromís entre ambdues. Triar \code{BS} alineat amb la línia de caché per evitar false sharing i maximitzar localitat.
+\end{itemize}
+
+\textbf{False sharing i solucions:}
+\begin{itemize}
+    \item Alinear \code{BS} a la línia de caché.
+    \item Block-cyclic en lloc de cyclic.
+    \item Padding (afegir espai entre variables de threads diferents).
+\end{itemize}

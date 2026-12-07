@@ -1,0 +1,56 @@
+---
+titol: "NUMA amb directoris: el protocol MSU"
+numero: 8
+resum: "En una NUMA gran, avisar tothom de cada escriptura satura el sistema. El directori MSU guarda, per a cada línia, en quin estat està i quins nodes en tenen còpia, i així només cal avisar els que toca."
+estat: esborrany
+paginaPdf: 36
+autors:
+  - roger-bitlloch
+---
+
+En una arquitectura **NUMA**, hi ha **un sol espai d'adreces compartit**, però la memòria física està repartida en diversos nodes. Llegir una dada de memòria local és **més ràpid** que llegir-la de memòria remota, i la **localitat** (on resideixen les dades i qui les usa) passa a ser **crítica per al rendiment**.
+
+## Limitacions del snooping en NUMA
+
+Amb el mecanisme de snooping, el processador que inicia un accés envia un missatge a **tots** els altres processadors per saber l'estat d'una línia, independentment de si en tenen una còpia o no. Tot i que això pot ser viable en sistemes NUMA petits, en arquitectures més grans amb múltiples processadors i caches, s'acaba generant un **tràfic de coherència excessiu** que satura el sistema.
+
+Per garantir l'escalabilitat, s'utilitza la coherència basada en directoris (***directory-based***): en lloc de fer un *broadcast* massiu a totes les caches, utilitzem un **directori** que registra exactament quins nodes tenen una còpia de cada línia, permetent una comunicació eficient i exclusivament punt a punt.
+
+## Protocol MSU
+
+El protocol **MSU** s'utilitza en arquitectures NUMA per mantenir la coherència de les dades sense dependre del *snooping*. A diferència del MSI, on la responsabilitat de la coherència està distribuïda entre totes les caches (que «escolten» el bus), en el MSU la responsabilitat recau en el **directori**.
+
+Tot i que parlem de «directori» en singular, en realitat **no existeix un directori únic centralitzat**. El directori es divideix en porcions (*slices*), de manera que **cada node només emmagatzema l'estat de les línies de la seva pròpia memòria física**: aquelles on ell actua com a *home node*. Per tant, el directori és una estructura **distribuïda** entre tots els nodes del sistema.
+
+Els tres estats globals que pot tenir una línia al directori del seu *home node* són:
+
+- **M** (*Modified*): el directori indica que un únic node (l'*owner*) té l'exclusivitat sobre la dada. Aquest node en té una còpia modificada (*dirty*) i, per tant, la memòria principal està desactualitzada.
+- **S** (*Shared*): el directori indica que un o més nodes tenen còpies vàlides de només lectura. En aquest estat, la memòria principal està actualitzada.
+- **U** (*Uncached*): el directori indica que cap cache del sistema té la línia. La memòria principal és l'única que conté la dada vàlida.
+
+<Compte titol="Uncached (U) no és Invalid (I)">Mentre que l'estat **I** del protocol MSI és un estat local de la **cache** (indica que la meva còpia no és vàlida), l'estat **U** és un estat global del **directori**. Si una línia està en `U`, el *home node* té la certesa absoluta que no cal demanar la dada a cap altre node ni invalidar ningú; pot servir la dada directament des de la memòria principal.</Compte>
+
+## Bits de presència (sharers list)
+
+En una arquitectura UMA, el *snooping* utilitza el *broadcast* perquè tothom vegi totes les peticions. En canvi, en NUMA necessitem els **bits de presència** (un vector de bits amb un bit per cada node del sistema) perquè el directori sàpiga exactament **quins nodes concrets** tenen una còpia de la dada.
+
+Aquests es diferencien dels bits d'estat (MSU) per la naturalesa de la informació que guarden:
+
+- Els **bits de coherència (MSU)** responen a la pregunta *«En quina situació es troba la dada?»* (el seu estat de validesa global).
+- Els **bits de presència** responen a la pregunta *«On és geogràficament la dada?»* (el mapa de nodes afectats).
+
+<DibuixNuma miniatura nodes={[{ nom: 'N1', estat: 'S' }, { nom: 'N0', home: true, dir: 'S', pb: [0, 1, 1] }, { nom: 'N2', estat: 'S' }]} peu="Una entrada del directori de la línia X, al seu home node (N0). L'estat és S i els bits de presència [0, 1, 1] diuen que N1 i N2 en tenen còpia: si algú l'escriu, només caldrà avisar aquests dos." />
+
+D'aquesta manera sabem a quins nodes hem d'enviar els missatges d'invalidació de forma exclusivament punt a punt. Sense els bits de presència, el directori hauria d'enviar missatges a tots els nodes del sistema cada vegada que hi hagués una escriptura, perdent així tot l'avantatge d'escalabilitat de les arquitectures NUMA.
+
+## Rols dels nodes
+
+En una transacció de coherència basada en directori, cada node pot exercir un d'aquests rols segons la seva relació amb la línia de memòria:
+
+- **Home node** (node origen): node on resideix físicament la línia de memòria. Conté el *slice* del directori encarregat de coordinar la coherència d'aquella línia (emmagatzemant el seu estat MSU i els bits de presència).
+- **Local node** (node sol·licitant): node amb el processador que inicia la petició (`load` o `store`) que provoca la fallada (*miss*) a la cache.
+- **Remote nodes** (nodes remots): qualsevol altre node del sistema implicat en la transacció. Poden actuar com a:
+  - **Owner**: node remot que té la línia modificada (*dirty*) i ha de proveir la dada.
+  - **Readers / Sharers**: nodes remots que tenen còpies netes i han de rebre una invalidació.
+
+<IdeaClau>En NUMA, la coherència la coordina el directori del home node de cada línia: l'estat MSU diu com està la línia i els bits de presència diuen qui la té. U és un estat del directori («ningú la té»), no s'ha de confondre amb la I d'una cache.</IdeaClau>

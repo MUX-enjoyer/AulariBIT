@@ -1,0 +1,1786 @@
+---
+// El Fòrum: la Comunitat a la pàgina i el formulari en un pop-up.
+//  - Comunitat: la safata dels fils (src/components/SafataForum.astro). La Comunitat hi veu els
+//    dubtes i els errors de tothom; els editors, tot, i ho gestionen des d'aquí (el taulell ja no té
+//    pestanya de contribucions). Els filtres i la fila oberta van a l'adreça (?t=&e=&a=&q=&id=).
+//  - El formulari («Escriu al Fòrum», en un pop-up) per escriure'ns. Vull col·laborar, material per compartir, un error o un
+//    dubte, amb fitxers si cal. L'altra via (proposar un canvi al text d'un capítol) és a l'editor.
+//    Primer tries de què es tracta, i aleshores surten els camps d'aquell tipus: cada bloc diu amb
+//    data-per per a quins tipus és («error:web» vol dir només els errors de la web).
+//    Sense sessió també es pot omplir: al final es demana un correu per contestar, o entrar.
+// El pop-up s'obre sol si s'hi arriba amb el formulari ja començat (?tipus=, ?capitol=,
+// ?assignatura=, ?envia) o amb #escriu-nos.
+import Base from '../../layouts/Base.astro';
+import Icona from '../../components/Icona.astro';
+import TitolPagina from '../../components/TitolPagina.astro';
+import {
+	ALTRA_ASSIGNATURA,
+	COM_AJUDAR,
+	MAX_ADJUNTS,
+	MAX_ASSUMPTE,
+	MAX_COS,
+	MAX_ETIQUETA,
+	MIDA_ADJUNT,
+	MIDA_TOTAL_CORREU,
+	MIN_ASSUMPTE,
+	PENJA_ENLLAC,
+	NOMS_TIPUS,
+	ON_ERROR,
+	RAJOLES_TIPUS,
+	TIPUS,
+	TIPUS_TRIABLES,
+	TIPUS_ADJUNT,
+	TIPUS_MATERIAL,
+	filsForum,
+} from '../../lib/contribucions';
+import SafataForum from '../../components/SafataForum.astro';
+import { totesLesAssignatures } from '../../lib/contingut';
+import { posicioLletra } from '../../lib/exercicis/mecaniques';
+import { db, esEditor, usuariActual } from '../../lib/servidor';
+import { BUSTIA_CONTACTE } from '../../lib/correu';
+
+export const prerender = false;
+
+const usuari = await usuariActual(Astro.cookies);
+const assignatures = await totesLesAssignatures();
+
+// Context, si s'hi arriba des d'un capítol: ?assignatura=par o ?capitol=par/01-x/02-y
+const params = Astro.url.searchParams;
+const capitolsValids = new Set(assignatures.flatMap((a) => a.temes.flatMap((t) => t.capitols.map((c) => c.id))));
+const capitol = capitolsValids.has(params.get('capitol') ?? '') ? params.get('capitol')! : '';
+const demanada = capitol ? capitol.split('/')[0] : (params.get('assignatura') ?? '');
+const assignatura = assignatures.some((a) => a.slug === demanada) ? demanada : '';
+// Si ve d'un capítol, normalment és per un error o un dubte d'aquell capítol
+const tipusInicial = params.get('tipus') ?? '';
+// I aleshores l'assumpte ja surt escrit («Error al 2.1 · Piles»): es pot canviar
+const fitxaCapitol = capitol
+	? assignatures
+			.flatMap((a) => a.temes.flatMap((t) => t.capitols.map((c) => ({ c, t }))))
+			.find((x) => x.c.id === capitol)
+	: undefined;
+const onCapitol = fitxaCapitol ? `${fitxaCapitol.t.numero}.${fitxaCapitol.c.numero} · ${fitxaCapitol.c.titol}` : '';
+// Des d'un exercici de la pràctica, també la seva lletra (?exercici=c): «Error a l'exercici 7.1c · Punters»
+const lletra = params.get('exercici') ?? '';
+const exercici =
+	fitxaCapitol?.c.practica && posicioLletra(lletra) >= 0 && posicioLletra(lletra) < fitxaCapitol.c.practica.exercicis.length
+		? `${fitxaCapitol.t.numero}.${fitxaCapitol.c.numero}${lletra} · ${fitxaCapitol.c.titol}`
+		: '';
+const assumpteInicial = exercici
+	? tipusInicial === 'error'
+		? `Error a l'exercici ${exercici}`
+		: tipusInicial === 'dubte'
+			? `Dubte de l'exercici ${exercici}`
+			: ''
+	: onCapitol && tipusInicial === 'error'
+		? `Error al ${onCapitol}`
+		: onCapitol && tipusInicial === 'dubte'
+			? `Dubte del ${onCapitol}`
+			: '';
+
+
+// Els capítols de cada assignatura, per omplir el desplegable quan en tries una: { par: [[id, «1.2 · Títol»]] }
+const capitolsPerAssignatura = Object.fromEntries(
+	assignatures.map((a) => [
+		a.slug,
+		a.temes.flatMap((t) => t.capitols.map((c) => [c.id, `${t.numero}.${c.numero} · ${c.titol}`])),
+	]),
+);
+
+const mimes = Object.keys(TIPUS_ADJUNT);
+const accepta = [...mimes, ...Object.values(TIPUS_ADJUNT).map((e) => `.${e}`)].join(',');
+const extensions = Object.values(TIPUS_ADJUNT).join(', ');
+const megues = Math.round(MIDA_ADJUNT / (1024 * 1024));
+const meguesCorreu = Math.round(MIDA_TOTAL_CORREU / (1024 * 1024));
+
+// La Comunitat: tots els fils que pot veure qui mira (els editors, també els privats)
+const editor = esEditor(usuari?.correu);
+const fils = await filsForum(db(), { editor, usuari: usuari?.id ?? null, esAdmin: esEditor });
+const obert = Number(params.get('id')) || null;
+const sigles = new Map(assignatures.map((a) => [a.slug, a.entrada.data.sigla]));
+const capitols = new Map(
+	assignatures.flatMap((a) =>
+		a.temes.flatMap((t) => t.capitols.map((c) => [c.id, { num: `${t.numero}.${c.numero}`, titol: c.titol, ruta: c.ruta }] as const)),
+	),
+);
+
+// El formulari s'obre sol si s'hi arriba ja començat (?tipus=, ?capitol=, ?assignatura=, ?envia)
+const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => params.has(p));
+---
+
+<Base
+	titol="Fòrum"
+	descripcio="Pregunta el que no entenguis, ajuda els altres, avisa'ns d'un error o comparteix material."
+	usuari={usuari?.correu}
+>
+	<div class="contenidor-text colabora">
+		{/* El títol i, a la dreta, el botó per obrir un fil nou: és el que més es fa després de llegir */}
+		<header class="cap-forum">
+			<TitolPagina icona="forum">Fòrum</TitolPagina>
+			<button type="button" class="boto nou-fil" data-obre-forum>
+				<Icona nom="enviat" /> Escriu al Fòrum
+			</button>
+		</header>
+
+		{/* Comunitat: la safata dels fils (els editors hi veuen també els privats i els gestionen) */}
+		<section id="comunitat">
+			{/* Sense sessió es pot llegir tot, però per respondre cal entrar: es recorda aquí dalt */}
+			{
+				!usuari && (
+					<p class="entra-forum">
+						<Icona nom="persona" />
+						<span>Per respondre i participar, entra al teu compte.</span>
+						<span class="botons-entra">
+							<a class="boto petit-boto" href={`/login?torna=${encodeURIComponent('/forum')}`}>Inicia sessió <Icona nom="fletxaDreta" /></a>
+							<a class="boto boto-secundari petit-boto" href={`/login?compte=nou&torna=${encodeURIComponent('/forum')}`}>Crea un compte <Icona nom="fletxaDreta" /></a>
+						</span>
+					</p>
+				)
+			}
+			<SafataForum fils={fils} editor={editor} usuari={usuari?.id ?? null} obert={obert} sigles={sigles} capitols={capitols} />
+		</section>
+
+	</div>
+
+	{/* El formulari per escriure al Fòrum, en un pop-up: un requadre per triar de què es tracta (amb la
+	    via del correu lliure, sempre a la vista) i, a sota, els camps. S'obre amb «Escriu al Fòrum»,
+	    amb els enllaços a #escriu-nos i quan s'arriba amb el formulari ja començat (?tipus=…) */}
+	<dialog class="dialeg-forum tallat" data-dialeg-forum aria-labelledby="t-forum" data-obre-sol={obreFormulari ? '' : undefined}>
+		<div class="cap-dialeg">
+			<h2 id="t-forum"><Icona nom="enviat" /> Escriu al Fòrum</h2>
+			<button type="button" class="tanca" aria-label="Tanca" data-tanca-forum>×</button>
+		</div>
+					<form
+						id="formulari"
+						method="post"
+						action="/api/contribucions"
+						enctype="multipart/form-data"
+						data-max-adjunts={String(MAX_ADJUNTS)}
+						data-mida-adjunt={String(MIDA_ADJUNT)}
+						data-penja={PENJA_ENLLAC}
+						data-mimes={mimes.join(',')}
+						data-amb-sessio={usuari ? '' : undefined}
+					>
+						<div class="requadre quadre-tipus">
+						<fieldset class:list={['tipus', { 'amb-avis': editor }]}>
+							<legend class="visualment-amagat">De què es tracta?</legend>
+							{/* «Avís», només als editors (el servidor el rebutja a qualsevol altre) */}
+							{(editor ? TIPUS.filter((t) => t !== 'proposta') : TIPUS_TRIABLES).map((t) => (
+								<label class="rajola tallat" title={NOMS_TIPUS[t]}>
+									<input type="radio" name="tipus" value={t} required checked={t === tipusInicial} />
+									<Icona nom={t} />
+									<span class="nom">{RAJOLES_TIPUS[t]}</span>
+								</label>
+							))}
+						</fieldset>
+
+						<button type="button" class="altra-cosa" data-obre-correu>
+							<span>Per a qualsevol altra cosa, escriu-nos a <strong>{BUSTIA_CONTACTE}</strong>.</span>
+							<span class="icona-correu" aria-hidden="true"><Icona nom="sobre" /></span>
+						</button>
+						</div>
+
+						{/* Els camps: surten quan has triat de què es tracta */}
+						<div class="requadre quadre-camps" data-segon hidden>
+						<div class="camps" data-camps>
+							{/* Vull ajudar: com */}
+							<fieldset class="grup" data-per="collaborar">
+								<legend>Com vols ajudar?</legend>
+								<div class="xips">
+									{COM_AJUDAR.map((c) => (
+										<label class="xip">
+											<input type="checkbox" name="comAjudar" value={c} />
+											<span>{c}</span>
+										</label>
+									))}
+								</div>
+							</fieldset>
+
+							{/* Un error: on és */}
+							<fieldset class="grup" data-per="error">
+								<legend>On és l'error?</legend>
+								<div class="xips">
+									{Object.entries(ON_ERROR).map(([valor, nom]) => (
+										<label class="xip">
+											<input type="radio" name="onError" value={valor} required checked={valor === 'capitol'} />
+											<span>{nom}</span>
+										</label>
+									))}
+								</div>
+							</fieldset>
+
+							{/* Calaix de sastre: en lloc d'assignatura, una etiqueta lliure (surt allà on surt l'assignatura) */}
+							<label class="camp" data-per="general">
+								<span class="etiqueta-camp">Etiqueta (opcional)</span>
+								<input type="text" name="etiqueta" maxlength={MAX_ETIQUETA} />
+							</label>
+
+							<div class="fila" data-per="collaborar material dubte error:capitol avis">
+								<label class="camp">
+									<span class="etiqueta-camp" data-etiqueta-assignatura>
+										Assignatura
+									</span>
+									<select id="assignatura" name="assignatura">
+										<option value="" data-opcio-buida>
+											Cap en concret
+										</option>
+										{assignatures.map((a) => (
+											<option value={a.slug} selected={a.slug === assignatura}>
+												{a.entrada.data.sigla} · {a.entrada.data.nom}
+											</option>
+										))}
+										<option value={ALTRA_ASSIGNATURA}>Altres</option>
+									</select>
+								</label>
+
+								<label class="camp" data-altra-assignatura hidden>
+									<span class="etiqueta-camp">Quina?</span>
+									<input type="text" name="altraAssignatura" maxlength="80" placeholder="Per exemple: Bases de Dades" />
+								</label>
+
+								<label class="camp" data-per="dubte error:capitol">
+									<span class="etiqueta-camp" data-etiqueta-capitol>
+										Capítol
+									</span>
+									<select
+										id="capitol"
+										name="capitol"
+										data-capitols={JSON.stringify(capitolsPerAssignatura)}
+										data-inicial={capitol}
+									>
+										<option value="">Tria primer l'assignatura</option>
+									</select>
+								</label>
+
+								<label class="camp" data-per="material">
+									<span class="etiqueta-camp">Què és?</span>
+									<select name="tipusMaterial" required>
+										<option value="">Tria'n un</option>
+										{TIPUS_MATERIAL.map((t) => (
+											<option value={t}>{t}</option>
+										))}
+									</select>
+								</label>
+							</div>
+
+							<label class="camp" data-per="error:web">
+								<span class="etiqueta-camp">A quina pàgina?</span>
+								<input type="url" name="pagina" placeholder="https://aularibit.cat/…" />
+							</label>
+
+							{/* El missatge en si (assumpte, text i fitxers), en una caixa a part dels camps per classificar-lo */}
+							<div class="caixa-missatge">
+							<input
+								id="assumpte"
+								name="assumpte"
+								type="text"
+								required
+								maxlength={MAX_ASSUMPTE}
+								placeholder="Assumpte"
+								aria-label="Assumpte"
+								value={assumpteInicial}
+								data-auto={onCapitol ? JSON.stringify({ error: `Error al ${onCapitol}`, dubte: `Dubte del ${onCapitol}` }) : undefined}
+								data-placeholders={JSON.stringify({
+									collaborar: "En una línia: què t'agradaria fer",
+									material: 'Què és? Per exemple: exàmens resolts del 2024',
+									error: 'Què falla, en una línia',
+									dubte: 'La teva pregunta, en una línia',
+									general: 'Títol',
+								})}
+							/>
+
+							<div>
+								<textarea
+									id="cos"
+									name="cos"
+									required
+									maxlength={MAX_COS}
+									rows="7"
+									aria-label="Explica-ho"
+									placeholder="Explica-ho amb les teves paraules"
+									data-placeholders={JSON.stringify({
+										collaborar: "Explica'ns qui ets, què has cursat i com t'agradaria ajudar.",
+										material: "D'on surt, de quin curs és i qualsevol cosa que calgui saber.",
+										'error:capitol': 'Què hi diu i què hauria de dir.',
+										'error:web': 'Què has fet, què esperaves i què ha passat.',
+										dubte: 'Què no entens? Explica fins on has arribat.',
+									})}
+								/>
+
+							</div>
+
+							<label class="camp" data-per="material">
+								<span class="etiqueta-camp">
+									Enllaç <span class="suau">(si no adjuntes fitxers)</span>
+								</span>
+								<input type="url" name="enllac" placeholder="Drive, GitHub, una web…" />
+							</label>
+
+							<div class="fila-adjunta">
+								<label class="adjunta" title={`Fins a ${MAX_ADJUNTS} fitxers de ${megues} MB: ${extensions}`}>
+									<Icona nom="clip" />
+									<span>Adjunta</span>
+									<input id="fitxers" name="fitxers" type="file" multiple accept={accepta} />
+								</label>
+								<span
+									class="pista-adjunta suau"
+									data-pista-adjunta
+									data-pistes={JSON.stringify({
+										collaborar: "Si vols, ensenya'ns alguna cosa que hagis fet.",
+										material: 'Els fitxers, o un enllaç a sobre.',
+										error: 'Una captura de pantalla ajuda molt.',
+										dubte: "Una foto de l'exercici, si cal.",
+									})}
+								/>
+							</div>
+
+							<p class="nota-mida suau">
+								Fins a {MAX_ADJUNTS} fitxers de {megues} MB ({extensions}). Si és més gran, penja'l al Drive (o on
+								vulguis) i enganxa'n l'enllaç.
+							</p>
+							<ul class="triats" data-triats hidden />
+							<p id="error-fitxers" class="error-camp" role="alert" hidden />
+
+							{/* Només quan hi ha fitxers: aleshores sí que cal dir-ho */}
+							<label class="drets" data-drets hidden>
+								<input type="checkbox" name="drets" />
+								<span>
+									És meu o tinc permís per compartir-lo. <span class="suau">Res de material de la FIB.</span>
+								</span>
+							</label>
+							</div>
+						</div>
+
+						<p id="error" class="error-camp" role="alert" hidden />
+
+						{/* Els dubtes i els errors es publiquen al Fòrum: es diu abans d'enviar-los */}
+						<p class="avis-public" data-avis-public hidden>
+							<Icona nom="forum" />
+							<span>
+								Es publicarà a la Comunitat i ho podrà llegir i respondre tothom.{' '}
+								{usuari ? 'Hi sortiràs amb el teu àlies.' : 'Hi sortiràs com a «anònim».'}
+								{
+									usuari && (
+										<>
+											<br />
+											Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
+											<a href="/compte#missatges">el teu compte</a>.
+										</>
+									)
+								}
+								<br />
+								El correu només el veuran els administradors.
+							</span>
+						</p>
+
+						{/* Col·laborar i material no es publiquen: es diu igual de clar */}
+						<p class="avis-public" data-avis-privat hidden>
+							<Icona nom="escut" />
+							<span>
+								És privat: només ho veuran els administradors.
+								{
+									usuari && (
+										<>
+											<br />
+											Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
+											<a href="/compte#missatges">el teu compte</a>.
+										</>
+									)
+								}
+							</span>
+						</p>
+
+						{/* Amb sessió: amb quin correu envies, i on en veuràs la resposta.
+						    Sense: com et contestem (un correu, o entrar). */}
+						{
+							usuari ? (
+								<div class="remitent" data-remitent hidden>
+									<Icona nom="persona" />
+									<p>
+										Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
+										<a href="/compte#missatges">el teu compte</a>.
+									</p>
+								</div>
+							) : (
+								<div class="contacte" data-remitent hidden>
+									<p class="titol-contacte">Com et contestem?</p>
+									<div class="opcions-contacte">
+										<label class="camp">
+											<span class="etiqueta-camp">El teu correu</span>
+											<input type="email" name="correu" required maxlength="254" autocomplete="email" placeholder="tu@exemple.cat" />
+										</label>
+										<span class="o suau">o</span>
+										<a class="boto boto-secundari entra" href={`/login?torna=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`} data-entra>
+											<Icona nom="persona" /> Inicia sessió o crea un compte <Icona nom="fletxaDreta" />
+										</a>
+									</div>
+									<p class="suau petit">
+										Amb un compte, ho segueixes des de la web. Si un dia entres amb aquest correu, el missatge també serà al
+										teu compte.
+									</p>
+								</div>
+							)
+						}
+						{/* Camp trampa per als robots: les persones no el veuen */}
+						<input class="trampa" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+						<div class="peu" data-peu hidden>
+							<a class="via-editor" href="/editor" title="Per corregir el text d'un capítol, proposa-ho directament a l'editor">
+								<Icona nom="llapis" /> Només és una frase d'un capítol?
+							</a>
+							<button class="boto" type="submit">
+								<Icona nom="enviat" /> Envia
+							</button>
+						</div>
+						</div>
+					</form>
+					<div class="requadre rebut-sense-compte" data-rebut hidden>
+						<Icona nom="enviat" />
+						<h2>Rebut!</h2>
+						<p>
+							Et contestarem a <strong data-rebut-correu></strong>. Si vols seguir-ho des de la web, entra amb aquest correu:
+							el missatge ja serà al teu compte.
+						</p>
+						<p class="error-camp" data-rebut-fallats hidden></p>
+						<div class="accions-rebut">
+							<a class="boto" href="/login?torna=%2Fcompte%23missatges">Entra o crea un compte <Icona nom="fletxaDreta" /></a>
+							<a class="boto boto-secundari" href="/forum" data-rebut-fil hidden>Mira-ho a la Comunitat</a>
+							<a class="boto boto-secundari" href="/forum?envia">Envia'n un altre</a>
+						</div>
+					</div>
+	</dialog>
+
+	{/* El correu lliure: de qui, per a qui (sempre la bústia de contacte), assumpte, missatge i fitxers */}
+	<dialog class="dialeg-correu tallat" data-dialeg-correu aria-labelledby="t-correu">
+		<form class="form-correu" data-form-correu method="post" action="/api/correu-contacte" enctype="multipart/form-data">
+			<div class="cap-dialeg">
+				<h2 id="t-correu"><Icona nom="sobre" /> Correu nou</h2>
+				<button type="button" class="tanca" aria-label="Tanca" data-tanca-correu>×</button>
+			</div>
+			<label class="linia">
+				<span class="nom-linia">De</span>
+				{
+					usuari ? (
+						<input type="email" value={usuari.correu} readonly aria-readonly="true" title="El correu del teu compte" />
+					) : (
+						<input type="email" name="de" required maxlength="254" autocomplete="email" placeholder="tu@exemple.cat" />
+					)
+				}
+			</label>
+			<label class="linia">
+				<span class="nom-linia">Per a</span>
+				<input type="email" value={BUSTIA_CONTACTE} readonly aria-readonly="true" tabindex="-1" />
+			</label>
+			<label class="linia">
+				<span class="nom-linia">Assumpte</span>
+				<input type="text" name="assumpte" required minlength={MIN_ASSUMPTE} maxlength={MAX_ASSUMPTE} />
+			</label>
+			<textarea name="missatge" required minlength="10" maxlength={MAX_COS} rows="8" aria-label="Missatge" placeholder="Escriu el teu missatge"></textarea>
+			<p class="nota-mida suau">
+				Fins a {MAX_ADJUNTS} fitxers i {meguesCorreu} MB entre tots. Si és més gran, penja'l al Drive (o on vulguis) i
+				enganxa'n l'enllaç.
+			</p>
+			<ul class="triats" data-triats-correu hidden></ul>
+			<input class="trampa" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
+			<p class="error-camp" role="alert" data-error-correu hidden></p>
+			<div class="peu-correu">
+				<label class="adjunta" title={`Fins a ${MAX_ADJUNTS} fitxers i ${meguesCorreu} MB entre tots: ${extensions}`}>
+					<Icona nom="clip" />
+					<span>Adjunta</span>
+					<input name="fitxers" type="file" multiple accept={accepta} data-fitxers-correu />
+				</label>
+				<button class="boto" type="submit"><Icona nom="enviat" /> Envia</button>
+			</div>
+		</form>
+		<div class="enviat-correu" data-enviat-correu hidden>
+			<Icona nom="enviat" />
+			<h2>Enviat!</h2>
+			<p>Et contestarem al teu correu tan aviat com puguem.</p>
+			<button type="button" class="boto" data-tanca-correu><Icona nom="creu" /> Tanca</button>
+		</div>
+	</dialog>
+</Base>
+
+<script>
+	// El pop-up del formulari. «Escriu al Fòrum» l'obre sense cap tipus triat (amb data-tipus, un botó
+	// el podria triar d'entrada); els enllaços a #escriu-nos (i #envia, l'adreça d'abans) l'obren tal com estigui. Tancar-lo no esborra el que hi
+	// has escrit: si el tornes a obrir, hi és.
+	const dialeg = document.querySelector<HTMLDialogElement>('[data-dialeg-forum]');
+	if (dialeg) {
+		const obre = (tipus?: string) => {
+			if (tipus) {
+				const radio = dialeg.querySelector<HTMLInputElement>(`input[name="tipus"][value="${tipus}"]`);
+				if (radio && !dialeg.querySelector<HTMLInputElement>('input[name="tipus"]:checked')) {
+					radio.checked = true;
+					radio.dispatchEvent(new Event('change', { bubbles: true }));
+				}
+			}
+			if (!dialeg.open) dialeg.showModal();
+			// Un cop pintat (i amb els camps del tipus ja a la vista), el cursor va on toca
+			requestAnimationFrame(enfoca);
+		};
+		// En obrir-lo, el cursor no es queda a la creu: va al primer camp obligatori que falti omplir
+		// (l'assignatura, l'assumpte o el text) o, si encara no hi ha tipus triat, a les rajoles
+		type Camp = HTMLElement & { value: string; required: boolean; disabled: boolean };
+		const enfoca = () => {
+			if (!dialeg.open) return;
+			const es = (el: HTMLElement) => el.offsetParent !== null;
+			if (!dialeg.querySelector('input[name="tipus"]:checked')) {
+				dialeg.querySelector<HTMLInputElement>('input[name="tipus"]')?.focus();
+				return;
+			}
+			const camps = ([...dialeg.querySelectorAll('#assignatura, #assumpte, #cos')] as Camp[]).filter((c) => !c.disabled && es(c));
+			(camps.find((c) => c.required && !c.value) ?? camps.find((c) => c.id === 'assumpte'))?.focus();
+		};
+		const tanca = () => dialeg.close();
+		// Es tanqui com es tanqui (la creu, clic a fora o Esc), l'adreça deixa de dir #escriu-nos
+		dialeg.addEventListener('close', () => {
+			if (['#escriu-nos', '#envia'].includes(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
+		});
+		document.querySelectorAll<HTMLElement>('[data-obre-forum], [data-ves-escriu]').forEach((b) =>
+			b.addEventListener('click', (e) => {
+				e.preventDefault();
+				obre(b.dataset.tipus);
+			}),
+		);
+		dialeg.querySelector('[data-tanca-forum]')!.addEventListener('click', tanca);
+		// Clic fora del quadre: es tanca
+		dialeg.addEventListener('click', (e) => {
+			if (e.target === dialeg) tanca();
+		});
+		const perHash = () => ['#escriu-nos', '#envia'].includes(location.hash);
+		if (dialeg.hasAttribute('data-obre-sol') || perHash()) obre();
+		addEventListener('hashchange', () => perHash() && obre());
+	}
+</script>
+
+<script>
+	// El pop-up del correu lliure
+	const dialegCorreu = document.querySelector<HTMLDialogElement>('[data-dialeg-correu]');
+	if (dialegCorreu) {
+		const form = dialegCorreu.querySelector<HTMLFormElement>('[data-form-correu]')!;
+		const enviat = dialegCorreu.querySelector<HTMLElement>('[data-enviat-correu]')!;
+		const error = dialegCorreu.querySelector<HTMLElement>('[data-error-correu]')!;
+		const fitxers = dialegCorreu.querySelector<HTMLInputElement>('[data-fitxers-correu]')!;
+		const triats = dialegCorreu.querySelector<HTMLElement>('[data-triats-correu]')!;
+		const boto = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+		document.querySelector('[data-obre-correu]')?.addEventListener('click', () => {
+			form.hidden = false;
+			enviat.hidden = true;
+			dialegCorreu.showModal();
+			// El cursor, al primer camp que es pot escriure (De sense sessió; si no, l'assumpte), no a la creu
+			form.querySelector<HTMLInputElement>('.linia input:not([readonly])')?.focus();
+		});
+		dialegCorreu.querySelectorAll('[data-tanca-correu]').forEach((b) => b.addEventListener('click', () => dialegCorreu.close()));
+		// Clic fora del quadre: es tanca
+		dialegCorreu.addEventListener('click', (e) => {
+			if (e.target === dialegCorreu) dialegCorreu.close();
+		});
+		fitxers.addEventListener('change', () => {
+			const noms = [...(fitxers.files ?? [])].map((f) => f.name);
+			triats.replaceChildren(...noms.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+			triats.hidden = noms.length === 0;
+		});
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			error.hidden = true;
+			boto.disabled = true;
+			try {
+				const r = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+				const dades = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+				if (!r.ok || !dades.ok) throw new Error(dades.error ?? 'No s’ha pogut enviar. Torna-ho a provar.');
+				form.reset();
+				triats.hidden = true;
+				form.hidden = true;
+				enviat.hidden = false;
+			} catch (err) {
+				error.textContent = (err as Error).message;
+				error.hidden = false;
+			} finally {
+				boto.disabled = false;
+			}
+		});
+	}
+</script>
+
+<script>
+	const formulari = document.querySelector<HTMLFormElement>('#formulari');
+	if (formulari) {
+		const maxAdjunts = Number(formulari.dataset.maxAdjunts);
+		const midaAdjunt = Number(formulari.dataset.midaAdjunt);
+		const mimes = (formulari.dataset.mimes ?? '').split(',');
+
+
+		const cos = formulari.querySelector<HTMLTextAreaElement>('#cos')!;
+
+		const fitxers = formulari.querySelector<HTMLInputElement>('#fitxers')!;
+		const triats = formulari.querySelector<HTMLElement>('[data-triats]')!;
+		const drets = formulari.querySelector<HTMLElement>('[data-drets]')!;
+		const casellaDrets = drets.querySelector<HTMLInputElement>('input')!;
+		const errorFitxers = formulari.querySelector<HTMLElement>('#error-fitxers')!;
+		const error = formulari.querySelector<HTMLElement>('#error')!;
+		const boto = formulari.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+		const mostra = (element: HTMLElement, text: string) => {
+			element.textContent = text;
+			element.hidden = !text;
+		};
+
+		// Els camps segons el tipus ----------------------------------------------
+		const camps = formulari.querySelector<HTMLElement>('[data-camps]')!;
+		const peu = formulari.querySelector<HTMLElement>('[data-peu]')!;
+		const remitent = formulari.querySelector<HTMLElement>('[data-remitent]')!;
+		const segon = formulari.querySelector<HTMLElement>('[data-segon]')!;
+		const ambSessio = formulari.dataset.ambSessio !== undefined;
+		const blocs = [...camps.querySelectorAll<HTMLElement>('[data-per]')];
+		const assumpte = formulari.querySelector<HTMLInputElement>('#assumpte')!;
+		/** El que fem servir d'un <select> (en aquest fitxer, el tipus del DOM no es resol bé) */
+		type Desplegable = HTMLElement & { value: string; required: boolean; disabled: boolean };
+		const selAssignatura = formulari.querySelector('select#assignatura') as Desplegable;
+		const opcioBuida = selAssignatura.querySelector<HTMLOptionElement>('[data-opcio-buida]')!;
+		const etiquetaAssignatura = formulari.querySelector<HTMLElement>('[data-etiqueta-assignatura]')!;
+		const selCapitol = formulari.querySelector('select#capitol') as Desplegable;
+		const etiquetaCapitol = formulari.querySelector<HTMLElement>('[data-etiqueta-capitol]')!;
+		const pistaAdjunta = formulari.querySelector<HTMLElement>('[data-pista-adjunta]')!;
+		const capitolsDe = JSON.parse(selCapitol.dataset.capitols!) as Record<string, [string, string][]>;
+		let capitolDesitjat = selCapitol.dataset.inicial ?? '';
+
+		const avisPublic = formulari.querySelector<HTMLElement>('[data-avis-public]')!;
+		const avisPrivat = formulari.querySelector<HTMLElement>('[data-avis-privat]')!;
+		/** Els tipus que es publiquen al Fòrum (TIPUS_PUBLICS) */
+		const PUBLICS = ['dubte', 'error', 'general', 'avis'];
+		const tipus = () => formulari.querySelector<HTMLInputElement>('input[name="tipus"]:checked')?.value ?? '';
+		const onError = () => formulari.querySelector<HTMLInputElement>('input[name="onError"]:checked')?.value ?? '';
+		// El text de cada tipus; per als errors, primer el de «error:web» o «error:capitol»
+		const text = (el: HTMLElement, t: string) => {
+			const textos = JSON.parse(el.dataset.placeholders ?? el.dataset.pistes!) as Record<string, string>;
+			return (t === 'error' ? textos[`error:${onError()}`] : undefined) ?? textos[t] ?? '';
+		};
+
+		// Els capítols de l'assignatura triada (i, si n'hi havia un de demanat, el deixa triat)
+		const ompleCapitols = () => {
+			const llista = capitolsDe[selAssignatura.value] ?? [];
+			const opcions = [new Option(selAssignatura.value ? (selCapitol.required ? "Tria'n un" : 'Cap en concret') : "Tria primer l'assignatura", '')];
+			for (const [id, nom] of llista) opcions.push(new Option(nom, id, false, id === capitolDesitjat));
+			selCapitol.replaceChildren(...opcions);
+		};
+		// «Altres»: no hi ha capítols per triar, però cal dir quina és
+		const blocAltra = formulari.querySelector<HTMLElement>('[data-altra-assignatura]')!;
+		const campAltra = blocAltra.querySelector<HTMLInputElement>('input')!;
+		const blocCapitol = selCapitol.closest<HTMLElement>('[data-per]')!;
+		const miraAltra = () => {
+			const altra = selAssignatura.value === 'altra';
+			blocAltra.hidden = !altra;
+			campAltra.disabled = !altra;
+			campAltra.required = altra;
+			blocCapitol.classList.toggle('sense-capitol', altra);
+			selCapitol.disabled = altra || Boolean(blocCapitol.closest('[data-per][hidden]'));
+		};
+		selAssignatura.addEventListener('change', () => {
+			ompleCapitols();
+			miraAltra();
+		});
+		selCapitol.addEventListener('change', () => (capitolDesitjat = selCapitol.value));
+
+		const aplicaTipus = () => {
+			const t = tipus();
+			segon.hidden = !t;
+			peu.hidden = !t;
+			// Amb sessió, ja diu l'avís (públic o privat) amb quin correu ho envies
+			remitent.hidden = !t || ambSessio;
+			if (!t) return;
+			const claus = t === 'error' ? ['error', `error:${onError()}`] : [t];
+			for (const bloc of blocs) bloc.hidden = !bloc.dataset.per!.split(' ').some((c) => claus.includes(c));
+			// El que no es veu, ni es valida ni s'envia
+			camps.querySelectorAll<HTMLInputElement>('input, select, textarea').forEach((el) => {
+				el.disabled = Boolean(el.closest('[data-per][hidden]'));
+			});
+
+			// L'assignatura és opcional només per ajudar; el capítol, obligatori només als errors
+			const assignaturaOpcional = t === 'collaborar' || t === 'avis';
+			selAssignatura.required = !assignaturaOpcional;
+			opcioBuida.textContent = assignaturaOpcional ? 'Cap en concret' : "Tria'n una";
+			etiquetaAssignatura.textContent = assignaturaOpcional ? 'Assignatura (opcional)' : 'Assignatura';
+			selCapitol.required = t === 'error';
+			etiquetaCapitol.textContent = t === 'error' ? 'Capítol' : 'Capítol (si és d’un en concret)';
+			ompleCapitols();
+			miraAltra();
+
+			assumpte.placeholder = text(assumpte, t) || 'Assumpte';
+			// L'assumpte que hem escrit sols (si vens d'un capítol) segueix el tipus, si no l'has tocat
+			if (assumpte.dataset.auto) {
+				const auto = JSON.parse(assumpte.dataset.auto) as Record<string, string>;
+				if (!assumpte.value || Object.values(auto).includes(assumpte.value)) assumpte.value = auto[t] ?? '';
+			}
+			cos.placeholder = text(cos, t) || 'Explica-ho amb les teves paraules';
+			avisPublic.hidden = !PUBLICS.includes(t);
+			avisPrivat.hidden = PUBLICS.includes(t);
+			pistaAdjunta.textContent = text(pistaAdjunta, t);
+		};
+		formulari.querySelectorAll<HTMLInputElement>('input[name="tipus"], input[name="onError"]').forEach((r) =>
+			r.addEventListener('change', aplicaTipus),
+		);
+		// Tornar a clicar la rajola triada la desmarca (un ràdio sol no ho fa): els camps tornen a amagar-se
+		formulari.querySelectorAll<HTMLInputElement>('input[name="tipus"]').forEach((r) =>
+			r.closest('label')?.addEventListener('click', (e) => {
+				// El clic de la rajola també arriba (rebotat) des del ràdio de dins: aquell no compta
+				if (e.target === r || !r.checked) return;
+				e.preventDefault();
+				r.checked = false;
+				r.dispatchEvent(new Event('change', { bubbles: true }));
+			}),
+		);
+		aplicaTipus();
+
+
+
+		/** Què no quadra dels fitxers triats, dit abans d'enviar res */
+		const revisaFitxers = (): string => {
+			const tria = [...(fitxers.files ?? [])];
+			if (tria.length > maxAdjunts) return `Com a màxim ${maxAdjunts} fitxers.`;
+			const grossos = tria.filter((f) => f.size > midaAdjunt).map((f) => f.name);
+			if (grossos.length > 0) {
+				return `Massa grans (més de ${Math.round(midaAdjunt / (1024 * 1024))} MB): ${grossos.join(', ')}. ${formulari.dataset.penja ?? ''}`;
+			}
+			const estranys = tria.filter((f) => !mimes.includes(f.type)).map((f) => f.name);
+			if (estranys.length > 0) return `Format no acceptat: ${estranys.join(', ')}.`;
+			return '';
+		};
+
+		fitxers.addEventListener('change', () => {
+			const tria = [...(fitxers.files ?? [])];
+			triats.replaceChildren(
+				...tria.map((f) => {
+					const li = document.createElement('li');
+					li.textContent = f.name;
+					return li;
+				}),
+			);
+			triats.hidden = tria.length === 0;
+			// Amb fitxers, cal la casella dels drets; sense, ni surt
+			drets.hidden = tria.length === 0;
+			casellaDrets.required = tria.length > 0;
+			mostra(errorFitxers, revisaFitxers());
+		});
+
+		// Si vas a entrar a mig formulari, el que has escrit es guarda i torna quan tornes (els fitxers no)
+		const CLAU_ESBORRANY = 'esborrany-col-labora';
+		formulari.querySelector('[data-entra]')?.addEventListener('click', () => {
+			const valors = [...new FormData(formulari)].filter(([nom, v]) => typeof v === 'string' && nom !== 'web' && nom !== 'correu');
+			try {
+				sessionStorage.setItem(CLAU_ESBORRANY, JSON.stringify(valors));
+			} catch {}
+		});
+		const recupera = () => {
+			let valors: [string, string][] = [];
+			try {
+				valors = JSON.parse(sessionStorage.getItem(CLAU_ESBORRANY) ?? '[]');
+				sessionStorage.removeItem(CLAU_ESBORRANY);
+			} catch {}
+			if (valors.length === 0) return;
+			const valor = (nom: string) => valors.find(([n]) => n === nom)?.[1];
+			const marca = (nom: string) => {
+				const v = valor(nom);
+				const radio = v && formulari.querySelector<HTMLInputElement>(`input[name="${nom}"][value="${CSS.escape(v)}"]`);
+				if (radio) radio.checked = true;
+			};
+			// Primer el que fa sortir uns camps o uns altres, i després la resta
+			marca('tipus');
+			marca('onError');
+			aplicaTipus();
+			const assig = valor('assignatura');
+			if (assig !== undefined) {
+				selAssignatura.value = assig;
+				selAssignatura.dispatchEvent(new Event('change'));
+			}
+			for (const [nom, v] of valors) {
+				if (['tipus', 'onError', 'assignatura'].includes(nom)) continue;
+				const camps = formulari.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${nom}"]`);
+				camps.forEach((c) => {
+					if (c instanceof HTMLInputElement && c.type === 'checkbox') c.checked = c.checked || c.value === v;
+					else c.value = v;
+				});
+			}
+			if (valor('capitol')) capitolDesitjat = valor('capitol')!;
+			ompleCapitols();
+		};
+		recupera();
+
+		formulari.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			mostra(error, '');
+			const problema = revisaFitxers();
+			mostra(errorFitxers, problema);
+			if (problema) return;
+			if (!formulari.reportValidity()) return;
+			// El que el navegador no sap comprovar sol
+			if (tipus() === 'collaborar' && !formulari.querySelector('input[name="comAjudar"]:checked')) {
+				mostra(error, 'Digues com vols ajudar (pots triar-ne més d’un).');
+				error.scrollIntoView({ block: 'center' });
+				return;
+			}
+			const enllac = formulari.querySelector<HTMLInputElement>('input[name="enllac"]')!;
+			if (tipus() === 'material' && !fitxers.files?.length && !enllac.value.trim()) {
+				mostra(error, 'Adjunta el material o posa’n un enllaç.');
+				error.scrollIntoView({ block: 'center' });
+				return;
+			}
+
+			boto.disabled = true;
+			// Mentre s'envia (amb fitxers pot trigar), el botó ho diu
+			const textBoto = boto.innerHTML;
+			const refesBoto = () => {
+				boto.innerHTML = textBoto;
+				boto.disabled = false;
+			};
+			boto.textContent = 'Enviant…';
+			try {
+				const resposta = await fetch('/api/contribucions', { method: 'POST', body: new FormData(formulari) });
+				const dades = (await resposta.json().catch(() => ({}))) as {
+					error?: string;
+					id?: number;
+					senseCompte?: boolean;
+					public?: boolean;
+					adjuntsFallats?: string[];
+				};
+				if (!resposta.ok) {
+					mostra(error, dades.error ?? 'No ho hem pogut desar. Torna-ho a provar d’aquí a una estona.');
+					error.scrollIntoView({ block: 'center' });
+					refesBoto();
+					return;
+				}
+				// Sense compte no hi ha conversa a la web: es diu aquí mateix on li contestarem
+				if (dades.senseCompte) {
+					const rebut = document.querySelector<HTMLElement>('[data-rebut]')!;
+					rebut.querySelector('[data-rebut-correu]')!.textContent =
+						formulari.querySelector<HTMLInputElement>('input[name="correu"]')?.value ?? '';
+					// Fitxers que no s'han pogut desar (l'espai ple, posem): que ens els facin arribar amb un enllaç
+					const fallatsRebut = rebut.querySelector<HTMLElement>('[data-rebut-fallats]')!;
+					fallatsRebut.textContent = dades.adjuntsFallats?.length
+						? `No s’han pogut desar: ${dades.adjuntsFallats.join(', ')}. Penja’ls al Drive (o on vulguis) i envia’ns l’enllaç contestant el nostre correu.`
+						: '';
+					fallatsRebut.hidden = !dades.adjuntsFallats?.length;
+					// Si és públic, ja es pot anar a mirar (i a veure si algú hi respon)
+					const filRebut = rebut.querySelector<HTMLAnchorElement>('[data-rebut-fil]')!;
+					filRebut.hidden = !(dades.public && dades.id);
+					if (dades.id) filRebut.href = `/forum/${dades.id}`;
+					refesBoto();
+					formulari.hidden = true;
+					rebut.hidden = false;
+					rebut.scrollIntoView({ block: 'center' });
+					return;
+				}
+				// Directe a la conversa: allà mateix es diu que ha arribat i quins fitxers no s'han pogut pujar
+				const fallats = dades.adjuntsFallats ?? [];
+				const q = new URLSearchParams({ rebut: '1' });
+				if (fallats.length > 0) q.set('fallats', fallats.join(', '));
+				location.assign(dades.id ? `/forum/${dades.id}?${q}` : '/compte');
+			} catch {
+				mostra(error, 'Sense connexió. Torna-ho a provar.');
+				error.scrollIntoView({ block: 'center' });
+				refesBoto();
+			}
+		});
+	}
+</script>
+
+<style>
+	/* Que el display de cada bloc no guanyi l'atribut hidden */
+	.colabora [hidden],
+	.dialeg-forum [hidden] {
+		display: none !important;
+	}
+	/* Més ampla que una pàgina de text: les rajoles i els camps hi respiren, i als filtres de la
+	   Comunitat hi caben el tipus i l'estat en una sola fila (també a la versió dels editors) */
+	.colabora {
+		max-width: 66rem;
+		padding-top: 2.5rem;
+		padding-bottom: 4rem;
+	}
+	header {
+		margin-bottom: 1.5rem;
+	}
+	header :global(h1) {
+		margin: 0;
+	}
+
+	/* El títol a l'esquerra i «Escriu al Fòrum» a la dreta, a la mateixa altura */
+	.cap-forum {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 2rem;
+	}
+	.nou-fil {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-shrink: 0;
+	}
+	.nou-fil :global(.icona) {
+		width: 1.2rem;
+		height: 1.2rem;
+	}
+
+	/* El pop-up del formulari: ample perquè hi càpiguen les rajoles en fila */
+	.dialeg-forum {
+		--vora-dialeg: clamp(1rem, 3vw, 1.75rem);
+		width: min(52rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - 2rem);
+		padding: 0;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+		/* En arribar al final, no es posa a moure la pàgina de sota */
+		overscroll-behavior: contain;
+	}
+	/* El títol i la creu es queden a dalt i «Envia», a baix: el formulari és llarg i corre pel mig */
+	.dialeg-forum .cap-dialeg {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		margin: 0;
+		padding: 0.85rem var(--vora-dialeg) 0.65rem;
+		background: var(--fons);
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.dialeg-forum form {
+		padding: 1.25rem var(--vora-dialeg) 1.5rem;
+	}
+	.dialeg-forum .peu {
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+		flex-wrap: nowrap;
+		margin: 0.5rem calc(-1 * var(--vora-dialeg)) -1.5rem;
+		padding: 0.75rem var(--vora-dialeg) 0.9rem;
+		background: var(--fons);
+		border-top: 1.5px solid var(--vora);
+	}
+	.dialeg-forum .peu .boto {
+		flex-shrink: 0;
+	}
+	.dialeg-forum::backdrop {
+		background: rgb(30 27 75 / 0.5);
+	}
+	/* En fosc, el pop-up i la pàgina tenen el mateix fons: el vel de darrere, més fosc, perquè es
+	   vegi on acaba la finestra */
+	:global(:root[data-mode='fosc']) .dialeg-forum::backdrop,
+	:global(:root[data-mode='fosc']) .dialeg-correu::backdrop {
+		background: rgb(13 11 36 / 0.75);
+	}
+	/* Dins del pop-up, els dos requadres no porten vora: la finestra ja fa de caixa */
+	.dialeg-forum .requadre {
+		padding: 0;
+		border: 0;
+	}
+	.dialeg-forum .quadre-camps {
+		margin-top: 1.5rem;
+		padding-top: 1.5rem;
+		border-top: 1.5px solid var(--vora);
+	}
+
+	.entra-forum {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem 0.75rem;
+		margin: 0 0 1.25rem;
+		padding: 0.7rem 1rem;
+		background: var(--fons-targeta);
+		border-left: 0.3rem solid var(--tinta);
+		font-size: var(--mida-m);
+	}
+	.entra-forum > :global(.icona) {
+		width: 1.2rem;
+		height: 1.2rem;
+		color: var(--tinta);
+	}
+	.entra-forum > span:not(.botons-entra) {
+		flex: 1 1 14rem;
+	}
+	.botons-entra {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	/* El fons del recordatori ja és el de targeta: el secundari, sense fons */
+	.entra-forum .boto-secundari {
+		background: transparent;
+	}
+	.entra-forum .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	/* Escriu-nos: l'avís que es publicarà */
+	.avis-public {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0.85rem 1rem;
+		background: var(--fons-targeta);
+		border-left: 0.3rem solid var(--tinta);
+		font-size: var(--mida-s);
+	}
+	.avis-public :global(.icona) {
+		flex-shrink: 0;
+		margin-top: 0.1rem;
+		width: 1.2rem;
+		height: 1.2rem;
+		color: var(--tinta);
+	}
+	form {
+		display: grid;
+		gap: 1rem;
+	}
+	fieldset {
+		border: 0;
+		margin: 0 0 0.5rem;
+		padding: 0;
+	}
+
+	/* Els cinc tipus: rajoles amb icona, i prou */
+	.tipus {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 0.75rem;
+	}
+	/* Els editors també hi tenen «Avís»: sis en fila */
+	.tipus.amb-avis {
+		grid-template-columns: repeat(6, 1fr);
+	}
+	.rajola {
+		--tall: 0.5rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: 1.1rem 0.5rem;
+		text-align: center;
+		cursor: pointer;
+	}
+	.rajola :global(.icona) {
+		width: 1.75rem;
+		height: 1.75rem;
+		color: var(--tinta-suau);
+	}
+	.rajola .nom {
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-s);
+		line-height: 1.2;
+	}
+	.rajola input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	/* La vora segueix el retall: la rajola pinta el color de la vora i un ::before, una mica més
+	   petit i amb el mateix retall, el farciment. Una border normal es tallava a les diagonals. */
+	.rajola {
+		isolation: isolate;
+		--color-vora: transparent;
+		background: var(--color-vora);
+	}
+	.rajola::before {
+		content: '';
+		position: absolute;
+		inset: 1.5px;
+		z-index: -1;
+		background: var(--farciment, var(--fons-targeta));
+		clip-path: polygon(
+			calc(var(--tall) - 0.6px) 0,
+			100% 0,
+			100% calc(100% - var(--tall) + 0.6px),
+			calc(100% - var(--tall) + 0.6px) 100%,
+			0 100%,
+			0 calc(var(--tall) - 0.6px)
+		);
+	}
+	/* Es tria: per sobre, el contorn corall; triada, invertida (fons de tinta) */
+	label.rajola:hover {
+		--color-vora: var(--tinta);
+	}
+	.rajola:has(input:checked) {
+		--color-vora: var(--tinta);
+		--farciment: var(--tinta);
+		color: var(--fons);
+	}
+	.rajola:has(input:checked) :global(.icona) {
+		color: var(--fons);
+	}
+	/* Cada icona es mou a la seva manera en passar-hi per sobre i quan la tries:
+	   el dubte fa un saltiró i es gronxa, com qui dubta, l'error tremola,
+	   el material salta de la pila (s'ajup, puja i cau) i «Vull col·laborar» fa un salt d'alegria */
+	.rajola :global(.icona) {
+		transform-origin: 50% 90%;
+	}
+	.rajola:has(input[value='dubte']):hover :global(.icona),
+	.rajola:has(input[value='dubte']:checked) :global(.icona) {
+		animation: gronxa 0.8s ease-in-out;
+	}
+	.rajola:has(input[value='error']):hover :global(.icona),
+	.rajola:has(input[value='error']:checked) :global(.icona) {
+		animation: tremola 0.5s ease-in-out;
+	}
+	.rajola:has(input[value='material']):hover :global(.icona),
+	.rajola:has(input[value='material']:checked) :global(.icona) {
+		animation: salta 0.65s;
+	}
+	.rajola:has(input[value='collaborar']):hover :global(.icona),
+	.rajola:has(input[value='collaborar']:checked) :global(.icona) {
+		animation: alegria 0.6s;
+	}
+	/* Les formes del Calaix de sastre es gronxen */
+	.rajola:has(input[value='general']):hover :global(.icona),
+	.rajola:has(input[value='general']:checked) :global(.icona) {
+		animation: gronxa 0.8s ease-in-out;
+	}
+	@keyframes gronxa {
+		20% {
+			transform: translateY(-5px) rotate(-18deg);
+		}
+		45% {
+			transform: translateY(0) rotate(12deg);
+		}
+		65% {
+			transform: translateY(-2px) rotate(-6deg);
+		}
+		85% {
+			transform: translateY(0) rotate(2deg);
+		}
+	}
+	@keyframes tremola {
+		10%,
+		50% {
+			transform: translateX(-3px) rotate(-3deg);
+			color: var(--tinta);
+		}
+		30%,
+		70% {
+			transform: translateX(3px) rotate(3deg);
+			color: var(--tinta);
+		}
+		90% {
+			transform: translateX(-1px);
+		}
+	}
+	@keyframes salta {
+		0% {
+			animation-timing-function: ease-out;
+		}
+		15% {
+			transform: scale(1.12, 0.85);
+			animation-timing-function: ease-out;
+		}
+		50% {
+			transform: translateY(-7px) scale(0.95, 1.08) rotate(-4deg);
+			animation-timing-function: ease-in;
+		}
+		80% {
+			transform: scale(1.06, 0.94);
+			animation-timing-function: ease-out;
+		}
+	}
+	@keyframes alegria {
+		0% {
+			animation-timing-function: ease-out;
+		}
+		35% {
+			transform: translateY(-5px) scale(1.2) rotate(-8deg);
+			animation-timing-function: ease-in;
+		}
+		60% {
+			transform: scale(0.94) rotate(4deg);
+			animation-timing-function: ease-out;
+		}
+		80% {
+			transform: scale(1.04);
+		}
+	}
+	/* «Envia»: l'avió agafa embranzida, surt per la cantonada i torna a entrar, frenant */
+	.peu .boto :global(.icona),
+	.peu-correu .boto :global(.icona) {
+		overflow: hidden;
+	}
+	.peu .boto:hover :global(.icona path),
+	.peu-correu .boto:hover :global(.icona path) {
+		animation: avio 0.9s;
+	}
+	@keyframes avio {
+		0% {
+			transform: none;
+			animation-timing-function: ease-out;
+		}
+		15% {
+			transform: translate(-2px, 2px);
+			animation-timing-function: ease-in;
+		}
+		45% {
+			transform: translate(16px, -16px);
+			opacity: 1;
+		}
+		46% {
+			transform: translate(-16px, 16px);
+			opacity: 0;
+			animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+		}
+		60% {
+			opacity: 1;
+		}
+		100% {
+			transform: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rajola :global(.icona),
+		.boto :global(.icona path) {
+			animation: none !important;
+		}
+	}
+	.rajola:has(input:focus-visible) {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+
+	input[type='text'],
+	input[type='url'],
+	select,
+	textarea {
+		width: 100%;
+		padding: 0.7rem 0.9rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	textarea {
+		display: block;
+		resize: vertical;
+		min-height: 9rem;
+	}
+	input:focus,
+	select:focus,
+	textarea:focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+
+
+	.camps {
+		display: grid;
+		gap: 1rem;
+	}
+	/* El missatge (assumpte, text i fitxers), en una caixa a part */
+	.caixa-missatge {
+		display: grid;
+		gap: 1rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--fons-targeta);
+		border: 1.5px solid var(--vora);
+	}
+	/* El formulari, en dos requadres: el tipus (amb el correu lliure) i els camps */
+	.requadre {
+		padding: clamp(1rem, 3vw, 1.75rem);
+		border: 1.5px solid var(--vora);
+	}
+	.quadre-tipus {
+		display: grid;
+		justify-items: center;
+		gap: 1.25rem;
+	}
+	/* El botó del correu té marge per dins: a baix es compensa perquè el requadre quedi igual per dalt i per baix */
+	.quadre-tipus .altra-cosa {
+		margin-bottom: -0.4rem;
+	}
+	.quadre-tipus fieldset {
+		justify-self: stretch;
+		margin: 0;
+	}
+	.quadre-camps {
+		display: grid;
+		gap: 1rem;
+	}
+	/* A sota: el correu lliure, que obre el pop-up */
+	.altra-cosa {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0.4rem 0.6rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		font: inherit;
+		font-size: var(--mida-m);
+		text-align: right;
+		cursor: pointer;
+	}
+	.altra-cosa strong {
+		color: var(--accent-text);
+	}
+	.altra-cosa:hover strong {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.icona-correu {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		background: var(--tinta);
+		color: var(--fons);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	/* El pop-up del correu: com una finestra de correu nou */
+	.dialeg-correu {
+		width: min(40rem, calc(100vw - 2rem));
+		padding: 1.25rem 1.5rem 1.5rem;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	.dialeg-correu::backdrop {
+		background: rgb(30 27 75 / 0.5);
+	}
+	.form-correu {
+		display: flex;
+		flex-direction: column;
+	}
+	.dialeg-correu [hidden] {
+		display: none;
+	}
+	.cap-dialeg {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.75rem;
+	}
+	.cap-dialeg h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.cap-dialeg .tanca {
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		font-size: var(--mida-h2);
+		line-height: 1;
+		cursor: pointer;
+	}
+	.cap-dialeg .tanca:hover {
+		color: var(--accent-text);
+	}
+	/* De, Per a i Assumpte: el nom a l'esquerra i el camp en una caixa, com el missatge de sota */
+	.linia {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 0.6rem;
+	}
+	.nom-linia {
+		flex-shrink: 0;
+		width: 5.5rem;
+		color: var(--tinta-suau);
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-s);
+	}
+	.linia input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.6rem 0.8rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	.linia input:focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+	/* Els que no es poden canviar (Per a, i De amb sessió): caixa sense fons, en gris */
+	.linia input[readonly] {
+		background: transparent;
+		color: var(--tinta-suau);
+	}
+	.linia input[readonly]:focus {
+		outline: none;
+		border-color: var(--vora);
+	}
+	.form-correu textarea {
+		margin-top: 0.75rem;
+		padding: 0.7rem 0.8rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		resize: vertical;
+	}
+	.form-correu textarea:focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+	.peu-correu {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+	.enviat-correu {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 1.5rem 0 0.5rem;
+		text-align: center;
+	}
+	.enviat-correu h2 {
+		margin: 0;
+	}
+	.grup legend,
+	.etiqueta-camp {
+		display: block;
+		margin-bottom: 0.4rem;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-m);
+	}
+	.grup {
+		margin: 0;
+	}
+	/* Xips: caselles que semblen botons */
+	.xips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.xip {
+		position: relative;
+		cursor: pointer;
+	}
+	.xip input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.xip span {
+		display: inline-block;
+		padding: 0.45rem 0.9rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		font-size: var(--mida-s);
+	}
+	.xip:hover span {
+		border-color: var(--corall);
+	}
+	.xip input:checked + span {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+		font-weight: 600;
+	}
+	.xip input:focus-visible + span {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	.camp {
+		display: block;
+		min-width: 0;
+	}
+	.fila {
+		display: flex;
+		gap: 0.75rem;
+	}
+	.fila .camp {
+		flex: 1;
+	}
+	.fila .camp.sense-capitol {
+		display: none;
+	}
+	.fila-adjunta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.pista-adjunta {
+		font-size: var(--mida-s);
+	}
+	.nota-mida {
+		margin: 0;
+		font-size: var(--mida-s);
+	}
+	.adjunta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.6rem 1rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		font-family: var(--font-titol);
+		font-weight: 600;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.adjunta:hover {
+		border-color: var(--tinta);
+	}
+	.adjunta:focus-within {
+		border-color: var(--corall);
+	}
+	.adjunta input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+	}
+	.triats {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.triats li {
+		padding: 0.2rem 0.6rem;
+		background: var(--fons-targeta);
+		font-size: var(--mida-s);
+	}
+	.drets {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.drets input {
+		margin-top: 0.2rem;
+		flex-shrink: 0;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	/* .error-camp: l'estil comú dels errors (Base.astro) */
+	/* Sense sessió: com et contestem */
+	.contacte {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--fons-targeta);
+		border-left: 0.3rem solid var(--tinta);
+	}
+	.titol-contacte {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		font-size: var(--mida-text);
+	}
+	.opcions-contacte {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.75rem 1rem;
+	}
+	.opcions-contacte .camp {
+		flex: 1 1 16rem;
+	}
+	.opcions-contacte input[type='email'] {
+		width: 100%;
+		padding: 0.7rem 0.9rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	.opcions-contacte .o {
+		padding-bottom: 0.75rem;
+	}
+	.entra {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.7rem 1rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+	}
+	.entra:hover {
+		background: var(--fons-sobre);
+	}
+	.entra :global(.icona) {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	.contacte .petit {
+		margin: 0;
+		font-size: var(--mida-s);
+	}
+	.trampa {
+		position: absolute;
+		left: -9999px;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+	}
+	.rebut-sense-compte {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 2.5rem 1rem;
+		text-align: center;
+	}
+	.rebut-sense-compte :global(.icona) {
+		width: 3rem;
+		height: 3rem;
+		color: var(--tinta);
+	}
+	.rebut-sense-compte h2 {
+		margin: 0;
+	}
+	.rebut-sense-compte p {
+		max-width: 32rem;
+		margin: 0;
+	}
+	.accions-rebut {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+	}
+	.remitent {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-top: 0.5rem;
+		padding: 0.85rem 1rem;
+		background: var(--fons-targeta);
+		border-left: 0.3rem solid var(--tinta);
+		font-size: var(--mida-m);
+	}
+	.remitent p {
+		margin: 0;
+	}
+	.avis-public strong,
+	.remitent strong {
+		overflow-wrap: anywhere;
+	}
+	.remitent :global(.icona) {
+		flex-shrink: 0;
+		width: 1.2rem;
+		height: 1.2rem;
+		color: var(--tinta);
+	}
+	.peu {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 0.5rem;
+	}
+	.via-editor {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.via-editor :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+
+	.visualment-amagat {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+
+	/* Al mòbil, el pop-up ocupa tota la pantalla; les rajoles, de costat (icona i nom) perquè no es
+	   mengin mitja pantalla, i l'assignatura i el capítol, un sota l'altre */
+	@media (max-width: 36rem) {
+		.dialeg-forum {
+			width: 100vw;
+			max-width: 100vw;
+			height: 100dvh;
+			max-height: 100dvh;
+			margin: 0;
+			clip-path: none;
+		}
+		.dialeg-forum .rajola {
+			flex-direction: row;
+			justify-content: flex-start;
+			gap: 0.6rem;
+			padding: 0.7rem 0.75rem;
+			text-align: left;
+		}
+		.dialeg-forum .rajola :global(.icona) {
+			flex-shrink: 0;
+			width: 1.4rem;
+			height: 1.4rem;
+		}
+		.fila {
+			flex-direction: column;
+		}
+		.caixa-missatge {
+			padding: 0.75rem;
+		}
+		.altra-cosa {
+			text-align: left;
+		}
+		/* «El teu correu», «o» i el botó d'entrar, un sota l'altre */
+		.opcions-contacte {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.opcions-contacte .camp {
+			flex: 0 0 auto;
+		}
+		.opcions-contacte .o {
+			padding-bottom: 0;
+			text-align: center;
+		}
+		.opcions-contacte .entra {
+			justify-content: center;
+		}
+		/* El correu lliure: menys marge i els noms més estrets, que l'adreça hi càpiga sencera */
+		.dialeg-correu {
+			padding: 1rem;
+		}
+		.linia {
+			gap: 0.5rem;
+		}
+		.nom-linia {
+			width: 4.4rem;
+		}
+	}
+	@media (max-width: 34rem) {
+		.tipus,
+		.tipus.amb-avis {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.nou-fil {
+			width: 100%;
+			justify-content: center;
+		}
+	}
+</style>

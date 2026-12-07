@@ -1,0 +1,875 @@
+---
+import { ICONES } from '../lib/icones';
+// Capçalera de totes les pàgines: isotip (és petit, per això sense pins), menú, botó de mode i la
+// icona d'usuari. La icona hi és sempre i l'ajusta «escolta» de src/lib/jo.ts al navegador (les
+// pàgines de contingut són estàtiques). Amb sessió, porta directament a /compte; sense, obre un
+// desplegable per entrar o crear un compte. Si els comptes encara no funcionen, s'amaga del tot.
+// A les pàgines que es generen al servidor (/editor, /compte…) el correu ja arriba com a prop, i
+// així la icona surt de seguida, sense esperar cap petició.
+import Icona from './Icona.astro';
+import CanviMode from './CanviMode.astro';
+import Cercador from './Cercador.astro';
+import { totesLesAssignatures } from '../lib/contingut';
+
+interface Props {
+	/** Correu de qui té la sessió: només per pintar la icona de seguida. No vol dir res més. */
+	usuari?: string;
+	/** Mode editor: només /editor. Canvia l'etiqueta de la icona. */
+	editor?: boolean;
+}
+
+const { usuari, editor = false } = Astro.props;
+
+const cami = Astro.url.pathname;
+// A les pàgines d'una assignatura (/par, /par/tema, /par/tema/capitol) l'enllaç actiu és «Assignatures».
+// A la portada ho decideix el navegador segons la pestanya oberta (vegeu el script de sota).
+const slugs = new Set((await totesLesAssignatures()).map((a) => a.slug));
+// (en compilar, la pàgina de l'assignatura és /par.html: sense l'extensió)
+const dinsAssignatura = slugs.has((cami.split('/')[1] ?? '').replace(/\.html$/, ''));
+// Cada icona porta les peces que s'animen per separat (amb class), en SVG de 24×24 de traç:
+// el llibre passa pàgines, la bombeta s'encén i al pergamí s'hi escriuen les línies.
+const enllacos = [
+	{
+		href: '/#assignatures',
+		text: 'Assignatures',
+		pestanya: 'assignatures',
+		actiu: dinsAssignatura,
+		animacio: 'llibre',
+		icona:
+			// Llibre obert: les dues pàgines, el llom i dues fulles (còpies de la pàgina dreta) que passen
+			'<path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5z"/><path d="M12 6.5c2-1.5 5-2 9-1.5v13c-4-.5-7 0-9 1.5z"/><path class="full f1" d="M12 6.5c2-1.5 5-2 9-1.5v13c-4-.5-7 0-9 1.5z"/><path class="full f2" d="M12 6.5c2-1.5 5-2 9-1.5v13c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/>',
+	},
+	{
+		href: '/projecte',
+		text: 'El projecte',
+		pestanya: '',
+		actiu: cami.replace(/\.html$/, '') === '/projecte',
+		animacio: 'bombeta',
+		icona:
+			'<path class="bulb" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/><path class="tirs" d="M12 1.2V-.8M5.4 4.6 4 3.2M18.6 4.6 20 3.2M3.3 10.5H1.3M20.7 10.5h2"/><path class="rajos" d="M12 1.2V-.8M5.4 4.6 4 3.2M18.6 4.6 20 3.2M3.3 10.5H1.3M20.7 10.5h2"/>',
+	},
+	{
+		href: '/llegat',
+		text: 'Llegat fiber',
+		pestanya: '',
+		actiu: cami.startsWith('/llegat'),
+		animacio: 'pergami',
+		icona:
+			// Pergamí («scroll» de Lucide, ISC): el llegat, el patrimoni fiber
+			'<path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/><path class="linia l1" d="M10 8h5"/><path class="linia l2" d="M10 12h5"/>',
+	},
+];
+---
+
+<header class="capcalera">
+	<div class="contenidor fila">
+		<a class="logotip" href="/" aria-label="AulariBIT, a la portada">
+			{/* L'isotip de Docus/marca/isotip, dibuixat aquí mateix (com a les pestanyes): així no es
+			    demana cap fitxer en canviar de pàgina i no parpelleja. El marc és corall i l'A, del
+			    color del text (indi en mode clar, gairebé blanc en mode fosc), com als dos SVG de la marca. */}
+			<svg class="isotip" viewBox="54.5 33.6 91 91.4" width="83" height="83" aria-hidden="true">
+				<path class="marc" d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H121.25L121.5 119H78.5L78.75 118.5H60.5Z" />
+				<path class="a" fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+				<path class="marc" d="M60.5 39.6H139.5V42.6H60.5Z" />
+			</svg>
+		</a>
+
+		<nav class="menu" id="menu-principal" aria-label="Menú principal">
+			<ul>
+				{
+					enllacos.map((e) => (
+						<li>
+							<a
+								href={e.href}
+								aria-current={e.actiu ? 'page' : undefined}
+								data-pestanya-menu={e.pestanya || undefined}
+								class={`anima-${e.animacio}`}
+							>
+								<svg class="icona-menu" viewBox="0 0 24 24" aria-hidden="true" set:html={e.icona} />
+								{e.text}
+							</a>
+						</li>
+					))
+				}
+				{/* El cercador, just després de les seccions: és una manera més de trobar contingut */}
+				<li class="li-cerca">
+					<button class="cerca" type="button" aria-label="Cerca" title="Cerca un concepte o un capítol" data-obre-cerca>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.cerca}></path></svg>
+						<span>Cerca</span>
+					</button>
+				</li>
+				{/* Al mòbil, el canvi de mode va dins del menú (a la fila de dalt només hi queden tres botons) */}
+				<li class="mode-menu">
+					<span>Mode</span>
+					<CanviMode />
+				</li>
+			</ul>
+		</nav>
+
+
+		<div class="eines">
+			{/* El Fòrum: el formulari (dubtes, errors, material, ganes d'ajudar) i el que pregunta la gent, a un clic des de tot arreu.
+			    Icona i paraula a sota, perquè no es confongui amb el mode ni amb el compte. */}
+			{/* Al mòbil, el cercador és un botó rodó a la fila de dalt (el menú està plegat) */}
+			<button class="cerca-rodona" type="button" aria-label="Cerca" title="Cerca" data-obre-cerca>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.cerca}></path></svg>
+			</button>
+			<a
+				class="col-labora-cap anima-bombolles"
+				href="/forum"
+				aria-current={cami.startsWith('/forum') ? 'page' : undefined}
+				title="Pregunta, ajuda i avisa'ns d'un error"
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path class="b1" d="M3 4h12v8H8l-3 3v-3H3z" />
+					<path class="b2" d="M18 9h3v8h-2v3l-3-3h-6v-2" />
+				</svg>
+				<span>Fòrum</span>
+			</a>
+			<div class="mode-eines">
+				<CanviMode />
+			</div>
+			<div class="usuari" data-usuari data-mode-editor={editor ? '' : undefined} hidden={!usuari}>
+				<a
+					class="icona-usuari"
+					href={usuari ? '/compte' : '/login'}
+					aria-label={editor && usuari ? `Mode editor (${usuari})` : 'El teu compte'}
+					title={editor ? 'Mode editor' : 'El teu compte'}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d={ICONES.persona} />
+					</svg>
+					{/* Un punt quan t'han contestat i encara no ho has mirat */}
+					<span class="punt-nou" data-punt-nou hidden></span>
+				</a>
+				<div class="desplegable tallat" hidden>
+					{/* Només sense sessió: entrar o crear un compte, un botó sota l'altre */}
+					<div class="convit">
+						<a class="boto" href="/login" data-entra><Icona nom="entra" />Inicia sessió</a>
+						<a class="boto boto-secundari" href="/login?compte=nou" data-crea><Icona nom="personaMes" />Crea un compte</a>
+					</div>
+				</div>
+			</div>
+			<button class="obre-menu" type="button" aria-controls="menu-principal" aria-expanded="false">
+				<span class="ocult">Menú</span>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d={ICONES.menu}></path>
+				</svg>
+			</button>
+		</div>
+	</div>
+	<Cercador />
+</header>
+
+<script>
+	import { escolta } from '../lib/jo';
+
+	// Menú plegable al mòbil
+	const capcalera = document.querySelector<HTMLElement>('.capcalera')!;
+	const obreMenu = capcalera.querySelector<HTMLButtonElement>('.obre-menu')!;
+	obreMenu.addEventListener('click', () => {
+		const obert = capcalera.toggleAttribute('data-menu-obert');
+		obreMenu.setAttribute('aria-expanded', String(obert));
+	});
+
+	// A la portada, l'enllaç del menú de la pestanya oberta (Assignatures) surt ressaltat
+	const ressaltaPestanya = (id: string | undefined) => {
+		if (location.pathname !== '/') return;
+		document.querySelectorAll<HTMLAnchorElement>('[data-pestanya-menu]').forEach((a) => {
+			if (a.dataset.pestanyaMenu === id) a.setAttribute('aria-current', 'page');
+			else a.removeAttribute('aria-current');
+		});
+	};
+	document.addEventListener('pestanya', (e) => ressaltaPestanya((e as CustomEvent<string>).detail));
+	ressaltaPestanya(document.documentElement.dataset.pestanya);
+
+	// Icona d'usuari: amb sessió és un enllaç a /compte; sense, obre i tanca el desplegable
+	const usuari = capcalera.querySelector<HTMLElement>('[data-usuari]');
+	if (usuari) {
+		const icona = usuari.querySelector<HTMLAnchorElement>('.icona-usuari')!;
+		const desplegable = usuari.querySelector<HTMLElement>('.desplegable')!;
+		const tanca = (tornaElFoc = false) => {
+			if (desplegable.hidden) return;
+			desplegable.hidden = true;
+			icona.setAttribute('aria-expanded', 'false');
+			if (tornaElFoc) icona.focus();
+		};
+		icona.addEventListener('click', (e) => {
+			if (!usuari.hasAttribute('data-fora')) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const obrir = desplegable.hidden;
+			desplegable.hidden = !obrir;
+			icona.setAttribute('aria-expanded', String(obrir));
+		});
+		document.addEventListener('click', (e) => {
+			if (!usuari.contains(e.target as Node)) tanca();
+		});
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') tanca(usuari.contains(document.activeElement));
+		});
+
+		// Qui ets: ho omple el navegador, amb una sola petició per pàgina
+		const delServidor = !usuari.hidden;
+		const modeEditor = usuari.hasAttribute('data-mode-editor');
+		const tros = (nom: string) => usuari.querySelector<HTMLElement>(`[data-${nom}]`)!;
+		escolta((jo) => {
+			// Si el correu ja ha arribat del servidor, la icona no s'amaga mai
+			if (!jo.usuari && !jo.comptes && !delServidor) {
+				usuari.hidden = true;
+				tanca();
+				return;
+			}
+			usuari.hidden = false;
+			const correu = jo.correu ?? '';
+			const dins = jo.usuari || delServidor;
+			if (jo.usuari && !modeEditor) icona.setAttribute('aria-label', `El teu compte (${jo.alies || correu})`);
+			icona.href = dins ? '/compte' : '/login';
+			if (dins) {
+				tanca();
+				icona.removeAttribute('aria-haspopup');
+				icona.removeAttribute('aria-expanded');
+			} else {
+				icona.setAttribute('aria-haspopup', 'true');
+				icona.setAttribute('aria-expanded', String(!desplegable.hidden));
+			}
+			// Respostes noves: un punt a la icona
+			const noves = jo.usuari ? (jo.respostesNoves ?? 0) : 0;
+			tros('punt-nou').hidden = noves === 0;
+			if (noves > 0 && !modeEditor) icona.setAttribute('aria-label', `El teu compte (${jo.alies || correu}): ${noves === 1 ? 'una resposta nova' : `${noves} respostes noves`}`);
+			// Sense sessió, la icona és corall (convida a entrar); amb sessió, invertida
+			usuari.toggleAttribute('data-fora', !dins);
+			if (!dins) {
+				// Sense «?torna=»: entrar des de la capçalera et deixa al teu compte, que és on tens
+				// la motxilla. Els convits que surten dins d'un capítol sí que porten la tornada,
+				// perquè allà el que vols és quedar-te on eres.
+				icona.setAttribute('aria-label', 'Inicia sessió');
+			}
+		});
+	}
+</script>
+
+<style>
+	.capcalera {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		background: var(--fons);
+		border-bottom: 1.5px solid var(--vora);
+	}
+	/* Al mòbil, llegint un capítol o fent exercicis: mentre baixes, la capçalera marxa per dalt i
+	   deixa la pantalla al text; pujant una mica, torna (el senyal el posa BarraTemari) */
+	@media (max-width: 71.99rem) {
+		.capcalera {
+			transition: transform 0.2s;
+		}
+		:global(html[data-botons-amagats]) .capcalera:not(:has([aria-expanded='true'])) {
+			transform: translateY(-100%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.capcalera {
+			transition: none;
+		}
+	}
+	.fila {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 1.5rem;
+		min-height: 4rem;
+	}
+	.logotip {
+		display: flex;
+		flex-shrink: 0;
+	}
+	.logotip .isotip {
+		width: auto;
+		height: 2.75rem;
+		/* És de farciment: res del traç que porten les altres icones de la capçalera */
+		stroke: none;
+	}
+	.isotip .marc {
+		fill: var(--corall);
+	}
+	.isotip .a {
+		fill: var(--tinta);
+	}
+	/* Cada enllaç del menú és una píndola de la mateixa alçada que les icones rodones */
+	/* El menú s'estira fins a les eines: el cercador (l'últim) ocupa tot l'espai que queda */
+	.menu {
+		flex: 1;
+		min-width: 0;
+	}
+	.menu .li-cerca {
+		flex: 1;
+		min-width: 9.5rem;
+	}
+	.menu ul {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.menu a {
+		display: inline-flex;
+		align-items: center;
+		height: 2.25rem;
+		padding: 0 1rem;
+		border: 1.5px solid var(--vora);
+		border-radius: 1.125rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.menu .icona-menu {
+		width: 1.1em;
+		height: 1.1em;
+		margin-right: 0.35em;
+		overflow: visible;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* Animacions de les icones del menú, en passar-hi per sobre (o amb el focus del teclat).
+	   La bombeta de l'enllaç actiu es queda encesa. */
+	.menu a :global(*) {
+		transform-box: view-box;
+	}
+
+	/* Assignatures: el llibre passa dues pàgines. Cada fulla (una còpia de la pàgina dreta, amagada)
+	   s'aixeca, es posa dreta sobre el llom i cau a l'esquerra. És només traç, sense farciment: no
+	   tapa res. Apareix i es fon mentre encara és plana, de manera que no es veu mai ni un traç
+	   doble ni cap salt en acabar. Res de «vector-effect: non-scaling-stroke» per mantenir el gruix
+	   del traç: amb l'escala a 0, el Chrome es queda penjat. */
+	.anima-llibre :global(.full) {
+		opacity: 0;
+		transform-origin: 12px 12px;
+	}
+	.anima-llibre:hover :global(.full),
+	.anima-llibre:focus-visible :global(.full) {
+		animation: passa-full 0.45s both;
+	}
+	.anima-llibre:hover :global(.f2),
+	.anima-llibre:focus-visible :global(.f2) {
+		animation-delay: 0.3s;
+	}
+	/* L'escala fa el gir (el cosinus de l'angle) i la inclinació aixeca la vora lliure (el sinus):
+	   a mig camí la fulla és una ratlla dreta que surt per dalt del llom. Tots els passos porten la
+	   mateixa llista de funcions: si no, el navegador interpola amb matrius i, amb l'escala a 0,
+	   salta. */
+	@keyframes passa-full {
+		0% {
+			opacity: 0;
+			transform: scaleX(1) skewY(0deg);
+			animation-timing-function: ease-in;
+		}
+		30% {
+			opacity: 1;
+			transform: scaleX(0.707) skewY(-15deg);
+			animation-timing-function: linear;
+		}
+		50% {
+			opacity: 1;
+			transform: scaleX(0) skewY(-21deg);
+			animation-timing-function: linear;
+		}
+		70% {
+			opacity: 1;
+			transform: scaleX(-0.707) skewY(-15deg);
+			animation-timing-function: ease-out;
+		}
+		100% {
+			opacity: 0;
+			transform: scaleX(-1) skewY(0deg);
+		}
+	}
+
+	/* El projecte: la bombeta s'encén (sense corall). Primer surten
+	   disparats uns raigs que s'allunyen i s'esvaeixen; just després, els raigs surten i s'hi queden. */
+	.anima-bombeta :global(.tirs),
+	.anima-bombeta :global(.rajos) {
+		opacity: 0;
+		stroke: var(--tinta);
+		transform-origin: 12px 9px;
+	}
+	.anima-bombeta:hover :global(.tirs),
+	.anima-bombeta:focus-visible :global(.tirs) {
+		animation: tir 0.4s ease-out;
+	}
+	.anima-bombeta:hover :global(.rajos),
+	.anima-bombeta:focus-visible :global(.rajos),
+	.anima-bombeta[aria-current='page'] :global(.rajos) {
+		opacity: 1;
+	}
+	.anima-bombeta:hover :global(.rajos),
+	.anima-bombeta:focus-visible :global(.rajos) {
+		animation: queda 0.3s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+	}
+	@keyframes tir {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(2.2);
+		}
+	}
+	@keyframes queda {
+		from {
+			opacity: 0;
+			transform: scale(0.5);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+
+	/* Llegat fiber: el pergamí s'inclina com quan escrius i les línies s'hi escriuen d'una en una */
+	.anima-pergami .icona-menu {
+		transform-origin: 50% 80%;
+	}
+	.anima-pergami:hover .icona-menu,
+	.anima-pergami:focus-visible .icona-menu {
+		animation: inclina 0.9s ease-in-out;
+	}
+	.anima-pergami :global(.linia) {
+		stroke-dasharray: 6;
+		stroke-dashoffset: 0;
+	}
+	.anima-pergami:hover :global(.linia),
+	.anima-pergami:focus-visible :global(.linia) {
+		animation: escriu 0.25s 0.1s ease-out backwards;
+	}
+	.anima-pergami:hover :global(.l2),
+	.anima-pergami:focus-visible :global(.l2) {
+		animation-delay: 0.3s;
+	}
+	@keyframes inclina {
+		20%,
+		75% {
+			transform: rotate(-8deg);
+		}
+	}
+	@keyframes escriu {
+		from {
+			stroke-dashoffset: 6;
+		}
+	}
+
+	/* Fòrum: les dues bombolles parlen per torns (salta una, i després l'altra) */
+	.anima-bombolles:hover svg .b1,
+	.anima-bombolles:focus-visible svg .b1 {
+		animation: parla 0.45s ease-out;
+	}
+	.anima-bombolles:hover svg .b2,
+	.anima-bombolles:focus-visible svg .b2 {
+		animation: parla 0.45s 0.3s ease-out;
+	}
+	@keyframes parla {
+		40% {
+			transform: translateY(-2.5px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.menu a :global(*),
+		.menu a .icona-menu,
+		.anima-bombolles svg path {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+	/* On ets: el contorn corall (les píndoles de la capçalera tenen la seva forma). Per sobre, el
+	   contorn i el text es fan corall, i el fons s'enfosqueix una mica. */
+	.menu a[aria-current='page'] {
+		border-color: var(--corall);
+		color: var(--tinta);
+	}
+	.menu a:hover {
+		border-color: var(--corall);
+		background: var(--fons-targeta);
+		color: var(--corall);
+	}
+	.eines {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-left: auto;
+	}
+	/* Fòrum: píndola igual que les del menú (mides, icona, on ets i per sobre) */
+	.col-labora-cap {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35em;
+		flex-shrink: 0;
+		height: 2.25rem;
+		padding: 0 1rem;
+		border: 1.5px solid var(--vora);
+		border-radius: 1.125rem;
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.col-labora-cap svg {
+		width: 1.1em;
+		height: 1.1em;
+		overflow: visible;
+	}
+	.col-labora-cap[aria-current='page'] {
+		border-color: var(--corall);
+		color: var(--tinta);
+	}
+	.col-labora-cap:hover {
+		border-color: var(--corall);
+		background: var(--fons-targeta);
+		color: var(--corall);
+	}
+	.col-labora-cap:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	.obre-menu {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		border-radius: 50%;
+		background: transparent;
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.obre-menu:hover {
+		background: var(--fons-targeta);
+	}
+	svg {
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.obre-menu {
+		display: none;
+	}
+	.usuari {
+		position: relative;
+	}
+	.usuari[hidden] {
+		display: none;
+	}
+	.icona-usuari {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--tinta);
+		color: var(--fons);
+		cursor: pointer;
+	}
+	/* Resposta nova: un punt a la cantonada de la icona, amb una vora del color del fons */
+	.icona-usuari {
+		position: relative;
+	}
+	.punt-nou {
+		position: absolute;
+		top: -0.1rem;
+		right: -0.1rem;
+		width: 0.8rem;
+		height: 0.8rem;
+		border: 2px solid var(--fons);
+		border-radius: 50%;
+		background: var(--tinta);
+	}
+	.punt-nou[hidden] {
+		display: none;
+	}
+	/* Per sobre, un anell corall, com el contorn corall de la resta de la capçalera */
+	.icona-usuari:hover {
+		outline: 1.5px solid var(--corall);
+		outline-offset: 2px;
+	}
+	.icona-usuari[aria-expanded='true'] {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	/* Sense sessió: corall ple, perquè convida a entrar. Amb sessió, invertida (a dalt) */
+	[data-fora] .icona-usuari {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	/* Només hi ha els dos botons: el desplegable s'ajusta als botons i queda centrat sota la icona */
+	.desplegable {
+		position: absolute;
+		right: 50%;
+		top: calc(100% + 0.5rem);
+		z-index: 20;
+		max-width: calc(100vw - 2rem);
+		padding: 0.75rem 0;
+		background: var(--vora);
+		transform: translateX(50%);
+	}
+	/* Sura, però sense ombra: un contorn que segueix el tall. El quadre és del color del contorn
+	   i, a sobre, el fons de targeta 1,5px més petit i amb el mateix tall (un outline no fa la
+	   diagonal: el retalla el clip-path) */
+	.desplegable::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		--tall-dins: calc(var(--tall) - 0.88px); /* perquè la diagonal també faci 1,5px de gruix */
+		inset: 1.5px;
+		background: var(--fons-targeta);
+		clip-path: polygon(var(--tall-dins) 0, 100% 0, 100% calc(100% - var(--tall-dins)), calc(100% - var(--tall-dins)) 100%, 0 100%, 0 var(--tall-dins));
+	}
+	.desplegable[hidden] {
+		display: none;
+	}
+	/* Al mòbil la icona és a prop de la vora: una mica cap a l'esquerra, perquè quedi el marge de 16px */
+	@media (max-width: 40rem) {
+		.desplegable {
+			transform: translateX(calc(50% - 0.75rem));
+		}
+	}
+	/* Sense sessió: «Inicia sessió» i, a sota, «Crea un compte», petits i amb aire al voltant.
+	   Els selectors porten «.desplegable» al davant per guanyar «.boto» dels estils comuns. */
+	.convit {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.5rem;
+		padding: 0.25rem 1rem;
+	}
+	.desplegable .convit .boto {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		width: auto;
+		padding: 0.5rem 1.1rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		text-align: center;
+		white-space: nowrap;
+	}
+	.desplegable .convit .boto:hover {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	/* «Crea un compte»: secundari, amb vora i sense el corall ple.
+	   La vora no pot ser un border (el clip-path del botó se la menjaria a les dues diagonals):
+	   és el fons del botó, i el farciment és un ::before 1.5px més petit amb el mateix tall.
+	   El tall de dins (--tall − 0.88px) manté els 1.5px de gruix també a la diagonal. */
+	.desplegable .convit .boto-secundari {
+		--color-vora: var(--vora);
+		position: relative;
+		isolation: isolate;
+		background: var(--color-vora);
+		color: var(--tinta);
+		filter: none;
+	}
+	.desplegable .convit .boto-secundari::before {
+		--tall-dins: calc(var(--tall) - 0.88px);
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 1.5px;
+		background: var(--fons);
+		clip-path: polygon(
+			var(--tall-dins) 0,
+			100% 0,
+			100% calc(100% - var(--tall-dins)),
+			calc(100% - var(--tall-dins)) 100%,
+			0 100%,
+			0 var(--tall-dins)
+		);
+	}
+	.desplegable .convit .boto-secundari:hover {
+		--color-vora: var(--tinta);
+		background: var(--color-vora);
+		color: var(--tinta);
+		filter: none;
+	}
+
+	/* Tauleta: perquè hi càpiga tot, el menú perd les icones i el Fòrum, el text */
+	@media (min-width: 48.01rem) and (max-width: 64rem) {
+		.fila {
+			gap: 0.75rem;
+		}
+		.menu .icona-menu {
+			display: none;
+		}
+		.menu a {
+			padding: 0 0.8rem;
+		}
+		.col-labora-cap {
+			width: 2.25rem;
+			padding: 0;
+		}
+		.col-labora-cap span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
+	/* Mòbil: el menú es plega sota la capçalera */
+	/* El cercador: un camp amb el fons de les targetes, sense vora (en mode fosc, amb la vora fina
+	   perquè no es perdi). Entre 48 i 64rem, només la lupa; al mòbil, el botó rodó de dalt. */
+	.cerca {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		width: 100%;
+		height: 2.25rem;
+		padding: 0 0.85rem;
+		border: 1.5px solid transparent;
+		border-radius: 1.125rem;
+		background: var(--fons-targeta);
+		color: var(--tinta-suau);
+		font: inherit;
+		font-size: var(--mida-m);
+		cursor: pointer;
+	}
+	.cerca svg {
+		width: 1.05rem;
+		height: 1.05rem;
+		color: var(--tinta);
+		stroke-width: 2.2;
+	}
+	:global(html[data-mode='fosc']) .cerca {
+		border-color: var(--vora);
+	}
+	.cerca:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+	}
+	.cerca:focus-visible {
+		border-color: var(--corall);
+		color: var(--tinta);
+	}
+	.cerca-rodona {
+		display: none;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		border-radius: 50%;
+		background: none;
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.cerca-rodona:hover {
+		background: var(--fons-targeta);
+	}
+	@media (min-width: 48.01rem) and (max-width: 64rem) {
+		.menu .li-cerca {
+			flex: none;
+			min-width: 0;
+		}
+		.cerca {
+			justify-content: center;
+			width: 2.25rem;
+			padding: 0;
+		}
+		.cerca span {
+			display: none;
+		}
+	}
+	/* El canvi de mode: a l'ordinador, a les eines; al mòbil, dins del menú */
+	.mode-eines {
+		display: contents;
+	}
+	.menu .mode-menu {
+		display: none;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 0.25rem;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--tinta-suau);
+	}
+	@media (max-width: 48rem) {
+		.fila {
+			flex-wrap: wrap;
+			gap: 0 0.5rem;
+		}
+		.logotip .isotip {
+			height: 2.4rem;
+		}
+		.obre-menu {
+			display: grid;
+		}
+		.eines {
+			gap: 0.35rem;
+			margin-left: auto;
+		}
+		.col-labora-cap span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.col-labora-cap {
+			width: 2.25rem;
+			padding: 0;
+		}
+		.menu {
+			display: none;
+			order: 3;
+			/* L'estil base porta flex: 1 (base 0): sense això, el menú no baixa a una fila pròpia */
+			flex: 0 0 100%;
+			width: 100%;
+			padding: 0.5rem 0 1rem;
+		}
+		.capcalera[data-menu-obert] .menu {
+			display: block;
+		}
+		.menu ul {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.5rem;
+		}
+		.mode-eines,
+		.menu .li-cerca {
+			display: none;
+		}
+		.cerca-rodona {
+			display: grid;
+		}
+		.menu .mode-menu {
+			display: flex;
+		}
+	}
+	/* Mòbils estrets (360 px): l'isotip una mica més petit perquè tot càpiga en una fila */
+	@media (max-width: 24rem) {
+		.logotip .isotip {
+			height: 2rem;
+		}
+	}
+</style>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consolidació de la introducció · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T0 · Consolidació" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 0 · Capítol 5</span>
+		<h1><span>Consolidació</span></h1>
+		<p class="resum">La introducció en una pàgina, un esquelet per començar qualsevol exercici i els errors que més es repeteixen.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>El tema en quatre idees</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Compilar i executar</h3>
+			<p class="petit">El <code>.cc</code> es compila a un <code>.o</code> i l'enllaçador en fa l'executable. Les dades entren amb <code>&lt;</code>, surten amb <code>&gt;</code>, i <code>diff</code> et diu si està bé.</p>
+		</div>
+		<div class="targeta">
+			<h3>Makefile</h3>
+			<p class="petit">Cada regla diu què es fa, de què depèn i amb quina ordre. <code>make</code> només refà el que ha quedat vell.</p>
+		</div>
+		<div class="targeta">
+			<h3>Estructura d'un programa</h3>
+			<p class="petit">Includes, funcions abans del <code>main</code>, i paràmetres: per valor, <code>&amp;</code> o <code>const&amp;</code>.</p>
+		</div>
+		<div class="targeta">
+			<h3>Entrada i sortida</h3>
+			<p class="petit"><code>cin &gt;&gt;</code> per paraules, <code>getline</code> per línies, <code>stringstream</code> per trencar-les. Entremig, <code>cin.ignore()</code>.</p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Les ordres</h2>
+	<table class="petita">
+		<tr><th>Què vols</th><th>Ordre</th></tr>
+		<tr><td>Compilar</td><td><code>g++ -std=c++17 -Wall -Wextra -o prog.exe prog.cc</code></td></tr>
+		<tr><td>Només el <code>.o</code></td><td><code>g++ -std=c++17 -Wall -Wextra -c prog.cc</code></td></tr>
+		<tr><td>Enllaçar</td><td><code>g++ -o prog.exe prog.o altre.o</code></td></tr>
+		<tr><td>Amb el Makefile</td><td><code>make</code> · <code>make clean</code></td></tr>
+		<tr><td>Executar amb fitxers</td><td><code>./prog.exe &lt; prog.in &gt; prog.out</code></td></tr>
+		<tr><td>Comparar</td><td><code>diff prog.out esperat.out</code></td></tr>
+		<tr><td>Compilar i executar</td><td><code>g++ ... -o prog.exe prog.cc &amp;&amp; ./prog.exe &lt; prog.in</code></td></tr>
+		<tr><td>Fer i extreure un tar</td><td><code>tar cf nom.tar *</code> · <code>tar xf nom.tar</code></td></tr>
+	</table>
+</section>
+
+<section class="diapo">
+	<h2>Lectura i escriptura</h2>
+	<table>
+		<tr><th>Què vols</th><th>Com</th></tr>
+		<tr><td>Un valor</td><td><code>cin &gt;&gt; x;</code></td></tr>
+		<tr><td>Tot fins al final</td><td><code>while (cin &gt;&gt; x) { ... }</code></td></tr>
+		<tr><td>Una línia sencera</td><td><code>getline(cin, linia);</code></td></tr>
+		<tr><td>De <code>cin &gt;&gt;</code> a <code>getline</code></td><td><code>cin.ignore(1000, '\n');</code> entremig</td></tr>
+		<tr><td>Trencar una línia</td><td><code>stringstream ss(linia); while (ss &gt;&gt; x) ...</code></td></tr>
+		<tr><td>Decimals</td><td><code>cout &lt;&lt; fixed &lt;&lt; setprecision(2) &lt;&lt; x;</code></td></tr>
+	</table>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<ul data-passos>
+		<li><strong>Provar un executable vell.</strong> Has canviat el <code>.cc</code> i no has recompilat.</li>
+		<li><strong><code>&gt;</code> cap al fitxer d'entrada.</strong> <code>./prog.exe &gt; prog.in</code> buida les dades abans de llegir-les.</li>
+		<li><strong><code>i &lt;= v.size()</code>.</strong> Surt del vector. Escriu <code>i &lt; int(v.size())</code>.</li>
+		<li><strong>Vector per valor.</strong> Si l'havies de modificar, per <code>&amp;</code>. Per valor, canvies una còpia.</li>
+		<li><strong><code>getline</code> just després de <code>cin &gt;&gt;</code>.</strong> Hi queda el salt de línia.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Un esquelet per començar</h2>
+	<div class="costat">
+<pre data-nom="C++" class="petit"><code class="cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;string&gt;
+#include &lt;sstream&gt;
+#include &lt;cmath&gt;
+#include &lt;algorithm&gt;
+#include &lt;iomanip&gt;
+using namespace std;
+
+// Pre: cert.
+// Post: retorna el valor absolut de x.
+int absolut(int x) {
+    return x &lt; 0 ? -x : x;
+}</code></pre>
+<pre data-nom="C++" class="petit"><code class="cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; v(n);
+    for (int i = 0; i &lt; n; ++i) cin &gt;&gt; v[i];
+    int pos = 0;
+    for (int i = 1; i &lt; n; ++i)
+        if (absolut(v[i]) &gt; absolut(v[pos]))
+            pos = i;
+    cout &lt;&lt; "Mes gran en absolut: "
+         &lt;&lt; v[pos] &lt;&lt; endl;
+}</code></pre>
+	</div>
+	<p class="petit suau">Copia'l, esborra el que no necessitis i omple el <code>main</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: què escriu?</h2>
+<pre data-nom="C++"><code class="cpp">int a = 7, b = 2;
+cout &lt;&lt; a / b &lt;&lt; ' ' &lt;&lt; a % b &lt;&lt; ' ' &lt;&lt; double(a) / b &lt;&lt; endl;
+cout &lt;&lt; (a &gt; 5 and b &gt; 5) &lt;&lt; ' ' &lt;&lt; (a &gt; 5 or b &gt; 5) &lt;&lt; endl;</code></pre>
+	<div class="costat pas">
+<pre data-nom="sortida"><code>3 1 3.5
+0 1</code></pre>
+		<p class="petit"><code>7 / 2</code> és divisió entera i <code>7 % 2</code>, el residu. Amb <code>double(a)</code> la divisió és real. Un booleà s'escriu <code>1</code> o <code>0</code>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: troba els tres errors</h2>
+	<div class="costat">
+<pre data-nom="C++"><code class="cpp">#include &lt;iostream&gt;
+
+int main() {
+    int a, b;
+    cin &lt;&lt; a &lt;&lt; b;
+    cout &gt;&gt; a + b &gt;&gt; endl
+}</code></pre>
+		<ol data-passos>
+			<li>Falta <code>using namespace std;</code></li>
+			<li>Les fletxes estan canviades: <code>cin &gt;&gt;</code> i <code>cout &lt;&lt;</code>.</li>
+			<li>Falta el <code>;</code> de l'última línia.</li>
+		</ol>
+	</div>
+	<p class="pas suau">El compilador en donarà molts junts: arregla el primer i recompila.</p>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: dos resultats</h2>
+	<p>Una funció només retorna un valor. Com fas arribar el mínim <strong>i</strong> el màxim?</p>
+<pre data-nom="C++" class="mitja pas"><code class="cpp">// Pre: v no és buit.
+// Post: mini és el mínim de v i maxi n'és el màxim.
+void extrems(const vector&lt;int&gt;&amp; v, int&amp; mini, int&amp; maxi) {
+    mini = maxi = v[0];
+    for (int x : v) {
+        if (x &lt; mini) mini = x;
+        if (x &gt; maxi) maxi = x;
+    }
+}</code></pre>
+	<p class="pas petit">El vector per <code>const&amp;</code> (només es llegeix). Els resultats per <code>&amp;</code> (s'han de poder canviar).</p>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: la llista de classe</h2>
+	<div class="costat">
+<pre data-nom="C++" class="mitja"><code class="cpp">int n;
+cin &gt;&gt; n;
+for (int i = 1; i &lt; n; ++i) {
+    string nom;
+    getline(cin, nom);
+    cout &lt;&lt; i &lt;&lt; ". " &lt;&lt; nom &lt;&lt; endl;
+}</code></pre>
+<pre data-nom="entrada" class="mitja"><code>3
+Anna Puig
+Biel Roca
+Carla Vidal</code></pre>
+	</div>
+	<div class="targeta pas">
+		<p class="petit">Escriu <code>1. </code> (buit) i <code>2. Anna Puig</code>. Falta <code>cin.ignore(1000, '\n');</code> després de <code>cin &gt;&gt; n</code>, i el bucle ha de ser <code>i &lt;= n</code>.</p>
+	</div>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Amb les eines a punt, comencem PRO2 de debò.</p>
+	<span class="seguent">Següent: tema 1, disseny modular →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

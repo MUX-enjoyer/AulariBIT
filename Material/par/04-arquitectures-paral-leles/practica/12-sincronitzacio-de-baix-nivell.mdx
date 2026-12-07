@@ -1,0 +1,224 @@
+---
+titol: "Sincronització de baix nivell"
+numero: 12
+resum: "Comprova que saps per què el test-and-set satura el bus, com ho evita el test-and-test-and-set, quan falla un store-conditional i com esperen els threads a una barrera."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Per què tant trànsit?">
+Core 0 té el lock.
+Cores 1, 2 i 3 esperen fent `t&s` una vegada i una altra, i cada intent falla.
+
+Per què el bus no para?
+
+<Opcio bona>
+Perquè cada `t&s` escriu el flag: demana la línia en exclusiva i invalida les còpies dels altres, encara que falli.
+</Opcio>
+
+<Opcio>
+Perquè cada intent llegeix el flag, i llegir sempre surt al bus.
+
+<Explicacio>
+Llegir una línia que tens en S és un hit: no surt al bus.
+Què més fa `t&s`, a part de llegir?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè Core 0 escriu dades a la secció crítica.
+
+<Explicacio>
+El que fa Core 0 dins de la secció crítica és feina útil, i no depèn de quants esperen.
+El trànsit creix amb el nombre de cores que esperen: què fan ells?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè qualsevol espera activa (repetir fins que el lock es lliuri) satura el bus.
+
+<Explicacio>
+No qualsevol: depèn de què facis mentre repeteixes.
+Si esperes llegint una línia en S, què passa al bus?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`t&s` llegeix i **escriu** el flag (hi posa un 1), encara que ja hi hagués un 1. Una escriptura demana la línia en exclusiva (BusRdX o WrReq) i invalida les còpies de tots els altres.
+
+Amb tres cores fent-ho sense parar, la línia del flag salta d'una cache a l'altra a cada intent. Com més cores esperen, més trànsit inútil.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Surt al bus?">
+Un lock amb test-and-test-and-set.
+Posa cada moment al seu grup.
+
+<Grup nom="no">Sense trànsit al bus</Grup>
+<Grup nom="si">Amb trànsit al bus</Grup>
+
+<Peca va="no">
+Un core que espera fa `ld` del flag, i el lock encara és agafat.
+
+<Explicacio>
+Mentre el lock és agafat, ningú no escriu el flag. La còpia de qui espera, en quin estat és?
+</Explicacio>
+</Peca>
+
+<Peca va="si">
+El propietari allibera el lock: `st flag, #0`.
+
+<Explicacio>
+És una escriptura sobre una línia que tenen en S tots els que esperen. Què els ha de passar?
+</Explicacio>
+</Peca>
+
+<Peca va="si">
+Just després d'alliberar el lock, un core que esperava fa `ld` del flag.
+
+<Explicacio>
+L'`st` de l'unlock ha invalidat la seva còpia. El `ld` ara troba la línia en I: hit o miss?
+</Explicacio>
+</Peca>
+
+<Peca va="si">
+Un core veu el flag a 0 i fa `t&s` per agafar-lo.
+
+<Explicacio>
+`t&s` escriu el flag. Una escriptura, què fa a les altres còpies?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Mentre el lock és agafat, qui espera llegeix la seva còpia en **S**: és un hit local, i el bus queda lliure.
+
+Tot el trànsit es concentra en el moment d'alliberar: l'`st` de l'unlock invalida les còpies, els `ld` que esperaven fallen i tornen a demanar la línia, i qui veu el 0 fa el `t&s` per agafar-lo.
+
+<DibuixCronograma titol="Test-and-Test-and-Set" files={['Core 0', 'Core 1', 'Core 2', 'bus']} fins={12} pas={0} escala={34} trams={[{ f: 0, de: 0, a: 9, text: 'secció crítica', tipus: 't1' }, { f: 0, de: 9, a: 9.6, text: 'st', tipus: 'feina' }, { f: 1, de: 0, a: 9.6, text: 'ld (hit en S)', tipus: 'espera' }, { f: 2, de: 0, a: 9.6, text: 'ld (hit en S)', tipus: 'espera' }, { f: 3, de: 9.6, a: 10.4, text: 'ld', tipus: 'recurs' }, { f: 3, de: 10.4, a: 11.2, text: 't&s', tipus: 'recurs' }, { f: 1, de: 10.4, a: 12, text: 'lock', tipus: 't1' }, { f: 2, de: 9.6, a: 12, text: 'ld (S)', tipus: 'espera' }]} noms={{ recurs: 'trànsit al bus', espera: 'esperant' }} peu="Mentre Core 0 té el lock, el bus és buit. Només hi ha trànsit quan l'allibera." />
+</Justificacio>
+</Classifica>
+
+<Ordena titol="Esperar amb test-and-test-and-set">
+Core 1 vol el lock, que ara té Core 0.
+Posa en ordre el que fa Core 1 fins que l'agafa.
+
+<Peca>
+Fa `ld` del flag una vegada i una altra: hit en S, i val 1.
+
+<Explicacio>
+Core 1 comença esperant. Mentre el lock és agafat, què llegeix?
+</Explicacio>
+</Peca>
+
+<Peca>
+Core 0 allibera el lock, i la còpia de Core 1 s'invalida.
+
+<Explicacio si="abans">
+Mentre Core 0 té el lock, Core 1 ja està esperant: primer hi ha l'espera.
+</Explicacio>
+
+<Explicacio si="despres">
+Core 1 no pot veure el flag a 0 fins que Core 0 no l'ha alliberat.
+</Explicacio>
+</Peca>
+
+<Peca>
+El següent `ld` és un miss: torna a demanar la línia i veu el flag a 0.
+
+<Explicacio si="abans">
+Mentre la còpia de Core 1 és bona, el `ld` és un hit. Què l'ha de fer fallar?
+</Explicacio>
+
+<Explicacio si="despres">
+Core 1 només intenta el `t&s` quan ha vist que el lock és lliure.
+</Explicacio>
+</Peca>
+
+<Peca>
+Fa `t&s`: llegeix 0 i hi deixa un 1. Ja té el lock.
+
+<Explicacio>
+El `t&s` és l'últim pas: només es fa quan el `ld` ha vist el lock lliure.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Core 1 espera **llegint** (hits en S, sense bus). Quan Core 0 allibera, la còpia de Core 1 s'invalida, el següent `ld` falla i porta el valor nou, 0. Només llavors Core 1 fa el `t&s`, que és l'únic intent d'escriure.
+
+Si un altre core li passa al davant, el `t&s` torna 1 i Core 1 torna a esperar llegint.
+</Justificacio>
+</Ordena>
+
+<Tria titol="Quan falla el SC?">
+Core 1 fa un LL d'una adreça i, poc després, un SC a la mateixa adreça.
+En quin cas falla el SC?
+
+<Opcio bona>
+Si un altre core ha escrit aquella adreça entre el LL i el SC.
+</Opcio>
+
+<Opcio>
+Si un altre core ha llegit aquella adreça entre el LL i el SC.
+
+<Explicacio>
+Una lectura no canvia el valor que Core 1 havia llegit.
+Què ha de passar perquè el valor del LL ja no sigui bo?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Si el bus està ocupat quan Core 1 fa el SC.
+
+<Explicacio>
+El SC no depèn del bus, sinó de la línia que vigila el LL.
+Què vigila exactament?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Si el valor que ha llegit el LL és 1.
+
+<Explicacio>
+El SC no mira quin valor hi havia, sinó si algú l'ha tocat des del LL.
+Això ja ho decideix el programa, després.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El **LL** llegeix l'adreça i marca la línia com a vigilada. El **SC** només escriu si **ningú no l'ha modificada** des del LL: si un altre core hi ha escrit, el SC falla (torna 0) i cal tornar a començar pel LL.
+
+Així no cal bloquejar el bus: n'hi ha prou que la cache vigili si la seva línia ha estat invalidada.
+</Justificacio>
+</Tria>
+
+<Tria titol="Esperar a la barrera">
+Una barrera amb $P$ threads: un lock protegeix el comptador d'arribades, i un flag diu quan es pot sortir.
+Mentre esperen l'últim thread, què fan els que ja han arribat?
+
+<Opcio bona>
+Spin llegint el flag: hits en S, sense trànsit al bus.
+</Opcio>
+
+<Opcio>
+Spin amb `t&s` sobre el flag fins que valgui 1.
+
+<Explicacio>
+Funcionaria, però cada `t&s` és una escriptura. Si molts threads esperen així, què passa amb la línia del flag i amb el bus?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Tornar a sumar 1 al comptador fins que arribi a $P$.
+
+<Explicacio>
+Cada thread suma 1 una sola vegada, en arribar. Si ho anés repetint, el comptador no diria quants han arribat.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cada thread suma 1 al comptador una vegada (amb el lock) i després espera **llegint** el flag. Mentre ningú no l'escriu, és un hit en S, sense trànsit.
+
+Quan l'últim porta el comptador a $P$, escriu el flag: les còpies s'invaliden, tots tornen a llegir-lo i surten. És el mateix principi que el test-and-test-and-set: espera llegint i escriu només quan cal.
+</Justificacio>
+</Tria>

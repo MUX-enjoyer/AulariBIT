@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estructura d'un programa · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T0 · Estructura d'un programa" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 0 · Capítol 3</span>
+		<h1><span>Estructura d'un programa</span></h1>
+		<p class="resum">Les peces d'un programa en C++, i un repàs exprés del que ja saps de PRO1.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>L'esquelet</h2>
+	<div class="costat">
+<pre data-nom="C++"><code class="cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;string&gt;
+#include &lt;cmath&gt;
+#include &lt;algorithm&gt;
+using namespace std;
+
+int main() {
+    // ... el programa
+}</code></pre>
+		<ul data-passos>
+			<li><code>#include &lt;x&gt;</code> copia la llibreria <code>x</code> dins del teu fitxer.</li>
+			<li><code>using namespace std;</code> t'estalvia escriure <code>std::</code> davant de tot.</li>
+			<li><code>int main()</code> és per on comença el programa. N'hi ha un i només un.</li>
+		</ul>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què hi ha a cada llibreria</h2>
+	<table class="petita">
+		<tr><th>Llibreria</th><th>Què hi trobes</th></tr>
+		<tr><td><code>&lt;iostream&gt;</code></td><td><code>cin</code>, <code>cout</code>, <code>endl</code></td></tr>
+		<tr><td><code>&lt;vector&gt;</code>, <code>&lt;string&gt;</code></td><td><code>vector&lt;T&gt;</code>, <code>string</code></td></tr>
+		<tr><td><code>&lt;cmath&gt;</code></td><td><code>sqrt</code>, <code>pow</code>, <code>abs</code>, <code>floor</code>…</td></tr>
+		<tr><td><code>&lt;algorithm&gt;</code></td><td><code>sort</code>, <code>min</code>, <code>max</code>, <code>swap</code>, <code>reverse</code>…</td></tr>
+		<tr><td><code>&lt;stack&gt;</code>, <code>&lt;queue&gt;</code>, <code>&lt;map&gt;</code>…</td><td>Les estructures del curs</td></tr>
+	</table>
+	<aside class="caixa compte pas">
+		<p class="cap-caixa"><span class="tipus">Compte!</span>Falta l'include</p>
+		<p class="petit"><code>'vector' was not declared in this scope</code>: t'has oblidat l'<code>#include</code> o el <code>using namespace std;</code>.</p>
+	</aside>
+</section>
+
+<section class="diapo">
+	<h2>Funcions</h2>
+	<div class="costat">
+<pre data-nom="C++" class="mitja"><code class="cpp">// Pre: n &gt;= 0.
+// Post: retorna n!.
+int factorial(int n) {
+    int f = 1;
+    for (int i = 2; i &lt;= n; ++i) f *= i;
+    return f;
+}
+
+int main() {
+    cout &lt;&lt; factorial(5) &lt;&lt; endl;  // 120
+}</code></pre>
+		<div>
+			<p>Una funció s'ha de <strong>declarar abans</strong> de fer-la servir.</p>
+			<p>Per això van a sobre del <code>main</code>.</p>
+			<p class="suau">Si no retorna res, el tipus és <code>void</code>.</p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Declaració i definició</h2>
+<pre data-nom="C++" class="mitja" data-destaca="1"><code class="cpp">int factorial(int n);            // declaració: ara el main ja la pot cridar
+
+int main() {
+    cout &lt;&lt; factorial(5) &lt;&lt; endl;
+}
+
+int factorial(int n) {           // definició
+    int f = 1;
+    for (int i = 2; i &lt;= n; ++i) f *= i;
+    return f;
+}</code></pre>
+	<p>La <strong>declaració</strong> és la capçalera acabada en <code>;</code>. Als <code>.hh</code> del tema 1 hi trobaràs justament declaracions.</p>
+</section>
+
+<section class="diapo">
+	<h2>Com passes els paràmetres</h2>
+	<table>
+		<tr><th>Forma</th><th>Es copia?</th><th>Canvi fora?</th><th>Quan</th></tr>
+		<tr><td><code>int x</code></td><td>sí</td><td>no</td><td>tipus petits que només llegeixes</td></tr>
+		<tr><td><code>int&amp; x</code></td><td>no</td><td><strong>sí</strong></td><td>si l'ha de modificar</td></tr>
+		<tr><td><code>const vector&lt;int&gt;&amp; v</code></td><td>no</td><td>no pot</td><td>objectes grans que només llegeixes</td></tr>
+	</table>
+<pre data-nom="C++" class="mitja"><code class="cpp">void incrementa(int&amp; x) { ++x; }                       // canvia l'original
+int primer(const vector&lt;int&gt;&amp; v) { return v[0]; }      // no copia el vector</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Còpia o referència</h2>
+	<div class="costat" style="align-items: center">
+		<div class="figura">
+			<svg viewBox="0 0 280 120" width="760" role="img" aria-label="Variables del main: x val 5 i y val 6. Les de f: a és una caixa a part que val 6, i b és una fletxa que apunta a la caixa de y.">
+				<defs>
+					<marker id="r0-ref" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<text class="f-etiqueta-forta" x="60" y="10">main</text>
+				<text class="f-etiqueta-forta" x="220" y="10">f</text>
+				<text class="f-etiqueta" x="20" y="45">x</text>
+				<rect class="f-caixa" x="35" y="28" width="50" height="34" />
+				<text class="f-text" x="60" y="45">5</text>
+				<text class="f-etiqueta" x="20" y="95">y</text>
+				<rect class="f-ressalt" x="35" y="78" width="50" height="34" />
+				<text class="f-text-ressalt" x="60" y="95">6</text>
+				<text class="f-etiqueta" x="180" y="45">a</text>
+				<rect class="f-caixa" x="195" y="28" width="50" height="34" />
+				<text class="f-text" x="220" y="45">6</text>
+				<text class="f-etiqueta" x="180" y="95">b</text>
+				<line class="f-linia" x1="170" y1="95" x2="88" y2="95" marker-end="url(#r0-ref)" />
+			</svg>
+		</div>
+		<div>
+<pre data-nom="C++" class="mitja"><code class="cpp">void f(int a, int&amp; b) {
+    a = a + 1;
+    b = b + 1;
+}
+
+int x = 5, y = 5;
+f(x, y);
+cout &lt;&lt; x &lt;&lt; ' ' &lt;&lt; y;  // 5 6</code></pre>
+		</div>
+	</div>
+	<p class="pas"><code>a</code> és una còpia de <code>x</code>. <code>b</code> no té caixa pròpia: és un altre nom per a <code>y</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>La regla pràctica</h2>
+	<div class="centre">
+		<ul class="gran" data-passos>
+			<li><code>int</code>, <code>double</code>, <code>char</code>, <code>bool</code>: per valor.</li>
+			<li>Vectors, <code>string</code> i objectes que només llegeixes: per <code>const&amp;</code>.</li>
+			<li>Si la funció ha de canviar l'argument: per <code>&amp;</code>.</li>
+		</ul>
+		<p class="suau">Un vector per valor es <strong>copia sencer</strong> a cada crida.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Repàs exprés</h2>
+<pre data-nom="C++" class="mitja"><code class="cpp">int n = 5;  double d = 2.5;  bool b = true;  char c = 'a';  string s = "hola";
+
+if (n &gt; 3 and d &lt; 4) cout &lt;&lt; "si";       // and, or, not
+else if (not b) cout &lt;&lt; "no";
+else cout &lt;&lt; "res";
+
+while (n &gt; 0) --n;                        // mentre es compleixi
+for (int i = 0; i &lt; 10; ++i) cout &lt;&lt; i;   // comptador
+for (int x : v) cout &lt;&lt; x;                // per a cada element de v</code></pre>
+	<ul class="petit" data-passos>
+		<li>Divisió entera: <code>7 / 2</code> val <code>3</code>. Amb decimals: <code>7.0 / 2</code> o <code>double(a) / b</code>.</li>
+		<li>Residu: <code>7 % 2</code> val <code>1</code>. Comparar és <code>==</code>; assignar és <code>=</code>.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Vectors</h2>
+<pre data-nom="C++"><code class="cpp">vector&lt;int&gt; v(5);          // 5 enters (a 0)
+vector&lt;int&gt; w(5, 7);       // 5 enters, tots 7
+vector&lt;int&gt; u;             // buit
+u.push_back(3);            // afegeix al final
+cout &lt;&lt; u.size();          // nombre d'elements
+cout &lt;&lt; v[2];              // posició 2 (la primera és la 0)
+sort(v.begin(), v.end());  // ordena de petit a gran</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Fora del vector</h2>
+	<div class="centre">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Les posicions van de 0 a size − 1</p>
+			<p>Amb <code>g++</code> sol, <code>v[5]</code> no dona error: llegeix memòria que no és teva. Amb <code>-D_GLIBCXX_DEBUG</code>, el programa s'atura i t'ho diu.</p>
+			<p>Al bucle: <code>i &lt; int(v.size())</code>, no <code>i &lt;= v.size()</code>.</p>
+		</aside>
+		<p class="suau">El <code>int(…)</code> hi és perquè <code>size()</code> no té signe, i comparar-lo amb un <code>int</code> fa sortir un avís.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Structs i matrius</h2>
+	<div class="costat">
+		<div>
+			<p class="petit">Un <code>struct</code> agrupa dades. Hi accedeixes amb el punt:</p>
+<pre data-nom="C++" class="mitja"><code class="cpp">struct Alumne {
+    string nom;
+    double nota;
+};
+
+Alumne a = {"anna", 7.5};
+cout &lt;&lt; a.nom;   // anna</code></pre>
+		</div>
+		<div>
+			<p class="petit">Una matriu és un vector de vectors:</p>
+<pre data-nom="C++" class="mitja"><code class="cpp">// 2 files i 3 columnes, tot a 0
+vector&lt;vector&lt;int&gt;&gt; m(2,
+    vector&lt;int&gt;(3, 0));
+
+m[1][2] = 5;  // fila 1, col. 2</code></pre>
+		</div>
+	</div>
+	<p class="pas">Al tema 1 veuràs que una <strong>classe</strong> és com un <code>struct</code> que, a més, té operacions i amaga les dades.</p>
+</section>
+
+<section class="diapo">
+	<h2>Un programa complet</h2>
+	<div class="costat">
+<pre data-nom="C++" class="petit"><code class="cpp">// Pre: cert.
+// Post: retorna la suma dels elements de v.
+int suma(const vector&lt;int&gt;&amp; v) {
+    int s = 0;
+    for (int x : v) s += x;
+    return s;
+}
+
+// Pre: cert.
+// Post: tots els elements de v
+//       s'han multiplicat per k.
+void escala(vector&lt;int&gt;&amp; v, int k) {
+    for (int&amp; x : v) x *= k;
+}</code></pre>
+<pre data-nom="C++" class="petit"><code class="cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; v(n);
+    for (int i = 0; i &lt; n; ++i) cin &gt;&gt; v[i];
+
+    sort(v.begin(), v.end());
+    cout &lt;&lt; "Suma: " &lt;&lt; suma(v) &lt;&lt; endl;
+
+    escala(v, 2);
+    cout &lt;&lt; "Doble del maxim: "
+         &lt;&lt; v[n - 1] &lt;&lt; endl;
+}</code></pre>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Fixa-t'hi</h2>
+	<div class="centre">
+		<ul data-passos>
+			<li><code>suma</code> rep el vector per <code>const&amp;</code>: només el llegeix.</li>
+			<li><code>escala</code> el rep per <code>&amp;</code>: l'ha de canviar. I el <code>for</code> fa servir <code>int&amp; x</code>.</li>
+			<li>Cada funció porta la seva <strong>Pre</strong> i la seva <strong>Post</strong> en un comentari. És l'estil de tot el curs.</li>
+		</ul>
+		<p class="suau">Amb <code>4</code> i <code>9 1 4 6</code>, escriu <code>Suma: 20</code> i <code>Doble del maxim: 18</code>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: per què no compila?</h2>
+<pre data-nom="C++"><code class="cpp">void posa_zeros(const vector&lt;int&gt;&amp; v) {
+    for (int&amp; x : v) x = 0;
+}</code></pre>
+	<div class="targeta pas">
+		<p><code>const&amp;</code> promet que no canvies <code>v</code>, i <code>x = 0</code> el canviaria. La bona és <code>vector&lt;int&gt;&amp; v</code>.</p>
+		<p class="suau">Per valor compilaria, però posaria a 0 una <strong>còpia</strong>. És pitjor: no avisa.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li><code>#include</code> i <code>using namespace std;</code></li>
+		<li><code>int main()</code> i funcions declarades abans d'usar-les.</li>
+		<li>Paràmetres per valor, per referència i <code>const&amp;</code>.</li>
+		<li><code>if</code>, <code>while</code>, <code>for</code>.</li>
+		<li><code>vector&lt;T&gt;</code>, <code>struct</code> i matrius.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Les dades han d'entrar i sortir. I aquí hi ha trampes.</p>
+	<span class="seguent">Següent: entrada i sortida →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

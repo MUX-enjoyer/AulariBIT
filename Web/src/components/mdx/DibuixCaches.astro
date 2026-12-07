@@ -1,0 +1,194 @@
+---
+// <DibuixCaches cores={[{ nom: 'Core A', linia: 'x = 15', estat: 'M' }, { nom: 'Core B', linia: 'x = 0', estat: 'S', ressalta: true }]} />
+// Uns quants cores, cadascun amb la seva cache, units per un bus (snooping) o per un directori, i la memòria a sota.
+// Cada cache pot dir què té de la línia (`linia`, p. ex. «x = 0») i en quin estat (`estat`: M, S, I…).
+// Una cache amb ressalta surt en corall (la còpia obsoleta, la que canvia en aquest pas…).
+// missatges: fletxes entre una cache i el bus/directori: { cache: 0, puja: true, text: 'BusRd' }.
+//   tipus: dades (contínua), control (discontínua) o clau (corall, l'esdeveniment important).
+// memoria: missatge entre la memòria i el bus { puja: true, text: 'dades' }.
+// difusio: el bus en corall, perquè tothom veu la transacció (snooping).
+// pas / accio: un número i un text a l'esquerra, per fer seqüències pas a pas.
+// compacte: només els cores i les caches (sense bus, directori, memòria ni missatges), per posar-ne
+//   uns quants de costat; amb pas="A", la lletra a l'esquerra (opcions «A», «B»… d'un <Tria ordreFix>).
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, enumera, nouId } from './dibuix';
+
+type Tipus = 'dades' | 'control' | 'clau';
+interface Core {
+	nom: string;
+	linia?: string;
+	estat?: string;
+	ressalta?: boolean;
+}
+interface Missatge {
+	cache: number;
+	puja: boolean;
+	text?: string;
+	tipus?: Tipus;
+}
+interface Props {
+	cores: Core[];
+	mitja?: 'bus' | 'directori';
+	nomMitja?: string;
+	nomMemoria?: string;
+	missatges?: Missatge[];
+	memoria?: { puja: boolean; text?: string; tipus?: Tipus };
+	difusio?: boolean;
+	/** Cores als quals el directori no envia res (les seves línies surten suaus) */
+	callats?: number[];
+	pas?: number | string;
+	accio?: string;
+	compacte?: boolean;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	nu?: boolean;
+}
+const {
+	cores,
+	mitja = 'bus',
+	nomMitja,
+	nomMemoria = 'Memòria principal',
+	missatges = [],
+	memoria,
+	difusio = false,
+	callats = [],
+	pas,
+	accio,
+	compacte = false,
+	peu,
+	alt,
+	miniatura = false,
+	nu = false,
+} = Astro.props;
+
+const id = nouId('caches');
+// Columna fixa per al pas i l'acció: així els passos d'una seqüència queden alineats
+const XA = accio || (pas !== undefined && !compacte) ? Math.max(130, ampladaText(accio ?? '', 13) + 20) : pas !== undefined ? 44 : 0;
+const CW = Math.max(108, ...cores.map((c) => ampladaText(`${c.linia ?? ''}${c.estat ? '  ' + c.estat : ''}`, 14) + 26));
+const GAP = 36;
+const X0 = XA + 8;
+const xc = (i: number) => X0 + i * (CW + GAP) + CW / 2;
+const amplada = X0 + cores.length * (CW + GAP) - GAP + 8;
+const YCORE = 6;
+const YCACHE = 46;
+const HC = 34;
+const YBUS = 150;
+const HBUS = mitja === 'bus' ? 26 : 34;
+const YMEM = 222;
+const alcada = compacte ? YCACHE + HC + 6 : YMEM + 36 + 6;
+const centre = (X0 + amplada - 8) / 2;
+const nom = nomMitja ?? (mitja === 'bus' ? 'Bus (broadcast)' : 'Directori');
+const WDIR = Math.max(130, ampladaText(nom, 14) + 30);
+const linia = (t?: Tipus) => (t === 'clau' ? 'f-linia-corall' : 'f-linia');
+const estil = (t?: Tipus) => (t === 'control' ? 'stroke-dasharray: 4 3' : undefined);
+
+const descripcio =
+	alt ??
+	`${accio ? `${accio}. ` : ''}${enumera(cores.map((c) => `${c.nom}${c.linia || c.estat ? ` amb ${[c.linia, c.estat && `estat ${c.estat}`].filter(Boolean).join(', ')}` : ' sense la línia'}`))}; ${mitja === 'bus' ? 'units per un bus' : 'units per un directori'}.` +
+		(missatges.length ? ` Missatges: ${enumera(missatges.map((m) => `${m.text ?? ''} ${m.puja ? `de la cache de ${cores[m.cache].nom}` : `cap a la cache de ${cores[m.cache].nom}`}`))}.` : '');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${amplada} ${alcada}`} width={amplada} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{pas !== undefined && (
+			<g>
+				<circle class="f-ressalt" cx="22" cy={compacte ? alcada / 2 : 24} r="15" />
+				<text class="f-text-ressalt" x="22" y={compacte ? alcada / 2 : 24}>{pas}</text>
+			</g>
+		)}
+		{accio && (
+			<text class="f-text f-inici" x="4" y="64" style="font-size: 13px">
+				{accio}
+			</text>
+		)}
+		{
+			cores.map((c, i) => (
+				<g>
+					<rect class="f-caixa" x={xc(i) - CW / 2} y={YCORE} width={CW} height="28" />
+					<text class="f-etiqueta-forta" x={xc(i)} y={YCORE + 14} style="font-family: var(--font-text)">
+						{c.nom}
+					</text>
+					<line class="f-linia" x1={xc(i)} y1={YCORE + 28} x2={xc(i)} y2={YCACHE} />
+					<rect class={c.ressalta ? 'f-ressalt' : 'f-t0'} x={xc(i) - CW / 2} y={YCACHE} width={CW} height={HC} />
+					<text class="f-petit" x={xc(i) - CW / 2 + 4} y={YCACHE - 6} style="text-anchor: start; font-size: 10px">
+						cache
+					</text>
+					<text class={c.ressalta ? 'f-text-ressalt' : 'f-text'} x={xc(i)} y={YCACHE + HC / 2} style="font-size: 14px">
+						{c.linia || c.estat ? `${c.linia ?? ''}${c.linia && c.estat ? '  ·  ' : ''}${c.estat ?? ''}` : '—'}
+					</text>
+				</g>
+			))
+		}
+		{!compacte && (
+			<>
+		{
+			mitja === 'bus' ? (
+				<g>
+					<rect class={difusio ? 'f-ressalt' : 'f-t1'} x={X0} y={YBUS} width={amplada - X0 - 8} height={HBUS} />
+					<text class={difusio ? 'f-text-ressalt' : 'f-tt1'} x={centre} y={YBUS + HBUS / 2} style="font-size: 12px; font-family: var(--font-text)">
+						{nom}
+					</text>
+					{cores.map((_, i) => (
+						<line class={callats.includes(i) ? 'f-linia-suau' : 'f-linia'} x1={xc(i)} y1={YCACHE + HC} x2={xc(i)} y2={YBUS} />
+					))}
+				</g>
+			) : (
+				<g>
+					{cores.map((_, i) => (
+						<path class={callats.includes(i) ? 'f-linia-suau' : 'f-linia'} d={`M${xc(i)},${YCACHE + HC} V${YBUS - 18} H${centre + (xc(i) < centre ? -WDIR / 4 : xc(i) > centre ? WDIR / 4 : 0)} V${YBUS}`} style="fill: none" />
+					))}
+					<rect class="f-t1" x={centre - WDIR / 2} y={YBUS} width={WDIR} height={HBUS} />
+					<text class="f-tt1" x={centre} y={YBUS + HBUS / 2} style="font-size: 13px; font-family: var(--font-text)">
+						{nom}
+					</text>
+				</g>
+			)
+		}
+		<line class="f-linia" x1={centre} y1={YBUS + HBUS} x2={centre} y2={YMEM} />
+		<rect class="f-caixa" x={centre - 80} y={YMEM} width="160" height="34" />
+		<text class="f-etiqueta-forta" x={centre} y={YMEM + 17} style="font-family: var(--font-text)">
+			{nomMemoria}
+		</text>
+		{
+			missatges.map((m) => {
+				const x = xc(m.cache) + (m.puja ? -12 : 12);
+				const yA = YCACHE + HC + 4;
+				const yB = (mitja === 'bus' ? YBUS : YBUS - 18) - 4;
+				const [y1, y2] = m.puja ? [yA, yB] : [yB, yA];
+				return (
+					<g>
+						<line class={linia(m.tipus)} x1={x} y1={y1} x2={x} y2={y2} style={estil(m.tipus)} marker-end={`url(#${m.tipus === 'clau' ? `${id}-corall` : id})`} />
+						{m.text && (
+							<text class={m.tipus === 'clau' ? 'f-etiqueta-forta' : 'f-etiqueta'} x={x + (m.puja ? -6 : 6)} y={(yA + yB) / 2} style={`text-anchor: ${m.puja ? 'end' : 'start'}; font-size: 12px; font-family: var(--font-codi)`}>
+								{m.text}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{memoria && (
+			<g>
+				<line
+					class={linia(memoria.tipus)}
+					x1={centre + 14}
+					y1={memoria.puja ? YMEM - 3 : YBUS + HBUS + 3}
+					x2={centre + 14}
+					y2={memoria.puja ? YBUS + HBUS + 3 : YMEM - 3}
+					style={estil(memoria.tipus)}
+					marker-end={`url(#${memoria.tipus === 'clau' ? `${id}-corall` : id})`}
+				/>
+				{memoria.text && (
+					<text class={memoria.tipus === 'clau' ? 'f-etiqueta-forta f-inici' : 'f-etiqueta f-inici'} x={centre + 22} y={(YBUS + HBUS + YMEM) / 2} style="font-size: 12px; font-family: var(--font-codi)">
+						{memoria.text}
+					</text>
+				)}
+			</g>
+		)}
+			</>
+		)}
+	</svg>
+</Embolcall>

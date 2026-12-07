@@ -1,0 +1,17 @@
+---
+// <Tria titol="Què escriu?"> enunciat · <Opcio bona>…</Opcio> · <Opcio>…<Explicacio>…</Explicacio></Opcio> · <Justificacio>…</Justificacio> </Tria>
+// Una opció bona (o diverses, amb «diverses»: llavors cal triar-les totes i només elles).
+// «ordreFix»: les opcions surten en l'ordre escrit, sense barrejar (quan són lletres, «A», «B»…, que
+// remeten a dibuixos de l'enunciat).
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+	/** Se'n pot triar més d'una */
+	diverses?: boolean;
+	/** Les opcions surten en l'ordre escrit */
+	ordreFix?: boolean;
+}
+const { titol, diverses = false, ordreFix = false } = Astro.props;
+---
+
+<Exint mecanica="Tria" titol={titol} dades={{ diverses: diverses ? 'si' : undefined, ordre: ordreFix ? 'fix' : undefined }}><slot /></Exint>

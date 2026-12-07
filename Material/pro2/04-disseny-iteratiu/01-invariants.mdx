@@ -1,0 +1,332 @@
+---
+titol: "Invariants"
+numero: 1
+resum: "L'invariant d'un bucle és el que és cert cada vegada que s'avalua la condició: la fotografia de l'estat a mig camí. Si el tries bé, el codi del bucle gairebé s'escriu sol."
+estat: esborrany
+interactius:
+  - invariant
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Escrius un bucle que suma els elements d'un vector, i en lloc de començar per `i = 0` comences per `i = 1`. O la condició és `i <= v.size()` en lloc de `i < v.size()`. Compila, sembla que funciona amb l'exemple que proves, i a l'examen et falla un cas. Són errors d'«un de més o un de menys», i són dels més habituals.
+
+Per evitar-los, no n'hi ha prou amb provar: cal **saber** què fa el bucle a cada volta. L'eina per saber-ho és l'**invariant**.
+
+## La idea: una fotografia a mig camí
+
+Imagina que pares el bucle en un moment qualsevol, just abans d'avaluar la condició, i fas una fotografia de les variables. Què pots dir segur, sigui quina sigui la volta?
+
+Al bucle que suma un vector:
+
+```cpp
+int s = 0;
+int i = 0;
+while (i < int(v.size())) {
+    s += v[i];
+    ++i;
+}
+```
+
+Sempre, a cada volta, passa el mateix: **`s` és la suma dels elements que ja hem mirat**, que són els de les posicions $0$ a $i - 1$. I `i` va de 0 fins a `v.size()`. Això és l'invariant:
+
+$$
+\text{Inv: } 0 \le i \le n, \quad s = \sum_{k=0}^{i-1} v[k]
+$$
+
+on $n$ és `v.size()`.
+
+<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 2 }} trams={[{ de: 0, fins: 2, text: 's = 4 + 1 = 5', ressalta: true }]} miniatura peu="Fotografia amb i = 2: ja s'han sumat v[0..1] i s = 5. Els elements de la i endavant encara no s'han mirat." />
+
+Mira com es manté de volta en volta. Cada fotografia és el moment d'avaluar la condició: el tros de corall (els ja sumats) sempre suma `s`.
+
+<PasAPas
+	titol="L'invariant, volta a volta"
+	codi={`int s = 0;
+int i = 0;
+while (i < int(v.size())) {
+    s += v[i];
+    ++i;
+}`}
+>
+	<Pas linia="1-2" text="Abans de la primera volta: `i = 0` i `s = 0`. El tros ja sumat, v[0..-1], és **buit**, i la suma d'un tros buit és 0. L'invariant ja es compleix.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 0 }} trams={[{ de: 0, fins: 0, text: 'buit: s = 0', ressalta: true }]} />
+	</Pas>
+	<Pas linia="3-5" text="Volta 1: s'ha sumat v[0] = 4 i `i` ha avançat. Ara `s` = 4, la suma de v[0..0]. Es torna a complir.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 1 }} trams={[{ de: 0, fins: 1, text: 's = 4', ressalta: true }]} />
+	</Pas>
+	<Pas linia="3-5" text="Volta 2: s'ha sumat v[1] = 1 i `i` ha avançat. Ara `s` = 5, la suma de v[0..1]. Es torna a complir.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 2 }} trams={[{ de: 0, fins: 2, text: 's = 4 + 1 = 5', ressalta: true }]} />
+	</Pas>
+	<Pas linia="3-5" text="Volta 3: s'ha sumat v[2] = 7 i `i` ha avançat. Ara `s` = 12, la suma de v[0..2]. Es torna a complir.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 3 }} trams={[{ de: 0, fins: 3, text: 's = 4 + 1 + 7 = 12', ressalta: true }]} />
+	</Pas>
+	<Pas linia="3-5" text="Volta 4: s'ha sumat v[3] = 3 i `i` ha avançat. Ara `s` = 15, la suma de v[0..3]. Es torna a complir.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 4 }} trams={[{ de: 0, fins: 4, text: 's = 15', ressalta: true }]} />
+	</Pas>
+	<Pas linia="3" text="`i` = 5 = n: la condició és falsa i el bucle acaba. L'invariant diu que `s` és la suma de v[0..4]: **tot el vector**, 23.">
+		<DibuixVector elements={[4, 1, 7, 3, 8]} nom="v" marques={{ i: 5 }} trams={[{ de: 0, fins: 5, text: 's = 23', ressalta: true }]} />
+	</Pas>
+</PasAPas>
+
+<Definicio terme="Invariant d'un bucle">
+Una propietat de les variables que és **certa cada vegada que s'avalua la condició** del bucle: abans de la primera volta, després de cadascuna, i quan el bucle acaba.
+</Definicio>
+
+Durant el cos del bucle l'invariant es pot trencar un moment (després de `s += v[i]` i abans de `++i`, `s` ja inclou `v[i]` però `i` encara no ho reflecteix). El que importa és que, quan tornem a la condició, torni a ser cert.
+
+## La notació
+
+Als invariants de PRO2 escriuràs sovint coses com aquestes:
+
+- $v[0..i-1]$: el tros del vector de la posició 0 a la $i - 1$, ambdues incloses. Si $i = 0$, és un tros **buit**.
+- $v[i..n-1]$: de la posició $i$ fins al final.
+- $\sum_{k=0}^{i-1} v[k]$: la suma dels elements de $v[0..i-1]$. Una suma sense cap terme val 0.
+
+Als comentaris del codi no hi ha fórmules, així que s'escriuen amb paraules: `// Inv: 0 <= i <= v.size(), s = suma de v[0..i-1]`.
+
+## Per què és útil
+
+L'invariant explica **tot** el bucle:
+
+- **Com començar.** Abans de la primera volta no hem mirat res: $i = 0$, i la suma de zero elements és $s = 0$. Per això s'inicialitza així.
+- **Què fer a cada volta.** Si $s$ és la suma de $v[0..i-1]$ i vull avançar $i$ una posició mantenint l'invariant, abans he de sumar $v[i]$.
+- **Quan parar.** Quan $i = n$, l'invariant diu que $s$ és la suma de $v[0..n-1]$, és a dir, de tot el vector: és exactament la postcondició.
+
+Fixa't que l'invariant diu **la postcondició, però només per a una part**. La postcondició és «$s$ és la suma de tot el vector»; l'invariant és «$s$ és la suma de la part ja tractada». Aquesta és la manera de trobar invariants:
+
+<Nota titol="Com trobar l'invariant">
+Pren la postcondició i **afebleix-la**: digues el mateix, però només per a la part que ja has tractat. Afegeix-hi els límits de les variables que fas servir per marcar on ets ($0 \le i \le n$).
+</Nota>
+
+## Més exemples
+
+### El màxim
+
+```cpp
+// Pre: v no és buit. Post: retorna el valor més gran de v.
+int maxim(const vector<int>& v) {
+    int m = v[0];
+    int i = 1;
+    // Inv: 1 <= i <= v.size(), m = màxim de v[0..i-1]
+    while (i < int(v.size())) {
+        if (v[i] > m) m = v[i];
+        ++i;
+    }
+    return m;
+}
+```
+
+Aquí `i` comença a **1**, no a 0. Per què? Perquè el màxim d'un tros buit no existeix: l'invariant no es pot complir amb $i = 0$. Comencem amb un element ja tractat, $v[0]$, i el màxim de $v[0..0]$ és $v[0]$. L'invariant ho explica, i també explica per què la Pre demana que el vector no sigui buit.
+
+### Una potència
+
+```cpp
+// Pre: n >= 0. Post: retorna x elevat a n.
+int potencia(int x, int n) {
+    int r = 1;
+    int i = 0;
+    // Inv: 0 <= i <= n, r = x^i
+    while (i < n) {
+        r *= x;
+        ++i;
+    }
+    return r;
+}
+```
+
+L'invariant no parla de vectors: «$r = x^i$». Quan $i = n$, $r = x^n$. I comença bé: $x^0 = 1$.
+
+### La divisió entera
+
+```cpp
+// Pre: a >= 0, b > 0.
+// Post: q i r són el quocient i el residu de la divisió entera de a entre b.
+void divisio(int a, int b, int& q, int& r) {
+    q = 0;
+    r = a;
+    // Inv: a = q*b + r, r >= 0
+    while (r >= b) {
+        r -= b;
+        ++q;
+    }
+}
+```
+
+Aquí l'invariant no té «part tractada» i «part per tractar»: és una **igualtat que es manté**. Al principi, $a = 0 \cdot b + a$. A cada volta, treure $b$ de $r$ i sumar 1 a $q$ deixa $q \cdot b + r$ igual: $(q + 1) \cdot b + (r - b) = q \cdot b + r$. Quan surt, $r < b$, i amb $r \ge 0$ això és exactament la definició de quocient i residu.
+
+Amb $a = 17$ i $b = 5$:
+
+| $q$ | $r$ | $q \cdot 5 + r$ |
+|---|---|---|
+| 0 | 17 | 17 |
+| 1 | 12 | 17 |
+| 2 | 7 | 17 |
+| 3 | 2 | 17 |
+
+A cada fila, $q \cdot 5 + r = 17$. Quan $r = 2 < 5$, s'atura.
+
+## Recórrer des del final
+
+Un bucle pot recórrer el vector al revés. Llavors la part tractada és **la de la dreta**:
+
+```cpp
+// Pre: cert. Post: retorna quants elements de v són parells.
+int parells(const vector<int>& v) {
+    int c = 0;
+    int i = v.size();
+    // Inv: 0 <= i <= v.size(), c = nombre de parells de v[i..v.size()-1]
+    while (i > 0) {
+        --i;
+        if (v[i] % 2 == 0) ++c;
+    }
+    return c;
+}
+```
+
+<DibuixVector elements={[4, 1, 7, 3, 8]} marques={{ i: 3 }} trams={[{ de: 3, fins: 5, text: 'c = parells de v[3..4] = 1', ressalta: true }]} peu="Ara la part tractada és v[i..4]. Quan i arriba a 0, la part tractada és tot el vector." />
+
+Compte amb l'ordre del cos: com que la part tractada és $v[i..n-1]$ (on $n$ és `v.size()`), per afegir-hi un element primer cal **decrementar** `i` i després mirar `v[i]`. Si ho fas al revés, mires `v[n]` (fora del vector) a la primera volta.
+
+## Errors habituals
+
+<Compte titol="Un invariant que no lliga amb el codi">
+Si l'invariant diu «$s$ = suma de $v[0..i-1]$» però el cos fa `++i` abans de `s += v[i]`, l'invariant ja no és cert: `s` acaba sumant $v[1..n]$, i $v[n]$ no existeix. L'invariant i el codi han de dir el mateix. Si no ho fan, un dels dos està malament.
+</Compte>
+
+<Compte titol="Oblidar els límits">
+«$s$ = suma de $v[0..i-1]$» sense «$0 \le i \le n$» és un invariant incomplet. Els límits són els que garanteixen que `v[i]` és una posició vàlida dins del bucle i que, en sortir, $i = n$ exactament.
+</Compte>
+
+<Compte titol="Confondre l'invariant amb la condició del bucle">
+La condició és el que fa que el bucle **continuï** (`i < n`). L'invariant és el que és cert **sempre**, també quan el bucle acaba (quan `i < n` ja és fals). «$i < n$» no és un invariant: en sortir, és fals.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Quin és l'invariant?">
+Escriu l'invariant d'aquest bucle.
+
+```cpp
+// Pre: n >= 1. Post: retorna 1 + 2 + ... + n.
+int triangular(int n) {
+    int s = 0;
+    int k = n;
+    while (k > 0) {
+        s += k;
+        --k;
+    }
+    return s;
+}
+```
+
+<Solucio>
+El bucle suma de $n$ cap avall. Quan `k` val un cert valor, ja ha sumat $n, n - 1, \dots, k + 1$:
+
+```cpp
+// Inv: 0 <= k <= n, s = (k+1) + (k+2) + ... + n
+```
+
+Comprovem-ho:
+
+- Al principi, $k = n$: la suma de $n + 1$ fins a $n$ no té cap terme, i $s = 0$. ✓
+- Si es compleix i $k > 0$: després de `s += k`, $s = k + (k+1) + \dots + n$; després de `--k`, torna a ser «de $k + 1$ fins a $n$». ✓
+- En sortir, $k = 0$: $s = 1 + 2 + \dots + n$. ✓
+</Solucio>
+</Exercici>
+
+<Exercici titol="És un invariant?">
+Per a aquest bucle, digues quines de les propietats són invariants (certes cada vegada que s'avalua la condició):
+
+```cpp
+int i = 0;
+int p = 1;
+while (i < 10) {
+    p = 2 * p;
+    ++i;
+}
+```
+
+1. $p = 2^i$
+2. $i < 10$
+3. $0 \le i \le 10$
+4. $p \ge 1$
+5. $p = 2 \cdot i$
+
+<Solucio>
+1. **Sí.** Al principi $2^0 = 1$; si $p = 2^i$, després del cos $p = 2^{i+1}$ i $i$ ha augmentat 1.
+2. **No.** En sortir, $i = 10$, i $10 < 10$ és fals.
+3. **Sí.** Comença a 0, i només s'incrementa quan $i < 10$, així que mai no passa de 10.
+4. **Sí.** És cert (però no gaire útil: no diu prou per deduir el resultat).
+5. **No.** Amb $i = 0$, $p = 1 \ne 0$.
+
+La 1 i la 3, juntes, són l'invariant que **serveix**: en sortir, $i = 10$ i $p = 2^{10}$. Un invariant ha de ser cert, però també ha de ser prou fort per demostrar la postcondició.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Escriu el bucle a partir de l'invariant">
+Vols comptar quantes vegades un element és més petit que el següent en un vector (quantes «pujades» té). Per exemple, $[4, 1, 7, 3, 8]$ en té 2 (de l'1 al 7 i del 3 al 8). Et donen l'invariant:
+
+```cpp
+// Inv: 1 <= i <= v.size(),
+//      n = nombre de j amb 1 <= j < i tals que v[j-1] < v[j]
+```
+
+Escriu les inicialitzacions, la condició i el cos.
+
+<Solucio>
+- **Inicialització**: amb $i = 1$, no hi ha cap $j$ amb $1 \le j < 1$, així que $n = 0$.
+- **Condició**: volem acabar quan `i` val `v.size()`, perquè llavors s'han comprovat totes les parelles. Per tant, el bucle continua mentre `i < v.size()`.
+- **Cos**: per avançar `i`, primer hem d'afegir la parella $(i - 1, i)$ al recompte.
+
+```cpp
+// Pre: v.size() >= 2.
+// Post: retorna quantes posicions i compleixen v[i] < v[i+1].
+int pujades(const vector<int>& v) {
+    int n = 0;
+    int i = 1;
+    // Inv: 1 <= i <= v.size(), n = nombre de j amb 1 <= j < i i v[j-1] < v[j]
+    while (i < int(v.size())) {
+        if (v[i - 1] < v[i]) ++n;
+        ++i;
+    }
+    return n;
+}
+```
+
+Gràcies a l'invariant i a la condició, sabem que dins del bucle $1 \le i <$ `v.size()`, i per tant `v[i - 1]` i `v[i]` són posicions vàlides.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Un invariant amb dues variables">
+Aquest bucle calcula el producte de dos naturals fent només sumes. Troba'n un invariant que serveixi per demostrar que, en acabar, `p` val $a \cdot b$.
+
+```cpp
+// Pre: a >= 0, b >= 0. Post: retorna a * b.
+int producte(int a, int b) {
+    int p = 0;
+    int k = b;
+    while (k > 0) {
+        p += a;
+        --k;
+    }
+    return p;
+}
+```
+
+<Solucio>
+A cada volta, `p` guanya una $a$ i `k` en perd una unitat. El que no canvia és $p + k \cdot a$:
+
+```cpp
+// Inv: 0 <= k <= b, p + k*a = a*b
+```
+
+- Al principi: $0 + b \cdot a = a \cdot b$. ✓
+- Al cos: $(p + a) + (k - 1) \cdot a = p + k \cdot a$. Es manté. ✓
+- En sortir, $k = 0$ i per tant $p = a \cdot b$. ✓
+
+És el mateix estil que la divisió: una igualtat que es conserva, on una variable creix i l'altra decreix. Una alternativa equivalent: «$p = (b - k) \cdot a$», és a dir, «$p$ és $a$ sumada tantes vegades com voltes hem fet».
+</Solucio>
+</Exercici>

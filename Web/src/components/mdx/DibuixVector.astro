@@ -1,0 +1,112 @@
+---
+// <DibuixVector elements={[4, 1, 7, 3]} marques={{ i: 2 }} trams={[{ de: 0, fins: 2, text: 'ja sumats' }]} />
+// Un vector amb els índexs a sota, marques d'índex a dalt (i, j…) i trams (de ≤ k < fins) amb un text,
+// per dibuixar invariants: «els elements de v[0..i) ja s'han tractat».
+// Una marca pot apuntar a la mida del vector (just després de l'últim).
+// ressalta: posicions que es pinten de corall. Un tram amb ressalta: true es pinta de corall.
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Tram {
+	de: number;
+	fins: number;
+	text?: string;
+	ressalta?: boolean;
+}
+interface Props {
+	elements: Valor[];
+	nom?: string;
+	marques?: Record<string, number>;
+	trams?: Tram[];
+	ressalta?: number[];
+	/** Escriu els índexs a sota de cada casella (per defecte, sí) */
+	indexs?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+}
+const { elements, nom, marques = {}, trams = [], ressalta = [], indexs = true, peu, alt, miniatura } = Astro.props;
+
+const W = ampladaCaixa(elements.map(text), 34, 14);
+const H = 32;
+const XNOM = nom ? ampladaText(nom, 13) + 14 : 0;
+const X0 = XNOM + 6;
+const n = elements.length;
+const xDe = (i: number) => X0 + i * W;
+const grups = new Map<number, string[]>();
+for (const [m, p] of Object.entries(marques)) grups.set(p, [...(grups.get(p) ?? []), m]);
+const HM = grups.size ? 42 : 4;
+const y0 = HM;
+const yIndex = y0 + H + 12;
+const yTrams = y0 + H + (indexs ? 26 : 10);
+const ampladaTrams = Math.max(0, ...trams.map((t) => (xDe(t.de) + xDe(t.fins)) / 2 + ampladaText(t.text ?? '', 13) / 2 + 4));
+const ampladaTotal = Math.max(xDe(n) + W / 2 + 10, ampladaTrams);
+const alcadaTotal = yTrams + (trams.length ? 12 + trams.length * 0 + 22 : 0) + 4;
+const id = nouId('vector');
+
+const descripcio =
+	alt ??
+	`${nom ? `Vector ${nom}` : 'Vector'} amb ${enumera(elements.map(text))}` +
+		(grups.size ? `; ${enumera([...grups.entries()].map(([p, ms]) => `${ms.join(' i ')} a la posició ${p}`))}` : '') +
+		(trams.length ? `; ${enumera(trams.map((t) => `de la posició ${t.de} a la ${t.fins - 1}: ${t.text ?? ''}`))}` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{nom && (
+			<text class="f-etiqueta-forta f-inici" x="0" y={y0 + H / 2}>
+				{nom}
+			</text>
+		)}
+		{
+			elements.map((e, i) => {
+				const r = ressalta.includes(i);
+				return (
+					<g>
+						<rect class={r ? 'f-ressalt' : 'f-caixa'} x={xDe(i)} y={y0} width={W} height={H} />
+						<text class={r ? 'f-text-ressalt' : 'f-text'} x={xDe(i) + W / 2} y={y0 + H / 2}>
+							{text(e)}
+						</text>
+						{indexs && (
+							<text class="f-etiqueta" x={xDe(i) + W / 2} y={yIndex} style="font-size: 11px">
+								{i}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{
+			[...grups.entries()].map(([p, ms]) => {
+				const x = p >= n ? xDe(n) + 6 : xDe(p) + W / 2;
+				return (
+					<g>
+						<text class="f-etiqueta-forta" x={x} y="9">
+							{ms.join(', ')}
+						</text>
+						<line class="f-linia-corall" x1={x} y1="18" x2={x} y2={y0 - 3} marker-end={`url(#${id}-corall)`} />
+					</g>
+				);
+			})
+		}
+		{
+			trams.map((t) => {
+				const a = xDe(t.de) + 2;
+				const b = xDe(t.fins) - 2;
+				const y = yTrams;
+				return (
+					<g>
+						<path class={t.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${a},${y - 5} V${y} H${b} V${y - 5}`} />
+						{t.text && (
+							<text class="f-etiqueta" x={(a + b) / 2} y={y + 13}>
+								{t.text}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

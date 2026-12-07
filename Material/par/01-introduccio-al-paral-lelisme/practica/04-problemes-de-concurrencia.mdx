@@ -1,0 +1,261 @@
+---
+titol: "Problemes de concurrència"
+numero: 4
+resum: "Comprova que reconeixes una data race, una starvation, un deadlock i un livelock, i que saps com s'evita cadascun."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Quin problema és?">
+Relaciona cada problema amb la situació on apareix.
+
+<Grup nom="race">
+Data race
+</Grup>
+
+<Grup nom="starvation">
+Starvation
+</Grup>
+
+<Grup nom="deadlock">
+Deadlock
+</Grup>
+
+<Grup nom="livelock">
+Livelock
+</Grup>
+
+<Peca va="race">
+Dos threads sumen 1 al mateix comptador sense cap lock. Unes vegades acaba valent 2 i d'altres, 1.
+
+<Explicacio si="deadlock">
+Aquí el programa acaba: ningú no es queda esperant.
+El problema és que el resultat canvia d'una execució a l'altra.
+</Explicacio>
+
+<Explicacio>
+No hi ha cap lock pel mig. Què passa quan dos threads toquen la mateixa dada alhora i un hi escriu?
+</Explicacio>
+</Peca>
+
+<Peca va="starvation">
+Un thread allibera el lock i el torna a agafar de seguida. L'altre thread gairebé no l'aconsegueix mai.
+
+<Explicacio si="deadlock">
+Al deadlock, **ningú** no avança.
+Aquí, el primer thread va fent feina sense parar.
+</Explicacio>
+
+<Explicacio si="livelock">
+Al livelock, tots dos threads van cedint i reintentant.
+Aquí, un d'ells avança i l'altre només espera.
+</Explicacio>
+
+<Explicacio>
+Un thread avança i l'altre es queda sense el recurs. Com se'n diu?
+</Explicacio>
+</Peca>
+
+<Peca va="deadlock">
+La CPU 1 té el lock `A` i espera el `B`. La CPU 2 té el `B` i espera l'`A`. El programa es queda aturat per sempre.
+
+<Explicacio si="livelock">
+Al livelock els threads no s'aturen: cedeixen i reintenten.
+Aquí, les dues CPU fan alguna cosa o només esperen?
+</Explicacio>
+
+<Explicacio si="starvation">
+A la starvation, algú avança.
+Aquí, cap de les dues CPU no pot fer res.
+</Explicacio>
+
+<Explicacio>
+Cada CPU espera el lock de l'altra, i es forma un cicle.
+</Explicacio>
+</Peca>
+
+<Peca va="livelock">
+Cada thread agafa un lock, intenta agafar l'altre amb `trylock`, falla, el deixa anar i ho torna a provar. I així sense parar.
+
+<Explicacio si="deadlock">
+Al deadlock, els threads es queden esperant, quiets.
+Aquí no esperen mai: el `trylock` torna de seguida i tornen a provar-ho.
+</Explicacio>
+
+<Explicacio>
+Els threads es mouen, però no avancen: cedeixen i reintenten alhora.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per distingir-los, fixa't en qui avança:
+
+- **Data race**: tothom avança i el programa acaba, però el resultat canvia d'una execució a l'altra.
+- **Starvation**: un thread avança, i l'altre gairebé no aconsegueix mai el recurs.
+- **Deadlock**: ningú no avança. Tots es queden **esperant**, en cicle.
+- **Livelock**: ningú no avança, però tampoc no s'aturen: **cedeixen i reintenten** sense parar.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Hi ha data race?" diverses>
+En quins d'aquests casos hi ha una data race?
+
+<Opcio bona>
+Un thread escriu `x` mentre l'altre la llegeix, sense cap lock.
+</Opcio>
+
+<Opcio bona>
+Dos threads sumen 1 a `x` alhora, sense cap lock.
+</Opcio>
+
+<Opcio>
+Dos threads llegeixen `x` alhora, i cap dels dos no hi escriu.
+
+<Explicacio>
+Comparteixen la dada, sí. Però si cap no l'escriu, pot canviar el que llegeix l'altre?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Dos threads escriuen alhora: un a `x` i l'altre a `y`.
+
+<Explicacio>
+Escriuen alhora, però cadascun a la seva variable.
+Comparteixen alguna adreça de memòria?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Dos threads sumen 1 a `x`, i cadascun fa `lock(m)` abans i `unlock(m)` després.
+
+<Explicacio>
+El lock `m` fa que només un dels dos pugui tocar `x` en cada moment.
+Poden accedir-hi alhora, doncs?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Hi ha data race quan es compleixen les tres coses:
+
+- Dos threads accedeixen a la **mateixa** adreça de memòria.
+- Hi accedeixen **alhora**, sense res que ho impedeixi.
+- Com a mínim un dels dos hi **escriu**.
+
+Si tots dos només llegeixen, si toquen dades diferents o si un lock fa que vagin d'un en un, no n'hi ha.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Tres increments alhora" resposta="1">
+**Tres** threads fan cadascun una vegada aquest increment, sense cap lock:
+
+```c
+tmp = x;
+tmp = tmp + 1;
+x = tmp;
+```
+
+`x` comença valent 0. Quin és el valor **més petit** que pot tenir `x` al final?
+
+<Explicacio valor="3">
+3 és el que volies, i surt si els threads van d'un en un.
+Però no hi ha cap lock. I si tots llegeixen `x` abans que cap l'escrigui?
+</Explicacio>
+
+<Explicacio valor="0">
+Cada thread acaba escrivint `tmp + 1`, i `tmp` com a mínim val 0.
+Pot quedar `x` per sota d'1?
+</Explicacio>
+
+<Explicacio valor="2">
+Pot passar, sí: dos threads llegeixen el mateix valor i se'n perd un increment.
+Però, se'n poden perdre més?
+</Explicacio>
+
+<Explicacio>
+Pensa en el pitjor cas: tots tres llegeixen `x` abans que cap l'escrigui.
+</Explicacio>
+
+<Justificacio>
+Si els tres threads llegeixen `x = 0` abans que cap l'escrigui, cadascun calcula `0 + 1` i tots tres escriuen **1**. Es perden dos increments.
+
+Amb dos threads passava el mateix: es perdia un increment. Com més threads, més increments es poden perdre. Per evitar-ho, cal protegir `x` perquè només un thread hi accedeixi en cada moment.
+</Justificacio>
+</Escriu>
+
+<Omple
+	titol="Sense deadlock"
+	llenguatge="c"
+	codi={`// CPU 1          // CPU 2
+lock(A);          lock(___);
+lock(B);          lock(___);
+feina();          feina();`}
+>
+Completa els locks de la CPU 2 perquè no hi pugui haver deadlock.
+
+<Peca va="1">
+`A`
+
+<Explicacio si="2">
+Si la CPU 2 agafa primer el `B` i després l'`A`, i la CPU 1 fa al revés, cadascuna pot quedar-se amb un lock esperant el de l'altra.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`B`
+
+<Explicacio si="1">
+Si la CPU 2 comença pel `B` i la CPU 1 per l'`A`, cadascuna pot agafar-ne un i esperar l'altre.
+Quin ordre segueix la CPU 1?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+El deadlock apareix quan cada CPU té un lock i espera el de l'altra: un cicle. Si totes dues agafen els locks **en el mateix ordre**, primer `A` i després `B`, el cicle no es pot formar.
+
+Qui aconsegueix l'`A` primer és l'única que pot anar a buscar el `B`. L'altra s'espera a l'`A`, sense tenir res que la primera necessiti.
+</Justificacio>
+</Omple>
+
+<Tria titol="Com surts del livelock?">
+Dues CPU estan en livelock: cadascuna agafa un lock, prova l'altre amb `trylock`, falla, deixa anar el seu i ho torna a provar.
+
+Quin canvi ho arregla?
+
+<Opcio bona>
+Que cada CPU esperi un temps diferent abans de tornar-ho a provar.
+</Opcio>
+
+<Opcio>
+Que les dues CPU esperin el mateix temps abans de tornar-ho a provar.
+
+<Explicacio>
+Si esperen el mateix, tornen a començar alhora.
+Què passarà en el pròxim intent?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Canviar el `trylock` per un `lock`, perquè cada CPU esperi l'altre lock.
+
+<Explicacio>
+Llavors cada CPU es quedaria amb el seu lock esperant el de l'altra.
+Quin problema seria aquest?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Repartir millor la feina entre les dues CPU.
+
+<Explicacio>
+Aquesta és la solució de la starvation, on un thread té el recurs massa estona.
+Aquí, el problema és que les dues CPU cedeixen i reintenten alhora.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Al livelock, les dues CPU repeteixen el mateix patró alhora: cedeixen, reintenten i tornen a xocar. Si cadascuna espera un temps **diferent** abans de reintentar-ho (*backoff*), una arriba abans que l'altra i aconsegueix els dos locks.
+
+Canviar el `trylock` per un `lock` no ho arregla: converteix el livelock en un deadlock.
+</Justificacio>
+</Tria>

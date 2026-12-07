@@ -1,0 +1,197 @@
+% 1-T1.tex
+\section{\texorpdfstring{Introducció al Para\lgem{}elisme}{Introducció al Paral·lelisme}}
+
+\subsection{\texorpdfstring{Inici Para\lgem{}elisme}{Inici Paral·lelisme}}
+    Després de molts anys seguint la llei de Moore, va començar a arribar un punt on, malgrat augmentar els esforços per seguir millorant el hardware, no ens donaven un tant bon benefici. Per tant, cal buscar alternatives en el \textbf{model d'execució} per millorar l'eficiència.
+
+\subsection{Models d'execució}
+    
+    \textbf{Execució seqüencial}:
+    \underline{Una sola CPU} executa un \textbf{únic programa} de principi a fi, seguint estrictament l’ordre de les seves instruccions.
+    
+    \textbf{Execució en sèrie}:
+    \underline{Una sola CPU} executa \textbf{diversos programes} un rere l’altre, sense solapament en el temps.
+    
+    \textbf{Execució concurrent}:
+    \underline{Una sola CPU} alterna l’execució de \textbf{diferents processos} mitjançant \emph{time-slicing} (commutació de context).
+    En cada instant només s’executa una tasca, però totes progressen de manera intercalada, donant així una sensació de rendiment (\emph{throughput}).
+    
+    \textbf{Execució para\lgem{}ela}: Un \textbf{únic procés} es divideix en tasques que es poden executar \underline{simultàniament} en \underline{diferents nuclis o CPUs}. Això ens permet reduir el temps d’execució d’un sol procés. Tot dividint la càrrega de treball entre \underline{diferents CPUs}, aconseguint més rendiment per a un únic programa.
+    
+    \textbf{Execució multiprocés}:  
+    Diversos \textbf{processos independents} s’executen en paral·lel utilitzant \underline{múltiples CPUs}, millorant el rendiment global del sistema.
+
+\begin{figure}[htbp]
+\centering
+\input{T1/Sequencial-Concurrent-Paralel}
+\end{figure}
+
+\begin{center}
+Cal garantir que el resultat \underline{SEMPRE sigui el MATEIX} independentment del model d'execució.
+\end{center}
+
+\subsection{\texorpdfstring{Elements de l'execució para\lgem{}ela}{Elements de l'execució paral·lela}}
+
+\textbf{Programa / aplicació:} és el codi escrit i emmagatzemat en memòria.\\
+Quan el sistema operatiu el posi en marxa, es convertirà en un \textbf{procés}.
+
+\textbf{Procés:} programa en execució.\\
+Cada procés té el seu propi \textbf{espai de memòria} i s’executa sobre la CPU.
+
+\textbf{Thread (hilo/fil d’execució):} és una \textbf{línia d’execució} dins d’un procés.\\
+Els threads d’un mateix procés \textbf{comparteixen el mateix codi i la mateixa memòria}, però cada thread manté la seva \textbf{pila i registres propis}.
+
+\textbf{Processador / CPU / core:} unitat física capaç d’executar instruccions.\\
+Per aquesta assignatura, quan parlem de \emph{processador}, \emph{CPU}  o \emph{core} ens referirem a una \textbf{unitat d’execució independent}.
+
+\subsection{\texorpdfstring{Execució seqüencial vs execució para\lgem{}ela}{Execució seqüencial vs execució paral·lela}}
+
+En \textbf{execució seqüencial}, un procés avança amb un únic \textbf{thread}: hi ha un sol flux d’instruccions i, en cada instant, la feina recau sobre una única CPU.
+
+En canvi, en l'\textbf{execució para\lgem{}ela}, el \textbf{mateix únic procés} es divideix en diversos \textbf{threads} que poden executar-se alhora en diferents CPUs. Com que tots els threads formen part del mateix procés, \textbf{comparteixen el mateix codi i el mateix espai de memòria}. Però cada thread conserva \textbf{pila i registres propis}.
+Al tenir varis threads podem usar múltiples processadors alhora, per executar el codi de forma simultània. 
+
+Això ens permet dividir el temps d’execució fins a:
+$T_P\text{ (Ideal)}={{T_1}/{n_{\text{processadors}}}}$
+
+\textbf{Aquest cas és idí\lgem{}ic}: Pressuposa que som capaços de fer un repartiment perfecte de càrrega de treball entre tots els processadors, \textbf{sense dependències} ni \textbf{sense overheads}.
+
+\subsection{\texorpdfstring{Problemes del para\lgem{}elisme}{Problemes del paral·lelisme}}
+La majoria de programes estan pensats per executar-se de forma \textbf{seqüencial}. Per tant, quan els para\lgem{}elitzem ens hem d'assegurar que el resultat es mantingui igual!
+
+\subsubsection{Dependències}
+Quan executem vàries parts d’un mateix programa alhora no podem conèixer al 100\% quin serà l'ordre d'execució de les seves parts.
+Això ens pot causar problemes si una part del codi \textbf{necessita} el resultat d’una altra. \\
+Per exemple, si una instrucció llegeix \texttt{X} abans que una altra l’hagi inicialitzat o actualitzat, podem obtenir un valor incorrecte.
+
+\begin{center}
+\begin{tabular}{p{6.8cm} p{6.8cm}}
+\textbf{CPU 1} & \textbf{CPU 2} \\
+\hline
+\texttt{X = 10;} & \\
+& \texttt{X = X + 2;} \\
+\texttt{print(X);} & \\
+\end{tabular}
+\end{center}
+
+Si no imposem cap ordre, \texttt{X = X + 2} podria executar-se abans de \texttt{X = 10}, o el \texttt{print(X)}
+podria passar abans de l’increment, i per tant el nostre programa al para\lgem{}elitzar-lo no tindria el funcionament esperat i seria incorrecte.
+
+Per evitar-ho, caldrà \textbf{establir dependències} i obligar que certes instruccions s’executin \textbf{abans} que d’altres, segons les dades que accedeixin o modifiquin.
+
+\subsubsection{Concurrència}
+\label{problemes-concurrencia}
+\paragraph{Data race condition:}
+Dos threads comparteixen una mateixa adreça de memòria (per exemple una variable) i la intenten
+\textbf{modificar/utilitzar alhora}. Això pot fer que el resultat variï entre execucions.
+
+\begin{center}
+\begin{tabular}{p{7.0cm} p{7.0cm}}
+\textbf{CPU 1} & \textbf{CPU 2} \\
+\hline
+\texttt{tmp = x;}            & \texttt{tmp = x;} \\
+\texttt{tmp = tmp + 1;}      & \texttt{tmp = tmp + 1;} \\
+\texttt{x = tmp;}            & \texttt{x = tmp;} \\
+\end{tabular}
+\end{center}
+
+Si \texttt{x} comença valguent \texttt{0}, l’esperat seria acabar amb \texttt{x = 2}. Però si tots dos threads
+llegeixen \texttt{x = 0} abans que cap escrigui, tots dos acabaran escrivint \texttt{1} i el resultat final serà
+\texttt{x = 1}.
+
+\begin{itemize}
+  \item Bloquejar la dada mentre l'estiguem utilitzant. (Semàfor)
+\end{itemize}
+
+
+\paragraph{Starvation:}
+Un thread no pot accedir a un recurs compartit, perquè un altre thread el té reservat molta estona,
+perdent para\lgem{}elisme potencial.
+
+\begin{center}
+\begin{tabular}{p{7.0cm} p{7.0cm}}
+\textbf{CPU 1} & \textbf{CPU 2} \\
+\hline
+\texttt{for (...) \{} & \texttt{for (...) \{} \\
+\quad \texttt{lock(m);} & \quad \texttt{lock(m);} \\
+\quad \texttt{feina\_llarga();} & \quad \texttt{// sovint queda esperant} \\
+\quad \texttt{unlock(m);} & \quad \texttt{feina\_curta();} \\
+\texttt{\}} & \quad \texttt{unlock(m);} \\
+& \texttt{\}} \\
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Repartir millor la càrrega de treball entre threads (no hi ha una “solució” única i general).
+\end{itemize}
+
+\paragraph{Deadlock:}
+Dues tasques esperen mútuament que l'altra alliberi l'element que ella té i es crea un
+\textbf{bloqueig cíclic}; el programa queda en espera infinita.
+
+\begin{center}
+\begin{tabular}{p{7.0cm} p{7.0cm}}
+\textbf{CPU 1} & \textbf{CPU 2} \\
+\hline
+\texttt{lock(A);} & \texttt{lock(B);} \\
+\texttt{lock(B);} \quad \texttt{// espera B} & \texttt{lock(A);} \quad \texttt{// espera A} \\
+\texttt{// NO avança} & \texttt{// NO avança} \\
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Imposar un \textbf{ordre} en l’adquisició de bloquejos per evitar esperes circulars.
+\end{itemize}
+
+\paragraph{Livelock:}
+Variant del deadlock: les tasques no queden “aturades” esperant, sinó que intenten evitar
+el bloqueig canviant d’estat, però continuen bloquejant-se mútuament.
+
+\begin{center}
+\begin{tabular}{p{7.0cm} p{7.0cm}}
+\textbf{CPU 1} & \textbf{CPU 2} \\
+\hline
+\texttt{lock(A);} & \texttt{lock(B);} \\
+\texttt{trylock(B);} \ \texttt{// falla} & \texttt{trylock(A);} \ \texttt{// falla} \\
+\texttt{unlock(A);} \ \texttt{// cedeix} & \texttt{unlock(B);} \ \texttt{// cedeix} \\
+\texttt{lock(A);} \ \texttt{// reintenta} & \texttt{lock(B);} \ \texttt{// reintenta} \\
+\texttt{\ldots} & \texttt{\ldots} \\
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Imposar ordre també als \textbf{desbloquejos} i/o aplicar \textbf{backoff} per evitar que en reintentar-ho es repeteixi el patró.
+\end{itemize}
+
+\newpage
+\subsection{Abstracció del codi en tasques}
+Per evitar aquests problemes a l'hora de para\lgem{}elitzar, és clau entendre el codi i identificar quines parts es poden executar en para\lgem{}el i quines han d'executar-se abans que d'altres.
+
+Per fer-ho, abstraurem el programa en \textbf{tasques}:
+\begin{quote}
+  Una \textbf{tasca} és una unitat lògica de treball dins del programa. Pot correspondre a una funció,
+  un bucle o un fragment de codi que es pugui executar de manera independent sense modificar dades
+  que no li pertanyen.
+\end{quote}
+
+Aquesta abstracció en tasques \underline{definirà l'estratègia de para\lgem{}elització} i ens permetrà separar la lògica global del programa en parts manejables per analitzar:
+\begin{itemize}
+  \item el temps d'execució de cada tasca,
+  \item les dependències,
+  \item i els possibles conflictes (accés concurrent a dades compartides).
+\end{itemize}
+
+\subsection{\texorpdfstring{Consolidació T1 - Introducció al Para\lgem{}elisme}{Consolidació T1 - Introducció al Paral·lelisme}}
+Això és tot el que hauríes de saber del Tema 1:
+\begin{itemize}
+  \item D’on sorgeix el para\lgem{}elisme.
+  \item Diferència entre execucions: \textbf{sèrie}, \textbf{concurrent}, \textbf{para\lgem{}el} i \textbf{multiprocés}.
+  \item Principals problemes del para\lgem{}elisme (dependències i conflictes).
+  \item Diferenciar entre:
+  \begin{itemize}
+    \item \textbf{Procés}: aïllat, espai de memòria propi.
+    \item \textbf{Thread}: comparteix codi i espai de memòria, però no registres i pila.
+    \item \textbf{Processador/CPU/core}: unitat de hardware física que executa threads.
+    \item \textbf{Tasques}: unitat de treball/computació que es pot executar de manera simultània dins d’un programa.
+  \end{itemize}
+\end{itemize}

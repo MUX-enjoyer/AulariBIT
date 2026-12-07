@@ -1,0 +1,344 @@
+---
+// Arbres binaris de cerca (EDA) i recorreguts (PRO2): insereixes claus, opcionalment amb
+// equilibrat AVL (rotacions), i veus els recorreguts en preordre, inordre, postordre i per nivells.
+import Icona from '../Icona.astro';
+---
+
+<figure class="interactiu abc tallat" data-abc>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Arbres binaris de cerca i recorreguts</strong>
+	</figcaption>
+	<form class="insereix" data-form>
+		<label>Clau <input type="number" min="0" max="999" required data-clau /></label>
+		<button type="submit" class="boto"><Icona nom="mes" /> Insereix</button>
+		<button type="button" data-accio="atzar">7 claus a l'atzar</button>
+		<button type="button" data-accio="ordenades">1, 2, 3… 7 en ordre</button>
+		<button type="button" data-accio="buida">Buida</button>
+	</form>
+	<label class="casella-avl"><input type="checkbox" data-avl /> Equilibra'l com un AVL (amb rotacions)</label>
+	<svg class="arbre-binari" data-svg role="img" aria-label="Arbre binari de cerca"></svg>
+	<p class="formula" data-missatge aria-live="polite"></p>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="n">0</span><span class="nom">nodes</span></div>
+		<div><span class="valor" data-sortida="h">0</span><span class="nom">alçada</span></div>
+		<div><span class="valor" data-sortida="min">0</span><span class="nom">alçada mínima possible</span></div>
+	</div>
+	<div class="recorreguts" role="group" aria-label="Recorregut">
+		<button type="button" data-recorregut="pre">Preordre</button>
+		<button type="button" data-recorregut="in">Inordre</button>
+		<button type="button" data-recorregut="post">Postordre</button>
+		<button type="button" data-recorregut="nivells">Per nivells</button>
+	</div>
+	<p class="seq" data-seq></p>
+</figure>
+
+<script>
+	interface Node {
+		k: number;
+		e: Node | null;
+		d: Node | null;
+		h: number;
+	}
+
+	const alcada = (n: Node | null) => (n ? n.h : 0);
+	const actualitza = (n: Node) => ((n.h = 1 + Math.max(alcada(n.e), alcada(n.d))), n);
+	const rotaDreta = (y: Node): Node => {
+		const x = y.e!;
+		y.e = x.d;
+		x.d = y;
+		actualitza(y);
+		return actualitza(x);
+	};
+	const rotaEsquerra = (x: Node): Node => {
+		const y = x.d!;
+		x.d = y.e;
+		y.e = x;
+		actualitza(x);
+		return actualitza(y);
+	};
+
+	function insereix(n: Node | null, k: number, avl: boolean, log: string[]): Node {
+		if (!n) return { k, e: null, d: null, h: 1 };
+		if (k === n.k) {
+			log.push(`La clau ${k} ja hi és: un ABC no té claus repetides.`);
+			return n;
+		}
+		if (k < n.k) n.e = insereix(n.e, k, avl, log);
+		else n.d = insereix(n.d, k, avl, log);
+		actualitza(n);
+		if (!avl) return n;
+		const fe = alcada(n.e) - alcada(n.d);
+		if (fe > 1 && k < n.e!.k) return log.push(`Rotació simple a la dreta sobre ${n.k}.`), rotaDreta(n);
+		if (fe < -1 && k > n.d!.k) return log.push(`Rotació simple a l'esquerra sobre ${n.k}.`), rotaEsquerra(n);
+		if (fe > 1 && k > n.e!.k) {
+			log.push(`Rotació doble (esquerra-dreta) sobre ${n.k}.`);
+			n.e = rotaEsquerra(n.e!);
+			return rotaDreta(n);
+		}
+		if (fe < -1 && k < n.d!.k) {
+			log.push(`Rotació doble (dreta-esquerra) sobre ${n.k}.`);
+			n.d = rotaDreta(n.d!);
+			return rotaEsquerra(n);
+		}
+		return n;
+	}
+
+	function recorregut(arrel: Node | null, tipus: string): number[] {
+		const r: number[] = [];
+		const rec = (n: Node | null) => {
+			if (!n) return;
+			if (tipus === 'pre') r.push(n.k);
+			rec(n.e);
+			if (tipus === 'in') r.push(n.k);
+			rec(n.d);
+			if (tipus === 'post') r.push(n.k);
+		};
+		if (tipus === 'nivells') {
+			const cua: Node[] = arrel ? [arrel] : [];
+			while (cua.length) {
+				const n = cua.shift()!;
+				r.push(n.k);
+				if (n.e) cua.push(n.e);
+				if (n.d) cua.push(n.d);
+			}
+		} else rec(arrel);
+		return r;
+	}
+
+	const EXPLICA: Record<string, string> = {
+		pre: 'Preordre: primer el node, després el fill esquerre i després el dret.',
+		in: 'Inordre: fill esquerre, node, fill dret. En un ABC, surten les claus ordenades!',
+		post: 'Postordre: els dos fills i, al final, el node (com per esborrar un arbre).',
+		nivells: 'Per nivells: d’esquerra a dreta, nivell per nivell, amb una cua.',
+	};
+
+	document.querySelectorAll<HTMLElement>('[data-abc]').forEach((arrelFig) => {
+		const svg = arrelFig.querySelector<SVGSVGElement>('[data-svg]')!;
+		const avl = arrelFig.querySelector<HTMLInputElement>('[data-avl]')!;
+		const missatge = arrelFig.querySelector<HTMLElement>('[data-missatge]')!;
+		const seq = arrelFig.querySelector<HTMLElement>('[data-seq]')!;
+		const sortida = (k: string) => arrelFig.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+		let arrel: Node | null = null;
+		let claus: number[] = [];
+		let animacio: number | null = null;
+
+		function reconstrueix() {
+			arrel = null;
+			const log: string[] = [];
+			for (const k of claus) arrel = insereix(arrel, k, avl.checked, log);
+			return log;
+		}
+
+		function pinta(ressaltat: number | null = null, visitats = new Set<number>()) {
+			const pos = new Map<number, { x: number; y: number }>();
+			let ordre = 0;
+			const col = (n: Node | null, d: number) => {
+				if (!n) return;
+				col(n.e, d + 1);
+				pos.set(n.k, { x: ordre++, y: d });
+				col(n.d, d + 1);
+			};
+			col(arrel, 0);
+			const nNodes = pos.size;
+			const h = alcada(arrel);
+			const W = Math.max(320, nNodes * 44);
+			const H = Math.max(1, h) * 60 + 10;
+			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			const X = (o: number) => ((o + 0.5) * W) / Math.max(1, nNodes);
+			const Y = (d: number) => 28 + d * 60;
+			let html = '';
+			const branques = (n: Node | null) => {
+				if (!n) return;
+				for (const f of [n.e, n.d]) {
+					if (!f) continue;
+					const a = pos.get(n.k)!;
+					const b = pos.get(f.k)!;
+					html += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" class="branca"></line>`;
+					branques(f);
+				}
+			};
+			branques(arrel);
+			for (const [k, p] of pos) {
+				const classe = k === ressaltat ? 'node ara' : visitats.has(k) ? 'node visitat' : 'node';
+				html += `<g class="${classe}"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="17"></circle><text x="${X(p.x)}" y="${Y(p.y) + 4}">${k}</text></g>`;
+			}
+			if (!nNodes) html = `<text x="${W / 2}" y="40" class="buit">L'arbre és buit. Insereix alguna clau.</text>`;
+			svg.innerHTML = html;
+			sortida('n').textContent = String(nNodes);
+			sortida('h').textContent = String(h);
+			sortida('min').textContent = String(nNodes ? Math.ceil(Math.log2(nNodes + 1)) : 0);
+		}
+
+		function afegeix(k: number) {
+			atura();
+			reconstrueix();
+			// Només els missatges d'aquesta inserció (rotacions, clau repetida)
+			const log: string[] = [];
+			arrel = insereix(arrel, k, avl.checked, log);
+			if (!log.some((l) => l.includes('ja hi és'))) claus.push(k);
+			missatge.textContent = log.length
+				? log.join(' ')
+				: `Insereixo ${k}: baixo a l'esquerra si és més petit i a la dreta si és més gran, fins a un lloc buit.`;
+			pinta();
+		}
+
+		function atura() {
+			if (animacio !== null) clearInterval(animacio);
+			animacio = null;
+		}
+
+		arrelFig.querySelector<HTMLFormElement>('[data-form]')!.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const camp = arrelFig.querySelector<HTMLInputElement>('[data-clau]')!;
+			const k = Math.trunc(Number(camp.value));
+			if (!Number.isFinite(k) || camp.value === '') return;
+			afegeix(k);
+			camp.value = '';
+			camp.focus();
+		});
+		arrelFig.querySelector('[data-accio=atzar]')!.addEventListener('click', () => {
+			atura();
+			const noves = new Set<number>();
+			while (noves.size < 7) noves.add(1 + Math.floor(Math.random() * 99));
+			claus = [...noves];
+			reconstrueix();
+			missatge.textContent = `Claus en l'ordre d'inserció: ${claus.join(', ')}.`;
+			seq.textContent = '';
+			pinta();
+		});
+		arrelFig.querySelector('[data-accio=ordenades]')!.addEventListener('click', () => {
+			atura();
+			claus = [1, 2, 3, 4, 5, 6, 7];
+			reconstrueix();
+			missatge.textContent = avl.checked
+				? 'Inserides en ordre però amb AVL: les rotacions el mantenen equilibrat (alçada 3).'
+				: 'Inserides en ordre sense equilibrar: l’arbre degenera en una llista (alçada 7) i cercar costa Θ(n).';
+			seq.textContent = '';
+			pinta();
+		});
+		arrelFig.querySelector('[data-accio=buida]')!.addEventListener('click', () => {
+			atura();
+			claus = [];
+			reconstrueix();
+			missatge.textContent = '';
+			seq.textContent = '';
+			pinta();
+		});
+		avl.addEventListener('change', () => {
+			atura();
+			const log = reconstrueix();
+			missatge.textContent = avl.checked
+				? `Mateixes claus, ara com a AVL${log.length ? ` (${log.filter((l) => l.startsWith('Rotació')).length} rotacions)` : ''}.`
+				: 'Mateixes claus, sense equilibrar.';
+			pinta();
+		});
+		arrelFig.querySelectorAll<HTMLButtonElement>('[data-recorregut]').forEach((b) =>
+			b.addEventListener('click', () => {
+				atura();
+				const ordre = recorregut(arrel, b.dataset.recorregut!);
+				const visitats = new Set<number>();
+				let i = 0;
+				seq.innerHTML = `<span class="suau">${EXPLICA[b.dataset.recorregut!]}</span><br />`;
+				const passa = () => {
+					if (i >= ordre.length) return (atura(), pinta(null, visitats));
+					const k = ordre[i++];
+					visitats.add(k);
+					pinta(k, visitats);
+					seq.innerHTML = `<span class="suau">${EXPLICA[b.dataset.recorregut!]}</span><br /><code>${ordre.slice(0, i).join(' ')}</code>`;
+				};
+				passa();
+				animacio = window.setInterval(passa, 550);
+			}),
+		);
+
+		claus = [50, 30, 70, 20, 40, 60, 80, 35];
+		reconstrueix();
+		missatge.textContent = 'Un ABC: a l’esquerra de cada node, claus més petites; a la dreta, més grans.';
+		pinta();
+	});
+</script>
+
+<style>
+	.insereix {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.insereix label {
+		font-size: var(--mida-s);
+	}
+	.insereix input {
+		width: 5rem;
+		margin-left: 0.25rem;
+		padding: 0.35rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.casella-avl {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		margin-top: 0.75rem;
+		font-size: var(--mida-s);
+	}
+	.casella-avl input {
+		accent-color: var(--corall);
+	}
+	.arbre-binari {
+		display: block;
+		width: 100%;
+		max-height: 24rem;
+		margin-top: 0.75rem;
+	}
+	.arbre-binari :global(.branca) {
+		stroke: var(--tinta-suau);
+		stroke-width: 2;
+	}
+	.arbre-binari :global(.node circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+		transition: fill 0.2s;
+	}
+	.arbre-binari :global(.node text) {
+		text-anchor: middle;
+		font-family: var(--font-codi);
+		font-size: 12px;
+		font-weight: 700;
+		fill: var(--tinta);
+	}
+	.arbre-binari :global(.node.visitat circle) {
+		fill: var(--vora);
+	}
+	.arbre-binari :global(.node.ara circle) {
+		fill: var(--corall);
+		stroke: var(--corall);
+	}
+	.arbre-binari :global(.node.ara text) {
+		fill: var(--sobre-corall);
+	}
+	.arbre-binari :global(.buit) {
+		text-anchor: middle;
+		fill: var(--tinta-suau);
+		font-size: 13px;
+	}
+	.recorreguts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1rem;
+	}
+	.seq {
+		min-height: 3em;
+		margin: 0.75rem 0 0;
+		font-size: var(--mida-m);
+	}
+	.seq :global(code) {
+		font-size: var(--mida-text);
+		letter-spacing: 0.05em;
+	}
+</style>

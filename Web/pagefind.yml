@@ -1,0 +1,5 @@
+# Configuració del cercador (Pagefind), que s'executa en compilar: «npm run build».
+# Les fórmules (KaTeX) no s'indexen: el seu text és el codi TeX i ompliria els extractes de
+# «\text{…}» i «\frac{…}». Els controls del capítol ja porten data-pagefind-ignore.
+exclude_selectors:
+  - ".katex"

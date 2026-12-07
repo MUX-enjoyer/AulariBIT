@@ -1,0 +1,11 @@
+---
+// <Classifica titol="…"> enunciat · <Grup nom="fuita">Fuita</Grup> · <Peca va="fuita">…<Explicacio si="correcte">…</Explicacio></Peca> · <Justificacio>…</Justificacio> </Classifica>
+// Cada peça va a un grup; a un grup hi poden anar totes les peces que calgui.
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+}
+const { titol } = Astro.props;
+---
+
+<Exint mecanica="Classifica" titol={titol}><slot /></Exint>

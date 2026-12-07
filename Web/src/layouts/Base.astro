@@ -1,0 +1,865 @@
+---
+// Fonts servides des de la mateixa web (paquets @fontsource): res de Google Fonts.
+import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/400-italic.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+// CSS de KaTeX (fórmules): també servit per la web. Les fonts de KaTeX només es baixen si hi ha fórmules.
+import 'katex/dist/katex.min.css';
+// Les dues fonts que surten a totes les pàgines es precarreguen (sense canvi de lletra en carregar)
+import fontTitols from '@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2?url';
+import fontText from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
+import Capcalera from '../components/Capcalera.astro';
+import Peu from '../components/Peu.astro';
+import Progres from '../components/Progres.astro';
+import CalCompte from '../components/CalCompte.astro';
+import { diaABarcelona } from '../lib/avisos';
+import { AVISOS, AVISOS_VISITA } from '../lib/avisos/llista';
+import { CSS_AVIS, htmlAvis } from '../lib/avisos/plantilla';
+import { ICONES } from '../lib/icones';
+
+interface Props {
+	titol?: string;
+	descripcio?: string;
+	/** Correu de qui té la sessió: la capçalera pinta la icona de seguida, sense esperar /api/jo */
+	usuari?: string;
+	/** Només a /editor: hi afegeix «Surt de l'editor» i l'etiqueta de mode editor */
+	editor?: boolean;
+	/** Sense pop-ups en tota la visita (p. ex. l'enllaç d'entrada del correu) */
+	senseAvisos?: boolean;
+}
+
+const lema = 'Coneixement de qualitat, en català i accessible a tothom.';
+const { titol, descripcio = lema } = Astro.props;
+const titolComplet = titol ? `${titol} · AulariBIT` : `AulariBIT · ${lema}`;
+// Sense «.html» ni «/index» (el build fa par.html, però l'adreça bona és /par)
+const camiNet = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const canonica = new URL(camiNet, Astro.site);
+const imatge = new URL('/og.png', Astro.site);
+// Els avisos amb creu que encara han de sortir: van amagats a la pàgina i el navegador mostra el
+// d'avui (si no l'has tancat). Els que no es poden tancar els serveix el Worker (src/worker.ts).
+const avui = diaABarcelona();
+const avisosTancables = AVISOS.filter((a) => a.tancable && a.dies.some((d) => d >= avui));
+// Els avisos per visites (convidar a fer-se un compte, al Fòrum…): també amagats, i el navegador
+// tria si en toca algun.
+const ambAvisos = avisosTancables.length > 0 || AVISOS_VISITA.length > 0;
+// L'avís dels errors dels formularis (.error-camp): la icona «error» de lib/icones.ts, com a màscara CSS
+const svgAvis = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONES.error}"/></svg>`;
+const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURIComponent(svgAvis)}")}`;
+---
+
+<!doctype html>
+<html lang="ca" data-sense-avisos={Astro.props.senseAvisos ? '' : undefined}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{titolComplet}</title>
+		<meta name="description" content={descripcio} />
+		<link rel="canonical" href={canonica} />
+		<link rel="preload" href={fontTitols} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={fontText} as="font" type="font/woff2" crossorigin />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<!-- 32x32 i no «any»: amb «any», Chrome tria l'.ico abans que l'SVG -->
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+		<!-- Per quan es comparteix un enllaç -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="AulariBIT" />
+		<meta property="og:locale" content="ca_ES" />
+		<meta property="og:title" content={titol ?? 'AulariBIT'} />
+		<meta property="og:description" content={descripcio} />
+		<meta property="og:url" content={canonica} />
+		<meta property="og:image" content={imatge} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="theme-color" content="#FBF7F2" />
+		<meta name="generator" content={Astro.generator} />
+		<script is:inline>
+			// Aparença: automàtic (el del sistema), clar, fosc, confort o paper. La tria es desa al navegador
+			// («aparenca»; abans era «mode», que encara es llegeix) i, amb sessió, al compte (lib/aparenca.ts).
+			// Va abans de pintar la pàgina perquè no hi hagi cap parpelleig.
+			// Cada aparença és clara o fosca (data-mode): d'això depenen les imatges, les miniatures i el
+			// codi ressaltat. Confort i paper només canvien els colors de sobre (data-tema).
+			const sistemaFosc = matchMedia('(prefers-color-scheme: dark)');
+			const BASE = { clar: 'clar', fosc: 'fosc', confort: 'fosc', paper: 'clar' };
+			const BARRA = { clar: '#FBF7F2', fosc: '#1E1B4B', confort: '#16162E', paper: '#F4ECDE' };
+			window.aplicaAparenca = (aparenca) => {
+				const tema = aparenca in BASE ? aparenca : sistemaFosc.matches ? 'fosc' : 'clar';
+				const arrel = document.documentElement;
+				arrel.dataset.mode = BASE[tema];
+				if (tema === 'confort' || tema === 'paper') arrel.dataset.tema = tema;
+				else delete arrel.dataset.tema;
+				arrel.dataset.aparenca = aparenca in BASE ? aparenca : 'auto';
+				document.querySelector('meta[name="theme-color"]').content = BARRA[tema];
+			};
+			let aparenca = null;
+			try {
+				aparenca = localStorage.getItem('aparenca') ?? localStorage.getItem('mode');
+			} catch {}
+			window.aplicaAparenca(aparenca);
+			// En automàtic, si el sistema canvia de mode, la pàgina el segueix
+			sistemaFosc.addEventListener('change', () => {
+				if (document.documentElement.dataset.aparenca === 'auto') window.aplicaAparenca('auto');
+			});
+
+			// El favicon no segueix el botó sinó el mode del navegador, que és el de la pestanya.
+			// L'SVG del favicon ja ho fa sol, però Chrome hi aplica el mode del sistema i no torna a
+			// pintar-lo si canvia: per això es tria aquí la versió de cada mode i es torna a crear l'enllaç.
+			// L'.ico queda per als navegadors sense favicon SVG.
+			const foscNavegador = matchMedia('(prefers-color-scheme: dark)');
+			const posaFavicon = () => {
+				const vell = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+				const nou = vell.cloneNode();
+				nou.href = foscNavegador.matches ? '/marca/favicon-fosc.svg' : '/marca/favicon-clar.svg';
+				vell.replaceWith(nou);
+			};
+			posaFavicon();
+			foscNavegador.addEventListener('change', posaFavicon);
+		</script>
+		<style is:inline set:html={cssIcones}></style>
+		<slot name="head" />
+	</head>
+	<body>
+		<a class="salta" href="#contingut">Salta al contingut</a>
+		<Capcalera usuari={Astro.props.usuari} editor={Astro.props.editor} />
+		<main id="contingut">
+			<slot />
+		</main>
+		<Peu />
+		{/* El progrés s'omple al navegador a totes les pàgines: així les barres, les marques dels
+		    capítols fets i els botons funcionen sense que cada pàgina se n'hagi de recordar. */}
+		<Progres />
+		{/* El pop-up «Entra al teu compte»: l'obre qualsevol element amb data-cal-compte */}
+		<CalCompte />
+		{
+			ambAvisos && (
+				<>
+					<style is:inline set:html={CSS_AVIS} />
+					{avisosTancables.map((a) => (
+						<Fragment
+							set:html={htmlAvis(a, { creu: true, amagat: true }).replace(
+								'data-avis=',
+								`data-dies="${a.dies.join(' ')}"${a.cadaVisita ? ' data-cada-visita' : ''} data-avis=`,
+							)}
+						/>
+					))}
+					{AVISOS_VISITA.map((a) => (
+						<Fragment
+							set:html={htmlAvis(a, { creu: true, amagat: true }).replace(
+								'data-avis=',
+								`data-visita="${a.desDeLaVisita}"${a.nomesSenseCompte ? ' data-sense-compte' : ''} data-avis=`,
+							)}
+						/>
+					))}
+				</>
+			)
+		}
+		<script>
+			// Els avisos amb creu: surt el d'avui si no l'has tancat. En tancar-lo, no torna en aquest
+			// navegador; o, si és «cada visita», no torna fins que tornis a obrir la web (sessionStorage).
+			// En local, «?avis=<id>» el fa sortir qualsevol dia, per provar-lo.
+			// Si avui no en surt cap, pot sortir un dels avisos per visites (lib/avisos/llista.ts).
+			import { avisDeVisita, diaABarcelona, type AvisVisita } from '../lib/avisos';
+			import { jo } from '../lib/jo';
+			const avui = diaABarcelona();
+			const forcat = import.meta.env.DEV ? new URLSearchParams(location.search).get('avis') : null;
+			const clau = (id: string) => `avis-tancat-${id}`;
+			const magatzem = (el: HTMLElement) => ('cadaVisita' in el.dataset ? sessionStorage : localStorage);
+			const llegeix = (m: () => Storage, k: string) => {
+				try {
+					return m().getItem(k);
+				} catch {
+					return null;
+				}
+			};
+			const escriu = (m: () => Storage, k: string, v: string) => {
+				try {
+					m().setItem(k, v);
+				} catch {}
+			};
+			const tancat = (el: HTMLElement) => llegeix(() => magatzem(el), clau(el.dataset.avis!)) === '1';
+			// Si has entrat per un enllaç que ho demana (el del correu per entrar), cap pop-up en tota
+			// la visita: ni en aquella pàgina ni en les que vinguin després (sessionStorage).
+			if ('senseAvisos' in document.documentElement.dataset) escriu(() => sessionStorage, 'sense-avisos', '1');
+			const senseAvisos = !forcat && llegeix(() => sessionStorage, 'sense-avisos') === '1';
+
+			/** Mostra un pop-up amagat; «enTancar» es crida quan es tanca */
+			function mostra(avis: HTMLElement, enTancar: () => void) {
+				const abans = document.activeElement as HTMLElement | null;
+				const boto = avis.querySelector<HTMLButtonElement>('[data-tanca-avis]');
+				const tanca = () => {
+					avis.hidden = true;
+					document.documentElement.style.overflow = '';
+					enTancar();
+					abans?.focus?.();
+				};
+				avis.hidden = false;
+				document.documentElement.style.overflow = 'hidden';
+				boto?.addEventListener('click', tanca);
+				avis.addEventListener('keydown', (e) => e.key === 'Escape' && tanca());
+				// Clicar fora del quadre també el tanca
+				avis.addEventListener('click', (e) => e.target === avis && tanca());
+				boto?.focus();
+			}
+
+			const avis = senseAvisos
+				? undefined
+				: [...document.querySelectorAll<HTMLElement>('[data-avis][data-dies]')].find((el) =>
+						forcat ? el.dataset.avis === forcat : el.dataset.dies!.split(' ').includes(avui) && !tancat(el),
+					);
+			if (avis) mostra(avis, () => escriu(() => magatzem(avis), clau(avis.dataset.avis!), '1'));
+
+			// Les visites: es compten al navegador (localStorage «visites»), una per cada cop que s'obre
+			// la web de nou (sessionStorage). No s'envia enlloc.
+			const sessio = () => sessionStorage;
+			const local = () => localStorage;
+			if (llegeix(sessio, 'visita-comptada') !== '1') {
+				escriu(local, 'visites', String((Number(llegeix(local, 'visites')) || 0) + 1));
+				escriu(sessio, 'visita-comptada', '1');
+			}
+			// Un sol avís per visita, i cap el dia que n'ha sortit un de dies
+			if (avis) escriu(sessio, 'avis-visita-fet', '1');
+			if (!forcat && !senseAvisos && llegeix(sessio, 'avis-visita-fet') !== '1') {
+				const pops = [...document.querySelectorAll<HTMLElement>('[data-avis][data-visita]')];
+				const avisos: AvisVisita[] = pops.map((el) => ({
+					id: el.dataset.avis!,
+					desDeLaVisita: Number(el.dataset.visita),
+					nomesSenseCompte: 'senseCompte' in el.dataset,
+					titol: '',
+					paragrafs: [],
+					imatges: [],
+				}));
+				const vistos = new Set(pops.map((el) => el.dataset.avis!).filter((id) => llegeix(local, clau(id)) === '1'));
+				const visites = Number(llegeix(local, 'visites')) || 0;
+				// Abans de mirar si tens compte, que hi hagi algun candidat (així no s'espera per res)
+				if (avisDeVisita(avisos, visites, vistos, false)) {
+					jo().then((dades) => {
+						// Si els comptes no funcionen, no té sentit convidar a fer-se'n un
+						const ambCompte = dades.usuari || !dades.comptes;
+						const tria = avisDeVisita(avisos, visites, vistos, ambCompte);
+						const el = tria && pops.find((p) => p.dataset.avis === tria.id);
+						if (!el || llegeix(sessio, 'avis-visita-fet') === '1') return;
+						// Es dona per vist en sortir, encara que no el tanquis
+						escriu(local, clau(el.dataset.avis!), '1');
+						escriu(sessio, 'avis-visita-fet', '1');
+						mostra(el, () => {});
+					});
+				}
+			}
+		</script>
+		<script>
+			// Aparença desada al compte: si has entrat, mana la del compte (així et segueix d'un dispositiu
+			// a l'altre). Si el compte encara no en té cap i en aquest navegador n'havies triat una, s'hi desa.
+			// /api/jo ja es demana a cada pàgina per la capçalera: això no fa cap petició de més.
+			import { desaAparencaAlCompte, esAparenca, posaAparenca } from '../lib/aparenca';
+			import { jo } from '../lib/jo';
+			jo().then((dades) => {
+				if (!dades.usuari) return;
+				let local: string | null = null;
+				try {
+					local = localStorage.getItem('aparenca');
+				} catch {}
+				if (esAparenca(dades.aparenca)) {
+					if (dades.aparenca !== local) posaAparenca(dades.aparenca);
+				} else if (esAparenca(local)) {
+					desaAparencaAlCompte(local);
+				}
+			});
+		</script>
+		<script>
+			// Lectura sense connexió (public/sw.js). Només a producció: en local faria nosa.
+			if ('serviceWorker' in navigator && import.meta.env.PROD) {
+				addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+			}
+		</script>
+		<script>
+			// Comptador de visites (src/lib/visites.ts): només «aquesta pàgina, avui, +1» (el servidor
+			// hi afegeix si hi ha sessió o no). Cap galeta ni cap dada de qui mira. Amb el navegador
+			// sense connexió no surt res, i no passa res.
+			try {
+				navigator.sendBeacon('/api/visita', location.pathname);
+			} catch {}
+		</script>
+	</body>
+</html>
+
+<style is:global>
+	/* Colors de marca: vegeu docs/marca.md. Només indi i corall; la resta són fons i tintes. */
+	:root {
+		--indi: #2e2a6b;
+		--corall: #ff6c4a;
+		--fons: #fbf7f2;
+		--fons-targeta: #f3ede4;
+		--tinta: var(--indi);
+		--tinta-suau: #5c5891;
+		--vora: #d9d4ea;
+		/* Text d'accent: el corall sobre crema no arriba al contrast mínim (2,6:1), així que en
+		   mode clar el text d'accent és indi i el corall queda per a barres, vores i botons. */
+		--accent-text: var(--indi);
+		/* Text sobre fons corall: el color fosc de la paleta. Indi en mode clar (4,52:1) */
+		--sobre-corall: var(--indi);
+		/* Ratolí per sobre d'una peça que navega: el fons s'enfosqueix una mica (en fosc, s'aclareix,
+		   perquè la tinta és clara). Damunt del fons de la pàgina, la peça pren el de targeta; damunt
+		   de la targeta, aquest. */
+		--fons-sobre: color-mix(in srgb, var(--tinta) 9%, var(--fons-targeta));
+		/* Corall clar: ressalta el que és teu (al Fòrum, els teus fils i les respostes d'AulariBIT).
+		   Només com a fons. */
+		--corall-clar: color-mix(in srgb, var(--corall) 12%, var(--fons-targeta));
+		/* Desactivat: la peça tal com és, apagada. Es veu de seguida que no fa res. */
+		--apagat: 0.45;
+		--tall: 0.75rem;
+		--amplada: 68rem;
+		--amplada-text: 44rem;
+		/* Capçaleres de les barres laterals dels capítols (temari i sumari), perquè les línies quedin alineades */
+		--alt-capcalera-lateral: 5rem;
+		--font-titol: 'Chakra Petch', system-ui, sans-serif;
+		--font-text: 'IBM Plex Sans', system-ui, sans-serif;
+		--font-codi: 'JetBrains Mono', ui-monospace, monospace;
+		/* Escala de mides de lletra: totes les mides de la web surten d'aquí (Docus/disseny-web.md).
+		   Res de font-size amb un número a les pàgines ni als components. */
+		--mida-xs: 0.75rem; /* 12 px: etiquetes, molles, comptadors */
+		--mida-s: 0.875rem; /* 14 px: text secundari, botons petits, metadades */
+		--mida-m: 0.9375rem; /* 15 px: menú, botons, formularis */
+		--mida-text: 1.0625rem; /* 17 px: el text */
+		--mida-h3: 1.25rem; /* 20 px: subtítols */
+		--mida-h2: clamp(1.5rem, 3.5vw, 1.9rem); /* 24–30 px: títols de secció */
+		--mida-h1: clamp(2rem, 5vw, 2.75rem); /* 32–44 px: títol de pàgina */
+		--mida-xifra: clamp(1.75rem, 4vw, 2.5rem); /* 28–40 px: les xifres de la portada i la sigla de les targetes */
+		--mida-aparador: clamp(3rem, 9vw, 5.5rem); /* 48–88 px: la sigla gran de l'assignatura, el 404, les fitxes de persona */
+		color-scheme: light;
+	}
+	:root[data-mode='fosc'] {
+		--fons: #1e1b4b;
+		--fons-targeta: #28245e;
+		--tinta: #f6f1ff;
+		--tinta-suau: #b9b3e6;
+		--vora: #45407e;
+		/* En fosc, el que destaca tampoc va en corall: el corall queda per al botó principal, on ets i
+		   el focus. El text d'accent és la tinta, i destaca amb el pes i la lletra. */
+		--accent-text: var(--tinta);
+		/* i nit en mode fosc (5,71:1) */
+		--sobre-corall: #1e1b4b;
+		color-scheme: dark;
+	}
+	/* Aparences per llegir molta estona (es trien a /compte). Mantenen l'indi i el corall i només
+	   canvien els fons i les tintes. Contrastos calculats (WCAG 2 i APCA):
+	   - Confort (fosc): una nit més fonda i menys saturada, que no «brilla» de blau, i una lletra
+	     sense blanc pur. Text 12,5:1 (Lc 82), tinta suau 8,9:1, corall 6,3:1.
+	   - Paper (clar): un paper càlid més apagat que el crema, perquè no enlluerni, i la targeta en
+	     crema fosc. Text 10,8:1 (Lc 88), tinta suau 6,0:1 (5,3:1 a la targeta). */
+	:root[data-tema='confort'] {
+		--fons: #16162e;
+		--fons-targeta: #1f1f3a;
+		--tinta: #d8d7e7;
+		--tinta-suau: #b7b5d3;
+		--vora: #3c3c59;
+		--sobre-corall: #16162e;
+	}
+	:root[data-tema='paper'] {
+		--fons: #f4ecde;
+		--fons-targeta: #eadeca;
+		--tinta-suau: #575388;
+		--vora: #d5c9b5;
+	}
+	/* Codi ressaltat: els colors dels temes de Shiki que, sobre aquests fons, no arriben a 4,5:1.
+	   Els comentaris van amb la tinta suau. */
+	:root[data-tema] .astro-code span[style*='--shiki-clar:#6A737D'],
+	:root[data-tema='confort'] .astro-code span[style*='--shiki-fosc:#6A737D'] {
+		color: var(--tinta-suau);
+	}
+	:root[data-tema='paper'] .astro-code span[style*='--shiki-clar:#D73A49'] {
+		color: #b3262f;
+	}
+	:root[data-tema='paper'] .astro-code span[style*='--shiki-clar:#E36209'] {
+		color: #a33a00;
+	}
+	/* El nom «AulariBIT» als títols i a les pestanyes: «BIT» sempre en negreta. En mode fosc,
+	   «BIT» en corall, com a l'imagotip fosc. En mode clar, en indi: el corall sobre crema no arriba
+	   al contrast mínim (2,6:1), ni tan sols en gran. Vegeu textAmbMarca() a lib/text.ts. */
+	.nom-marca {
+		color: var(--tinta);
+		white-space: nowrap;
+	}
+	/* «BIT», com al logo: indi en clar i corall en fosc */
+	.nom-marca > span {
+		color: var(--accent-text);
+		font-weight: 700;
+	}
+	:root[data-mode='fosc'] .nom-marca > span {
+		color: var(--corall);
+	}
+	/* Imatges amb versió per a cada mode: class="nomes-clar" i class="nomes-fosc" */
+	:root[data-mode='fosc'] .nomes-clar,
+	:root:not([data-mode='fosc']) .nomes-fosc {
+		display: none !important;
+	}
+	* {
+		box-sizing: border-box;
+	}
+	html {
+		-webkit-text-size-adjust: 100%;
+		/* A les pantalles grans, tot creix una mica (com fer zoom): fins a 1536 px d'amplada, la mida
+		   normal; a partir d'aquí, 1 px de lletra més per cada 96 px, fins a 22 px. Així la web no
+		   queda petita i buida en una pantalla de 1920 px. Tot va en rem, i creix junt */
+		font-size: clamp(100%, calc(100% + (100vw - 1536px) / 96), 137.5%);
+		/* Lloc reservat per a la barra de desplaçament: si una pàgina (o una pestanya) és més curta
+		   que la pantalla i la barra desapareix, la capçalera no es mou de lloc */
+		scrollbar-gutter: stable;
+		/* JetBrains Mono convertiria «==» o «>=» en un sol símbol: millor veure'ls tal com s'escriuen */
+		font-variant-ligatures: none;
+	}
+	body {
+		margin: 0;
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-text);
+		font-size: var(--mida-text);
+		line-height: 1.6;
+		overflow-wrap: break-word;
+	}
+	main {
+		flex: 1;
+		width: 100%;
+		/* Talla el que surti per la dreta (com la línia de les pestanyes de la portada) sense
+		   crear barra horitzontal. «clip» i no «hidden»: no trenca els elements enganxats (sticky) */
+		overflow-x: clip;
+	}
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-titol);
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		/* Les línies d'un títol, iguals de llargues */
+		text-wrap: balance;
+	}
+	/* Al text, que l'última línia no quedi amb una paraula sola */
+	p,
+	li,
+	dd {
+		text-wrap: pretty;
+	}
+	h1 {
+		font-size: var(--mida-h1);
+	}
+	h2 {
+		font-size: var(--mida-h2);
+	}
+	h3 {
+		font-size: var(--mida-h3);
+		font-weight: 600;
+	}
+	code,
+	kbd,
+	pre {
+		font-family: var(--font-codi);
+		font-size: 0.9em;
+	}
+	/* Enllaços: el text en tinta i el subratllat en corall, perquè el corall sobre crema
+	   no té prou contrast per a text petit. En passar-hi per sobre, tot corall. */
+	a {
+		color: inherit;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	a:hover {
+		color: var(--corall);
+	}
+	:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	/* Codi ressaltat amb Shiki: dos temes, i es pinta el del mode actiu */
+	.astro-code,
+	.astro-code span {
+		color: var(--shiki-clar);
+		background-color: var(--shiki-clar-bg);
+	}
+	:root[data-mode='fosc'] .astro-code,
+	:root[data-mode='fosc'] .astro-code span {
+		color: var(--shiki-fosc);
+		background-color: var(--shiki-fosc-bg);
+	}
+	/* El fons, el de la marca (no el del tema de Shiki) */
+	.astro-code,
+	:root[data-mode='fosc'] .astro-code {
+		background-color: var(--fons-targeta);
+	}
+	.astro-code span,
+	:root[data-mode='fosc'] .astro-code span {
+		background-color: transparent;
+	}
+	.astro-code {
+		padding: 1rem 1.25rem;
+		overflow-x: auto;
+		line-height: 1.5;
+		border: 1.5px solid var(--vora);
+	}
+	/* Barres de desplaçament de dins de la pàgina (codi, taules, fórmules, interactius, barres
+	   laterals): fines i del color de les vores. La de la pàgina sencera es queda com és. */
+	body * {
+		scrollbar-width: thin;
+		scrollbar-color: var(--vora) transparent;
+	}
+	.katex-display {
+		overflow-x: auto;
+		overflow-y: hidden;
+		padding: 0.25rem 0;
+	}
+	img {
+		max-width: 100%;
+		height: auto;
+	}
+
+	/* Amplades */
+	.contenidor {
+		width: 100%;
+		max-width: var(--amplada);
+		margin: 0 auto;
+		padding: 0 1.25rem;
+	}
+	.contenidor-text {
+		width: 100%;
+		max-width: var(--amplada-text);
+		margin: 0 auto;
+		padding: 0 1.25rem;
+	}
+
+	/* Cantonades tallades com les de la A del logo: a dalt a l'esquerra i a baix a la dreta */
+	.tallat {
+		clip-path: polygon(
+			var(--tall) 0,
+			100% 0,
+			100% calc(100% - var(--tall)),
+			calc(100% - var(--tall)) 100%,
+			0 100%,
+			0 var(--tall)
+		);
+	}
+
+	/* Botons (Docus/manual-de-disseny.pdf, 03.3): només n'hi ha tres. El principal (corall, amb
+	   icona o fletxa, un per zona), el secundari (fons de targeta) i el petit (només una icona: les
+	   eines del marge). Tots tallats i en lletra de títols. */
+	.boto {
+		--tall: 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: 0.6rem 1.25rem;
+		border: 0;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		line-height: 1.2;
+		text-decoration: none;
+		cursor: pointer;
+		clip-path: polygon(
+			var(--tall) 0,
+			100% 0,
+			100% calc(100% - var(--tall)),
+			calc(100% - var(--tall)) 100%,
+			0 100%,
+			0 var(--tall)
+		);
+	}
+	/* El principal, per sobre: el fons no canvia (ja és corall), només avança la fletxa */
+	.boto:hover {
+		color: var(--sobre-corall);
+	}
+	/* El secundari, per sobre: el fons s'enfosqueix una mica (en fosc, s'aclareix). Sense corall. */
+	.boto-secundari {
+		background: var(--fons-targeta);
+		color: var(--tinta);
+	}
+	.boto-secundari:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+	}
+	/* El secundari damunt d'una targeta («Mira els dubtes», «Cancel·la»…): sense fons. Només per sobre
+	   es posa fosc. */
+	.targeta .boto-secundari {
+		background: transparent;
+	}
+	.targeta .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	/* Desactivat: el fons de la pàgina enfosquit (en fosc, aclarit) i el text suau, igual per al
+	   principal i el secundari. Surt poc: sobretot, les fletxes del pas a pas quan arribes al final */
+	.boto:disabled,
+	.boto:disabled:hover,
+	.boto[aria-disabled='true'],
+	.boto[aria-disabled='true']:hover {
+		cursor: default;
+		background: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+		color: var(--tinta-suau);
+		filter: none;
+	}
+
+	/* Fletxes (03.4): la classe la posa Icona.astro. En passar el ratolí per sobre del que les porta,
+	   avancen cap on porten. */
+	.fletxa-endavant,
+	.fletxa-enrere,
+	.fletxa-fora,
+	.fletxa-baixa {
+		transition: transform 0.15s;
+	}
+	:is(a, button, summary, label):is(:hover, :focus-visible) .fletxa-endavant {
+		transform: translateX(3px);
+	}
+	:is(a, button, summary, label):is(:hover, :focus-visible) .fletxa-enrere {
+		transform: translateX(-3px);
+	}
+	:is(a, button, summary, label):is(:hover, :focus-visible) .fletxa-fora {
+		transform: translate(2px, -2px);
+	}
+	:is(a, button, summary, label):is(:hover, :focus-visible) .fletxa-baixa {
+		transform: translateY(2px);
+	}
+	:is(a, button):disabled :is(.fletxa-endavant, .fletxa-enrere, .fletxa-fora, .fletxa-baixa) {
+		transform: none;
+	}
+	/* Una fila o targeta que és tota un enllaç i porta un botó a dins (un <span class="boto">): per
+	   sobre de la fila, només canvia la fila; el botó reacciona quan el ratolí és sobre seu */
+	a:is(:hover, :focus-visible) span.boto :is(.fletxa-endavant, .fletxa-enrere, .fletxa-fora, .fletxa-baixa) {
+		transform: none;
+	}
+	a span.boto:hover .fletxa-endavant {
+		transform: translateX(3px);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fletxa-endavant,
+		.fletxa-enrere,
+		.fletxa-fora,
+		.fletxa-baixa {
+			transition: none;
+		}
+	}
+
+	/* Errors dels formularis (03.6): han de destacar. La vora del camp es fa corall i, a sota, el
+	   missatge en negreta i en tinta (el corall no es llegeix), amb l'avís al davant, sol i en corall.
+	   El camp porta aria-invalid="true" i el missatge, la classe «error-camp». */
+	:is(input, textarea, select)[aria-invalid='true'] {
+		border-color: var(--corall) !important;
+	}
+	.error-camp {
+		position: relative;
+		display: block;
+		margin: 0.45rem 0 0;
+		padding-left: 1.5rem;
+		color: var(--tinta);
+		font-family: var(--font-text);
+		font-size: var(--mida-s);
+		font-weight: 700;
+		line-height: 1.35;
+	}
+	.error-camp:empty {
+		display: none;
+	}
+	/* L'avís: la icona «error» de lib/icones.ts (el <head> la posa a --icona-avis), en corall */
+	.error-camp::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.05rem;
+		width: 1.1rem;
+		height: 1.1rem;
+		background: var(--corall);
+		-webkit-mask: var(--icona-avis) center / contain no-repeat;
+		mask: var(--icona-avis) center / contain no-repeat;
+	}
+
+	/* Targetes */
+	.targeta {
+		background: var(--fons-targeta);
+		padding: 1.5rem;
+	}
+
+	/* Travesser: una barra corall sota un text, com el travesser de la A del logo.
+	   Dona el toc de corall en mode clar sense posar text corall sobre crema. */
+	.travesser {
+		display: inline-block;
+		padding-bottom: 0.08em;
+		border-bottom: 0.12em solid var(--corall);
+	}
+
+	/* Etiquetes petites (sigla, quadrimestre, estat) */
+	.etiqueta {
+		display: inline-block;
+		padding: 0.1rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		color: var(--tinta-suau);
+	}
+
+	.suau {
+		color: var(--tinta-suau);
+	}
+
+	/* Eines interactives (components/interactius) */
+	.interactiu {
+		--tall: 1rem;
+		margin: 2rem 0;
+		padding: 1.5rem;
+		background: var(--fons-targeta);
+	}
+	.interactiu figcaption {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+	}
+	.etiqueta-int {
+		flex-shrink: 0;
+		white-space: nowrap;
+		padding: 0.1rem 0.5rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+	.interactiu var {
+		font-family: var(--font-text);
+		font-style: italic;
+	}
+	.interactiu output {
+		font-family: var(--font-codi);
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.interactiu input[type='range'] {
+		width: 100%;
+		accent-color: var(--corall);
+	}
+	.interactiu button:not(.boto) {
+		padding: 0.35rem 0.75rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	/* Els botons de les eines es trien: per sobre, el contorn corall; triats, invertits */
+	.interactiu button:not(.boto):hover {
+		border-color: var(--corall);
+	}
+	.interactiu button[aria-pressed='true'] {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.xifres-int {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+		gap: 1rem;
+		margin: 1.25rem 0 0.5rem;
+	}
+	.xifres-int > div {
+		display: flex;
+		flex-direction: column;
+	}
+	.xifres-int .valor {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 700;
+		line-height: 1.1;
+		color: var(--accent-text);
+	}
+	.xifres-int .nom {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.interactiu .formula {
+		margin: 1rem 0 0.5rem;
+		font-size: var(--mida-m);
+	}
+	.interactiu .llegenda {
+		margin: 0;
+		font-size: var(--mida-xs);
+	}
+
+	/* Pantalla completa (teoria i pràctica, src/lib/pantalla-completa.ts): fora la capçalera i el peu,
+	   i el temari puja fins a dalt. Cada pàgina hi puja també la seva barra i el seu sumari. */
+	html[data-completa] :is(.capcalera, .peu) {
+		display: none;
+	}
+	html[data-completa] #temari {
+		top: 0;
+	}
+
+	/* Només per a lectors de pantalla */
+	.ocult {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Impressió: només el contingut, en blanc i negre i sense menús ni botons */
+	@media print {
+		:root,
+		:root[data-mode='fosc'] {
+			--fons: #fff;
+			--fons-targeta: #fff;
+			--tinta: #000;
+			--tinta-suau: #333;
+			--vora: #999;
+			--accent-text: #000;
+		}
+		.capcalera,
+		.peu nav,
+		.molles,
+		.llegit,
+		.veins,
+		.salta,
+		.boto,
+		[data-sense-sessio],
+		.interactiu {
+			display: none !important;
+		}
+		body {
+			font-size: 11pt;
+		}
+		a {
+			text-decoration: none;
+		}
+		.tallat {
+			clip-path: none;
+		}
+	}
+
+	.salta {
+		position: absolute;
+		left: 1rem;
+		top: -3rem;
+		z-index: 20;
+		padding: 0.5rem 1rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.salta:focus {
+		top: 1rem;
+	}
+</style>

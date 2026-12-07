@@ -1,0 +1,176 @@
+---
+// <DibuixCronograma files={['P0', 'P1']} fins={12} trams={[{ f: 0, de: 0, a: 4, text: 'A' }]} />
+// Un cronograma (diagrama de Gantt): una fila per processador i, a cada fila, els trams de temps.
+// tipus de cada tram:
+//   feina (per defecte)  caixa normal          ressalt   corall (el camí crític, el que vols fer veure)
+//   t0 … t3              el color d'un thread   gestio    corall clar (overhead de crear i gestionar)
+//   espera               ratllat (espera)        recurs    corall ple (secció crítica, recurs ocupat)
+//   idle                 gris discontinu        fantasma  vora corall discontínua (una tasca que es mou)
+// marques: línies verticals discontínues amb un text a dalt (p. ex. el final, T∞).
+// fletxes: d'un punt [fila, temps] a un altre, en corall.
+// llegenda: surt sola amb els tipus especials que hi ha (gestio, espera, recurs, idle), amb aquests noms
+// o amb els de `noms`.
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, enumera, nouId } from './dibuix';
+
+type Tipus = 'feina' | 'ressalt' | 't0' | 't1' | 't2' | 't3' | 'gestio' | 'espera' | 'recurs' | 'idle' | 'fantasma';
+interface Tram {
+	f: number;
+	de: number;
+	a: number;
+	text?: string;
+	tipus?: Tipus;
+}
+interface Marca {
+	t: number;
+	text?: string;
+}
+interface Fletxa {
+	de: [number, number];
+	a: [number, number];
+	text?: string;
+}
+interface Props {
+	files: string[];
+	fins: number;
+	trams: Tram[];
+	marques?: Marca[];
+	fletxes?: Fletxa[];
+	/** Píxels per unitat de temps */
+	escala?: number;
+	/** Cada quantes unitats surt un número a l'eix (0 per no posar eix) */
+	pas?: number;
+	/** Text de l'eix de temps */
+	eix?: string;
+	noms?: Partial<Record<Tipus, string>>;
+	titol?: string;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	/** Només el dibuix, sense <Figura> (per posar-ne uns quants junts) */
+	nu?: boolean;
+}
+const { files, fins, trams, marques = [], fletxes = [], escala = 36, pas = 1, eix, noms = {}, titol, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const NOMS: Record<string, string> = { gestio: 'gestió (overhead)', espera: 'espera', recurs: 'secció crítica', idle: 'inactiu (idle)', fantasma: 'es mou', ...noms };
+const id = nouId('crono');
+const XL = Math.max(...files.map((f) => ampladaText(f, 13))) + 14;
+const HT = titol ? 26 : 0;
+const HE = pas ? 24 : 6;
+const FILA = 34;
+const BARRA = 24;
+const X0 = XL;
+const Y0 = HT + HE;
+const x = (t: number) => X0 + t * escala;
+const yFila = (f: number) => Y0 + f * FILA + (FILA - BARRA) / 2;
+const yFi = Y0 + files.length * FILA;
+const especials = (['gestio', 'espera', 'recurs', 'idle', 'fantasma'] as Tipus[]).filter((t) => trams.some((tr) => tr.tipus === t) && NOMS[t]);
+const LL = especials.length ? 30 : 0;
+// Sota les files: el text de les marques, el nom de l'eix i la llegenda, l'un sota l'altre
+const HM = marques.some((m) => m.text) ? 22 : 0;
+const yEix = yFi + HM + 14;
+const yLlegenda = yFi + HM + (eix ? 24 : 0) + 18;
+const ampladaMarques = Math.max(0, ...marques.map((m) => x(m.t) + ampladaText(m.text ?? '', 12) / 2));
+const ample = Math.max(x(fins) + 14, ampladaMarques + 4, XL + especials.reduce((s, t) => s + 34 + ampladaText(NOMS[t], 12), 0));
+const alt_ = yFi + HM + (eix ? 24 : 6) + LL;
+
+const classe = (t: Tipus) =>
+	({ feina: 'f-caixa', ressalt: 'f-ressalt', t0: 'f-t0', t1: 'f-t1', t2: 'f-t2', t3: 'f-t3', gestio: 'f-overhead', espera: 'f-caixa', recurs: 'f-ressalt', idle: 'f-suau', fantasma: 'f-fuita' })[t];
+const farciment = (t: Tipus) => (t === 'espera' ? `url(#${id}-ratllat)` : undefined);
+const classeText = (t: Tipus) =>
+	({ feina: 'f-tt0', ressalt: 'f-tt-corall', t0: 'f-tt0', t1: 'f-tt1', t2: 'f-tt2', t3: 'f-tt3', gestio: 'f-tt0', espera: 'f-tt0', recurs: 'f-tt-corall', idle: 'f-petit', fantasma: 'f-tt0' })[t];
+
+const descripcio =
+	alt ??
+	`Cronograma amb ${files.length} files (${enumera(files)}). ` +
+		files
+			.map((f, i) => {
+				const ts = trams.filter((t) => t.f === i && t.text).map((t) => `${t.text} de ${t.de} a ${t.a}`);
+				return ts.length ? `${f}: ${enumera(ts)}` : '';
+			})
+			.filter(Boolean)
+			.join('; ');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{titol && <text class="f-titol" x={ample / 2} y="10">{titol}</text>}
+		{
+			pas > 0 &&
+				Array.from({ length: Math.floor(fins / pas) + 1 }, (_, k) => k * pas).map((t) => (
+					<g>
+						<line class="f-graella" x1={x(t)} y1={Y0 - 4} x2={x(t)} y2={yFi} />
+						<text class="f-petit" x={x(t)} y={Y0 - 13}>
+							{t}
+						</text>
+					</g>
+				))
+		}
+		{
+			files.map((f, i) => (
+				<text class="f-etiqueta-forta f-final" x={XL - 8} y={yFila(i) + BARRA / 2}>
+					{f}
+				</text>
+			))
+		}
+		{
+			trams.map((tr) => {
+				const tipus = tr.tipus ?? 'feina';
+				const w = x(tr.a) - x(tr.de);
+				const cap = tr.text && ampladaText(tr.text, 12) + 4 <= w;
+				return (
+					<g>
+						<rect class={classe(tipus)} x={x(tr.de)} y={yFila(tr.f)} width={w} height={BARRA} style={farciment(tipus) ? `fill: ${farciment(tipus)}` : undefined} />
+						{cap && (
+							<text class={classeText(tipus)} x={x(tr.de) + w / 2} y={yFila(tr.f) + BARRA / 2}>
+								{tr.text}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{
+			marques.map((m) => (
+				<g>
+					<line class="f-linia-corall" x1={x(m.t)} y1={Y0 - 4} x2={x(m.t)} y2={yFi + 2} style="stroke-dasharray: 5 3" />
+					{m.text && (
+						<text class="f-etiqueta-forta" x={x(m.t)} y={yFi + 14}>
+							{m.text}
+						</text>
+					)}
+				</g>
+			))
+		}
+		{
+			fletxes.map((fl) => {
+				const x1 = x(fl.de[1]);
+				const y1 = yFila(fl.de[0]) + BARRA / 2;
+				const x2 = x(fl.a[1]);
+				const y2 = yFila(fl.a[0]) + BARRA / 2;
+				return <path class="f-linia-corall" d={`M${x1},${y1} C${x1 + 30},${y1} ${x2 - 10},${(y1 + y2) / 2} ${x2},${y2 + (y2 > y1 ? -BARRA / 2 : BARRA / 2)}`} marker-end={`url(#${id}-corall)`} />;
+			})
+		}
+		{eix && (
+			<text class="f-etiqueta" x={(x(0) + x(fins)) / 2} y={yEix}>
+				{eix}
+			</text>
+		)}
+		{
+			especials.map((t, k) => {
+				const x0 = XL + especials.slice(0, k).reduce((s, u) => s + 34 + ampladaText(NOMS[u], 12), 0);
+				const y = yLlegenda;
+				return (
+					<g>
+						<rect class={classe(t)} x={x0} y={y - 8} width="22" height="16" style={farciment(t) ? `fill: ${farciment(t)}` : undefined} />
+						<text class="f-etiqueta f-inici" x={x0 + 28} y={y} style="font-size: 12px">
+							{NOMS[t]}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

@@ -1,0 +1,150 @@
+---
+import { ICONES } from '../lib/icones';
+// Qui ha fet el capítol, com avisar d'un error, com preguntar un dubte i com col·laborar, cada
+// línia amb una icona corall. L'error i el dubte porten al formulari del Fòrum ja omplert.
+// «Fet per» (i els col·laboradors) va sota el títol del capítol; l'ajuda, a baix de la columna de
+// la dreta, en un quadre suau (amb el sumari plegat, només les icones). Si no hi ha columnes
+// (pantalles estretes), l'ajuda surt al peu del capítol.
+import type { Persona } from '../lib/contingut';
+
+interface Props {
+	autors: Persona[];
+	/** Àlies de qui hi ha col·laborat amb una proposta acceptada (camp «collaboradors» del capítol) */
+	collaboradors?: string[];
+	/** Enllaç al formulari del Fòrum per avisar d'un error d'aquest capítol */
+	avisaError: string;
+	/** Enllaç al formulari del Fòrum per preguntar un dubte d'aquest capítol (cal per a l'ajuda) */
+	preguntaDubte?: string;
+	/** Quines parts es pinten: l'autor, l'ajuda (error i col·laborar) o totes dues */
+	parts?: 'autor' | 'ajuda' | 'tot';
+}
+
+const { autors, collaboradors = [], avisaError, preguntaDubte = '/forum?tipus=dubte', parts = 'tot' } = Astro.props;
+const ambAutor = parts !== 'ajuda' && autors.length > 0;
+// Els col·laboradors van amb l'autor, però a part i més discrets: els autors l'han escrit;
+// els col·laboradors hi han corregit o millorat alguna cosa
+const ambCollaboradors = parts !== 'ajuda' && collaboradors.length > 0;
+const ambAjuda = parts !== 'autor';
+---
+
+<ul class:list={['sobre', { quadre: ambAjuda, tallat: ambAjuda }]}>
+	{
+		ambAutor && (
+			<li>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d={ICONES.llapis} />
+				</svg>
+				<span>
+					Fet per{' '}
+					{autors.map((p, i) => (
+						<>
+							{i > 0 && (i === autors.length - 1 ? ' i ' : ', ')}
+							<a href={`/${p.data.pagina}`}>{p.data.nomCurt ?? p.data.nom}</a>
+						</>
+					))}
+				</span>
+			</li>
+		)
+	}
+	{
+		ambCollaboradors && (
+			<li class="ajuda-de">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d={ICONES.espurna} />
+				</svg>
+				<span>
+					Amb l’ajuda de{' '}
+					{collaboradors.map((alies, i) => (
+						<>
+							{i > 0 && (i === collaboradors.length - 1 ? ' i ' : ', ')}
+							<strong>@{alies}</strong>
+						</>
+					))}
+				</span>
+			</li>
+		)
+	}
+	{
+		ambAjuda && (
+			<>
+				<li>
+					<a href={avisaError}>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.error} />
+						</svg>
+						<span class="text">Has vist algun error?</span>
+					</a>
+				</li>
+				<li>
+					<a href={preguntaDubte}>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.dubte} />
+						</svg>
+						<span class="text">Tinc un dubte</span>
+					</a>
+				</li>
+				<li>
+					<a href="/projecte#col-labora">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.cor} />
+						</svg>
+						<span class="text">Vols col·laborar?</span>
+					</a>
+				</li>
+			</>
+		)
+	}
+</ul>
+
+<style>
+	.sobre {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--mida-s);
+		line-height: 1.35;
+	}
+	.quadre {
+		padding: 0.9rem 1rem;
+		background: var(--fons-targeta);
+	}
+	li,
+	li > a {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.55rem;
+	}
+	svg {
+		flex-shrink: 0;
+		width: 1.05rem;
+		height: 1.05rem;
+		margin-top: 0.05rem;
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	a {
+		text-decoration: none;
+	}
+	a:hover .text,
+	span a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	span a {
+		font-weight: 600;
+	}
+	/* Els col·laboradors, un pèl més discrets que els autors */
+	.ajuda-de {
+		color: var(--tinta-suau);
+		font-size: var(--mida-xs);
+	}
+	.ajuda-de strong {
+		font-weight: 600;
+	}
+</style>

@@ -1,0 +1,125 @@
+---
+// <DibuixLlista elements={[5, 8, 2]} iteradors={{ it: 1 }} />: una list de la STL amb iteradors.
+// La posició d'un iterador és l'índex de l'element (0 = begin()); si és igual a la mida, apunta a end(),
+// que es dibuixa com una caixa discontínua després de l'últim element.
+// Diverses llistes, una a sota de l'altra: <DibuixLlista llistes={[{ nom: 'abans', elements: [...] }, ...]} />
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Llista {
+	elements: Valor[];
+	nom?: string;
+	iteradors?: Record<string, number>;
+	ressalta?: number[];
+}
+interface Props extends Partial<Llista> {
+	llistes?: Llista[];
+	/** Dibuixa la caixa d'end() (per defecte, sí) */
+	fi?: boolean;
+	/** Dibuixa els enllaços entre elements (per defecte, sí) */
+	enllacos?: boolean;
+	/** Llargada mínima, en elements (perquè totes les llistes d'un <PasAPas> facin el mateix) */
+	capacitat?: number;
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+}
+const { llistes: llista, elements, nom, iteradors, ressalta, fi = true, enllacos = true, capacitat = 0, peu, alt, miniatura } = Astro.props;
+const llistes: Llista[] = llista ?? [{ elements: elements ?? [], nom, iteradors, ressalta }];
+
+const W = ampladaCaixa(llistes.flatMap((l) => l.elements.map(text)), 40);
+const H = 34;
+const G = enllacos ? 34 : 6; // espai entre caixes (amb enllaços, que hi càpiguen les dues puntes i un tros de línia)
+const maxN = Math.max(1, capacitat + (fi ? 1 : 0), ...llistes.map((l) => l.elements.length + (fi ? 1 : 0)));
+const X0 = 6;
+const ampladaMin = X0 + maxN * W + (maxN - 1) * G + 6;
+// Una etiqueta d'iterador pot ser més ampla que la caixa: deixa'n espai al final
+const ampladaEtiquetes = Math.max(
+	0,
+	...llistes.flatMap((l) =>
+		Object.entries(l.iteradors ?? {}).map(([, p]) => {
+			const noms = Object.entries(l.iteradors ?? {}).filter(([, q]) => q === p).map(([n]) => n).join(', ');
+			return X0 + p * (W + G) + W / 2 + noms.length * 4.5 + 6;
+		}),
+	),
+);
+const ampladaTotal = Math.max(ampladaMin, ampladaEtiquetes);
+const ALT_NOM = llistes.some((l) => l.nom) ? 22 : 4;
+const ALT_IT = llistes.some((l) => Object.keys(l.iteradors ?? {}).length) ? 50 : 6;
+const fila = ALT_NOM + H + ALT_IT;
+const alcadaTotal = llistes.length * fila;
+const id = nouId('llista');
+
+const posicio = (l: Llista, p: number) => (p >= l.elements.length ? 'end()' : `l'element ${text(l.elements[p])}`);
+const descripcio =
+	alt ??
+	llistes
+		.map((l) => {
+			const its = Object.entries(l.iteradors ?? {}).map(([n, p]) => `${n} apunta a ${posicio(l, p)}`);
+			return `${l.nom ? `${l.nom}: ` : ''}${l.elements.length ? `llista amb ${enumera(l.elements.map(text))}` : 'llista buida'}${its.length ? `; ${enumera(its)}` : ''}`;
+		})
+		.join('. ');
+
+/** Agrupa els iteradors que apunten al mateix lloc: { 1: 'it, it2' } */
+const agrupa = (its: Record<string, number> = {}) => {
+	const grups = new Map<number, string[]>();
+	for (const [n, p] of Object.entries(its)) grups.set(p, [...(grups.get(p) ?? []), n]);
+	return [...grups.entries()];
+};
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			llistes.map((l, k) => {
+				const y0 = k * fila + ALT_NOM;
+				const yc = y0 + H / 2;
+				const xDe = (i: number) => X0 + i * (W + G);
+				return (
+					<g>
+						{l.nom && (
+							<text class="f-etiqueta-forta f-inici" x={X0} y={y0 - 10}>
+								{l.nom}
+							</text>
+						)}
+						{l.elements.map((e, i) => {
+							const r = l.ressalta?.includes(i);
+							return (
+								<g>
+									<rect class={r ? 'f-ressalt' : 'f-caixa'} x={xDe(i)} y={y0} width={W} height={H} />
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={xDe(i) + W / 2} y={yc}>
+										{text(e)}
+									</text>
+									{enllacos && (i < l.elements.length - 1 || fi) && (
+										<line class="f-linia" x1={xDe(i) + W + 3} y1={yc} x2={xDe(i + 1) - 3} y2={yc} marker-end={`url(#${id})`} marker-start={`url(#${id})`} />
+									)}
+								</g>
+							);
+						})}
+						{fi && (
+							<g>
+								<rect class="f-buit" x={xDe(l.elements.length)} y={y0} width={W} height={H} />
+								<text class="f-etiqueta" x={xDe(l.elements.length) + W / 2} y={yc}>
+									end
+								</text>
+							</g>
+						)}
+						{agrupa(l.iteradors).map(([p, noms]) => {
+							const x = xDe(p) + W / 2;
+							return (
+								<g>
+									<line class="f-linia-corall" x1={x} y1={y0 + H + 30} x2={x} y2={y0 + H + 4} marker-end={`url(#${id}-corall)`} />
+									<text class="f-etiqueta-forta" x={x} y={y0 + H + 40}>
+										{noms.join(', ')}
+									</text>
+								</g>
+							);
+						})}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

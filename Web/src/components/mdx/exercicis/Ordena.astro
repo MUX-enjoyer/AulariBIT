@@ -1,0 +1,12 @@
+---
+// <Ordena titol="Les línies del push"> enunciat · <Peca>…</Peca> (en l'ordre bo) · <Justificacio>…</Justificacio> </Ordena>
+// Les peces s'escriuen en l'ordre bo i surten barrejades. Una <Explicacio si="abans"> és la de
+// posar aquella peça massa amunt; si="despres", massa avall; sense «si», qualsevol de les dues.
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+}
+const { titol } = Astro.props;
+---
+
+<Exint mecanica="Ordena" titol={titol}><slot /></Exint>

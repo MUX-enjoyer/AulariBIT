@@ -1,0 +1,284 @@
+---
+titol: "Nodes enllaçats"
+numero: 5
+resum: "Comprova que saps recórrer una cadena de nodes, on s'atura un recorregut segons la condició, i com s'allibera i es crea una cadena."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Omple
+	titol="Recorre la cadena"
+	codi={`// Pre: primer apunta al primer node d'una cadena acabada en nullptr (o és nullptr).
+// Post: retorna la suma dels valors de la cadena.
+int suma(node* primer) {
+    int s = 0;
+    node* p = ___;
+    while (___) {
+        s += ___;
+        ___;
+    }
+    return s;
+}`}
+>
+Completa el recorregut que suma els valors d'una cadena.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`primer`
+
+<Explicacio si="3">
+`primer` és un punter, i a més no es mou: sempre és el primer node. Què vols sumar a cada volta?
+</Explicacio>
+
+<Explicacio>
+`primer` és on comença la cadena. On ha de començar `p`?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`p != nullptr`
+
+<Explicacio>
+Aquesta condició diu si `p` encara és a la cadena. On es decideix si es fa una altra volta?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`p->info`
+
+<Explicacio si="1">
+Per començar, `p` ha d'apuntar a un node, no valer un enter.
+</Explicacio>
+
+<Explicacio>
+`p->info` és l'enter del node on és `p`. On es fa servir aquest enter?
+</Explicacio>
+</Peca>
+
+<Peca va="4">
+`p = p->seg`
+
+<Explicacio>
+`p = p->seg` fa avançar `p` un node. On es fa a cada volta?
+</Explicacio>
+</Peca>
+
+<Peca>
+`p->seg != nullptr`
+
+<Explicacio si="2">
+Amb aquesta condició, el bucle s'atura quan `p` és a l'últim node. Aquell node, s'arriba a sumar?
+I amb una cadena buida, què fa `p->seg`?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició mira el node **següent**, no el que tens.
+</Explicacio>
+</Peca>
+
+<Peca>
+`*p`
+
+<Explicacio si="3">
+`*p` és el node sencer (un `node`), no un enter. Quin camp del node vols sumar?
+</Explicacio>
+
+<Explicacio>
+`*p` és el node sencer, un `node`.
+</Explicacio>
+</Peca>
+
+<Peca>
+`p++`
+
+<Explicacio>
+`p++` no segueix cap fletxa: els nodes no són caselles seguides, com les d'un vector.
+Com sap un node on és el següent?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+És l'esquema de recorregut de sempre: «on sóc» és `p`, «s'ha acabat» és `p == nullptr` i «avançar» és `p = p->seg`.
+
+```cpp
+int suma(node* primer) {
+    int s = 0;
+    node* p = primer;
+    while (p != nullptr) {
+        s += p->info;
+        p = p->seg;
+    }
+    return s;
+}
+```
+
+<PasAPas
+	titol="suma(primer)"
+	codi={`node* p = primer;
+while (p != nullptr) {
+    s += p->info;
+    p = p->seg;
+}`}
+>
+	<Pas linia="1" text="`p` comença al primer node.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'p', a: 0 }, { nom: 's', valor: 0 }]} />
+	</Pas>
+	<Pas linia="3-4" text="Suma el 3 i salta al següent seguint la fletxa.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'p', a: 1 }, { nom: 's', valor: 3 }]} ressalta={[0]} />
+	</Pas>
+	<Pas linia="3-4" text="Suma el 7.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'p', a: 2 }, { nom: 's', valor: 10 }]} ressalta={[0, 1]} />
+	</Pas>
+	<Pas linia="3-4" text="Suma l'1, l'últim: el seu `seg` és `nullptr`, i `p` passa a valer `nullptr`.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'p', a: null }, { nom: 's', valor: 11 }]} ressalta={[0, 1, 2]} />
+	</Pas>
+	<Pas linia="2" text="`p == nullptr`: s'ha acabat. Tots tres nodes s'han sumat.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'p', a: null }, { nom: 's', valor: 11 }]} />
+	</Pas>
+</PasAPas>
+</Justificacio>
+</Omple>
+
+<Escriu titol="Quants n'escriu?" resposta="3">
+`primer` apunta a una cadena de **4** nodes. Quants valors escriu aquest fragment?
+
+```cpp
+node* p = primer;
+while (p->seg != nullptr) {
+    cout << p->info << ' ';
+    p = p->seg;
+}
+```
+
+<Explicacio valor="4">
+Seria així si la condició mirés el node on és `p`.
+Però mira el **següent**. Amb `p` a quin node s'atura el bucle? I aquell node, s'arriba a escriure?
+</Explicacio>
+
+<Explicacio valor="0">
+El bucle comença amb `p` al primer node. El `seg` del primer node d'una cadena de 4, val `nullptr`?
+</Explicacio>
+
+<Explicacio valor="5">
+Una cadena de 4 nodes no té cap cinquè valor per escriure. Compta les voltes del bucle, una per una.
+</Explicacio>
+
+<Explicacio>
+Segueix el bucle amb una cadena de 4 nodes i compta quantes voltes fa abans d'aturar-se.
+</Explicacio>
+
+<Justificacio>
+La condició `p->seg != nullptr` mira el node **següent**. El bucle s'atura quan `p` arriba a l'últim node (el seu `seg` és `nullptr`), i aquell node ja no s'escriu.
+
+<DibuixEnllac elements={[3, 7, 1, 4]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', a: 3 }]} ressalta={[0, 1, 2]} peu="En aturar-se, p és a l'últim node: s'han escrit el 3, el 7 i l'1, però no el 4." />
+
+N'escriu **3**. I si la cadena fos buida (`primer == nullptr`), `p->seg` desreferenciaria `nullptr` i el programa petaria.
+Per recórrer-los tots, la condició és `p != nullptr`.
+</Justificacio>
+</Escriu>
+
+<Assenyala
+	titol="Troba l'error"
+	linia="4"
+	codi={`void allibera(node* p) {
+    while (p != nullptr) {
+        delete p;
+        p = p->seg;
+    }
+}`}
+>
+Aquesta funció hauria d'alliberar una cadena.
+Toca la línia que falla.
+
+<Explicacio linia="3">
+`delete p` hi ha de ser: cada node s'ha d'alliberar una vegada.
+Pensa què necessita el bucle, després, per arribar al node següent, i si encara ho té.
+</Explicacio>
+
+<Explicacio linia="2">
+La condició és la de sempre: mentre `p` apunti a un node, n'hi ha un per alliberar. Quan `p` val `nullptr`, la cadena s'ha acabat.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Segueix el bucle amb una cadena de dos nodes i mira què fa cada línia, en ordre.
+</Explicacio>
+
+<Opcio bona>
+Llegeix el `seg` d'un node que ja s'ha alliberat.
+</Opcio>
+
+<Opcio>
+Té una fuita: no allibera tots els nodes.
+
+<Explicacio>
+Una fuita voldria dir que algun node no rep el seu `delete`.
+Compta quantes vegades s'executa `delete p` amb una cadena de tres nodes.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Desreferencia `nullptr` quan arriba a l'últim node.
+
+<Explicacio>
+Quan `p` és l'últim node, el seu `seg` val `nullptr`, `p` passa a valer `nullptr` i el bucle s'atura: mai no es fa `nullptr->seg`.
+Mira, en canvi, en quin moment es llegeix aquell `seg`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Allibera el primer node dues vegades.
+
+<Explicacio>
+Cada volta allibera el node on és `p`, i `p` canvia a cada volta.
+Mira d'on treu `p` el seu valor nou.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Després de `delete p`, el node ja no existeix, i `p->seg` llegeix memòria alliberada: **comportament indefinit**.
+Pot semblar que funciona (la memòria encara conté les dades antigues), però pot petar o saltar-se nodes.
+
+<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 0, y: 0 }]} fletxes={[{ de: 'p', a: 'n0' }, { de: 'n0.seg', a: 'n1', tipus: 'vella' }, { de: 'n1.seg', a: 'n2' }]} alt="p apunta a un node alliberat; el seu seg ja no és fiable." peu="Després de delete p, el seg del node (discontinu) ja no es pot llegir." />
+
+Cal guardar el següent **abans** de destruir el node:
+
+```cpp
+void allibera(node* p) {
+    while (p != nullptr) {
+        node* aux = p->seg;
+        delete p;
+        p = aux;
+    }
+}
+```
+
+L'**AddressSanitizer** de `g++` (`-fsanitize=address`) detecta aquest error i les fuites.
+</Justificacio>
+</Assenyala>
+
+<Obert titol="Crea una cadena">
+Escriu una funció que retorni una cadena de nodes nova amb els valors $1, 2, \dots, n$, en aquest ordre (o `nullptr` si $n = 0$). Ha de costar $\Theta(n)$.
+
+<Justificacio>
+Afegir cada node **davant** de tot és $\Theta(1)$ (no cal recórrer la cadena). Per obtenir $1, 2, \dots, n$ en ordre, els creem del final cap al principi:
+
+```cpp
+// Pre: n >= 0. Post: retorna una cadena nova amb els valors 1, 2, ..., n (nullptr si n = 0).
+node* crea(int n) {
+    node* primer = nullptr;
+    for (int i = n; i >= 1; --i) {
+        node* nou = new node;
+        nou->info = i;
+        nou->seg = primer;  // el nou va davant de tot
+        primer = nou;
+    }
+    return primer;
+}
+```
+
+Si els afegíssim al final, a cada pas caldria recórrer tota la cadena per trobar l'últim node: $\Theta(n^2)$. (O guardar un punter a l'últim, que és el que fa una [cua enllaçada](/pro2/implementacio-d-estructures-amb-punters/cues-enllacades).)
+
+Els nodes creats amb `new` sobreviuen a la funció: qui crida `crea` els rep i és responsable d'alliberar-los.
+</Justificacio>
+</Obert>

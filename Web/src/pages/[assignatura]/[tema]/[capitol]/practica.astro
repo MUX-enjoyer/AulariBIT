@@ -1,0 +1,676 @@
+---
+// La pràctica d'un capítol («7.1 Pra»): els exercicis interactius, un per pantalla. El text és a
+// Material/<sigla>/<tema>/practica/<el mateix nom que el capítol>.mdx, amb els components de
+// components/mdx/exercicis/. Qui els fa anar és src/lib/exercicis/jugador.ts.
+//
+// El temari a l'esquerra, l'exercici al mig i el sumari d'exercicis a la dreta (on la teoria té el seu
+// sumari), fixos com a la teoria. A dalt, una barra enganxada amb «← Torna a la teoria», el títol i
+// la pantalla completa. La pàgina es desplaça sencera: sota l'exercici, el retorn i els botons, i a
+// baix de tot el peu.
+import { render } from 'astro:content';
+import Base from '../../../../layouts/Base.astro';
+import BarraTemari from '../../../../components/BarraTemari.astro';
+import SobreCapitol from '../../../../components/SobreCapitol.astro';
+import { componentsMdx } from '../../../../components/mdx';
+import {
+	totesLesAssignatures,
+	veinsLectura,
+	numCapitol,
+	persones,
+	type AssignaturaAmbTemes,
+	type Tema,
+	type Capitol,
+	type Practica,
+} from '../../../../lib/contingut';
+import { lletraExercici } from '../../../../lib/exercicis/mecaniques';
+import { textEnLinia, textPla } from '../../../../lib/text';
+import { ICONES } from '../../../../lib/icones';
+import '../../../../styles/exercicis.css';
+
+export async function getStaticPaths() {
+	const assignatures = await totesLesAssignatures();
+	return assignatures.flatMap((a) =>
+		a.temes.flatMap((t) =>
+			t.capitols.flatMap((c) =>
+				c.practica ? [{ params: { assignatura: a.slug, tema: t.slug, capitol: c.slug }, props: { a, t, c, p: c.practica } }] : [],
+			),
+		),
+	);
+}
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	t: Tema;
+	c: Capitol;
+	p: Practica;
+}
+
+const { a, t, c, p } = Astro.props;
+const d = p.entrada.data;
+const sigla = a.entrada.data.sigla;
+const etiqueta = numCapitol(t, c, 'pra');
+const numero = `${t.numero}.${c.numero}`;
+const { seguent } = veinsLectura(a, p.id);
+const { Content } = await render(p.entrada);
+const autors = await persones(d.autors);
+const camiMdx = `Material/${p.entrada.id}.mdx`;
+// L'error i el dubte porten el capítol; el jugador hi afegeix l'exercici que tens davant (&exercici=c)
+const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capitol=${c.id}`;
+---
+
+<Base titol={`${etiqueta} · ${d.titol} · ${sigla}`} descripcio={textPla(d.resum)}>
+	<script is:inline>
+		// Abans de pintar: el sumari d'exercicis obert o plegat, com el deixessis (el mateix que el de la teoria)
+		try {
+			const estat = localStorage.getItem('sumari');
+			document.documentElement.dataset.sumari = estat === 'plegat' ? 'plegat' : 'obert';
+		} catch {
+			document.documentElement.dataset.sumari = 'obert';
+		}
+	</script>
+	<div class="pantalla-practica">
+		<BarraTemari a={a} actual={c} enPractica proposa={{ cami: camiMdx, torna: p.ruta }} />
+		<div class="centre-practica">
+			<header class="barra-practica">
+				{/* Al mòbil, el temari s'obre des d'aquí: els botons flotants taparien la franja de baix */}
+				<button class="boto-quadre obre-temari-barra" type="button" data-obre-temari-barra aria-label="Temari" title="Temari">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.temari}></path></svg>
+				</button>
+				<div class="costat-barra">
+				<a class="torna-teoria" href={c.ruta} title={`Torna a la teoria: ${numCapitol(t, c)} · ${d.titol}`}>
+					<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
+					<span>Torna a la teoria</span>
+				</a>
+				</div>
+				<h1 title={`${etiqueta} · ${d.titol}`}>
+					<span class="num">{etiqueta} –</span>{' '}
+					<span class="nom" set:html={textEnLinia(d.titol)} />
+				</h1>
+				<div class="eines">
+					<button class="boto-quadre" type="button" data-pantalla-completa aria-pressed="false" title="Pantalla completa (F11)" aria-label="Pantalla completa">
+						<svg viewBox="0 0 24 24" aria-hidden="true" class="entra"><path d={ICONES.pantallaCompleta}></path></svg>
+						<svg viewBox="0 0 24 24" aria-hidden="true" class="surt"><path d={ICONES.surtPantalla}></path></svg>
+					</button>
+				</div>
+			</header>
+
+			{/* Els exercicis. Sense JavaScript, un sota l'altre amb la solució plegada. */}
+			<div
+				class="practica"
+				id="practica"
+				data-practica={p.id}
+				data-numero={numero}
+				data-teoria={c.ruta}
+				data-seguent={seguent?.ruta}
+				data-seguent-text={seguent ? `${seguent.etiqueta} · ${seguent.titol}` : undefined}
+			>
+				<Content components={componentsMdx} />
+				{/* El resum final (…/practica#resum): l'omple el jugador */}
+				<section class="resum-exint" id="resum" aria-labelledby="titol-resum" data-resum hidden></section>
+			</div>
+			{/* Al mòbil, l'ajuda de l'exercici va a sota (el sumari hi és com una fila de cercles) */}
+			<div class="ajuda-exercici ajuda-mobil">
+				<p class="sobre-exercici suau">Sobre l'exercici <strong data-codi-exercici>{numero}a</strong></p>
+				<SobreCapitol autors={autors} collaboradors={d.collaboradors} avisaError={perCollaborar('error')} preguntaDubte={perCollaborar('dubte')} parts="ajuda" />
+			</div>
+		</div>
+
+		{/* El sumari d'exercicis: a la dreta, com el de la teoria. Cada exercici amb el seu cercle d'estat
+		    (l'omple el jugador) i, a baix, l'ajuda de l'exercici que tens davant. */}
+		<div class="lloc-lateral" aria-hidden="true"></div>
+		<aside class="lateral-practica" id="sumari-exercicis" aria-label="Exercicis" data-sumari-exercicis>
+			<div class="cap-lateral">
+				<button class="plega-sumari" type="button" data-plega-sumari aria-controls="sumari-exercicis" aria-label="Plega els exercicis" title="Plega els exercicis">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.desplega}></path></svg>
+				</button>
+				<p class="titol-lateral">Exercicis <span class="compte-exercicis suau" data-compte-exercicis></span></p>
+			</div>
+			<nav class="cos-lateral" aria-label="Exercicis de la pràctica">
+				<ol class="llista-exercicis">
+					{
+						p.exercicis.map((e, i) => (
+							<li>
+								<a href={`#${lletraExercici(i)}`} data-va-exercici={i}>
+									<span class="cercle-exercici" aria-hidden="true">
+										<svg viewBox="0 0 24 24">
+											<path d={ICONES.fetRodona} />
+										</svg>
+									</span>
+									<span class="lletra">{lletraExercici(i)}</span>
+									<span class="nom-exercici" set:html={e.titol ? textEnLinia(e.titol) : 'Exercici'} />
+									<span class="ocult" data-estat-text></span>
+								</a>
+							</li>
+						))
+					}
+					<li class="fila-resum-sumari">
+						<a href="#resum" data-va-exercici="resum">
+							<span class="cercle-exercici resum" aria-hidden="true">
+								<svg viewBox="0 0 24 24">
+									<path d={ICONES.llista} />
+								</svg>
+							</span>
+							<span class="nom-exercici">Resum</span>
+						</a>
+					</li>
+				</ol>
+			</nav>
+			<div class="ajuda-exercici">
+				<p class="sobre-exercici suau">Sobre l'exercici <strong data-codi-exercici>{numero}a</strong></p>
+				<SobreCapitol autors={autors} collaboradors={d.collaboradors} avisaError={perCollaborar('error')} preguntaDubte={perCollaborar('dubte')} parts="ajuda" />
+			</div>
+		</aside>
+	</div>
+</Base>
+
+<script>
+	import { iniciaPractica } from '../../../../lib/exercicis/jugador';
+	import { iniciaPantallaCompleta } from '../../../../lib/pantalla-completa';
+	document.querySelectorAll<HTMLElement>('[data-practica]').forEach((arrel) => iniciaPractica(arrel));
+	iniciaPantallaCompleta(document.querySelector<HTMLButtonElement>('[data-pantalla-completa]'));
+	document.querySelector('[data-obre-temari-barra]')?.addEventListener('click', () => document.querySelector<HTMLButtonElement>('[data-obre-temari]')?.click());
+
+	// El sumari d'exercicis: el botó el plega o el desplega, i se'n recorda (com el de la teoria)
+	const plega = document.querySelector<HTMLButtonElement>('[data-plega-sumari]')!;
+	const pinta = () => {
+		const plegat = document.documentElement.dataset.sumari === 'plegat';
+		const text = plegat ? 'Mostra els exercicis' : 'Plega els exercicis';
+		plega.setAttribute('aria-label', text);
+		plega.title = text;
+		plega.setAttribute('aria-expanded', String(!plegat));
+	};
+	plega.addEventListener('click', () => {
+		const estat = document.documentElement.dataset.sumari === 'plegat' ? 'obert' : 'plegat';
+		document.documentElement.dataset.sumari = estat;
+		try {
+			localStorage.setItem('sumari', estat);
+		} catch {}
+		pinta();
+	});
+	pinta();
+</script>
+
+<style>
+	/* ---- La pantalla: a l'ordinador, tres columnes que fan l'alçada de la finestra ---- */
+	.pantalla-practica {
+		--alt-dalt: calc(4rem + 1.5px); /* la capçalera de la web */
+	}
+	:global(html[data-completa]) .pantalla-practica {
+		--alt-dalt: 0rem;
+	}
+	/* Pantalla completa (la capçalera i el peu els amaga Base.astro): el sumari puja fins a dalt */
+	:global(html[data-completa]) .lateral-practica {
+		top: 0;
+	}
+	@media (min-width: 72rem) {
+		.pantalla-practica {
+			display: flex;
+			align-items: flex-start;
+			min-height: calc(100dvh - var(--alt-dalt));
+		}
+		.centre-practica {
+			flex: 1;
+			min-width: 0;
+		}
+	}
+	/* En passar d'exercici, el principi de l'exercici queda sota la barra enganxada */
+	.practica {
+		scroll-margin-top: calc(var(--alt-dalt) + var(--alt-capcalera-lateral));
+	}
+	@media (max-width: 71.99rem) {
+		.practica {
+			scroll-margin-top: calc(var(--alt-dalt) + 3.5rem);
+		}
+	}
+
+	/* ---- La barra de dalt, com la de la teoria: «← Torna a la teoria» a la vora esquerra, el títol
+	   al mig i la pantalla completa a la vora dreta ---- */
+	.barra-practica {
+		position: sticky;
+		top: var(--alt-dalt);
+		z-index: 5;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 1rem;
+		box-sizing: border-box;
+		min-height: var(--alt-capcalera-lateral); /* la mateixa que la del temari i la del sumari */
+		padding: 0.5rem 1rem;
+		border-bottom: 1.5px solid var(--vora);
+		background: var(--fons);
+	}
+	/* A l'ordinador, com la teoria: el títol damunt de l'exercici i els botons centrats als marges.
+	   Si el marge és estret, «Torna a la teoria» queda en una fletxa sola. */
+	@media (min-width: 72rem) {
+		.barra-practica {
+			grid-template-columns: minmax(7rem, 1fr) minmax(0, var(--amplada-text)) minmax(7rem, 1fr);
+			gap: 0;
+			padding-inline: 0;
+		}
+		.costat-barra {
+			grid-column: 1;
+			display: flex;
+			justify-content: center;
+			min-width: 0;
+			padding: 0 0.5rem;
+			container-type: inline-size;
+		}
+		.barra-practica h1 {
+			grid-column: 2;
+			padding: 0 1.25rem;
+		}
+		.barra-practica .eines {
+			grid-column: 3;
+			justify-self: center;
+		}
+	}
+	@container (max-width: 11rem) {
+		.torna-teoria {
+			justify-content: center;
+			width: 2.25rem;
+			padding: 0;
+		}
+		.torna-teoria span {
+			display: none;
+		}
+	}
+	@media (max-width: 71.99rem) {
+		.costat-barra {
+			display: contents;
+		}
+		/* Al mòbil, la que s'enganxa és la fila dels exercicis (a, b, c…), no la barra */
+		.barra-practica {
+			position: static;
+		}
+	}
+	/* El mateix botó que «← Torna a PRO2» de la teoria */
+	.torna-teoria {
+		--tall: 0.35rem;
+		justify-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
+		height: 2.25rem;
+		padding: 0 0.8rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 700;
+		line-height: 1.3;
+		white-space: nowrap;
+		text-decoration: none;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.torna-teoria:hover {
+		background: var(--fons-sobre);
+	}
+	.torna-teoria svg {
+		flex-shrink: 0;
+	}
+	.torna-teoria span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.torna-teoria svg,
+	.boto-quadre svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	h1 {
+		min-width: 0;
+		margin: 0;
+		font-size: var(--mida-h3);
+		line-height: 1.25;
+		text-align: center;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	h1 .num {
+		color: var(--accent-text);
+	}
+	.eines {
+		justify-self: end;
+		display: flex;
+		gap: 0.4rem;
+	}
+	/* El mateix botó que el de plegar el temari i el sumari */
+	.boto-quadre {
+		--tall: 0.35rem;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		cursor: pointer;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.boto-quadre:hover {
+		background: var(--fons-sobre);
+	}
+	.boto-quadre:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	.boto-quadre .surt,
+	.boto-quadre[aria-pressed='true'] .entra {
+		display: none;
+	}
+	.boto-quadre[aria-pressed='true'] .surt {
+		display: block;
+	}
+	.obre-temari-barra,
+	.ajuda-exercici.ajuda-mobil {
+		display: none;
+	}
+	/* Al mòbil i a les tauletes no hi ha pantalla completa: el navegador ja ho ocupa tot */
+	@media (max-width: 71.99rem) {
+		.eines {
+			display: none;
+		}
+		.obre-temari-barra {
+			display: grid;
+		}
+		/* Els botons flotants del temari, fora: ja hi ha el de la barra */
+		:global(.obre-temari),
+		:global(.proposa-mobil) {
+			display: none !important;
+		}
+		.barra-practica {
+			grid-template-columns: auto auto minmax(0, 1fr);
+			min-height: 0;
+			padding: 0.6rem 0;
+		}
+		h1 {
+			text-align: left;
+		}
+	}
+
+	/* ---- El sumari d'exercicis (a la dreta) ---- */
+	.lateral-practica {
+		display: flex;
+		flex-direction: column;
+		background: var(--fons);
+		font-size: var(--mida-s);
+	}
+	.lloc-lateral {
+		display: none;
+	}
+	/* Fix, com el temari: el peu passa per sota i la capçalera del sumari es veu sempre. El seu lloc a
+	   la pàgina el guarda .lloc-lateral. */
+	@media (min-width: 72rem) {
+		.lloc-lateral {
+			display: block;
+			flex-shrink: 0;
+			width: 20rem;
+		}
+		:global(html[data-sumari='plegat']) .lloc-lateral {
+			width: 3.25rem;
+		}
+		.lateral-practica {
+			position: fixed;
+			top: calc(4rem + 1.5px);
+			bottom: 0;
+			right: 0;
+			z-index: 6;
+			width: 20rem; /* com el temari i el sumari de la teoria */
+			border-left: 1.5px solid var(--vora);
+		}
+		:global(html[data-sumari='plegat']) .lateral-practica {
+			width: 3.25rem;
+			border-left: 0;
+		}
+		:global(html[data-sumari='plegat']) .lateral-practica :is(.titol-lateral, .lletra, .nom-exercici, .ajuda-exercici, .fila-resum-sumari) {
+			display: none;
+		}
+		/* Plegat, el botó es queda a la mateixa altura que obert */
+		:global(html[data-sumari='plegat']) .lateral-practica .cap-lateral {
+			padding: 0 0.5rem;
+			border-bottom: 0;
+		}
+		:global(html[data-sumari='plegat']) .lateral-practica .llista-exercicis a {
+			justify-content: center;
+			padding-inline: 0;
+			border-right: 0;
+		}
+		:global(html[data-sumari='plegat']) .plega-sumari svg {
+			transform: scaleX(-1);
+		}
+	}
+	.cap-lateral {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		box-sizing: border-box;
+		flex-shrink: 0;
+		min-height: var(--alt-capcalera-lateral);
+		padding: 0.75rem 1rem 0.75rem 0.75rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.plega-sumari {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		cursor: pointer;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.plega-sumari:hover {
+		background: var(--fons-sobre);
+	}
+	.plega-sumari svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.15s;
+	}
+	.titol-lateral {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 700;
+	}
+	.compte-exercicis {
+		margin-left: 0.3rem;
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+	}
+	.cos-lateral {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.75rem 0;
+	}
+	.llista-exercicis {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.llista-exercicis a {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.5rem 1rem 0.5rem 0.75rem;
+		border-right: 4px solid transparent;
+		color: var(--tinta);
+		text-decoration: none;
+		line-height: 1.3;
+	}
+	.llista-exercicis a[aria-current='step']:hover {
+		background: var(--fons-sobre);
+	}
+	.llista-exercicis a:hover .nom-exercici {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	/* Per sobre, només el fons s'enfosqueix (sense corall) */
+	.llista-exercicis a:hover {
+		background: var(--fons-sobre);
+	}
+	/* On ets: tota la fila, amb la ratlla corall a la vora que toca l'exercici */
+	.llista-exercicis a[aria-current='step'] {
+		background: var(--fons-targeta);
+		border-right-color: var(--corall);
+		font-weight: 600;
+	}
+	.lletra {
+		flex-shrink: 0;
+		width: 1ch;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	.nom-exercici {
+		min-width: 0;
+	}
+	/* Els cercles d'estat (només n'hi ha dos): pendent (buit) o fet (corall amb la ✓, com la resta de
+	   la web; també si n'has mirat la solució) */
+	.cercle-exercici {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		box-sizing: border-box;
+		border: 2px solid var(--vora);
+		border-radius: 50%;
+		color: transparent;
+	}
+	.cercle-exercici svg {
+		width: 0.85rem;
+		height: 0.85rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	a[data-estat='fet'] .cercle-exercici {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.cercle-exercici.resum {
+		border-color: transparent;
+		color: var(--tinta-suau);
+	}
+	.cercle-exercici.resum svg {
+		stroke-width: 2.5;
+	}
+	.fila-resum-sumari {
+		margin-top: 0.25rem;
+		border-top: 1px solid var(--vora);
+		padding-top: 0.25rem;
+	}
+	.fila-resum-sumari .nom-exercici {
+		color: var(--tinta-suau);
+	}
+	/* A baix, l'ajuda de l'exercici que tens davant */
+	.ajuda-exercici {
+		flex-shrink: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 0.9rem 1rem 1rem;
+		border-top: 1.5px solid var(--vora);
+	}
+	.sobre-exercici {
+		margin: 0;
+		font-size: var(--mida-xs);
+	}
+	.sobre-exercici strong {
+		font-family: var(--font-codi);
+		color: var(--tinta);
+	}
+	.ocult {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* ---- Mòbil i tauletes: una columna; el sumari és una fila de cercles sota la barra ---- */
+	@media (max-width: 71.99rem) {
+		.pantalla-practica {
+			display: flex;
+			flex-direction: column;
+			padding: 0 max(1rem, env(safe-area-inset-left, 0px));
+		}
+		.centre-practica {
+			display: contents;
+		}
+		.barra-practica {
+			order: 1;
+		}
+		.lateral-practica {
+			order: 2;
+			position: sticky;
+			top: calc(4rem + 1.5px);
+			z-index: 5;
+			margin: 0 -1rem;
+			padding: 0 1rem;
+			border-bottom: 1.5px solid var(--vora);
+			transition: top 0.2s;
+		}
+		/* Quan la capçalera marxa (baixant), la fila dels exercicis puja a dalt de tot */
+		:global(html[data-botons-amagats]) .lateral-practica {
+			top: 0;
+		}
+		.practica {
+			order: 3;
+		}
+		.ajuda-exercici.ajuda-mobil {
+			order: 4;
+			display: flex;
+			margin: 1.5rem 0 2rem;
+			padding: 1rem 0 0;
+		}
+		.lateral-practica .cap-lateral,
+		.lateral-practica .ajuda-exercici,
+		.lateral-practica .nom-exercici,
+		.lateral-practica .fila-resum-sumari {
+			display: none;
+		}
+		.cos-lateral {
+			padding: 0.5rem 0;
+			overflow-x: auto;
+		}
+		.llista-exercicis {
+			display: flex;
+			gap: 0.35rem;
+		}
+		.llista-exercicis a {
+			gap: 0.3rem;
+			padding: 0.3rem 0.5rem;
+			border: 1.5px solid var(--vora);
+			border-right-width: 1.5px;
+		}
+		.llista-exercicis a[aria-current='step'] {
+			border-color: var(--corall);
+		}
+	}
+</style>

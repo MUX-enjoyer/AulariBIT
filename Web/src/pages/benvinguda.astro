@@ -1,0 +1,345 @@
+---
+// El primer cop que algú entra (compte nou), abans de deixar-lo on anava: les assignatures que cursa,
+// els avisos per correu i si li agradaria col·laborar. L'àlies ja l'ha triat en crear el compte.
+// Tot és opcional; les assignatures i els avisos es poden canviar després a /compte.
+// Hi porta /login (i /login/enllac) només el primer cop; si hi tornes, funciona igual.
+// GET ensenya el formulari i POST el desa i et torna on anaves.
+import Base from '../layouts/Base.astro';
+import TitolPagina from '../components/TitolPagina.astro';
+import Icona from '../components/Icona.astro';
+import {
+	assignaturesCursant,
+	COLLABORA,
+	comSurt,
+	desaCursant,
+	desaPerfil,
+	FALTA_ALIES,
+	MAL_ALIES,
+	MAX_ALIES,
+	MAX_COLLABORA_ALTRES,
+	MAX_CURSANT,
+	MIN_ALIES,
+	netejaAlies,
+	netejaCollabora,
+	perfil,
+} from '../lib/compte';
+import { PUBLICADES, totesLesAssignatures } from '../lib/contingut';
+import { camiDeTornada, db, usuariActual } from '../lib/servidor';
+
+export const prerender = false;
+
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+let torna = camiDeTornada(Astro.url.searchParams.get('torna'));
+const usuari = await usuariActual(Astro.cookies);
+if (!usuari) return Astro.redirect(`/login?torna=${encodeURIComponent('/benvinguda')}`, 303);
+
+const totes = await totesLesAssignatures();
+// Com a la portada i a /compte: primer les publicades; les altres, amb «Properament»
+const publicada = (a: { sigla: string }) => PUBLICADES.includes(a.sigla);
+const assignatures = [...totes].sort(
+	(x, y) => Number(publicada(y)) - Number(publicada(x)) || x.entrada.data.quadrimestre - y.entrada.data.quadrimestre,
+);
+
+let [jo, cursant] = await Promise.all([perfil(db(), usuari.id), assignaturesCursant(db(), usuari.id)]);
+/** Les «Properament» no es poden triar; només es mantenen les que ja cursaves (comptes d'abans) */
+const jaCursant = cursant;
+const triable = (a: { sigla: string; slug: string }) => publicada(a) || jaCursant.includes(a.slug);
+/** Els comptes d'abans que l'àlies fos obligatori el trien aquí, com a primera pregunta */
+const demanaAlies = !jo?.alies;
+let alies = '';
+let errorAlies = '';
+
+if (Astro.request.method === 'POST') {
+	const dades = await Astro.request.formData();
+	torna = camiDeTornada(dades.get('torna'));
+	const existents = new Set(assignatures.filter(triable).map((a) => a.slug));
+	const triades = [...new Set(dades.getAll('assignatura').map(String))].filter((s) => existents.has(s)).slice(0, MAX_CURSANT);
+	const netAlies = demanaAlies ? netejaAlies(dades.get('alies')) : undefined;
+	if (demanaAlies && !netAlies) {
+		// Sense àlies no es pot seguir: es torna a ensenyar el formulari amb el que havies triat
+		alies = String(dades.get('alies') ?? '').slice(0, 4 * MAX_ALIES);
+		errorAlies = netAlies === null ? FALTA_ALIES : MAL_ALIES;
+		cursant = triades;
+	} else {
+		await Promise.all([
+			desaPerfil(db(), usuari.id, {
+				...(netAlies ? { alies: netAlies } : {}),
+				avisosRelacionats: dades.get('avisosRelacionats') === 'si',
+				avisosExterns: dades.get('avisosExterns') === 'si',
+				...netejaCollabora(dades.get('collabora'), dades.get('collaboraAltres')),
+			}),
+			desaCursant(db(), usuari.id, triades),
+		]);
+		return Astro.redirect(torna, 303);
+	}
+}
+/** Les preguntes van numerades: amb l'àlies al davant, n'hi ha una més */
+const n = (i: number) => (demanaAlies ? i + 1 : i);
+---
+
+<Base titol="Et donem la benvinguda" descripcio="Tria les assignatures que curses, els avisos i si t'agradaria col·laborar." usuari={usuari.correu}>
+	<section class="contenidor-text benvinguda">
+		<TitolPagina icona="persona">{demanaAlies ? 'Et donem la benvinguda!' : `Et donem la benvinguda, ${comSurt(jo?.alies)}!`}</TitolPagina>
+		<p class="entradeta">
+			{demanaAlies ? 'Quatre' : 'Tres'} coses ràpides abans de començar.<br />Ho pots canviar quan vulguis al teu compte.
+		</p>
+
+		<form method="post" class="formulari">
+			<input type="hidden" name="torna" value={torna} />
+
+			{
+				demanaAlies && (
+					<fieldset class="bloc tallat">
+						<legend>
+							<span class="num">1</span> <label for="alies">Com vols que et diguem?</label>
+						</legend>
+						<p class="suau petit">És el nom amb què surts a la web. És obligatori.</p>
+						<input
+							id="alies"
+							name="alies"
+							type="text"
+							autocomplete="nickname"
+							required
+							minlength={MIN_ALIES}
+							maxlength={MAX_ALIES}
+							value={alies}
+							placeholder="Nom o àlies"
+							aria-invalid={errorAlies ? 'true' : undefined}
+							aria-describedby={errorAlies ? 'error-alies' : undefined}
+						/>
+						{errorAlies && (
+							<p class="error-alies error-camp" id="error-alies" role="alert">
+								{errorAlies}
+							</p>
+						)}
+					</fieldset>
+				)
+			}
+
+			<fieldset class="bloc tallat">
+				<legend><span class="num">{n(1)}</span> Quines assignatures curses?</legend>
+				<p class="suau petit">Les tindràs a mà al teu compte, amb el progrés de cadascuna.</p>
+				<ul class="caselles assignatures">
+					{
+						assignatures.map((a) => (
+							<li>
+								<label class:list={{ 'no-triable': !triable(a) }}>
+									<input
+										type="checkbox"
+										name="assignatura"
+										value={a.slug}
+										checked={cursant.includes(a.slug)}
+										disabled={!triable(a)}
+									/>
+									<span>
+										<span class="sigla">{a.sigla}</span> {a.entrada.data.nom}
+										{!publicada(a) && <span class="properament">Properament</span>}
+									</span>
+								</label>
+							</li>
+						))
+					}
+				</ul>
+			</fieldset>
+
+			<fieldset class="bloc tallat">
+				<legend><span class="num">{n(2)}</span> Què vols que t'enviem?</legend>
+				<ul class="caselles">
+					<li>
+						<label title="El codi per correu és l'única manera d'entrar">
+							<input type="checkbox" checked disabled />
+							<span>Codis per entrar <span class="suau">· sempre</span></span>
+						</label>
+					</li>
+					<li>
+						<label>
+							<input type="checkbox" name="avisosRelacionats" value="si" checked={jo?.avisosRelacionats ?? true} />
+							<span>Avisos del web <span class="suau">· assignatures i capítols nous</span></span>
+						</label>
+					</li>
+					<li>
+						<label>
+							<input type="checkbox" name="avisosExterns" value="si" checked={jo?.avisosExterns ?? false} />
+							<span>Projectes semblants <span class="suau">· que no són d'AulariBIT</span></span>
+						</label>
+					</li>
+				</ul>
+			</fieldset>
+
+			<fieldset class="bloc tallat">
+				<legend><span class="num">{n(3)}</span> T'agradaria donar un cop de mà?</legend>
+				<p class="suau petit">AulariBIT el fem estudiants. Si t'hi animes, t'escriurem.</p>
+				<ul class="caselles">
+					<li>
+						<label>
+							<input type="radio" name="collabora" value="no" checked={!jo?.collabora} />
+							<span>De moment no</span>
+						</label>
+					</li>
+					{
+						Object.entries(COLLABORA).map(([valor, nom]) => (
+							<li>
+								<label class:list={[valor === 'altres' && 'amb-text']}>
+									<input type="radio" name="collabora" value={valor} checked={jo?.collabora === valor} />
+									<span>{nom}</span>
+									{valor === 'altres' && (
+										<input
+											type="text"
+											name="collaboraAltres"
+											maxlength={MAX_COLLABORA_ALTRES}
+											value={jo?.collaboraAltres ?? ''}
+											placeholder="Què t'agradaria fer?"
+											aria-label="Com t'agradaria col·laborar"
+										/>
+									)}
+								</label>
+							</li>
+						))
+					}
+				</ul>
+			</fieldset>
+
+			<div class="accions">
+				<button class="boto" type="submit">Som-hi <Icona nom="fletxaDreta" /></button>
+				<a class="salta suau" href={torna}>Ara no</a>
+			</div>
+		</form>
+	</section>
+</Base>
+
+<style>
+	.benvinguda {
+		max-width: 36rem;
+		padding-top: 3rem;
+		padding-bottom: 4rem;
+	}
+	.benvinguda :global(h1) {
+		margin: 0 0 1rem;
+	}
+	.entradeta {
+		font-size: var(--mida-text);
+	}
+	.formulari {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		margin-top: 1.5rem;
+	}
+	.bloc {
+		margin: 0;
+		padding: 1.1rem 1.25rem 1.25rem;
+		border: 0;
+		background: var(--fons-targeta);
+	}
+	legend {
+		float: left; /* perquè el legend quedi dins del quadre, com un títol més */
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		width: 100%;
+		margin-bottom: 0.6rem;
+		padding: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		font-size: var(--mida-text);
+	}
+	legend + * {
+		clear: both;
+	}
+	#alies {
+		width: 100%;
+		max-width: 22rem;
+	}
+	.error-alies {
+		margin: 0.5rem 0 0;
+	}
+	/* Les que encara no són a la web: es veuen, però no es poden triar */
+	.caselles label.no-triable,
+	.caselles label.no-triable input {
+		opacity: var(--apagat);
+		cursor: not-allowed;
+	}
+	.properament {
+		display: inline-block;
+		margin-left: 0.35rem;
+		padding: 0.05rem 0.4rem;
+		border: 1px solid var(--vora);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		vertical-align: middle;
+	}
+	.num {
+		display: grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-size: var(--mida-s);
+	}
+	.petit {
+		display: block;
+		margin: 0 0 0.6rem;
+		font-size: var(--mida-s);
+	}
+	input[type='text'] {
+		width: 100%;
+		padding: 0.7rem 0.9rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	input[type='text']:focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+	.caselles {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.caselles label {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		cursor: pointer;
+	}
+	.caselles input[type='checkbox'],
+	.caselles input[type='radio'] {
+		flex-shrink: 0;
+		width: 1.15rem;
+		height: 1.15rem;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	/* «Una altra cosa»: el camp de text al costat (en clicar-hi, també tria l'opció) */
+	.caselles .amb-text {
+		flex-wrap: wrap;
+	}
+	.amb-text input[type='text'] {
+		flex: 1 1 12rem;
+		width: auto;
+		padding: 0.45rem 0.7rem;
+	}
+	.sigla {
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	/* «Som-hi» a la dreta i «Ara no» al seu costat (a l'HTML, Som-hi va primer: és el botó d'Enter) */
+	.accions {
+		display: flex;
+		flex-direction: row-reverse;
+		justify-content: flex-start;
+		align-items: center;
+		gap: 1.25rem;
+		margin-top: 0.5rem;
+	}
+	.salta {
+		font-size: var(--mida-m);
+	}
+</style>

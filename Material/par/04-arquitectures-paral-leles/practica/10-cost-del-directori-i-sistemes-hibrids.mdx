@@ -1,0 +1,195 @@
+---
+titol: "Cost del directori i sistemes híbrids"
+numero: 10
+resum: "Comprova que saps quants bits ocupa una entrada del directori, per què creix amb el nombre de nodes i on es fa servir snooping i on directori en una màquina híbrida."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Bits per entrada" resposta="10">
+Una NUMA de 8 nodes amb directori MSU.
+Quants bits ocupa cada entrada del directori?
+
+<Explicacio valor="8">
+8 són els bits de presència, un per node. Però l'entrada també ha de dir si la línia és M, S o U.
+</Explicacio>
+
+<Explicacio valor="2">
+2 són els bits d'estat (M, S o U). Falten els que diuen quins nodes en tenen còpia.
+</Explicacio>
+
+<Explicacio valor="5">
+Els bits de presència no es codifiquen en binari: n'hi ha un per node, perquè diversos nodes poden tenir còpia alhora.
+</Explicacio>
+
+<Explicacio>
+Cada entrada té els bits d'estat MSU i un bit de presència per node.
+</Explicacio>
+
+<Justificacio>
+Cada entrada té $2 + N$ bits:
+
+- **2** bits d'estat, per dir M, S o U ($\lceil \log_2 3 \rceil = 2$).
+- **8** bits de presència, un per node.
+
+En total, $2 + 8 = 10$ bits.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="El directori d'un node" resposta="12">
+Una NUMA de 4 nodes.
+Cada node té una memòria local d'1 MB, i les línies són de 64 bytes.
+
+Quants KB ocupa el directori d'un node?
+
+<Explicacio valor="4">
+4 KB seria amb només els 2 bits d'estat. I els bits de presència?
+</Explicacio>
+
+<Explicacio valor="8">
+8 KB seria amb només els bits de presència. I els bits d'estat?
+</Explicacio>
+
+<Explicacio valor="48">
+48 KB seria el directori dels 4 nodes junts. Cada node només guarda el de la seva memòria.
+</Explicacio>
+
+<Explicacio>
+Primer calcula quantes entrades té el directori (una per línia de la memòria local). Després, multiplica pels bits de cada entrada, i passa-ho a KB (8 bits per byte).
+</Explicacio>
+
+<Justificacio>
+Les entrades són les línies de la memòria local:
+
+$$
+\frac{1 \text{ MB}}{64 \text{ bytes}} = \frac{2^{20}}{2^{6}} = 2^{14} = 16\,384 \text{ entrades}
+$$
+
+Cada entrada té $2 + 4 = 6$ bits:
+
+$$
+2^{14} \times 6 = 98\,304 \text{ bits} = 12\,288 \text{ bytes} = 12 \text{ KB}
+$$
+
+És el mateix 1,17 % de l'exemple del capítol, amb una memòria més petita.
+</Justificacio>
+</Escriu>
+
+<Tria titol="De 4 a 8 nodes">
+Una NUMA passa de 4 a 8 nodes.
+Cada node té la mateixa memòria local que abans.
+
+Què passa amb el directori de **cada** node?
+
+<Opcio bona>
+Creix: cada entrada passa de 6 a 10 bits.
+</Opcio>
+
+<Opcio>
+No canvia: cada node només guarda les línies de la seva memòria, i aquesta no ha canviat.
+
+<Explicacio>
+El nombre d'entrades no canvia, és cert. Però cada entrada, quants bits de presència té?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Es redueix a la meitat, perquè la feina del directori es reparteix entre més nodes.
+
+<Explicacio>
+Cada node continua guardant una entrada per línia de la seva memòria.
+Afegir nodes no li treu cap línia.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Es duplica, perquè hi ha el doble de nodes.
+
+<Explicacio>
+Hi ha el doble de bits de presència, sí, però els 2 bits d'estat no canvien.
+Compara $2 + 4$ amb $2 + 8$.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Les entrades són les mateixes (la memòria local no canvia), però **cada** entrada té un bit de presència per node: passa de $2 + 4 = 6$ a $2 + 8 = 10$ bits.
+
+Per això el cost del directori **creix linealment amb $N$**: cada node que afegeixes fa més grans totes les entrades de tots els directoris.
+</Justificacio>
+</Tria>
+
+<Tria titol="On hi ha bits de coherència?" diverses>
+En una NUMA amb directori, on hi ha bits de coherència?
+
+<Opcio bona>
+A cada cache: l'estat de cada línia que té.
+</Opcio>
+
+<Opcio bona>
+A cada memòria local: l'entrada del directori de cada línia.
+</Opcio>
+
+<Opcio>
+En un sol directori central, que guarda els de tota la màquina.
+
+<Explicacio>
+Recorda on és el directori de cada línia: al seu home node. Hi ha un sol directori, o un per node?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El cost total és la **suma** de dues coses:
+
+- Els **bits d'estat de cada cache** (2 o 3 per línia, com a UMA).
+- El **directori** de cada memòria local ($2 + N$ bits per línia), repartit entre tots els nodes.
+
+<DibuixNuma nodes={[{ nom: 'N0', home: true, estat: 'S', dir: 'S', pb: [1, 1] }, { nom: 'N1', estat: 'S' }]} alt="Dos nodes. Les caches de N0 i N1 tenen X en S; el directori de N0 diu S amb bits 1, 1." peu="L'estat de X és a dos llocs: a cada cache que la té, i al directori del seu home node." />
+</Justificacio>
+</Tria>
+
+<Classifica titol="Snooping o directori?">
+Una màquina híbrida: snooping dins de cada node, directori entre nodes.
+Quin mecanisme s'encarrega de cada cosa?
+
+<Grup nom="snooping">Snooping (dins del node)</Grup>
+<Grup nom="directori">Directori (entre nodes)</Grup>
+
+<Peca va="snooping">
+Dos cores del node 0 que comparteixen una línia.
+
+<Explicacio>
+Els dos cores són al mateix node. Què els uneix?
+</Explicacio>
+</Peca>
+
+<Peca va="directori">
+Un core del node 0 que llegeix una línia de la memòria del node 1.
+
+<Explicacio>
+Aquesta petició surt del node: ha d'anar al home node de la línia.
+</Explicacio>
+</Peca>
+
+<Peca va="snooping">
+Un bus que escolten totes les caches del node.
+
+<Explicacio>
+Un bus que tothom escolta és *broadcast*. Quin mecanisme el fa servir?
+</Explicacio>
+</Peca>
+
+<Peca va="directori">
+Missatges punt a punt i bits de presència.
+
+<Explicacio>
+Els bits de presència són justament el que permet no fer *broadcast*.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Dins d'un node hi ha pocs cores i un bus intern: el **snooping** hi va bé, perquè és senzill i no satura res.
+
+Entre nodes, en canvi, n'hi pot haver molts: s'hi fa servir el **directori**, amb missatges punt a punt i bits de presència, perquè escala.
+</Justificacio>
+</Classifica>

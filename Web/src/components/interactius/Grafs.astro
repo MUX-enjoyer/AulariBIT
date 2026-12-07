@@ -1,0 +1,201 @@
+---
+// Grafs (EDA): BFS, DFS, Dijkstra, Prim i Kruskal pas a pas sobre un graf petit amb pesos.
+// Clica un vèrtex per triar l'origen. Es veu l'estructura que fa servir cada algorisme
+// (cua, pila o cua de prioritat), l'ordre de visita i l'arbre que en surt.
+// Fa servir el marc comú dels pas a pas («Mira-ho»): l'algorisme, a les opcions.
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+---
+
+<div class="grafs" data-grafs>
+	<MarcPasAPas tipus="mira-ho" titol="BFS, DFS, Dijkstra, Prim i Kruskal" interval={0.9} velocitat>
+		<Fragment slot="opcions">
+			<div role="group" aria-label="Algorisme">
+				<button type="button" data-alg="bfs" aria-pressed="true">BFS</button>
+				<button type="button" data-alg="dfs">DFS</button>
+				<button type="button" data-alg="dijkstra">Dijkstra</button>
+				<button type="button" data-alg="prim">Prim</button>
+				<button type="button" data-alg="kruskal">Kruskal</button>
+			</div>
+			<p class="ajuda suau">Clica un vèrtex per triar l'origen (ara: <strong data-origen>A</strong>).</p>
+		</Fragment>
+		<svg class="graf-svg" data-svg viewBox="0 0 400 250" role="group" aria-label="Graf"></svg>
+		<div class="estructura">
+			<span class="nom-estructura" data-nom-estructura>Cua</span>
+			<code data-estructura></code>
+		</div>
+		<p class="explicacio-pas fixa" data-pas aria-live="polite"></p>
+		<p class="formula">Ordre de visita: <code data-ordre></code></p>
+		<p class="formula" data-distancies></p>
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+	import { V, POS, ARESTES, PES_MINIM, passos, type Alg, type Pas } from '../../lib/algorismes/grafs';
+
+	document.querySelectorAll<HTMLElement>('[data-grafs]').forEach((arrel) => {
+		const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+		let alg: Alg = 'bfs';
+		let origen = 0;
+		// El pas 0 és el graf abans de començar (null); després, els de l'algorisme
+		let llista: (Pas | null)[] = [null];
+
+		function pinta(p: Pas | null) {
+			const arbre = new Set((p?.arbre ?? []).map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`));
+			const visitats = new Set(p?.visitats ?? []);
+			let html = '';
+			for (const [a, b, w] of ARESTES) {
+				const [x1, y1] = POS[a];
+				const [x2, y2] = POS[b];
+				const enArbre = arbre.has(`${Math.min(a, b)}-${Math.max(a, b)}`);
+				html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="aresta${enArbre ? ' arbre' : ''}"></line>`;
+				if (alg !== 'bfs' && alg !== 'dfs') html += `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" class="pes">${w}</text>`;
+			}
+			V.forEach((nom, v) => {
+				const [x, y] = POS[v];
+				const classe = p?.actual === v ? 'ara' : visitats.has(v) ? 'visitat' : '';
+				const d = p?.dist[v];
+				html += `<g class="vertex ${classe}${v === origen ? ' origen' : ''}" data-v="${v}" tabindex="0" role="button" aria-label="Vèrtex ${nom}${v === origen ? ', origen' : ''}">
+					<circle cx="${x}" cy="${y}" r="16"></circle><text x="${x}" y="${y + 5}">${nom}</text>
+					${(alg === 'bfs' || alg === 'dijkstra') && d !== undefined && Number.isFinite(d) ? `<text x="${x}" y="${y - 22}" class="dist">${d}</text>` : ''}
+				</g>`;
+			});
+			svg.innerHTML = html;
+			svg.querySelectorAll<SVGGElement>('.vertex').forEach((g) => {
+				const tria = () => {
+					origen = Number(g.dataset.v);
+					reinicia();
+				};
+				g.addEventListener('click', tria);
+				g.addEventListener('keydown', (e) => {
+					if ((e as KeyboardEvent).key === 'Enter') tria();
+				});
+			});
+			arrel.querySelector('[data-origen]')!.textContent = V[origen];
+			arrel.querySelector('[data-nom-estructura]')!.textContent = {
+				bfs: 'Cua',
+				dfs: 'Pila (cim a la dreta)',
+				dijkstra: 'Cua de prioritat (distància, vèrtex)',
+				prim: 'Cua de prioritat (pes, aresta)',
+				kruskal: 'Arestes per mirar, ordenades per pes',
+			}[alg];
+			arrel.querySelector('[data-estructura]')!.textContent = p?.estructura ?? V[origen];
+			arrel.querySelector('[data-pas]')!.textContent = p?.text ?? `Comencem des de ${V[origen]}.`;
+			arrel.querySelector('[data-ordre]')!.textContent = (p?.ordre ?? []).map((v) => V[v]).join(' → ') || '—';
+			const dist = p?.dist;
+			const pesArbre = (p?.arbre ?? []).reduce((t, [a, b]) => t + (ARESTES.find(([x, y]) => (x === a && y === b) || (x === b && y === a))?.[2] ?? 0), 0);
+			arrel.querySelector('[data-distancies]')!.textContent =
+				alg === 'prim' || alg === 'kruskal'
+					? `Pes de l'arbre fins ara: ${pesArbre}. Prim i Kruskal troben el mateix arbre d'expansió mínim (aquí pesa ${PES_MINIM}), però el construeixen de manera diferent.`
+					: dist && alg !== 'dfs'
+					? `${alg === 'bfs' ? 'Arestes des de l’origen' : 'Distàncies des de l’origen'}: ${V.map((n, v) => `${n} = ${Number.isFinite(dist[v]) ? dist[v] : '∞'}`).join(', ')}.`
+					: alg === 'bfs'
+						? 'BFS troba el camí amb menys arestes (sense mirar els pesos).'
+						: alg === 'dijkstra'
+							? 'Dijkstra troba el camí de pes mínim, si cap pes és negatiu.'
+							: 'DFS va tan endins com pot abans de tornar enrere.';
+		}
+
+		const pasAPas = controlaPasAPas(arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!, {
+			total: 1,
+			pinta: (i) => pinta(llista[i] ?? null),
+		});
+		function reinicia() {
+			llista = [null, ...passos(alg, origen)];
+			pasAPas.canviaTotal(llista.length);
+		}
+		arrel.querySelectorAll<HTMLButtonElement>('[data-alg]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-alg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				alg = b.dataset.alg as Alg;
+				reinicia();
+			}),
+		);
+		reinicia();
+	});
+</script>
+
+<style>
+	.ajuda {
+		margin: 0;
+	}
+	.graf-svg {
+		display: block;
+		width: 100%;
+		max-width: 34rem;
+		height: auto;
+		margin: 0 auto;
+		overflow: visible;
+	}
+	.graf-svg :global(.aresta) {
+		stroke: var(--vora);
+		stroke-width: 2.5;
+	}
+	.graf-svg :global(.aresta.arbre) {
+		stroke: var(--corall);
+		stroke-width: 4;
+	}
+	.graf-svg :global(.pes) {
+		text-anchor: middle;
+		font-family: var(--font-codi);
+		font-size: 11px;
+		fill: var(--tinta-suau);
+	}
+	.graf-svg :global(.vertex) {
+		cursor: pointer;
+		outline: none;
+	}
+	.graf-svg :global(.vertex circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.graf-svg :global(.vertex.origen circle) {
+		stroke-width: 4;
+	}
+	.graf-svg :global(.vertex.visitat circle) {
+		fill: var(--vora);
+	}
+	.graf-svg :global(.vertex.ara circle) {
+		fill: var(--corall);
+		stroke: var(--corall);
+	}
+	.graf-svg :global(.vertex:focus-visible circle) {
+		stroke: var(--corall);
+	}
+	.graf-svg :global(.vertex text) {
+		text-anchor: middle;
+		font-family: var(--font-titol);
+		font-size: 13px;
+		font-weight: 700;
+		fill: var(--tinta);
+		pointer-events: none;
+	}
+	.graf-svg :global(.vertex.ara text) {
+		fill: var(--sobre-corall);
+	}
+	.graf-svg :global(.vertex text.dist) {
+		font-family: var(--font-codi);
+		font-size: 11px;
+		fill: var(--accent-text);
+	}
+	.estructura {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		align-items: baseline;
+		margin-top: 0.75rem;
+		padding: 0.5rem 0.75rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+	}
+	.nom-estructura {
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 600;
+		color: var(--tinta-suau);
+	}
+	.estructura code {
+		font-size: var(--mida-m);
+	}
+</style>

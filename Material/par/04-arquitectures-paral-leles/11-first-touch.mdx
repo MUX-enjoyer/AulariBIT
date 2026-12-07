@@ -1,0 +1,94 @@
+---
+titol: "La política first touch"
+numero: 11
+resum: "A NUMA, el sistema operatiu posa cada pàgina al node del primer thread que la toca. Per això importa molt com inicialitzes les dades: en sèrie, tot acaba en un sol node."
+estat: esborrany
+interactius:
+  - firsttouch
+paginaPdf: 40
+autors:
+  - roger-bitlloch
+---
+
+Ara que sabem que en NUMA l'accés a memòria remota és més costós i que el directori genera tràfic de coherència a cada fallada (o escriptura sobre una línia compartida), la pregunta natural és: **qui decideix a quin node resideix cada dada?**
+
+El sistema operatiu decideix el *home node* a nivell de pàgina amb la política ***first touch***: el primer node que accedeix (toca) una pàgina fa que aquesta quedi assignada a la seva memòria. Això té una conseqüència directa per al programador:
+
+<Compte titol="Inicialització de dades">Inicialitzar en **sèrie** pot concentrar pàgines en un **sol node** i provocar molts accessos remots després. Inicialitzar en **paral·lel** pot repartir millor les dades entre nodes i millorar la localitat.</Compte>
+
+**Inicialització seqüencial (dolenta en NUMA):**
+
+```c
+for (int i = 0; i < N; i++) {
+    a[i] = random();
+    b[i] = random();
+}
+// Tots els vectors queden al·locats en un ÚNIC node (M0)
+```
+
+**Inicialització paral·lela (bona en NUMA):**
+
+```c
+#pragma omp parallel num_threads(4)
+{
+    int myid = omp_get_thread_num();
+    int BS = N / omp_get_num_threads();
+    for (int i = myid*BS; i < (myid+1)*BS; i++) {
+        a[i] = random();
+        b[i] = random();
+    }
+}
+// Vectors DISTRIBUÏTS entre M0, M1, M2 i M3
+```
+
+<Figura miniatura peu="Quatre nodes, i després un càlcul en paral·lel on el thread i fa el tros i del vector. A dalt, s'ha inicialitzat en sèrie: totes les pàgines són a M0 i els threads 1, 2 i 3 hi han d'anar a buscar-les (corall, remot). A baix, s'ha inicialitzat en paral·lel amb el mateix repartiment: cada thread té les seves pàgines a la memòria del seu node.">
+	<svg viewBox="0 0 560 300" width="560" role="img" aria-label="Inicialització seqüencial: les quatre pàgines del vector són a la memòria del node 0, i els threads dels nodes 1, 2 i 3 hi accedeixen remotament. Inicialització paral·lela: cada node té a la seva memòria la pàgina que fa servir el seu thread.">
+		<defs>
+			<marker id="ft-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="ft-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-etiqueta-forta f-inici" x="0" y="12" style="font-family: var(--font-text)">Inicialització seqüencial</text>
+		<g>
+			<rect class="f-t0" x="20" y="26" width="110" height="26" /><text class="f-tt0" x="75" y="39">thread 0</text>
+			<rect class="f-t1" x="160" y="26" width="110" height="26" /><text class="f-tt1" x="215" y="39">thread 1</text>
+			<rect class="f-t2" x="300" y="26" width="110" height="26" /><text class="f-tt2" x="355" y="39">thread 2</text>
+			<rect class="f-t3" x="440" y="26" width="110" height="26" /><text class="f-tt3" x="495" y="39">thread 3</text>
+			<rect class="f-caixa" x="20" y="96" width="110" height="40" />
+			<rect class="f-t0" x="24" y="104" width="24" height="24" /><rect class="f-t1" x="50" y="104" width="24" height="24" /><rect class="f-t2" x="76" y="104" width="24" height="24" /><rect class="f-t3" x="102" y="104" width="24" height="24" />
+			<rect class="f-caixa" x="160" y="96" width="110" height="40" /><rect class="f-caixa" x="300" y="96" width="110" height="40" /><rect class="f-caixa" x="440" y="96" width="110" height="40" />
+			<text class="f-petit" x="75" y="148">M0</text><text class="f-petit" x="215" y="148">M1 (buida)</text><text class="f-petit" x="355" y="148">M2 (buida)</text><text class="f-petit" x="495" y="148">M3 (buida)</text>
+			<line class="f-linia" x1="36" y1="52" x2="36" y2="100" marker-end="url(#ft-punta)" />
+			<path class="f-linia-corall" d="M215,52 C215,80 70,76 62,100" style="fill: none" marker-end="url(#ft-corall)" />
+			<path class="f-linia-corall" d="M355,52 C355,82 92,74 88,100" style="fill: none" marker-end="url(#ft-corall)" />
+			<path class="f-linia-corall" d="M495,52 C495,86 116,70 114,100" style="fill: none" marker-end="url(#ft-corall)" />
+		</g>
+		<text class="f-etiqueta-forta f-inici" x="0" y="172" style="font-family: var(--font-text)">Inicialització paral·lela</text>
+		<g>
+			<rect class="f-t0" x="20" y="186" width="110" height="26" /><text class="f-tt0" x="75" y="199">thread 0</text>
+			<rect class="f-t1" x="160" y="186" width="110" height="26" /><text class="f-tt1" x="215" y="199">thread 1</text>
+			<rect class="f-t2" x="300" y="186" width="110" height="26" /><text class="f-tt2" x="355" y="199">thread 2</text>
+			<rect class="f-t3" x="440" y="186" width="110" height="26" /><text class="f-tt3" x="495" y="199">thread 3</text>
+			<rect class="f-caixa" x="20" y="240" width="110" height="40" /><rect class="f-t0" x="63" y="248" width="24" height="24" />
+			<rect class="f-caixa" x="160" y="240" width="110" height="40" /><rect class="f-t1" x="203" y="248" width="24" height="24" />
+			<rect class="f-caixa" x="300" y="240" width="110" height="40" /><rect class="f-t2" x="343" y="248" width="24" height="24" />
+			<rect class="f-caixa" x="440" y="240" width="110" height="40" /><rect class="f-t3" x="483" y="248" width="24" height="24" />
+			<line class="f-linia" x1="75" y1="212" x2="75" y2="244" marker-end="url(#ft-punta)" />
+			<line class="f-linia" x1="215" y1="212" x2="215" y2="244" marker-end="url(#ft-punta)" />
+			<line class="f-linia" x1="355" y1="212" x2="355" y2="244" marker-end="url(#ft-punta)" />
+			<line class="f-linia" x1="495" y1="212" x2="495" y2="244" marker-end="url(#ft-punta)" />
+			<text class="f-petit" x="75" y="292">M0</text><text class="f-petit" x="215" y="292">M1</text><text class="f-petit" x="355" y="292">M2</text><text class="f-petit" x="495" y="292">M3</text>
+		</g>
+	</svg>
+</Figura>
+
+Aquesta observació és el punt de partida del tema següent (descomposició de dades): no n'hi ha prou amb repartir la **feina** entre threads, cal repartir estratègicament les **dades** per maximitzar la localitat.
+
+<Eina nom="firsttouch">
+
+- Una pàgina va al node del **primer** thread que la toca, no del que més la fa servir.
+- Si inicialitzes en seqüencial, tot queda en un sol node: després, la majoria d'accessos són remots i aquest node es converteix en un coll d'ampolla.
+- Inicialitza les dades en paral·lel i amb el **mateix repartiment** que faràs servir per calcular.
+
+</Eina>
+
+<IdeaClau>A NUMA, qui inicialitza una dada decideix on viurà. Inicialitza en paral·lel, amb el mateix repartiment que el càlcul, perquè cada thread tingui les seves dades a prop.</IdeaClau>

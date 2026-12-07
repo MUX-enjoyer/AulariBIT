@@ -1,0 +1,206 @@
+---
+titol: "Descomposició recursiva: leaf"
+numero: 11
+resum: "Comprova que saps quantes tasques crea l'estratègia leaf, qui les crea i qui les executa, per què el creador pot ser un coll d'ampolla, què hi guanyes amb el cut-off i per què n'hi ha prou amb un `taskwait`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quantes tasques?" resposta="8">
+Un divide-and-conquer binari: cada crida en fa dues, fins als casos base.
+La crida inicial és a la profunditat 0, i les fulles són a la profunditat 3.
+
+Amb l'estratègia leaf, sense cut-off, quantes tasques es creen?
+
+<Explicacio valor="15">
+15 són **tots** els nodes de l'arbre.
+A leaf, a quins nodes es crea una tasca?
+</Explicacio>
+
+<Explicacio valor="14">
+Has comptat una tasca a cada crida menys la primera.
+A leaf, les crides internes les fa el thread del `single` ell mateix.
+</Explicacio>
+
+<Explicacio valor="3">
+3 és la profunditat. Quantes fulles té un arbre binari de profunditat 3?
+</Explicacio>
+
+<Explicacio>
+A leaf només es crea una tasca a cada fulla. Quantes fulles hi ha a la profunditat 3?
+</Explicacio>
+
+<Justificacio>
+A leaf es creen tasques **només a les fulles**. Un arbre binari de profunditat 3 en té $2^3 =$ **8**.
+
+Les crides internes no són tasques: les fa el thread del `single` mentre recorre l'arbre.
+
+<DibuixRecursio estrategia="leaf" nivells={3} peu="Els cercles són crides que fa el thread del `single`; les caixes, les 8 tasques que crea a les fulles." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Qui crea i qui executa?">
+A l'estratègia leaf, qui crea les tasques de les fulles i qui les executa?
+
+<Opcio bona>
+Les crea totes el thread del `single`; les executa qualsevol thread lliure.
+</Opcio>
+
+<Opcio>
+Les crea i les executa totes el thread del `single`.
+
+<Explicacio>
+Crear-les sí, però si també les executés ell, on seria el paral·lelisme?
+On van les tasques que crea?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cada thread crea les tasques de la seva part de l'arbre.
+
+<Explicacio>
+A leaf, les crides recursives no són tasques: són crides normals.
+Qui les fa, doncs?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Les crea el master i les executen els workers.
+
+<Explicacio>
+El `single` el fa **un** thread, no necessàriament el master.
+I el creador també executa tasques quan acaba de crear.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A leaf, **un sol** thread (el del `single`) recorre tot l'arbre i, a cada fulla, crea una tasca.
+Les tasques van a la pool, i les executa qualsevol thread lliure: els altres i, quan acaba de recórrer, també el creador.
+</Justificacio>
+</Tria>
+
+<Tria titol="Threads aturats">
+Fas servir leaf amb molts nivells. Les fulles són molt petites, i recórrer l'arbre és car.
+Mires el cronograma i veus que els threads passen molta estona sense fer res.
+
+Per què?
+
+<Opcio bona>
+Executen les tasques més de pressa del que el thread del `single` les crea, i queden esperant que n'hi hagi de noves.
+</Opcio>
+
+<Opcio>
+La barrera del `single` els fa esperar fins que s'ha recorregut tot l'arbre.
+
+<Explicacio>
+Mentre esperen a la barrera del `single`, els threads **sí** que executen les tasques de la pool.
+El problema és que la pool sovint és buida. Per què?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Hi ha poques tasques per a tants threads.
+
+<Explicacio>
+Amb molts nivells hi ha **moltes** fulles, i per tant moltes tasques.
+El problema no és quantes n'hi ha, sinó a quin ritme arriben a la pool.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+L'`atomic` del resultat fa que s'esperin els uns als altres.
+
+<Explicacio>
+L'`atomic` té un cost, però és una sola operació per fulla.
+Mira qui és l'únic que fa una feina llarga i seqüencial.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A leaf, **tota** la creació la fa un sol thread, i a més ha de recórrer l'arbre sencer.
+Si cada tasca és molt petita, els altres threads l'executen en un moment i tornen a la pool, que és buida: el creador és el **coll d'ampolla**, i hi ha load imbalance.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Leaf amb cut-off" resposta="4">
+Un divide-and-conquer binari té la crida inicial a la profunditat 0 i les fulles a la profunditat 4. Fas servir leaf amb `CUTOFF = 2`.
+
+```c
+else if (depth == CUTOFF) {
+    #pragma omp task          // una tasca continua tot el subarbre
+    { ... }
+}
+```
+
+Quantes tasques es creen?
+
+<Explicacio valor="16">
+16 són les fulles. Amb el cut-off, es creen tasques a les fulles?
+Mira a quina profunditat s'arriba a les fulles i compara-la amb `CUTOFF`.
+</Explicacio>
+
+<Explicacio valor="20">
+Les 4 tasques del tall, d'acord. Però les fulles són per sota del tall, dins d'una tasca que ja fa el subarbre sencer.
+Allà es creen tasques?
+</Explicacio>
+
+<Explicacio valor="2">
+2 és el `CUTOFF`. Quants nodes hi ha a la profunditat 2?
+</Explicacio>
+
+<Explicacio>
+Es crea una tasca a cada node de la profunditat `CUTOFF`, i a sota ja no.
+</Explicacio>
+
+<Justificacio>
+El thread del `single` només baixa fins a la profunditat 2. Allà hi ha $2^2 =$ **4** nodes, i a cadascun crea una tasca que fa el seu subarbre sencer, de manera seqüencial.
+
+Les fulles són a la profunditat 4, per sota del tall: el seu cas base es fa dins de la tasca, sense crear-ne cap més. Passes de 16 tasques petites a 4 de grosses, i el recorregut ja no el fa un sol thread.
+
+<DibuixRecursio estrategia="leaf" nivells={4} tall={2} peu="El thread del `single` només recorre els dos primers nivells. A la profunditat de tall crea 4 tasques, i cadascuna fa el seu subarbre." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="N'hi ha prou amb un taskwait?">
+A leaf, la crida inicial es fa així:
+
+```c
+#pragma omp parallel
+#pragma omp single
+{
+    crida_recursiva(...);
+    #pragma omp taskwait
+}
+```
+
+`taskwait` només espera les filles directes. Per què, aquí, espera totes les tasques de les fulles?
+
+<Opcio bona>
+Perquè les crides recursives no són tasques: totes les tasques de les fulles les crea la mateixa tasca, la del `single`.
+</Opcio>
+
+<Opcio>
+Perquè `taskwait` espera també els descendents.
+
+<Explicacio>
+Això és el que fa `taskgroup`, no `taskwait`.
+Mira qui crea cada tasca de les fulles.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No les espera: només espera la primera crida.
+
+<Explicacio>
+La primera crida no és cap tasca: és una crida normal del thread del `single`.
+Aleshores, de qui són filles les tasques de les fulles?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A leaf, les crides recursives són crides normals: les fa el thread del `single` dins de **la mateixa tasca**. Les tasques de les fulles són, doncs, **totes filles directes** d'aquesta tasca, i el `taskwait` les espera.
+
+De fet, aquí la barrera implícita del `single` també les esperaria.
+</Justificacio>
+</Tria>

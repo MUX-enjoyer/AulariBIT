@@ -1,0 +1,422 @@
+% Preàmbul comú dels documents de normes (disseny de la web i temari), amb l'estil del manual de
+% marca (Docus/marca/manual-de-marca.tex): mateixes lletres, marges, capçalera, apartats i quadres.
+% Es compila amb XeLaTeX des d'aquesta carpeta, dues vegades (índex i llistes).
+% L'isotip i l'imagotip els posa node Docus/marca/generador/prepara-manual.mjs entre INICI i FI LOGOS.
+\usepackage{fontspec}
+\usepackage[catalan]{babel}
+\providecommand{\directoriFonts}{marca/fonts/}
+\setmainfont{IBMPlexSans}[Path=\directoriFonts,Extension=.ttf,UprightFont=*-Regular,
+  BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setsansfont{IBMPlexSans}[Path=\directoriFonts,Extension=.ttf,UprightFont=*-Regular,
+  BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\newfontfamily\seminegreta{IBMPlexSans-SemiBold.ttf}[Path=\directoriFonts]
+\setmonofont{JetBrainsMono-Regular.ttf}[Path=\directoriFonts,Scale=MatchLowercase,
+  Ligatures=NoCommon,BoldFont=JetBrainsMono-Bold.ttf]
+\newfontfamily\fonttitols{ChakraPetch-SemiBold.ttf}[
+  Path=\directoriFonts,
+  BoldFont=ChakraPetch-Bold.ttf
+]
+\newfontfamily\fontetiqueta{ChakraPetch-SemiBold.ttf}[
+  Path=\directoriFonts,
+  LetterSpace=4
+]
+% Símbols que les lletres de la marca no tenen (controls del pas a pas, llapis, estrella).
+\newfontfamily\simbols{Noto Sans Symbols2}
+\newfontfamily\simbolsu{Noto Sans Symbols}
+\newcommand{\simb}[1]{{\simbols #1}}
+\usepackage[
+  left=22mm,right=22mm,top=31mm,bottom=34mm,
+  headheight=14pt,headsep=9.5mm,footskip=15mm
+]{geometry}
+\usepackage{xcolor,tikz,graphicx,array,etoolbox,tabularx,colortbl,enumitem}
+\graphicspath{{imatges/}}% captures/ i peces/ dels manuals
+\usetikzlibrary{svg.path,shapes.misc}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}% \path parteix les rutes llargues a qualsevol caràcter
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------------------------------------------------------------- Colors (els del manual)
+\definecolor{indi}{HTML}{2E2A6B}
+\definecolor{corall}{HTML}{FF6C4A}
+\definecolor{crema}{HTML}{FBF7F2}
+\definecolor{nit}{HTML}{1E1B4B}
+\definecolor{tintaclara}{HTML}{F6F1FF}
+\colorlet{fonspagina}{crema}
+\colorlet{tintapagina}{indi}
+\colorlet{titolpagina}{indi}
+\newcommand{\NomMarca}{\mbox{Aulari{\color{titolpagina}\bfseries BIT}}}
+\newcommand{\NomMarcaCap}{\mbox{Aulari{\color{titolpagina}BIT}}}
+\newcommand{\NomMarcaPeu}{\mbox{AulariBIT}}
+
+% Les variables de Web/src/layouts/Base.astro, una sèrie per aparença.
+\definecolor{c-fons}{HTML}{FBF7F2}\definecolor{c-targeta}{HTML}{F3EDE4}\definecolor{c-tinta}{HTML}{2E2A6B}
+\definecolor{c-suau}{HTML}{5C5891}\definecolor{c-vora}{HTML}{D9D4EA}
+\definecolor{f-fons}{HTML}{1E1B4B}\definecolor{f-targeta}{HTML}{28245E}\definecolor{f-tinta}{HTML}{F6F1FF}
+\definecolor{f-suau}{HTML}{B9B3E6}\definecolor{f-vora}{HTML}{45407E}
+\definecolor{k-fons}{HTML}{16162E}\definecolor{k-targeta}{HTML}{1F1F3A}\definecolor{k-tinta}{HTML}{D8D7E7}
+\definecolor{k-suau}{HTML}{B7B5D3}\definecolor{k-vora}{HTML}{3C3C59}
+\definecolor{p-fons}{HTML}{F4ECDE}\definecolor{p-targeta}{HTML}{EADECA}\definecolor{p-tinta}{HTML}{2E2A6B}
+\definecolor{p-suau}{HTML}{575388}\definecolor{p-vora}{HTML}{D5C9B5}
+
+% Colors «actius» de les mostres de la web (tk-…): \modeclar i \modefosc els canvien.
+\newcommand{\modeclar}{%
+  \colorlet{tk-fons}{c-fons}\colorlet{tk-targeta}{c-targeta}\colorlet{tk-tinta}{c-tinta}%
+  \colorlet{tk-suau}{c-suau}\colorlet{tk-vora}{c-vora}%
+  \colorlet{tk-accent}{indi}\colorlet{tk-sobre}{indi}%
+  \colorlet{tk-cancela}{c-tinta!14!c-targeta}}
+\newcommand{\modefosc}{%
+  \colorlet{tk-fons}{f-fons}\colorlet{tk-targeta}{f-targeta}\colorlet{tk-tinta}{f-tinta}%
+  \colorlet{tk-suau}{f-suau}\colorlet{tk-vora}{f-vora}%
+  \colorlet{tk-accent}{corall}\colorlet{tk-sobre}{nit}%
+  \colorlet{tk-cancela}{f-tinta!14!f-targeta}}
+\modeclar
+
+% ---------------------------------------------------------------- Pàgina (com el manual)
+\pagecolor{crema}\color{indi}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\nomdocument}{}
+\fancyhead[L]{\color{tintapagina}\small\nomdocument}
+\fancyhead[R]{\color{tintapagina}\small\href{https://aularibit.cat}{\NomMarcaCap{}.cat}}
+\fancyfoot[C]{\color{tintapagina}\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{portada}{
+  \fancyhf{}
+  \fancyfoot[C]{\color{indi}\small\NomMarcaPeu{} és un projecte independent de la FIB i la UPC.}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% \apartat{00 / Etiqueta}{Títol}: pàgina nova, la ratlla corall i el títol, com al manual.
+\newcommand{\apartattema}[4]{
+  \clearpage
+  \pagecolor{#1}\color{#2}
+  \colorlet{fonspagina}{#1}
+  \colorlet{tintapagina}{#2}
+  \ifstrequal{#1}{nit}{\colorlet{titolpagina}{corall}}{\colorlet{titolpagina}{#2}}
+  \phantomsection\addcontentsline{toc}{section}{#3 · #4}
+  \pdfbookmark[1]{#4}{apartat.\thepage}
+  {\color{corall}\rule{12mm}{1.2mm}}\hspace{3mm}{\small\bfseries #3}\par
+  \nobreak\vspace{4mm}
+  {\color{titolpagina}\fonttitols\LARGE\bfseries #4\par}
+  \nobreak\vspace{4mm}
+}
+\newcommand{\apartat}[2]{\apartattema{crema}{indi}{#1}{#2}}
+% Subapartat: el títol en Chakra Petch, com «A tenir en compte» del manual.
+\newcommand{\subapartat}[1]{\par\vspace{3mm}\phantomsection\addcontentsline{toc}{subsection}{#1}%
+  {\color{titolpagina}\fonttitols\large\bfseries #1\par}\nobreak\vspace{1mm}}
+% Títol petit, en negreta, com «D'on surt el nom» del manual.
+\newcommand{\titolet}[1]{\par\vspace{4mm}{\fonttitols\large\bfseries #1\par}\nobreak\vspace{1mm}}
+% Fitxa: dues columnes com les del manual de marca (nom | dades), sense capçalera.
+\newenvironment{fitxa}[1][.2]{\par\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.45}%
+  \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{#1\linewidth}L@{}}}{\endtabularx\endgroup\par}
+
+% Índex: només apartats i subapartats (els apartats ja porten «00 /»).
+\makeatletter
+\renewcommand{\tableofcontents}{\@starttoc{toc}}
+\renewcommand{\l@section}[2]{\par\vspace{2.2mm}{\fonttitols\bfseries #1\hfill #2\par}}
+\renewcommand{\l@subsection}[2]{\par{\small\hspace*{5mm}#1\dotfill #2\par}}
+\makeatother
+
+% Llista amb un quadradet corall (la «claus» del manual).
+\newenvironment{claus}{\begin{list}{{\color{corall}\rule[.25ex]{1.4mm}{1.4mm}}}{%
+  \setlength{\leftmargin}{5mm}\setlength{\labelsep}{2.5mm}\setlength{\itemsep}{1.6mm}%
+  \setlength{\parsep}{0pt}\setlength{\topsep}{1mm}}}{\end{list}}
+\setlist[itemize]{label={\color{corall}\rule[.25ex]{1.4mm}{1.4mm}},leftmargin=5mm,labelsep=2.5mm,itemsep=1.6mm,parsep=0pt,topsep=1mm}
+\setlist[enumerate]{leftmargin=7mm,itemsep=1.6mm,parsep=0pt,topsep=1mm}
+
+% ---------------------------------------------------------------- Quadres
+% Etiqueta indi amb les cantonades tallades (la del manual).
+\newcommand{\etiqueta}[1]{\tikz[baseline={([yshift=1.5pt]e.base)}]{\node[chamfered rectangle,fill=indi,text=crema,
+  chamfered rectangle corners={north west,south east},chamfered rectangle xsep=1.4mm,chamfered rectangle ysep=1.4mm,
+  inner xsep=1mm,inner ysep=1.2mm] (e) {#1};}}
+
+% Per què: el motiu, escrit en algun lloc (codi, decisions, notes del projecte).
+\newcommand{\perque}[1]{\par{\small\textbf{Per què:} #1}\par}
+% Per què deduït: el motiu no és escrit enlloc i l'he deduït. Surt amb † i un número, i va a la
+% llista del final per confirmar-lo.
+\newcounter{motiu}
+\newcommand{\prefixmotiu}{M}
+\newcommand{\marcamotiu}{\refstepcounter{motiu}%
+  \addcontentsline{mot}{subsection}{\prefixmotiu\themotiu}%
+  \textsuperscript{\color{corall}\bfseries †\,\prefixmotiu\themotiu}}
+\newcommand{\perqued}[1]{\par{\small\textbf{Per què}\marcamotiu\textbf{:} #1}\par}
+% A les taules: el text i la marca.
+\newcommand{\md}[1]{#1\,\marcamotiu}
+
+% Norma: el quadre «nota» del manual (vora fina de tinta sobre el fons de la pàgina).
+\newcommand{\norma}[2]{
+  \par\begingroup
+  \setlength{\fboxsep}{3.5mm}\setlength{\fboxrule}{.3pt}
+  \fcolorbox{tintapagina}{fonspagina}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      \setlength{\parskip}{3pt}\small\textbf{#1}\par #2\par
+    \end{minipage}%
+  }\par\endgroup
+}
+
+% Per decidir: la nota amb la ratlla corall (destaca) i l'etiqueta indi; va a la llista del final.
+\newcounter{decisio}
+\newcommand{\prefixdecisio}{D}
+\newcommand{\quadredecidir}[3]{%
+  \par\vspace{1mm}\noindent\begingroup
+  \begin{tikzpicture}
+    \node[inner sep=3.5mm,text width=\dimexpr\linewidth-7mm-1.3mm-.6pt\relax,draw=tintapagina,line width=.3pt,
+      fill=fonspagina,anchor=north west] (q) at (1.3mm,0)
+      {\setlength{\parskip}{3pt}\small{\bfseries\etiqueta{#1}}\par\vspace{.5mm}
+       {\fonttitols\normalsize\bfseries #2\par}#3};
+    \fill[corall] ([yshift=.15pt]q.north west) rectangle ([xshift=-1.3mm,yshift=-.15pt]q.south west);
+  \end{tikzpicture}\endgroup\par\vspace{1mm}}
+\newcommand{\perdecidir}[3][]{\refstepcounter{decisio}%
+  \ifstrempty{#1}{}{\label{#1}}%
+  \addcontentsline{dec}{subsection}{\prefixdecisio\thedecisio\quad #2}%
+  \quadredecidir{Per decidir · \prefixdecisio\thedecisio}{#2}{#3}}
+\newcommand{\opcions}[1]{\begin{claus}#1\end{claus}}
+\newcommand{\recomano}[1]{\par{\textbf{Recomanació:} #1}\par}
+\newcommand{\casella}{\tikz[baseline=-.6ex]\draw[tintapagina,line width=.6pt] (0,-1.6mm) rectangle (3.2mm,1.6mm);}
+
+% Llistes del final.
+\makeatletter
+\newcommand{\l@llista}[2]{\par{\small #1\dotfill #2\par}}
+\newcommand{\llistadecisions}{\begingroup\let\l@subsection\l@llista\@starttoc{dec}\endgroup}
+\newcommand{\llistamotius}{\begingroup\let\l@subsection\l@llista\@starttoc{mot}\endgroup}
+\makeatother
+
+% ---------------------------------------------------------------- Mostres de la web
+% \dosmodes{contingut}: el mateix contingut en mode clar (esquerra) i fosc (dreta), en caselles
+% amb el marc fi del manual.
+\newcommand{\panellmode}[2]{%
+  \begingroup\setlength{\fboxsep}{3mm}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{indi}{tk-fons}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+    \color{tk-tinta}\setlength{\parskip}{3mm}%
+    {\scriptsize\color{tk-suau}\bfseries #1\par}\centering #2\par
+  \end{minipage}}\endgroup}
+\newcommand{\dosmodes}[1]{\par\vspace{1mm}\noindent
+  \begin{minipage}[t]{.49\linewidth}\modeclar\panellmode{MODE CLAR}{#1}\end{minipage}\hfill
+  \begin{minipage}[t]{.49\linewidth}\modefosc\panellmode{MODE FOSC}{#1}\end{minipage}\modeclar\par\vspace{1mm}}
+
+% Escala de les mostres: 1 px de CSS = 0,6 pt (com al manual).
+\newcommand{\px}[1]{\fontsize{\fpeval{#1*0.6}}{\fpeval{#1*0.75}}\selectfont}
+% El tall de la web: a dalt a l'esquerra i a baix a la dreta (.tallat de Base.astro).
+\tikzset{
+  tallat/.style={chamfered rectangle,chamfered rectangle corners={north west,south east},
+    chamfered rectangle xsep=#1,chamfered rectangle ysep=#1},
+  tallat/.default=1.2mm,
+  lletraboto/.style={font=\fonttitols\px{15}\bfseries},
+}
+\newcommand{\BotoP}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=corall,text=tk-sobre,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+\newcommand{\BotoS}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=tk-targeta,text=tk-tinta,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+\newcommand{\BotoC}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=tk-cancela,text=tk-tinta,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+\newcommand{\BotoPorta}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=corall,text=tk-sobre,lletraboto,inner xsep=2.6mm,inner ysep=1.7mm,text width=34mm] (b) {#1\hfill$\rightarrow$};}
+\newcommand{\BotoEina}[1]{\tikz[baseline=(b.base)]\node[tallat=.7mm,fill=tk-targeta,text=tk-accent,font=\fonttitols\px{14}\bfseries,minimum width=6.5mm,minimum height=6.5mm,inner xsep=1.6mm] (b) {#1};}
+\newcommand{\BotoEinaHover}[1]{\tikz[baseline=(b.base)]\node[tallat=.7mm,fill=corall,text=tk-sobre,font=\fonttitols\px{14}\bfseries,minimum width=6.5mm,minimum height=6.5mm,inner xsep=1.6mm] (b) {#1};}
+\newcommand{\Pindola}[1]{\tikz[baseline=(b.base)]\node[rounded corners=3.2mm,draw=tk-vora,line width=.9pt,text=tk-tinta,font=\fonttitols\px{15}\bfseries,minimum height=6.5mm,inner xsep=2.8mm] (b) {#1};}
+\newcommand{\BotoInt}[1]{\tikz[baseline=(b.base)]\node[draw=tk-vora,line width=.9pt,fill=tk-fons,text=tk-tinta,font=\px{14},inner xsep=2mm,inner ysep=1.2mm] (b) {#1};}
+\newcommand{\BotoIntPremut}[1]{\tikz[baseline=(b.base)]\node[draw=corall,line width=.9pt,fill=corall,text=tk-sobre,font=\px{14},inner xsep=2mm,inner ysep=1.2mm] (b) {#1};}
+\newcommand{\Filtre}[1]{\tikz[baseline=(b.base)]\node[draw=tk-vora,line width=.9pt,text=tk-tinta,font=\fonttitols\px{14}\bfseries,inner xsep=2mm,inner ysep=1.2mm] (b) {#1};}
+% Com destaquem: per sobre (línia corall fina), on ets (barra corall gruixuda a un costat),
+% destacat (invertit), secundari (contorn de tinta), desactivat (gris).
+\newcommand{\Sobre}[1]{\tikz[baseline=(b.base)]\node[draw=corall,line width=1.2pt,text=tk-tinta,font=\fonttitols\px{14}\bfseries,inner xsep=2mm,inner ysep=1.2mm] (b) {#1};}
+\newcommand{\OnEts}[1]{\tikz[baseline=(b.base)]{\node[draw=tk-tinta,line width=.9pt,text=tk-tinta,font=\fonttitols\px{14}\bfseries,inner xsep=2mm,inner ysep=1.2mm] (b) {#1};
+  \fill[corall] (b.south west) rectangle ([yshift=1.6pt]b.south east);}}
+\newcommand{\Destacat}[1]{\tikz[baseline=(b.base)]\node[tallat=.5mm,fill=tk-tinta,text=tk-fons,font=\bfseries,inner xsep=1mm,inner ysep=.6mm] (b) {#1};}
+% Secundari per sobre: el contorn de tinta segueix el tall.
+\newcommand{\BotoSSobre}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=tk-targeta,draw=tk-tinta,line width=1.1pt,text=tk-tinta,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+% Icones de traç de la web (src/lib/icones.ts), dibuixades amb els mateixos camins SVG.
+\newcommand{\IconaSVG}[2][3.4mm]{\tikz[baseline=-.75ex]{\begin{scope}[x=#1/24,y=-#1/24,yshift=#1/2,xshift=0pt,line width=#1/12,line cap=round,line join=round]\draw svg {#2};\end{scope}}}
+\newcommand{\icDefinicio}{M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z}
+\newcommand{\icIdea}{M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z}
+\newcommand{\icCompte}{M12 3l10 18H2zM12 10v5M12 18v.01}
+\newcommand{\icNota}{M2 12c0-5.52 4.48-10 10-10c5.52 0 10 4.48 10 10c0 5.52-4.48 10-10 10c-5.52 0-10-4.48-10-10zM12 11v6M12 7.5v.01}
+% Caixa dels apunts amb la capçalera invertida: [amplada]{icona}{tipus}{text}{fons capçalera}{tinta capçalera}
+\newcommand{\CaixaInv}[6][58mm]{\begin{tikzpicture}[baseline=(current bounding box.north)]
+  \node[tallat=1.6mm,fill=tk-targeta,text=tk-tinta,text width=#1,inner sep=2.4mm,align=left,
+    path picture={\fill[#5] (path picture bounding box.north west) rectangle ([yshift=-6.2mm]path picture bounding box.north east);}] (q)
+  {\rule{0pt}{4.2mm}\par{\px{15}#4}};
+  \begin{scope}[shift={([xshift=2.6mm,yshift=-.45mm]q.north west)},scale=.427,yscale=-1,line width=.7pt,line cap=round,line join=round]
+    \def\dibuixaicona##1{\draw[#6] svg {##1};}\expandafter\dibuixaicona\expandafter{#2}
+  \end{scope}
+  \node[anchor=base west,text=#6,font=\fonttitols\px{12}\bfseries,inner sep=0pt] at ([xshift=7.6mm,yshift=-2.85mm]q.north west)
+  {\addfontfeature{LetterSpace=5}\MakeUppercase{#3}};
+\end{tikzpicture}}
+\newcommand{\BotoSec}[1]{\tikz[baseline=(b.base)]\node[draw=tk-tinta,line width=.9pt,text=tk-tinta,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+\newcommand{\BotoDesac}[1]{\tikz[baseline=(b.base)]\node[tallat=1mm,fill=tk-vora,text=tk-suau,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm] (b) {#1};}
+\newcommand{\FiltrePremut}[1]{\tikz[baseline=(b.base)]\node[draw=tk-tinta,line width=.9pt,fill=tk-tinta,text=tk-fons,font=\fonttitols\px{14}\bfseries,inner xsep=2mm,inner ysep=1.2mm] (b) {#1};}
+\newcommand{\EtiquetaWeb}[1]{\tikz[baseline=(b.base)]\node[draw=tk-vora,line width=.9pt,text=tk-suau,font=\fonttitols\px{12}\bfseries,inner xsep=1.4mm,inner ysep=.6mm] (b) {\addfontfeature{LetterSpace=4}#1};}
+\newcommand{\EtiquetaInt}[1]{\tikz[baseline=(b.base)]\node[fill=corall,text=tk-sobre,font=\fonttitols\px{12}\bfseries,inner xsep=1.4mm,inner ysep=.7mm] (b) {\addfontfeature{LetterSpace=5}\MakeUppercase{#1}};}
+\newcommand{\Enllac}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt,text=tk-tinta] (t) {#1};
+  \draw[corall,line width=1.1pt] ([yshift=-2pt]t.base west) -- ([yshift=-2pt]t.base east);}}
+\newcommand{\Travesser}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt,text=tk-tinta,font=\fonttitols\px{24}\bfseries] (t) {#1};
+  \draw[corall,line width=1.8pt] ([yshift=-3pt]t.base west) -- ([yshift=-3pt]t.base east);}}
+\newcommand{\CercleBuit}{\tikz[baseline=-.6ex]\draw[tk-vora,line width=1.2pt] (0,0) circle (1.6mm);}
+\newcommand{\CercleFet}{\tikz[baseline=-.6ex]{\fill[corall] (0,0) circle (1.6mm);
+  \draw[tk-sobre,line width=1pt,line cap=round,line join=round] (-.8mm,0) -- (-.2mm,-.6mm) -- (.9mm,.6mm);}}
+\newcommand{\CercleVist}{\tikz[baseline=-.6ex]\draw[corall,line width=1.2pt,dash pattern=on .9pt off .9pt] (0,0) circle (1.6mm);}
+\newcommand{\CercleMeitat}{\tikz[baseline=-.6ex]{\draw[tk-vora,line width=1.2pt] (0,0) circle (1.6mm);
+  \draw[corall,line width=1.2pt] (90:1.6mm) arc (90:-90:1.6mm);}}
+\newcommand{\Porta}[1]{\tikz[baseline=(b.base)]\node[draw=tk-vora,line width=.9pt,text=tk-tinta,font=\px{13},minimum size=5.5mm,inner sep=0pt] (b) {#1};}
+\newcommand{\PortaFeta}[1]{\tikz[baseline=(b.base)]\node[fill=corall,text=tk-sobre,font=\px{13},minimum size=5.5mm,inner sep=0pt] (b) {#1};}
+\newcommand{\Targeta}[3][46mm]{\tikz\node[tallat=1.6mm,fill=tk-targeta,text=tk-tinta,text width=#1,inner sep=2.6mm,align=left]
+  {{\fonttitols\px{20}\bfseries #2\par}\vspace{1mm}{\px{14}\color{tk-suau}#3}};}
+\newcommand{\CaixaRatlla}[3][46mm]{\tikz{\node[fill=tk-targeta,text=tk-tinta,text width=#1,inner sep=2.6mm,align=left] (q)
+  {{\fonttitols\px{20}\bfseries #2\par}\vspace{1mm}{\px{14}#3}};
+  \fill[corall] (q.north west) rectangle ([xshift=1.2mm]q.south west);}}
+% Caixa dels apunts: [amplada]{nom}{text}{color de la ratlla}{color del nom}
+\newcommand{\CaixaApunts}[5][58mm]{\tikz{\node[tallat=1.6mm,fill=tk-targeta,text=tk-tinta,text width=#1,inner sep=2.4mm,align=left] (q)
+  {{\fonttitols\px{12}\bfseries\color{#5}\addfontfeature{LetterSpace=5}\MakeUppercase{#2}\par}\vspace{.5mm}{\px{15}#3}};
+  \fill[#4] (q.north west) rectangle ([xshift=1.1mm]q.south west);}}
+% Mostra de color (la del manual).
+\newcommand{\mostrapetita}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.3pt}\fcolorbox{tintapagina}{#1}{\rule{0pt}{5mm}\rule{9mm}{0pt}}}}
+
+% Taules, com al manual: \small, una línia sota la capçalera i prou.
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{2mm}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\arrayrulecolor{indi}
+
+
+% ---------------------------------------------------------------- Sí / No (els del manual)
+\newcommand{\Si}{\mbox{\tikz[x=1mm,y=1mm,baseline=-.65ex]{\draw[line width=1.4pt,line cap=round,line join=round] (0,1.7) -- (1.5,0) -- (4.1,4);}\hspace{1.2mm}{\fontsize{12}{14}\selectfont\bfseries Sí}}}
+\newcommand{\No}{\mbox{\tikz[x=1mm,y=1mm,baseline=-.65ex]{\draw[line width=1.4pt,line cap=round] (0,0) -- (3.6,3.6) (0,3.6) -- (3.6,0);}\hspace{1.2mm}{\fontsize{12}{14}\selectfont\bfseries No}}}
+% Subratllat corall de l'eslògan.
+\newcommand{\subratllat}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt] (t) {#1};
+  \draw[corall,line width=1.6pt] ([yshift=-3.6pt]t.base west) -- ([yshift=-3.6pt]t.base east);}}
+% Una casella amb el fons del mode actiu (\modeclar o \modefosc) i el marc fi.
+\newcommand{\caixamode}[2][17mm]{\begingroup\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{indi}{tk-fons}{\parbox[c][#1][c]{\dimexpr\linewidth-.6pt\relax}{\centering\color{tk-tinta}#2}}\endgroup}
+% \sino[alçada]{no}{sí}{peu del no}{peu del sí}: mal a l'esquerra, bé a la dreta (mode clar).
+\newcommand{\sino}[5][17mm]{\par\vspace{1mm}\noindent\begingroup\setlength{\parskip}{0pt}%
+  \begin{minipage}[t]{.485\linewidth}\No\par\vspace{1.5mm}\caixamode[#1]{#2}\par\vspace{1.2mm}{\small\raggedright #4\par}\end{minipage}\hfill
+  \begin{minipage}[t]{.485\linewidth}\Si\par\vspace{1.5mm}\caixamode[#1]{#3}\par\vspace{1.2mm}{\small\raggedright #5\par}\end{minipage}\par\endgroup\vspace{2mm}}
+% \sinomodes: el mateix, amb una casella en clar i una en fosc a cada costat.
+\newcommand{\sinomodes}[5][15mm]{\par\vspace{1mm}\noindent\begingroup\setlength{\parskip}{0pt}%
+  \begin{minipage}[t]{.485\linewidth}\No\par\vspace{1.5mm}\caixamode[#1]{#2}\par\vspace{1mm}{\modefosc\caixamode[#1]{#2}}\par\vspace{1.2mm}{\small\raggedright #4\par}\end{minipage}\hfill
+  \begin{minipage}[t]{.485\linewidth}\Si\par\vspace{1.5mm}\caixamode[#1]{#3}\par\vspace{1mm}{\modefosc\caixamode[#1]{#3}}\par\vspace{1.2mm}{\small\raggedright #5\par}\end{minipage}\par\endgroup\modeclar\vspace{2mm}}
+% Encara per decidir: es diu a dubtes.html.
+\newcommand{\pendent}[1]{\tikz[baseline=(e.base)]\node[draw=corall,line width=.7pt,text=indi,font=\scriptsize\bfseries,inner xsep=1.2mm,inner ysep=.8mm] (e) {Pendent · #1};}
+
+% ---------------------------------------------------------------- Logos
+
+% ---------------------------------------------------------------- Format comú dels manuals
+% Una regla: el nom i el text a l'esquerra, l'exemple a la dreta. Separades amb aire i una ratlla fina.
+\newcommand{\regla}[3]{\par\noindent\begin{minipage}[t]{.5\linewidth}\vspace{0pt}\raggedright
+  {\fonttitols\bfseries #1\par}\vspace{.8mm}{\small #2\par}\end{minipage}\hfill
+  \begin{minipage}[t]{.46\linewidth}\vspace{0pt}\centering #3\end{minipage}\par
+  \nopagebreak\vspace{1.5mm}\nopagebreak\noindent{\color{c-vora}\rule{\linewidth}{.4pt}}\par\vspace{1.5mm}}
+% Una regla amb un exemple ample: el nom i el text a dalt, l'exemple a sota, centrat. Tot en un bloc.
+\newcommand{\reglaample}[3]{\par\noindent\begin{minipage}{\linewidth}\raggedright
+  {\fonttitols\bfseries #1\par}\vspace{.8mm}{\small #2\par}\vspace{3mm}
+  {\centering #3\par}\end{minipage}\par
+  \nopagebreak\vspace{3mm}\nopagebreak\noindent{\color{c-vora}\rule{\linewidth}{.4pt}}\par\vspace{2mm}}
+% Totes les imatges de la web tenen la mateixa escala (0,1 mm per píxel, 254 ppp al PNG): així una peça
+% es veu igual de gran a tot arreu. \mida{fitxer}: a la seva mida; si no hi cap, a l'amplada que hi ha.
+\newsavebox{\caixaimatge}
+\newcommand{\mida}[2][\linewidth]{\sbox{\caixaimatge}{\includegraphics{#2}}%
+  \ifdim\wd\caixaimatge>#1\resizebox{#1}{!}{\usebox{\caixaimatge}}\else\usebox{\caixaimatge}\fi}
+% Una pàgina sencera de la web, amb vora fina: \pantalla[alçada]{fitxer} (de captures/).
+% A la seva mida; si és més alta que l'alçada, es talla per baix (no s'encongeix).
+\newcommand{\pantalla}[2][60mm]{\sbox{\caixaimatge}{\mida{captures/#2}}%
+  \begin{tikzpicture}\ifdim\ht\caixaimatge>#1\relax
+    \clip (0,0) rectangle (\wd\caixaimatge,-#1);
+    \node[anchor=north west,inner sep=0pt] at (0,0) {\usebox{\caixaimatge}};
+    \draw[c-vora,line width=.8pt] (0,-#1) rectangle (\wd\caixaimatge,0);
+  \else
+    \node[anchor=north west,inner sep=0pt] (i) at (0,0) {\usebox{\caixaimatge}};
+    \draw[c-vora,line width=.5pt] (i.south west) rectangle (i.north east);
+  \fi\end{tikzpicture}}
+% Una peça real de la web, retallada: \peca[amplada]{nom} (mode clar) i \peces[amplada]{nom} (clar i fosc, una sota l'altra)
+\newcommand{\peca}[2][]{\mida{peces/#2-clar}}
+\newcommand{\peces}[2][.9\linewidth]{\includegraphics[width=#1,height=22mm,keepaspectratio]{peces/#2-clar}\par\vspace{1mm}%
+  \includegraphics[width=#1,height=22mm,keepaspectratio]{peces/#2-fosc}}
+% Número rodó (corall) per assenyalar parts d'una captura
+\newcommand{\numero}[1]{\tikz[baseline=(n.base)]\node[circle,fill=corall,text=indi,font=\fonttitols\footnotesize\bfseries,inner sep=0pt,minimum size=4.2mm] (n) {#1};}
+% Captura amb números: \captura[amplada]{fitxer}{n/x/y/nx/ny, ...}
+% (x,y): el punt que s'assenyala, de 0 a 1 des de dalt a l'esquerra. (nx,ny): on va el número.
+% nx=-9: al marge esquerre, a l'altura ny; nx=9: al marge dret; ny=-9: a sobre, a l'x nx; ny=9: a sota.
+% Una línia corall fina va del número al punt. La captura deixa 6 mm de marge a cada costat.
+\newcommand{\captura}[3][\dimexpr\linewidth-12mm\relax]{\begin{tikzpicture}
+  \node[anchor=south west,inner sep=0pt] (img) {\mida[#1]{captures/#2}};
+  \draw[c-vora,line width=.5pt] (img.south west) rectangle (img.north east);
+  \path ([xshift=-6mm]img.south west) ([xshift=6mm]img.north east);
+  \begin{scope}[x={(img.south east)},y={(img.north west)}]
+    \foreach \n/\x/\y/\nx/\ny in {#3}{
+      \coordinate (t) at (\x,{1-\y});
+      \ifdim\nx pt<-1pt \coordinate (p) at ([xshift=-3.4mm]0,{1-\ny});
+      \else\ifdim\nx pt>1pt \coordinate (p) at ([xshift=3.4mm]1,{1-\ny});
+      \else\ifdim\ny pt<-1pt \coordinate (p) at ([yshift=3.4mm]\nx,1);
+      \else\ifdim\ny pt>1pt \coordinate (p) at ([yshift=-3.4mm]\nx,0);
+      \else \coordinate (p) at (\nx,{1-\ny});\fi\fi\fi\fi
+      \draw[corall,line width=.6pt] (p) -- (t);
+      \fill[corall] (t) circle (.45mm);
+      \node[circle,fill=corall,text=indi,draw=crema,line width=.6pt,font=\fonttitols\footnotesize\bfseries,inner sep=0pt,minimum size=4.2mm] at (p) {\n};}
+  \end{scope}\end{tikzpicture}}
+% Llista de números d'una captura: què és i per què
+\newenvironment{numeros}{\par\begingroup\small\setlength{\tabcolsep}{1.6mm}\renewcommand{\arraystretch}{1.4}%
+  \tabularx{\linewidth}{@{}c>{\raggedright\arraybackslash}p{.24\linewidth}L@{}}}{\endtabularx\endgroup\par}
+\newcommand{\nn}[3]{\numero{#1} & \textbf{#2} & #3\\}
+% Una cosa que no sé: la pregunto
+\newcommand{\pregunta}[1]{\tikz[baseline=(e.base)]\node[draw=corall,line width=.7pt,text=indi,font=\scriptsize\bfseries,inner xsep=1.2mm,inner ysep=.8mm] (e) {Per què? · #1};}
+% Capçalera de taula amb aire
+\newcommand{\capcalera}{\\[1mm]\hline\noalign{\vspace{1.6mm}}}
+
+% INICI LOGOS
+\newcommand{\Isotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,33.6) rectangle (145.5,125);
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (100,40) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\end{tikzpicture}}}
+
+\newcommand{\Imagotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,10.26) rectangle (772.637,140.4);
+\begin{scope}[shift={(-6.05,-11.9)},scale=1.1]
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (99,42) -- (101,42) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=none,draw=indi,line width=2.2pt] (100,44) -- (100,33.6);
+\path[fill=none,draw=indi,line width=2.2pt] (100,30.1) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,117) -- (69.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,128.5) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,117) -- (130.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,128.5) circle[radius=3.5];
+\end{scope}
+\begin{scope}[shift={(151.4,119)},scale=0.113429]
+\path[fill=indi,draw=none] (55,-105) -- (55,-498) -- (187,-498) -- (187,-146) -- (221,-112) -- (301,-112) -- (399,-210) -- (399,-498) -- (531,-498) -- (531,0) -- (409,0) -- (409,-85) -- (323,0) -- (160,0) -- (55,-105) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(218.436,119)},scale=0.113429]
+\path[fill=indi,draw=none] (65,-714) -- (197,-714) -- (197,0) -- (65,0) -- (65,-714) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(248.155,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(313.376,119)},scale=0.113429]
+\path[fill=indi,draw=none] (60,-498) -- (182,-498) -- (182,-415) -- (262,-498) -- (404,-498) -- (404,-386) -- (289,-386) -- (192,-286) -- (192,0) -- (60,0) -- (60,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(359.768,119)},scale=0.113429]
+\path[fill=indi,draw=none] (70,-498) -- (202,-498) -- (202,0) -- (70,0) -- (70,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(390.621,119)},scale=0.113429]
+\path[fill=corall,draw=none] (65,-700) -- (504,-700) -- (604,-600) -- (604,-404) -- (564,-363) -- (635,-291) -- (635,-108) -- (527,0) -- (65,0) -- (65,-700) -- cycle (434,-407) -- (470,-443) -- (470,-551) -- (435,-586) -- (198,-586) -- (198,-407) -- (434,-407) -- cycle (458,-114) -- (501,-157) -- (501,-255) -- (458,-298) -- (198,-298) -- (198,-114) -- (458,-114) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(466.618,119)},scale=0.113429]
+\path[fill=corall,draw=none] (70,-700) -- (206,-700) -- (206,0) -- (70,0) -- (70,-700) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(497.924,119)},scale=0.113429]
+\path[fill=corall,draw=none] (224,-585) -- (15,-585) -- (15,-700) -- (569,-700) -- (569,-585) -- (360,-585) -- (360,0) -- (224,0) -- (224,-585) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(591.163,119)},scale=0.113429]
+\path[fill=indi,draw=none] (50,-102) -- (50,-396) -- (151,-498) -- (425,-498) -- (528,-394) -- (528,-302) -- (396,-302) -- (396,-351) -- (361,-386) -- (217,-386) -- (182,-351) -- (182,-147) -- (217,-112) -- (361,-112) -- (396,-147) -- (396,-196) -- (528,-196) -- (528,-104) -- (425,0) -- (151,0) -- (50,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(654.456,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(719.677,119)},scale=0.113429]
+\path[fill=indi,draw=none] (105,-102) -- (105,-387) -- (15,-387) -- (15,-498) -- (107,-498) -- (107,-660) -- (237,-660) -- (237,-498) -- (389,-498) -- (389,-386) -- (237,-386) -- (237,-145) -- (271,-112) -- (389,-112) -- (389,0) -- (208,0) -- (105,-102) -- cycle ;
+\end{scope}
+\path[fill=none,draw=indi,line width=4pt] (375.195,64.013) -- (375.195,53.086);
+\path[fill=none,draw=indi,line width=4pt] (375.195,47.086) circle[radius=6];
+\path[fill=none,draw=indi,line width=4pt] (577.665,111) circle[radius=6];
+\end{tikzpicture}}}
+% FI LOGOS

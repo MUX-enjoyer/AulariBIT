@@ -1,0 +1,385 @@
+---
+titol: "Operacions que accedeixen a la representació"
+numero: 9
+resum: "Comprova que saps fer una cerca recursiva amb immersió, què fa `concat` amb la llista que rep, en quin ordre van les línies de `revessar`, i què passa amb aquestes operacions si canvia la representació."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Omple
+	titol="La cerca recursiva"
+	codi={`bool cerca(const T& x) const {
+    return cerca_pila_node(___, x);
+}
+
+static bool cerca_pila_node(node_pila* n, const T& x) {
+    if (___) return false;
+    else if (___) return true;
+    else return cerca_pila_node(___, x);
+}`}
+>
+Completa la cerca recursiva en una `stack`, amb l'operació auxiliar.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`cim`
+
+<Explicacio>
+`cim` és on comença la cadena de la pila. Qui fa el pas de la pila al primer node?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`n == nullptr`
+
+<Explicacio si="3">
+Si `n` val `nullptr`, la cadena s'ha acabat sense trobar `x`. Què ha de retornar, llavors?
+</Explicacio>
+
+<Explicacio>
+`n == nullptr` és una pregunta: va en una condició.
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`n->info == x`
+
+<Explicacio si="2">
+Abans de mirar `n->info` cal saber que `n` no és `nullptr`. Quina condició ho comprova, i on ha d'anar?
+</Explicacio>
+
+<Explicacio>
+`n->info == x` és una pregunta: va en una condició.
+</Explicacio>
+</Peca>
+
+<Peca va="4">
+`n->seg`
+
+<Explicacio si="1">
+A l'operació pública no hi ha cap `n`: és el paràmetre de l'auxiliar.
+</Explicacio>
+
+<Explicacio>
+`n->seg` és el node següent. On es fa servir per continuar la cerca?
+</Explicacio>
+</Peca>
+
+<Peca>
+`*this`
+
+<Explicacio si="1">
+`*this` és la pila sencera, i l'auxiliar rep un `node_pila*`. La recursió no va de pila en pila, sinó de node en node.
+</Explicacio>
+
+<Explicacio si="4">
+`cerca_pila_node` és `static`: no té paràmetre implícit. I la recursió no va de pila en pila, sinó de node en node.
+</Explicacio>
+
+<Explicacio>
+`*this` és la pila sencera, no un node.
+</Explicacio>
+</Peca>
+
+<Peca>
+`n->seg == nullptr`
+
+<Explicacio si="2">
+Amb aquesta condició, la cerca s'aturaria a l'últim node sense mirar-lo. I si la pila és buida, `n->seg` petaria.
+</Explicacio>
+
+<Explicacio>
+Aquesta condició mira el node **següent**, no el que tens.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+```cpp
+bool cerca(const T& x) const {
+    return cerca_pila_node(cim, x);
+}
+
+static bool cerca_pila_node(node_pila* n, const T& x) {
+    if (n == nullptr) return false;
+    else if (n->info == x) return true;
+    else return cerca_pila_node(n->seg, x);
+}
+```
+
+- L'operació pública fa el pas de la pila al seu primer node: `cim`.
+- L'auxiliar recorre la cadena de node en node. És `static` perquè no fa servir el paràmetre implícit.
+- El cas `n == nullptr` va primer: abans de fer `n->info`, `n` ha d'apuntar a un node.
+</Justificacio>
+</Omple>
+
+<Tria titol="Què li passa a la llista b?">
+`a` és la llista $[5, 8]$ i `b` és $[1, 2]$. Com queda `b` després de `a.concat(b)`?
+
+<Opcio bona>
+Buida, amb els tres punters a `nullptr`.
+</Opcio>
+
+<Opcio>
+Igual: $[1, 2]$, perquè `concat` en copia els elements.
+
+<Explicacio>
+`concat` no crea cap node. Mira què fa amb `l.primer_node` i qui hi apunta després.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Igual: $[1, 2]$, compartint els nodes amb `a`.
+
+<Explicacio>
+Això trencaria l'invariant: dues llistes no poden compartir nodes. Mira les últimes línies de `concat`, què fan amb `l`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Igual: $[1, 2]$, amb el punt d'interès a la dreta de tot.
+
+<Explicacio>
+`concat` sí que toca `l.act`, però no és l'únic que hi canvia. Mira què fa amb els altres atributs de `l`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`concat` enganxa la cadena de `b` darrere de l'últim node de `a`, sense copiar res. Després, `b` es queda buida: `primer_node`, `ultim_node` i `act` a `nullptr`, i `longitud` a 0.
+Si no, les dues llistes compartirien els nodes 1 i 2, i quan una es destruís, l'altra es quedaria amb punters penjants.
+
+<DibuixEnllac elements={[5, 8, 1, 2]} doble ressalta={[2, 3]} variables={[{ nom: 'a.primer_node', a: 0 }, { nom: 'a.ultim_node', a: 3 }]} peu="a després de concat: [5, 8, 1, 2]. Els nodes 1 i 2 són els que eren de b." />
+</Justificacio>
+</Tria>
+
+<Ordena titol="Les línies del revessar">
+Posa en ordre les línies de `revessar`, que gira l'ordre dels elements de la `Llista` intercanviant `seg` i `ant` a cada node.
+
+<Peca>
+`node_llista* n = primer_node;`
+
+<Explicacio>
+`n` s'ha de definir abans de fer-lo servir.
+</Explicacio>
+</Peca>
+
+<Peca>
+`while (n != nullptr) {`
+
+<Explicacio>
+El bucle comença quan `n` ja apunta al primer node, i abraça el que s'ha de fer amb cada node.
+</Explicacio>
+</Peca>
+
+<Peca>
+`swap(n->seg, n->ant);`
+
+<Explicacio si="despres">
+Si `n` avança abans de l'intercanvi, es mou cap a l'anterior: amb el primer node, `n->ant` és `nullptr`, i el bucle s'acabaria de seguida.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia es fa una vegada per node, dins del bucle.
+</Explicacio>
+</Peca>
+
+<Peca>
+`n = n->ant;`
+
+<Explicacio si="abans">
+Si `n` avança abans de l'intercanvi, segueix l'`ant` original: va cap a l'anterior, no cap al següent.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia fa avançar `n`, dins del bucle.
+</Explicacio>
+</Peca>
+
+<Peca>
+`}`
+
+<Explicacio>
+El bucle es tanca després de les dues línies que es fan amb cada node.
+</Explicacio>
+</Peca>
+
+<Peca>
+`swap(primer_node, ultim_node);`
+
+<Explicacio si="abans">
+Si els extrems s'intercanvien abans del bucle, `n` començaria per l'antic últim, i el recorregut no passaria per tots els nodes.
+</Explicacio>
+
+<Explicacio>
+Els extrems s'intercanvien un sol cop, quan tots els nodes ja s'han girat.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+```cpp
+void revessar() {
+    node_llista* n = primer_node;
+    while (n != nullptr) {
+        swap(n->seg, n->ant);
+        n = n->ant;          // després de l'intercanvi, ant és l'antic seg
+    }
+    swap(primer_node, ultim_node);
+}
+```
+
+A cada node, primer s'intercanvien els punters i després s'avança. Com que ja s'han intercanviat, el node següent de l'original és a `ant`. Al final, el primer passa a ser l'últim i a l'inrevés.
+
+<DibuixEnllac elements={[2, 8, 5]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 2 }]} peu="[5, 8, 2] després de revessar: [2, 8, 5], amb els mateixos nodes." />
+</Justificacio>
+</Ordena>
+
+<Tria titol="Si canvia la representació">
+La `stack` té la `cerca` del capítol, feta des de dins. Un dia es canvia la representació de la pila: en lloc de nodes, un `vector`. Què cal tornar a escriure?
+
+<Opcio bona>
+La `cerca`, i totes les operacions de la classe que treballen amb els nodes.
+</Opcio>
+
+<Opcio>
+Res: la `cerca` ja era de la pila i continua funcionant.
+
+<Explicacio>
+La `cerca` recorre `node_pila*` des de `cim`. Amb un vector, existeixen aquests nodes?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Les funcions de fora de la classe que fan servir `push`, `pop` i `top`.
+
+<Explicacio>
+Les operacions públiques es diuen igual i fan el mateix: qui només les fa servir no sap com és la pila per dins.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Només les operacions que modifiquen la pila, com `push` i `pop`.
+
+<Explicacio>
+Una operació que no modifica la pila també pot treballar amb els nodes. La `cerca`, com recorre la pila?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+És l'inconvenient de les operacions que accedeixen a la representació: queden lligades a com és la classe per dins. Si la representació canvia, totes les operacions que fan servir els nodes (les de la classe i les que s'hi afegeixen, com la `cerca`) s'han de tornar a escriure.
+
+Les funcions de fora de la classe, que només fan servir operacions públiques, no s'han de tocar. A canvi d'aquesta modularitat, la `cerca` des de fora hauria d'anar fent `pop` d'una còpia de la pila.
+</Justificacio>
+</Tria>
+
+<Omple
+	titol="Elimina mentre recorres"
+	codi={`void elimina_parells() {
+    node_llista* p = primer_node;
+    while (p != nullptr) {
+        if (p->info % 2 == 0) p = ___;
+        else p = ___;
+    }
+    act = nullptr;
+}`}
+>
+Completa `elimina_parells`, que treu tots els elements parells de la `Llista`.
+`treu_node(p)` treu el node de `p`, l'allibera i retorna el node que el seguia.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`treu_node(p)`
+
+<Explicacio si="2">
+Si el node no és parell, s'ha de quedar a la llista.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`p->seg`
+
+<Explicacio si="1">
+`p = p->seg` no treu cap node, i el parell es quedaria a la llista.
+</Explicacio>
+</Peca>
+
+<Peca>
+`p->ant`
+
+<Explicacio>
+El recorregut va del primer cap a l'últim.
+Cap on porta `ant`?
+</Explicacio>
+</Peca>
+
+<Peca>
+`nullptr`
+
+<Explicacio>
+`p = nullptr` acabaria el recorregut en aquell node, i els de darrere no es mirarien mai.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Si el node es treu, el següent ens el dona `treu_node`, perquè després del `delete` ja no podem llegir `p->seg`. Si no es treu, avancem com sempre.
+
+```cpp
+while (p != nullptr) {
+    if (p->info % 2 == 0) p = treu_node(p);
+    else p = p->seg;
+}
+```
+</Justificacio>
+</Omple>
+
+<Tria titol="Sense saltar el node nou">
+Un company ha escrit `afegeix_mitjanes` avançant amb `p = p->seg` en lloc de `p = nou->seg`:
+
+```cpp
+while (p != nullptr and p->seg != nullptr) {
+    node_llista* nou = new node_llista;
+    nou->info = (p->info + p->seg->info) / 2;
+    nou->ant = p;
+    nou->seg = p->seg;
+    p->seg->ant = nou;
+    p->seg = nou;
+    ++longitud;
+    p = p->seg;
+}
+```
+
+Què passa amb la llista $[2, 8]$?
+
+<Opcio bona>
+El bucle no s'acaba mai.
+</Opcio>
+
+<Opcio>
+Queda $[2, 5, 8]$, com amb el codi del capítol.
+
+<Explicacio>
+Després d'afegir el 5, on va `p` amb `p = p->seg`?
+I quina parella mira la volta següent?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Queda $[2, 5, 6, 8]$: una mitjana de més, i prou.
+
+<Explicacio>
+Segueix una volta més: després del 6, quina parella toca? I la següent?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `p = p->seg`, `p` va a parar al node que acabem d'afegir, i el tractem com si fos dels de la llista original.
+Cada volta afegeix un node entre el nou i el 8:
+
+- *Entre el 2 i el 8, un 5; `p` va al 5.*
+- *Entre el 5 i el 8, un 6; `p` va al 6.*
+- *Entre el 6 i el 8, un 7; `p` va al 7.*
+- *Entre el 7 i el 8, un altre 7, i així per sempre: $(7 + 8) / 2 = 7$.*
+
+`p` mai no arriba al 8, i la condició del `while` sempre es compleix.
+Amb `p = nou->seg`, saltem el node nou i anem directament al 8.
+</Justificacio>
+</Tria>

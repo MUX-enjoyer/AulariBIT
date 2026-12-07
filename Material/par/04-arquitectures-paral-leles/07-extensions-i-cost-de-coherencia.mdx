@@ -1,0 +1,71 @@
+---
+titol: "Extensions del MSI i cost en bits"
+numero: 7
+resum: "El MSI fa massa trànsit en alguns casos comuns, i per això existeixen MESI, MOSI i MSIF. A més, mantenir la coherència costa uns bits d'estat per línia: veuràs com es calcula aquest cost."
+estat: esborrany
+paginaPdf: 34
+autors:
+  - roger-bitlloch
+---
+
+## Optimitzacions del MSI: MESI, MOSI, MSIF
+
+MSI és funcional però té casos comuns on fa massa trànsit. Per això apareixen extensions amb estats addicionals:
+
+- **MESI** (+E, *Exclusive*): una línia neta que **només existeix en una cache**. Com que ningú més la té, es pot passar de E → M **sense cap transacció de bus** (s'estalvia el BusUpgr). Si un altre core la demana, E passa a S.
+- **MOSI** (+O, *Owned*): una línia *dirty* que es pot compartir **sense actualitzar memòria**. La cache en estat O actua com a «propietària»: serveix les dades quan altres les demanen. La memòria principal s'actualitza només quan la línia O s'expulsa.
+- **MSIF** (+F, *Forward*): quan hi ha diverses còpies netes (S), una es designa com a *forwarder* perquè sigui ella (i no la memòria) qui respongui peticions. Típicament, la darrera cache que va demanar la línia pren el rol F (explotant localitat temporal), mentre la resta queden en S.
+
+Aquestes extensions es poden combinar: MESIF, MOESI, MOESIF, segons la implementació.
+
+<Exemple titol="Llegir i després escriure, sol">Un core llegeix una línia que no té ningú i després l'escriu. Amb **MSI**: BusRd (I → S) i després BusUpgr (S → M), dues transaccions. Amb **MESI**: BusRd (I → E, perquè ningú més la té) i després E → M sense dir res al bus, una sola transacció.</Exemple>
+
+<Figura miniatura peu="El mateix core llegeix una línia que no té ningú i després l'escriu. Amb MSI, cada pas surt al bus (dues transaccions). Amb MESI, la lectura deixa la línia en E i l'escriptura passa a M sense tocar el bus: el BusUpgr (corall) desapareix.">
+<DibuixCronograma nu titol="MSI" files={['core', 'bus']} fins={8} pas={0} escala={44} trams={[{ f: 0, de: 0, a: 3.5, text: 'PrRd: I → S', tipus: 't0' }, { f: 0, de: 4, a: 7.5, text: 'PrWr: S → M', tipus: 't0' }, { f: 1, de: 0, a: 1.6, text: 'BusRd', tipus: 't1' }, { f: 1, de: 4, a: 6, text: 'BusUpgr', tipus: 'ressalt' }]} />
+<DibuixCronograma nu titol="MESI" files={['core', 'bus']} fins={8} pas={0} escala={44} trams={[{ f: 0, de: 0, a: 3.5, text: 'PrRd: I → E', tipus: 't0' }, { f: 0, de: 4, a: 7.5, text: 'PrWr: E → M', tipus: 't0' }, { f: 1, de: 0, a: 1.6, text: 'BusRd', tipus: 't1' }]} />
+</Figura>
+
+## Cost de la coherència: bits d'estat per línia
+
+Mantenir la coherència no surt gratis: cada línia de cache necessita uns **bits d'estat addicionals** perquè el hardware pugui saber en quina situació es troba cada línia. Aquests bits no contenen dades útils per al programa, però són imprescindibles perquè el protocol de coherència funcioni.
+
+El nombre de bits que utilitzarem per línia depèn del protocol: amb **MSI** (3 estats) calen $\lceil \log_2 3 \rceil = 2$ bits per línia. Amb MESI o MOSI passa igual (4 estats, $\lceil \log_2 4 \rceil = 2$). A partir de 5 estats (MOESI, MOESIF…) ja en calen 3.
+
+<Figura peu="Una línia de cache de 64 bytes (512 bits de dades) amb els seus 2 bits d'estat (corall), dibuixada a escala. En UMA amb snooping, la memòria no necessita bits de coherència: cada cache guarda els de les seves línies.">
+	<svg viewBox="0 0 560 110" width="560" role="img" aria-label="Una línia de cache dibuixada a escala: 2 bits d'estat i 512 bits de dades. Els bits d'estat són una franja molt estreta al començament.">
+		<rect class="f-ressalt" x="20" y="34" width="6" height="40" />
+		<rect class="f-t0" x="26" y="34" width="512" height="40" />
+		<text class="f-tt0" x="282" y="54" style="font-size: 13px">dades: 64 bytes = 512 bits</text>
+		<line class="f-linia-corall" x1="23" y1="30" x2="23" y2="14" />
+		<text class="f-etiqueta-forta f-inici" x="30" y="14" style="font-family: var(--font-text)">2 bits d'estat (M, S o I)</text>
+		<text class="f-etiqueta" x="282" y="94" style="font-size: 12px">2 / 512 ≈ 0,39% de més per línia</text>
+	</svg>
+</Figura>
+
+**El cost total de coherència d'una cache es calcula com:**
+
+$$
+\text{Nombre de línies} = \frac{\text{Mida de la cache}}{\text{Mida de la línia}}
+$$
+
+$$
+\text{Bits de coherència} = \text{Nombre de línies} \times \text{nombre de bits d'estat per línia}
+$$
+
+<Exemple titol="Exemple de càlcul">
+
+Suposem una cache de **32 KB** amb línies de **64 bytes** i protocol **MSI** (2 bits/línia):
+
+$$
+\text{Nombre de línies} = \frac{32 \times 1024 \text{ bytes}}{64 \text{ bytes/línia}} = 512 \text{ línies}
+$$
+
+$$
+\text{Bits de coherència} = 512 \text{ línies} \times 2 \text{ bits/línia} = 1024 \text{ bits} = 128 \text{ bytes}
+$$
+
+Això representa un *overhead* de $\frac{128}{32768} \approx 0{,}39\%$ respecte a la mida de la cache. Un cost molt més petit per garantir la coherència que no pas si dediquéssim els 2 bits a cada byte (cosa que implicaria un $25\%$ d'espai addicional a la cache per mantenir la coherència).
+
+</Exemple>
+
+<IdeaClau>Les extensions del MSI afegeixen estats per estalviar trànsit (E evita el BusUpgr, O evita escriure a memòria, F evita que respongui la memòria). Guardar l'estat per línia, i no per byte, fa que el cost sigui molt petit: $\lceil\log_2 \text{estats}\rceil$ bits cada 64 bytes.</IdeaClau>

@@ -1,0 +1,12 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "aularibit-redireccio",
+	"main": "index.js",
+	"compatibility_date": "2026-10-01",
+	"workers_dev": false,
+	"routes": [
+		{ "pattern": "www.aularibit.cat", "custom_domain": true },
+		{ "pattern": "aularibit.com", "custom_domain": true },
+		{ "pattern": "www.aularibit.com", "custom_domain": true }
+	]
+}

@@ -1,0 +1,162 @@
+---
+// La política first touch en una màquina NUMA (PAR): dos nodes, cada un amb dos fils i la
+// seva memòria. Cada pàgina va a parar al node del primer fil que la toca. Si la inicialitzes
+// en seqüencial, totes queden al node 0; si la inicialitzes en paral·lel com després la faràs
+// servir, cada fil té les seves dades a prop.
+---
+
+<figure class="interactiu firsttouch tallat" data-firsttouch>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>First touch en NUMA</strong>
+	</figcaption>
+	<div class="opcions">
+		<div role="group" aria-label="Inicialització">
+			<span class="suau">Inicialització</span>
+			<button type="button" data-init="seq" aria-pressed="true">Seqüencial</button>
+			<button type="button" data-init="par">Paral·lela (block)</button>
+			<button type="button" data-init="cyc">Paral·lela (cyclic per pàgines)</button>
+		</div>
+		<div role="group" aria-label="Càlcul">
+			<span class="suau">Càlcul</span>
+			<button type="button" data-calc="par" aria-pressed="true">Paral·lel (block)</button>
+			<button type="button" data-calc="cyc">Paral·lel (cyclic per pàgines)</button>
+		</div>
+	</div>
+	<pre class="codi-ft" data-codi></pre>
+	<div class="nodes">
+		<div class="node-numa" data-node="0"></div>
+		<div class="node-numa" data-node="1"></div>
+	</div>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="local"></span><span class="nom">accessos locals</span></div>
+		<div><span class="valor" data-sortida="remot"></span><span class="nom">accessos remots</span></div>
+		<div><span class="valor" data-sortida="temps"></span><span class="nom">temps (remot = 2× local)</span></div>
+	</div>
+	<p class="formula" data-explicacio></p>
+	<p class="llegenda suau">Cada quadre és una pàgina de memòria, al node on l'ha posada el first touch. Plena: la fa servir un fil del mateix node. Ratllada: la fa servir un fil de l'altre node (accés remot).</p>
+</figure>
+
+<script>
+	const PAGINES = 16;
+	const FILS = 4; // fils 0 i 1 al node 0; fils 2 i 3 al node 1
+	const nodeDe = (fil: number) => (fil < 2 ? 0 : 1);
+	type Rep = 'seq' | 'par' | 'cyc';
+	const filDe = (rep: Rep, pag: number) => (rep === 'seq' ? 0 : rep === 'par' ? Math.floor(pag / (PAGINES / FILS)) : pag % FILS);
+
+	document.querySelectorAll<HTMLElement>('[data-firsttouch]').forEach((arrel) => {
+		let init: Rep = 'seq';
+		let calc: Rep = 'par';
+
+		function pinta() {
+			const lloc = Array.from({ length: PAGINES }, (_, pag) => nodeDe(filDe(init, pag)));
+			let local = 0;
+			let remot = 0;
+			const tempsFil = Array(FILS).fill(0);
+			for (let pag = 0; pag < PAGINES; pag++) {
+				const f = filDe(calc, pag);
+				if (lloc[pag] === nodeDe(f)) ((local += 1), (tempsFil[f] += 1));
+				else ((remot += 1), (tempsFil[f] += 2));
+			}
+			for (const n of [0, 1]) {
+				const el = arrel.querySelector<HTMLElement>(`[data-node="${n}"]`)!;
+				el.innerHTML = `<p class="cap-node">Node ${n} <span class="suau">· fils ${n * 2} i ${n * 2 + 1}</span></p>
+					<div class="memoria-node">${lloc
+						.map((l, pag) => (l === n ? `<span class="pag${nodeDe(filDe(calc, pag)) === n ? '' : ' remota'}" title="Pàgina ${pag}: la fa servir el fil ${filDe(calc, pag)}">${pag}</span>` : ''))
+						.join('') || '<span class="buit">cap pàgina</span>'}</div>`;
+			}
+			arrel.querySelector('[data-sortida=local]')!.textContent = String(local);
+			arrel.querySelector('[data-sortida=remot]')!.textContent = String(remot);
+			arrel.querySelector('[data-sortida=temps]')!.textContent = String(Math.max(...tempsFil));
+			const codiInit = init === 'seq' ? 'for (i = 0; i < N; i++) v[i] = 0;          // un sol fil' : `#pragma omp parallel for schedule(${init === 'par' ? 'static' : 'static, ELEMS_PER_PAGINA'})\nfor (i = 0; i < N; i++) v[i] = 0;`;
+			const codiCalc = `#pragma omp parallel for schedule(${calc === 'par' ? 'static' : 'static, ELEMS_PER_PAGINA'})\nfor (i = 0; i < N; i++) v[i] = f(v[i]);`;
+			arrel.querySelector('[data-codi]')!.textContent = `${codiInit}\n\n${codiCalc}`;
+			arrel.querySelector('[data-explicacio]')!.textContent =
+				remot === 0
+					? 'Totes les pàgines són al node del fil que les fa servir: cap accés remot. La inicialització reparteix les dades com després el càlcul.'
+					: init === 'seq'
+						? `El fil 0 ha tocat totes les pàgines primer, i totes són al node 0. Els fils 2 i 3 fan ${remot} accessos remots i van més lents: el node 0 es converteix en el coll d'ampolla.`
+						: `La inicialització i el càlcul no reparteixen igual les dades: ${remot} pàgines són al node equivocat. Les pàgines amb vora ratllada les fa servir un fil de l'altre node.`;
+		}
+
+		const grup = (attr: string, assigna: (v: Rep) => void) =>
+			arrel.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`).forEach((b) =>
+				b.addEventListener('click', () => {
+					arrel.querySelectorAll(`[data-${attr}]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+					assigna(b.getAttribute(`data-${attr}`) as Rep);
+					pinta();
+				}),
+			);
+		grup('init', (v) => (init = v));
+		grup('calc', (v) => (calc = v));
+		pinta();
+	});
+</script>
+
+<style>
+	.opcions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+	.opcions > div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.opcions .suau {
+		min-width: 6.5rem;
+		font-size: var(--mida-s);
+	}
+	.codi-ft {
+		margin: 1rem 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+	.nodes {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.75rem;
+	}
+	.nodes :global(.node-numa) {
+		padding: 0.75rem;
+		background: var(--fons);
+		border: 2px solid var(--tinta);
+	}
+	.nodes :global(.cap-node) {
+		margin: 0 0 0.5rem;
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	.nodes :global(.memoria-node) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		min-height: 2rem;
+	}
+	.nodes :global(.pag) {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		border: 2px solid var(--corall);
+	}
+	.nodes :global(.pag.remota) {
+		background: var(--fons);
+		color: var(--tinta);
+		border: 2px dashed var(--corall);
+	}
+	.nodes :global(.buit) {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+</style>

@@ -1,0 +1,59 @@
+---
+titol: "Dependències amb depend"
+numero: 5
+resum: "Amb la clàusula `depend` dius quines dades llegeix i escriu cada tasca, i OpenMP construeix el TDG per tu: cada tasca espera les germanes anteriors que toquen la mateixa variable."
+estat: esborrany
+interactius:
+  - depend
+paginaPdf: 16
+autors:
+  - roger-bitlloch
+---
+
+La clàusula `depend(...)` s'afegeix a `#pragma omp task` per indicar dependències de dades entre tasques **germanes** (creades per la mateixa tasca pare), evitant haver de gestionar barreres manualment.
+
+## Especificadors de dependència
+
+Recorda els tipus de dependències del tema 1 (RaW, WaR i WaW):
+
+- `depend(in: var)`: la tasca espera totes les germanes anteriors amb `out` o `inout` sobre la mateixa variable. Garanteix dependències **RaW** (*Read after Write*).
+- `depend(out: var)`: la tasca espera les germanes anteriors amb `in`, `out` o `inout` sobre la mateixa variable. Garanteix dependències **WaR** (*Write after Read*) i **WaW** (*Write after Write*).
+- `depend(inout: var)`: combina `in` i `out`. Espera totes les germanes que llegeixin o escriguin la mateixa variable.
+
+## Del codi al TDG
+
+```c
+int a, b, c;                    // fora del parallel: shared (les tasques escriuen les de debò)
+#pragma omp parallel
+#pragma omp single
+{
+    #pragma omp task depend(out: a)                  // T1
+    a = f();
+    #pragma omp task depend(out: b)                  // T2
+    b = g();
+    #pragma omp task depend(in: a, b) depend(out: c) // T3
+    c = a + b;
+    #pragma omp task depend(in: a)                   // T4
+    printf("%d\n", a);
+    #pragma omp task depend(inout: a)                // T5
+    a = a * 2;
+}
+```
+
+<DibuixTdg miniatura costFora nodes={[['T1', 'out a', 0, 0], ['T2', 'out b', 2, 0], ['T3', 'in a,b · out c', 1.4, 1], ['T4', 'in a', 0, 1], ['T5', 'inout a', 0.7, 2]]} arestes={['T1>T3', 'T2>T3', 'T1>T4', 'T3>T5', 'T4>T5']} dx={110} dy={96} textos={[[0.85, 0.42, 'RaW a'], [1.95, 0.55, 'RaW b'], [-0.32, 0.5, 'RaW a'], [1.32, 1.6, 'WaR a'], [0.06, 1.6, 'WaR a']]} peu="El TDG que construeix OpenMP. T3 i T4 només llegeixen a: entre elles no hi ha cap dependència i poden anar alhora. T5 escriu a, i per això espera totes les que l'han llegida." />
+
+Fixa't en tres coses:
+
+- **Dos `in` sobre la mateixa variable no creen cap dependència**: T3 i T4 llegeixen `a` i poden anar en paral·lel.
+- T5 té `inout: a` i espera **tots** els accessos anteriors a `a`: T3 i T4 (WaR). També hauria d'esperar T1 (WaW), però ja ho fa a través de T3 i T4.
+- Les dependències WaR i WaW **no passen dades**: apareixen perquè dues tasques reutilitzen la mateixa variable.
+
+<Eina nom="depend">
+
+- `in` només espera qui ha **escrit** abans; `out` i `inout` esperen **qualsevol** accés anterior.
+- Les dependències WaR i WaW són «falses»: venen de reutilitzar la variable, no de passar dades. Si fessis servir una variable diferent, desapareixerien.
+- Les dependències només funcionen entre tasques **germanes**: totes les d'aquest exemple les crea el mateix `single`.
+
+</Eina>
+
+<IdeaClau>Amb `depend` no poses barreres: declares què llegeix i què escriu cada tasca, i OpenMP construeix el TDG i fa esperar cada tasca només el que cal.</IdeaClau>

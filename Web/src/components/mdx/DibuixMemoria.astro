@@ -1,0 +1,218 @@
+---
+// <DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'n', valor: 5 }]} heap={[{ id: 'x', valor: 7 }]} />
+// A l'esquerra, les variables del programa (la pila de crides); a la dreta, les caselles de memòria
+// dinàmica creades amb new. Un punter apunta a una casella pel seu id, o val nullptr (a: null).
+// Una casella del heap pot tenir també un punter (a) cap a una altra casella.
+// Les caselles on no arriba cap punter són fuites de memòria: es dibuixen en corall discontinu
+// (fuites={false} per no marcar-les).
+// Una casella pot portar nom: és una variable normal (com x, quan un punter hi apunta amb &x), surt amb el nom
+// a la dreta i no compta mai com a fuita.
+// Una casella pot tenir camps (un struct o un objecte): camps={[['nom', '"Anna"'], ['nota', 6]]}, cada camp en una
+// caixa del costat; per ressaltar-ne un, ressalta={['a.nota']}. Amb columna, els camps van un sota l'altre; quan un
+// punter hi apunta, una clau els agrupa i el punter apunta a la clau (l'struct sencer), a la mateixa altura.
+// Una variable pot portar una nota, un text petit a la dreta que diu què és (nullptr, sense inicialitzar…).
+// escala: la mida del dibuix (1 = la normal).
+// El títol d'una columna només surt si la columna té alguna cosa.
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, ampladaText, nouId, text, type Valor } from './dibuix';
+
+interface Variable {
+	nom: string;
+	valor?: Valor;
+	a?: string | null;
+	nota?: string;
+}
+interface Casella {
+	id: string;
+	nom?: string;
+	valor?: Valor;
+	a?: string | null;
+	camps?: [string, Valor][];
+	columna?: boolean;
+}
+interface Props {
+	variables?: Variable[];
+	heap?: Casella[];
+	fuites?: boolean;
+	ressalta?: string[];
+	/** Caselles que ja s'han alliberat amb delete (discontínues, amb «alliberada» al costat) */
+	alliberades?: string[];
+	/** Els títols de les dues columnes (per defecte, «variables» i «memòria dinàmica») */
+	titols?: [string, string];
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+	escala?: number;
+}
+const { variables = [], heap = [], fuites = true, ressalta = [], alliberades = [], titols = ['variables', 'memòria dinàmica'], peu, alt, miniatura, escala = 1 } = Astro.props;
+
+const esPunter = (x: { a?: string | null }) => 'a' in x;
+const assolibles = new Set<string>();
+const visita = (id: string | null | undefined) => {
+	if (!id || assolibles.has(id)) return;
+	assolibles.add(id);
+	visita(heap.find((c) => c.id === id)?.a);
+};
+variables.forEach((v) => visita(v.a));
+
+const H = 30;
+const FILA = 46;
+const DALT = 26;
+const WNOM = Math.max(16, ...variables.map((v) => ampladaText(v.nom, 13))) + 8;
+const WVAR = ampladaCaixa(variables.filter((v) => !esPunter(v)).map((v) => text(v.valor ?? '')), 30);
+const xVar = WNOM + 4;
+const WV = ampladaCaixa(heap.filter((c) => !c.camps).map((c) => text(c.valor ?? '')), 36);
+const textCamp = ([k, v]: [string, Valor]) => `${k} = ${text(v)}`;
+const ampladesCamps = (c: Casella) => (c.camps ?? []).map((camp) => ampladaCaixa([textCamp(camp)], 36));
+const WP = 20;
+const WNOTA = Math.max(0, ...variables.map((v) => (v.nota ? ampladaText(v.nota, 13) + 14 : 0)));
+const xHeap = xVar + WVAR + 90;
+// Un struct en columna porta una clau a l'esquerra: els punters hi arriben a la punta.
+const CLAU = 14;
+// Una casella que és un punter sense valor (p. ex. la variable p d'un int**) és només la cel·la del punter.
+const nomesPunter = (c: Casella) => esPunter(c) && c.valor === undefined;
+const xPunter = (c: Casella) => (nomesPunter(c) ? 0 : WV);
+const ampladaCasella = (c: Casella) =>
+	c.camps ? (c.columna ? Math.max(...ampladesCamps(c)) : ampladesCamps(c).reduce((x, y) => x + y, 0)) : nomesPunter(c) ? WP : WV + (esPunter(c) ? WP : 0);
+// Una casella en columna fa tantes files com camps; les de sota baixen.
+const alcadaCasella = (c: Casella) => (c.columna && c.camps ? c.camps.length * H : H);
+const yFila = (i: number) => DALT + i * FILA;
+const yHeap = (i: number) => DALT + heap.slice(0, i).reduce((y, c) => y + alcadaCasella(c) + FILA - H, 0);
+const migHeap = (i: number) => yHeap(i) + alcadaCasella(heap[i]) / 2;
+const ambClau = (i: number) => !!heap[i].columna && [...variables, ...heap].some((x) => x.a === heap[i].id);
+const xArribada = (i: number) => (ambClau(i) ? xHeap - CLAU - 3 : xHeap - 2);
+// Una variable que apunta a un struct en columna es posa a l'altura del mig de l'struct (la fletxa, recta).
+const yVar = (v: Variable, i: number) => {
+	const d = v.a ? filaDe(v.a) : -1;
+	return d >= 0 && heap[d].columna ? migHeap(d) - H / 2 : yFila(i);
+};
+const filaDe = (id: string) => heap.findIndex((c) => c.id === id);
+const maxHeapW = Math.max(WV, ...heap.map(ampladaCasella));
+const punterHeap = heap.filter((c) => esPunter(c) && c.a);
+const etiquetaDe = (c: Casella) => (alliberades.includes(c.id) ? 'alliberada' : fuites && !c.nom && !assolibles.has(c.id) ? 'fuita' : (c.nom ?? ''));
+const WETIQ = Math.max(0, ...heap.map((c) => (etiquetaDe(c) ? ampladaText(etiquetaDe(c), 13) + 8 : 0)));
+const ampladaTotal = !heap.length
+	? Math.max(xVar + Math.max(24, variables.some((v) => !esPunter(v)) ? WVAR : 0) + 8 + WNOTA, ampladaText(titols[0], 13) + 4)
+	: Math.max(xHeap + maxHeapW + 16 + punterHeap.length * 10 + WETIQ, xHeap + ampladaText(titols[1], 13) + 4);
+const alcadaTotal = Math.max(DALT + Math.max(1, variables.length) * FILA - 8, ...variables.map((v, i) => yVar(v, i) + H), heap.length ? yHeap(heap.length) - 8 : 0);
+const id = nouId('mem');
+
+const valorDe = (c: Casella) => (c.valor !== undefined ? text(c.valor) : '?');
+const descripcio =
+	alt ??
+	[
+		...variables.map((v) =>
+			esPunter(v) ? (v.a ? `${v.nom} apunta a ${heap[filaDe(v.a)].nom ?? `la casella que val ${valorDe(heap[filaDe(v.a)])}`}` : `${v.nom} és nullptr`) : `${v.nom} val ${text(v.valor ?? '')}`,
+		),
+		...heap.filter((c) => esPunter(c) && c.a).map((c) => `${c.nom ?? `la casella ${valorDe(c)}`} apunta a ${heap[filaDe(c.a!)].nom ?? `la casella que val ${valorDe(heap[filaDe(c.a!)])}`}`),
+		...heap.filter((c) => alliberades.includes(c.id)).map((c) => `la casella ${valorDe(c)} ja s'ha alliberat`),
+		...(fuites ? heap.filter((c) => !c.nom && !assolibles.has(c.id) && !alliberades.includes(c.id)).map((c) => `la casella ${valorDe(c)} s'ha perdut (fuita de memòria)`) : []),
+	].join('; ') + '.';
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal * escala} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{variables.length > 0 && <text class="f-etiqueta f-inici" x="0" y="8">{titols[0]}</text>}
+		{heap.length > 0 && <text class="f-etiqueta f-inici" x={xHeap} y="8">{titols[1]}</text>}
+		{
+			variables.map((v, i) => {
+				const y = yVar(v, i);
+				const w = esPunter(v) ? 24 : WVAR;
+				const desti = v.a ? filaDe(v.a) : -1;
+				return (
+					<g>
+						<text class="f-etiqueta-forta f-final" x={xVar - 6} y={y + H / 2}>
+							{v.nom}
+						</text>
+						<rect class="f-caixa" x={xVar} y={y} width={w} height={H} />
+						{!esPunter(v) && (
+							<text class="f-text" x={xVar + w / 2} y={y + H / 2}>
+								{text(v.valor ?? '')}
+							</text>
+						)}
+						{esPunter(v) && !v.a && <line class="f-linia" x1={xVar + 3} y1={y + H - 3} x2={xVar + w - 3} y2={y + 3} />}
+						{esPunter(v) && desti >= 0 && (
+							<g>
+								<circle class="f-punt" cx={xVar + w / 2} cy={y + H / 2} r="2.5" />
+								<line class="f-linia" x1={xVar + w / 2} y1={y + H / 2} x2={xArribada(desti)} y2={migHeap(desti)} marker-end={`url(#${id})`} />
+							</g>
+						)}
+						{v.nota && (
+							<text class="f-etiqueta f-inici" x={xVar + w + 12} y={y + H / 2}>
+								{v.nota}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{
+			heap.map((c, i) => {
+				const y = yHeap(i);
+				const hc = alcadaCasella(c);
+				const w = ampladaCasella(c);
+				const alliberada = alliberades.includes(c.id);
+				const perduda = alliberada || (fuites && !c.nom && !assolibles.has(c.id));
+				const r = ressalta.includes(c.id);
+				const k = punterHeap.indexOf(c);
+				const desti = c.a ? filaDe(c.a) : -1;
+				const xRuta = xHeap + maxHeapW + 12 + k * 10;
+				return (
+					<g>
+						{c.camps ? (
+							c.camps.map((camp, j) => {
+								const x = c.columna ? xHeap : xHeap + ampladesCamps(c).slice(0, j).reduce((a, b) => a + b, 0);
+								const yc = c.columna ? y + j * H : y;
+								const wc = c.columna ? w : ampladesCamps(c)[j];
+								const rc = ressalta.includes(`${c.id}.${camp[0]}`);
+								return (
+									<g>
+										<rect class={perduda ? 'f-fuita' : rc ? 'f-ressalt' : 'f-caixa'} x={x} y={yc} width={wc} height={H} />
+										<text class={rc && !perduda ? 'f-text-ressalt' : 'f-text'} x={x + wc / 2} y={yc + H / 2}>
+											{textCamp(camp)}
+										</text>
+									</g>
+								);
+							})
+						) : (
+							<rect class={perduda ? 'f-fuita' : r ? 'f-ressalt' : 'f-caixa'} x={xHeap} y={y} width={w} height={H} />
+						)}
+						{!nomesPunter(c) && !c.camps && (
+							<text class={r && !perduda ? 'f-text-ressalt' : 'f-text'} x={xHeap + WV / 2} y={y + H / 2}>
+								{valorDe(c)}
+							</text>
+						)}
+						{esPunter(c) && !nomesPunter(c) && <line class="f-linia" x1={xHeap + WV} y1={y} x2={xHeap + WV} y2={y + H} />}
+						{esPunter(c) && !c.a && <line class="f-linia" x1={xHeap + xPunter(c) + 3} y1={y + H - 3} x2={xHeap + xPunter(c) + WP - 3} y2={y + 3} />}
+						{esPunter(c) && desti >= 0 && (
+							<g>
+								<circle class="f-punt" cx={xHeap + xPunter(c) + WP / 2} cy={y + H / 2} r="2.5" />
+								<path class="f-linia" d={`M${xHeap + xPunter(c) + WP / 2},${y + H / 2} H${xRuta} V${yHeap(desti) + H / 2 - 6} H${xHeap + ampladaCasella(heap[desti]) + 1}`} marker-end={`url(#${id})`} />
+							</g>
+						)}
+						{ambClau(i) && (
+							<path
+								class="f-linia"
+								d={(() => {
+									const xd = xHeap - 3;
+									const xm = xHeap - 3 - CLAU / 2;
+									const xe = xHeap - 3 - CLAU;
+									const ym = y + hc / 2;
+									const yb = y + hc;
+									return `M${xd},${y} Q${xm},${y} ${xm},${y + 7} V${ym - 7} Q${xm},${ym} ${xe},${ym} Q${xm},${ym} ${xm},${ym + 7} V${yb - 7} Q${xm},${yb} ${xd},${yb}`;
+								})()}
+							/>
+						)}
+						{etiquetaDe(c) && (
+							<text class={perduda ? 'f-etiqueta f-inici' : 'f-etiqueta-forta f-inici'} x={xHeap + maxHeapW + 14 + punterHeap.length * 10} y={y + hc / 2}>
+								{etiquetaDe(c)}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

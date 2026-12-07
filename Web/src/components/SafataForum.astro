@@ -1,0 +1,1879 @@
+---
+// La safata del Fòrum (pestanya Comunitat de /forum): el cercador i els filtres a dalt i, a sota,
+// cada fil en una fila que es desplega allà mateix amb la conversa i el camp per respondre.
+// Hi ha dues versions, segons qui mira:
+//  - Comunitat: només els fils públics, sense correus. Hi respon tothom amb compte.
+//  - Editors: tots (també els privats), amb el correu de qui l'ha obert, les respostes amagades, els
+//    adjunts, els botons d'estat, «Esborra» i «Respon per correu» si no té compte. Hi responen com a AulariBIT.
+// Es carreguen tots alhora i els filtres van al navegador, sense anar i tornar. L'adreça guarda els
+// filtres i la fila oberta (?t=dubte&e=pendent&a=par&q=…&id=12), així es pot enllaçar i, després de
+// contestar, la pàgina torna igual.
+import AdjuntsFil from './AdjuntsFil.astro';
+import Diferencies from './Diferencies.astro';
+import Icona from './Icona.astro';
+import { ANONIM, ESTATS_CONTRIBUCIO, MAX_COS, NOMS_ESTAT_FORUM, MAX_ETIQUETA, separaDetalls, teEstat, TIPUS, TIPUS_PUBLICS, TIPUS_TRIABLES, type FilForum, type Tipus } from '../lib/contribucions';
+import { comSurt } from '../lib/compte';
+import { textAmbEnllacos } from '../lib/enllacos-text';
+import { ambParaules, diferencies, resumDiferencies, trossos } from '../lib/editor/diferencies';
+import { rutaWeb } from '../lib/editor/camins';
+import type { NomIcona } from '../lib/icones';
+
+interface Props {
+	fils: FilForum[];
+	editor: boolean;
+	/** Qui mira (id de l'usuari), o null sense sessió */
+	usuari: number | null;
+	/** Fila oberta d'entrada (?id=) */
+	obert: number | null;
+	/** Sigla de cada assignatura (slug → «PAR») */
+	sigles: Map<string, string>;
+	/** Cada capítol: número i ruta (id → { num: «2.3», titol, ruta }) */
+	capitols: Map<string, { num: string; titol: string; ruta: string }>;
+	/**
+	 * Un fil sol (la pàgina /forum/<id>): sense filtres, sempre obert i amb el títol com a capçalera de
+	 * la pàgina. Així el fil es veu igual a la llista i a la seva pàgina.
+	 */
+	sol?: boolean;
+}
+const { fils: totsFils, editor, usuari, obert, sigles, capitols, sol = false } = Astro.props;
+// Els avisos d'AulariBIT, fixats a dalt de tot (i en l'ordre de sempre entre ells). No tenen estat,
+// no compten als filtres i els filtres no els amaguen (el cercador de text, sí)
+const esAvis = (f: FilForum) => f.tipus === 'avis';
+const fils = [...totsFils.filter(esAvis), ...totsFils.filter((f) => !esAvis(f))];
+const filsFiltrables = totsFils.filter((f) => !esAvis(f));
+// Al fil sol no es plega: la capsa és un <div> i la fila de dalt, una capçalera amb el títol en <h1>
+const Capsa = sol ? 'div' : 'details';
+const Cap = sol ? 'header' : 'summary';
+const Titol = sol ? 'h1' : 'span';
+
+// L'avís no hi té botó: surt sempre
+const tipusFiltre: readonly Tipus[] = editor ? [...TIPUS_TRIABLES, 'proposta'] : TIPUS_PUBLICS.filter((t) => t !== 'avis');
+const FILTRE_TIPUS: Record<Tipus, string> = { dubte: 'Dubtes', error: 'Errors', material: 'Material', collaborar: 'Col·laborar', general: 'Calaix de sastre', avis: 'Avisos', proposta: 'Propostes' };
+const FILTRE_TIPUS_U: Record<Tipus, string> = { dubte: 'Dubte', error: 'Error', material: 'Material', collaborar: 'Col·laborar', general: 'Calaix de sastre', avis: 'Avís', proposta: 'Proposta' };
+// Sota la rajola, curt perquè hi càpiga (només canvia col·laborar)
+const NOM_RAJOLA: Record<Tipus, string> = { ...FILTRE_TIPUS_U, collaborar: 'Col·lab.', general: 'Calaix' };
+// Els tipus que un editor pot donar a un fil (tots menys la proposta, que té el seu circuit)
+const TIPUS_CANVIABLES = TIPUS.filter((t) => t !== 'proposta');
+const NOMS_PRIVATS = TIPUS_CANVIABLES.filter((t) => !(TIPUS_PUBLICS as readonly string[]).includes(t));
+// Els editors en diuen «Rebutjada»; la Comunitat, «Tancada»
+const nomEstat = (e: string) => (editor && e === 'rebutjada' ? 'Rebutjada' : (NOMS_ESTAT_FORUM[e as keyof typeof NOMS_ESTAT_FORUM] ?? e));
+const ICONA_ESTAT: Record<string, NomIcona> = { pendent: 'pendent', 'en-curs': 'enCurs', resolta: 'resolta', rebutjada: 'rebutjada' };
+// Els que no tenen estat (el Calaix de sastre) no compten als estats. Els avisos compten al calaix
+const compta = (camp: 'tipus' | 'estat', valor: string) =>
+	filsFiltrables.filter((f) => f[camp] === valor && (camp === 'tipus' || teEstat(f.tipus))).length +
+	(camp === 'tipus' && valor === 'general' ? totsFils.filter(esAvis).length : 0);
+
+const SENSE_ASSIGNATURA = 'cap';
+const perAssignatura = new Map<string, number>();
+for (const f of filsFiltrables) perAssignatura.set(f.assignatura ?? SENSE_ASSIGNATURA, (perAssignatura.get(f.assignatura ?? SENSE_ASSIGNATURA) ?? 0) + 1);
+const assignaturesSafata = [...perAssignatura.keys()].filter((a) => a !== SENSE_ASSIGNATURA).sort();
+
+/** Text per al cercador: minúscules, sense accents ni punt volat (el navegador fa el mateix amb el que s'escriu) */
+const perCercar = (...trossos: (string | null | undefined)[]) =>
+	trossos
+		.filter(Boolean)
+		.join(' ')
+		.normalize('NFD')
+		.replace(/[̀-ͯ·]/g, '')
+		.toLowerCase();
+
+/** Com surt qui ha obert el fil: sempre l'àlies, també si l'has obert tu */
+const autorDe = (f: FilForum) => (f.senseCompte ? (editor ? 'sense compte' : ANONIM) : comSurt(f.alies));
+/** Com surt qui ha escrit cada resposta */
+const quiDe = (f: FilForum, m: FilForum['fil'][number]) => {
+	if (m.deAdmin) return 'AulariBIT';
+	const de = m.autor ?? f.usuari; // els d'abans no porten autor: eren de qui va obrir el fil
+	if (de === f.usuari) return autorDe(f);
+	return editor ? `${comSurt(m.alies)} (Comunitat)` : comSurt(m.alies);
+};
+
+const diaMissatge = new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const horaMissatge = new Intl.DateTimeFormat('ca-ES', { hour: '2-digit', minute: '2-digit' });
+const diaCurt = new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'short' });
+/** La data sencera, per al títol (en passar-hi el ratolí) */
+const completa = (ms: number) => `${diaMissatge.format(new Date(ms))}, ${horaMissatge.format(new Date(ms))}`;
+/** Quan, com als fòrums: «fa 5 min», «fa 3 h», «fa 2 dies» i, d'una setmana enllà, el dia */
+const ara = Date.now();
+const fa = (ms: number) => {
+	const s = Math.max(0, (ara - ms) / 1000);
+	if (s < 60) return 'ara mateix';
+	if (s < 3600) return `fa ${Math.floor(s / 60)} min`;
+	if (s < 86400) return `fa ${Math.floor(s / 3600)} h`;
+	const dies = Math.floor(s / 86400);
+	if (dies < 7) return dies === 1 ? 'fa 1 dia' : `fa ${dies} dies`;
+	return new Date(ms).getFullYear() === new Date(ara).getFullYear() ? diaCurt.format(new Date(ms)) : diaMissatge.format(new Date(ms));
+};
+const esEnllac = (v: string) => /^https?:\/\//.test(v);
+
+/** El canvi d'una proposta (només si se'n sap el text d'abans): els trossos que canvien i quantes línies */
+const canviDe = (p: NonNullable<FilForum['proposta']>) => {
+	if (p.textBase === null) return null;
+	const linies = ambParaules(diferencies(p.textBase, p.text));
+	return { grups: trossos(linies), ...resumDiferencies(linies) };
+};
+const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`);
+---
+
+{
+	fils.length === 0 && !sol ? (
+		<div class="buit-forum">
+			<Icona nom="forum" />
+			<p>Encara no hi ha cap dubte ni cap error. Sigues el primer!</p>
+			<a class="boto petit-boto" href="#escriu-nos" data-ves-escriu>
+				Pregunta-ho
+			</a>
+		</div>
+	) : (
+		<>
+			{!sol && (
+			<>
+			<div class="filtres" data-filtres>
+				{/* L'assignatura, primer: és el filtre que més es fa servir. A la dreta, el cercador */}
+				<div class="fila-cerca">
+					<label class="grup-filtre grup-assignatura">
+						<span class="nom-grup">Assignatura</span>
+						<select data-assignatura>
+							<option value="">Totes</option>
+							{assignaturesSafata.map((a) => (
+								<option value={a}>
+									{sigles.get(a) ?? a.toUpperCase()} ({perAssignatura.get(a)})
+								</option>
+							))}
+							{perAssignatura.has(SENSE_ASSIGNATURA) && (
+								<option value={SENSE_ASSIGNATURA}>Sense assignatura ({perAssignatura.get(SENSE_ASSIGNATURA)})</option>
+							)}
+						</select>
+					</label>
+					<label class="cerca">
+						<Icona nom="cerca" />
+						<input
+							type="search"
+							data-cerca
+							placeholder={editor ? 'Cerca per assumpte, remitent, assignatura o text' : 'Cerca al Fòrum'}
+							aria-label="Cerca al Fòrum"
+						/>
+					</label>
+				</div>
+{/* Al mòbil, el tipus i l'estat van plegats sota un botó «Filtres» (amb quants n'hi ha de triats) */}
+					<button type="button" class="obre-filtres" aria-expanded="false" aria-controls="grups-filtre" data-obre-filtres>
+						<Icona nom="filtre" /> Filtres <span class="quants-triats" data-quants-triats hidden />
+						<Icona nom="avall" class="xebro" />
+					</button>
+					{/* Cada mena de filtre, en la seva caixa i amb el seu nom, perquè no es barregin */}
+					<div class="grups-filtre" id="grups-filtre">
+					<div class="grup-filtre" role="group" aria-labelledby="nom-tipus">
+						<span class="nom-grup" id="nom-tipus">Tipus</span>
+						{tipusFiltre.map((t) => (
+							<button type="button" class:list={['filtre', { buit: compta('tipus', t) === 0 }]} data-filtre="t" data-valor={t} aria-pressed="false">
+								<Icona nom={t} />
+								{FILTRE_TIPUS[t]}
+								<span class="quants">{compta('tipus', t)}</span>
+							</button>
+						))}
+					</div>
+					<div class="grup-filtre" role="group" aria-labelledby="nom-estat">
+						<span class="nom-grup" id="nom-estat">Estat</span>
+						{ESTATS_CONTRIBUCIO.map((e) => (
+							<button type="button" class:list={['filtre', 'filtre-estat', e, { buit: compta('estat', e) === 0 }]} data-filtre="e" data-valor={e} aria-pressed="false">
+								<Icona nom={ICONA_ESTAT[e]} />
+								{nomEstat(e)}
+								<span class="quants">{compta('estat', e)}</span>
+							</button>
+						))}
+					</div>
+				</div>
+			</div>
+			<div class="cap-resultat" data-cap hidden>
+				<p class="suau petit">No hi ha res que coincideixi amb els filtres.</p>
+				<button type="button" class="boto boto-secundari petit-boto" data-treu-filtres>
+					Treu els filtres
+				</button>
+				<a class="boto petit-boto" href="#escriu-nos" data-ves-escriu>
+					Pregunta-ho
+				</a>
+			</div>
+			</>
+			)}
+
+			<ul class="safata-c">
+				{fils.map((f) => {
+					const tipus = (TIPUS as readonly string[]).includes(f.tipus) ? (f.tipus as Tipus) : null;
+					const cap = f.capitol ? capitols.get(f.capitol) : undefined;
+					const respostes = f.fil.filter((m) => m.amagat === null).length;
+					const { camps: totsCamps, text } = separaDetalls(f.cos);
+					// Una assignatura que no és a la llista («Altres»): va a sobre del títol com les altres
+					// I l'etiqueta del Calaix de sastre, igual
+					const altraAssignatura = f.assignatura ? undefined : totsCamps.find(([nom]) => nom === 'Assignatura' || nom === 'Etiqueta')?.[1];
+					const camps = totsCamps.filter(([nom]) => nom !== 'Assignatura' && nom !== 'Etiqueta');
+					const etiqueta = totsCamps.find(([nom]) => nom === 'Etiqueta')?.[1] ?? '';
+					const nomTipus = tipus ? FILTRE_TIPUS_U[tipus] : f.tipus;
+					return (
+						<li
+							id={`c-${f.id}`}
+							data-tipus={f.tipus}
+							data-estat={teEstat(f.tipus) ? f.estat : undefined}
+							data-fixat={esAvis(f) ? '' : undefined}
+							data-assignatura={f.assignatura ?? SENSE_ASSIGNATURA}
+							data-text={perCercar(f.assumpte, editor ? f.correu : null, f.alies, f.assignatura, cap?.titol, f.cos)}
+						>
+							<Capsa class:list={['tiquet', { 'meu-fil': f.meu, sol }]} open={!sol && f.id === obert ? true : undefined} data-id={f.id}>
+								<Cap class="cap-tiquet">
+									{/* El tipus: la rajola de color (tota de tinta) i el nom a sota.
+									    Igual plegat que obert */}
+									<span class="tipus-fila">
+										<span class:list={['rajola', tipus ?? 'altre']}>
+											<Icona nom={tipus ?? 'info'} />
+										</span>
+										<span class="nom-tipus" title={nomTipus}>{tipus ? NOM_RAJOLA[tipus] : nomTipus}</span>
+									</span>
+									{/* El títol i, a sota, qui, on i quan. Oberta, la fila queda igual: és la capçalera del fil */}
+									<span class="resum">
+										{/* L'assignatura (i el capítol), a sobre del títol i ben visible: és el primer que es mira */}
+										{f.assignatura ? (
+											<a class="assignatura-fila" href={cap ? cap.ruta : `/${f.assignatura}`}>
+												<strong>{sigles.get(f.assignatura) ?? f.assignatura}</strong>
+												{cap && <span>{cap.num} · {cap.titol}</span>}
+											</a>
+										) : (
+											altraAssignatura && (
+												<span class="assignatura-fila">
+													<strong>{altraAssignatura}</strong>
+												</span>
+											)
+										)}
+										<Titol class="titol-fila">
+											{/* El títol és l'enllaç al fil sol: clicar-lo hi porta. La resta de la fila només el desplega */}
+											{/* El títol i la icona són un sol enllaç: s'il·luminen alhora */}
+											{sol ? (
+												f.assumpte
+											) : (
+												<a href={`/forum/${f.id}`} class="enllac-titol">
+													<span class="text-titol">{f.assumpte}</span>
+													<span class="enllac-fil" aria-hidden="true">
+														<Icona nom="enllac" />
+													</span>
+												</a>
+											)}
+										</Titol>
+										<span class="meta">
+											<span class="autor">
+												{f.autorAdmin && (
+													<span class="segell" title="Administrador d'AulariBIT">
+														<img class="nomes-clar" src="/marca/aularibit-isotip-clar.svg" alt="Administrador d'AulariBIT" />
+														<img class="nomes-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" />
+													</span>
+												)}
+												{autorDe(f)}
+												{editor && f.correu && (
+													<>
+														{' · '}
+														<span class="correu">{f.correu}</span>
+													</>
+												)}
+											</span>
+{editor && !f.public && <span class="xip privat">Privat</span>}
+											<span title={completa(f.creat)}>{fa(f.creat)}</span>
+										</span>
+									</span>
+									<span class="costat">
+										{teEstat(f.tipus) && (
+											<span class:list={['estat', f.estat]}>
+												<Icona nom={ICONA_ESTAT[f.estat] ?? 'info'} />
+												{nomEstat(f.estat)}
+											</span>
+										)}
+										{/* Quants adjunts i quantes respostes: plegat i obert */}
+										<span class="comptadors">
+											{f.quantsAdjunts > 0 && (
+												<span title={f.quantsAdjunts === 1 ? '1 adjunt' : `${f.quantsAdjunts} adjunts`}>
+													<Icona nom="clip" /> {f.quantsAdjunts}
+												</span>
+											)}
+											{f.proposta && f.proposta.revisions > 0 && (
+												<span title={revisionsText(f.proposta.revisions)}>
+													<Icona nom="resolta" /> {f.proposta.revisions}
+												</span>
+											)}
+											<span title={respostes === 1 ? '1 resposta' : `${respostes} respostes`}>
+												<Icona nom="forum" /> {respostes}
+											</span>
+										</span>
+									</span>
+									{!sol && (
+										<span class="obridor" aria-hidden="true">
+											<Icona nom="avall" class="xebro" />
+										</span>
+									)}
+								</Cap>
+
+								<div class="desplegat">
+									{/* Sense compte, no veu el fil a la web: la resposta li ha d'arribar per correu */}
+									{editor && f.senseCompte && f.correu && (
+										<p class="avis-sense-compte petit">
+											Ho ha enviat sense compte: no veurà les respostes d'aquí fins que entri amb aquest correu.{' '}
+											<a class="boto petit-boto" href={`mailto:${f.correu}?subject=${encodeURIComponent(`Re: ${f.assumpte}`)}`}>
+												Respon per correu
+											</a>
+										</p>
+									)}
+
+									{/* La pregunta, a la columna del títol (que és a la fila de dalt, en gran) */}
+									<article class="post pregunta">
+										<div class="cos-post">
+											<p class="cap-post">
+												{f.autorAdmin && (
+													<span class="segell" title="Administrador d'AulariBIT">
+														<img class="nomes-clar" src="/marca/aularibit-isotip-clar.svg" alt="Administrador d'AulariBIT" />
+														<img class="nomes-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" />
+													</span>
+												)}
+												<strong>{autorDe(f)}</strong>
+												{editor && f.correu && <span class="correu">{f.correu}</span>}
+												<span class="quan" title={completa(f.creat)}>{fa(f.creat)}</span>
+												{/* El fil sol, en una pàgina: petit i a la dreta (abans dels botons dels editors) */}
+												{!sol && (
+													<a class="boto boto-secundari esborra-fil obre-sol" href={`/forum/${f.id}`} title="Obre el fil en una pàgina a part">
+														<Icona nom="fletxaFora" /> Obre'l en una pàgina
+													</a>
+												)}
+												{/* Als editors, a la mateixa fila: «Privat» i, a la dreta, «Esborra el fil» (es fa poc i no es
+												    pot desfer: discret i lluny de «Contesta») */}
+												{editor && !f.public && (
+													<span class="etiqueta privat">
+														<Icona nom="escut" /> Privat
+													</span>
+												)}
+												{editor && !f.proposta && (
+													<button class="boto boto-secundari esborra-fil canvia-fil" type="button" data-accio="categoria" aria-expanded="false" title="Canvia el tipus i l'assignatura del fil">
+														<Icona nom="llapis" /> Categoria
+													</button>
+												)}
+												{editor && (
+													<button class="boto boto-secundari esborra-fil" type="button" data-accio="esborra" title="Esborra el fil sencer, amb les respostes i els adjunts">
+														<Icona nom="paperera" /> Esborra el fil
+													</button>
+												)}
+											</p>
+											{/* Editors: canviar de què va el fil i de quina assignatura és (si s'ha triat malament) */}
+											{editor && !f.proposta && (
+												<div class="categoria-fil" data-categoria hidden data-public={f.public ? '' : undefined} data-privats={NOMS_PRIVATS.join(' ')}>
+													<label class="camp-categoria">
+														<span class="suau petit">Tipus</span>
+														<select data-nou-tipus>
+															{TIPUS_CANVIABLES.map((t) => (
+																<option value={t} selected={t === f.tipus}>
+																	{FILTRE_TIPUS_U[t]}
+																	{NOMS_PRIVATS.includes(t) ? ' (privat)' : ''}
+																</option>
+															))}
+														</select>
+													</label>
+													{/* Al Calaix de sastre, en lloc d'assignatura, l'etiqueta */}
+													<label class="camp-categoria" data-camp-etiqueta hidden={f.tipus !== 'general'}>
+														<span class="suau petit">Etiqueta</span>
+														<input type="text" data-nova-etiqueta maxlength={MAX_ETIQUETA} value={etiqueta} />
+													</label>
+													<label class="camp-categoria" data-camp-assignatura hidden={f.tipus === 'general'}>
+														<span class="suau petit">Assignatura</span>
+														<select data-nova-assignatura>
+															<option value="" selected={!f.assignatura}>
+																Cap
+															</option>
+															{[...sigles].map(([slug, sigla]) => (
+																<option value={slug} selected={slug === f.assignatura}>
+																	{sigla}
+																</option>
+															))}
+														</select>
+													</label>
+													<button class="boto petit-boto" type="button" data-desa-categoria>
+														Desa
+													</button>
+												</div>
+											)}
+											{/* L'assignatura, el capítol i «Privat» ja són a la capçalera. Aquí només hi van
+											    els camps del formulari */}
+											{camps.length > 0 && (
+												<p class="etiquetes-post">
+													{/* Els camps del formulari (Material, Enllaç…). L'assignatura ja és a dalt */}
+													{camps.map(([nom, valor]) => (
+														<span class="xip">
+															<span class="nom-xip">{nom}</span>
+															{esEnllac(valor) ? (
+																<a href={valor} target="_blank" rel="noopener nofollow">
+																	{valor}
+																</a>
+															) : (
+																valor
+															)}
+														</span>
+													))}
+												</p>
+											)}
+											{/* Escapat, amb les adreces http/https clicables (src/lib/enllacos-text.ts) */}
+											<p class="text-llarg cos" set:html={textAmbEnllacos(text)} />
+											<AdjuntsFil adjunts={f.adjunts} />
+											{f.adjunts.length === 0 && f.quantsAdjunts > 0 && (
+												<p class="suau petit adjunts-privats">
+													<Icona nom="clip" /> {f.quantsAdjunts === 1 ? 'Porta un fitxer adjunt' : `Porta ${f.quantsAdjunts} fitxers adjunts`}: només
+													el veuen qui ha preguntat i AulariBIT.
+												</p>
+											)}
+										</div>
+									</article>
+
+									{/* Una proposta de canvi: el canvi (abans i després) i «Ho he revisat» */}
+									{f.proposta && (() => {
+										const p = f.proposta;
+										const canvi = canviDe(p);
+										const potRevisar = usuari !== null && !f.meu && p.estat === 'pendent';
+										return (
+											<section class="canvi-proposta" aria-label="El canvi que proposa">
+												<p class="cap-canvi">
+													<strong>El canvi</strong>
+													{canvi && (
+														<span class="suau petit">
+															{canvi.tretes} {canvi.tretes === 1 ? 'línia treta' : 'línies tretes'}, {canvi.posades}{' '}
+															{canvi.posades === 1 ? 'posada' : 'posades'}
+														</span>
+													)}
+													<a class="petit" href={rutaWeb(p.cami)} target="_blank" rel="noopener">
+														Mira com és ara
+													</a>
+												</p>
+												{canvi ? (
+													canvi.grups.length > 0 ? (
+														<Diferencies grups={canvi.grups} />
+													) : (
+														<p class="suau petit">Ja no hi ha cap diferència amb el que hi ha a la web.</p>
+													)
+												) : (
+													<p class="suau petit">D'aquesta proposta no podem ensenyar el canvi.</p>
+												)}
+												<div class="revisions" data-revisions={p.id}>
+													{potRevisar && (
+														<button
+															type="button"
+															class="boto boto-secundari petit-boto amb-icona"
+															data-revisa
+															aria-pressed={p.revisada ? 'true' : 'false'}
+														>
+															<Icona nom="resolta" /> <span data-text-revisa>{p.revisada ? 'L’has revisada' : 'Ho he revisat'}</span>
+														</button>
+													)}
+													<span class="suau petit" data-quantes-revisions>
+														{p.revisions === 0 ? 'Encara no l’ha revisat ningú' : p.revisions === 1 ? 'Ho ha revisat 1 persona' : `Ho han revisat ${p.revisions} persones`}
+													</span>
+													{editor && p.estat === 'pendent' && (
+														<a class="boto petit-boto taulell-proposta" href={`/admin?vista=propostes&id=${p.id}`}>
+															<Icona nom="taulell" /> Accepta-la o rebutja-la al taulell
+														</a>
+													)}
+												</div>
+											</section>
+										);
+									})()}
+
+									{/* Les respostes, una sota l'altra. Totes a l'esquerra; les d'AulariBIT, amb l'isotip i tenyides de corall */}
+									{f.fil.length > 0 && (
+										<ol class="respostes">
+											{f.fil.map((m) => {
+												const qui = quiDe(f, m);
+return (
+													<li class:list={['post', 'resposta', { aularibit: m.deAdmin, amagat: m.amagat !== null }]}>
+														<div class="cos-post">
+															<p class="cap-post">
+																{/* Els administradors (també AulariBIT) porten l'isotip, petit, davant del nom */}
+																{m.autorAdmin && (
+																	<span class="segell" aria-hidden="true">
+																		<img class="nomes-clar" src="/marca/aularibit-isotip-clar.svg" alt="" />
+																		<img class="nomes-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" />
+																	</span>
+																)}
+																<strong>{qui}</strong>
+																<span class="quan" title={completa(m.creat)}>{fa(m.creat)}</span>
+																{/* Moderació (editors): petit i a la dreta, es fa servir poc */}
+																{editor && (
+																	<span class="modera">
+																		<button
+																			type="button"
+																			data-modera="amaga"
+																			data-missatge={m.id}
+																			data-amaga={m.amagat === null ? 'si' : 'no'}
+																			title={m.amagat === null ? 'Amaga-la' : 'Torna-la a mostrar'}
+																			aria-label={m.amagat === null ? 'Amaga la resposta' : 'Torna a mostrar la resposta'}
+																		>
+																			<Icona nom={m.amagat === null ? 'ullTancat' : 'ull'} />
+																		</button>
+																		<button type="button" data-modera="esborra" data-missatge={m.id} title="Esborra-la" aria-label="Esborra la resposta">
+																			<Icona nom="paperera" />
+																		</button>
+																	</span>
+																)}
+															</p>
+															{m.amagat !== null && (
+																<p class="petit nota-amagada">
+																	<Icona nom="escut" /> Amagada: la Comunitat no la veu.
+																</p>
+															)}
+															<p class="text-llarg" set:html={textAmbEnllacos(m.cos)} />
+														</div>
+													</li>
+												);
+											})}
+										</ol>
+									)}
+
+									{editor ? (
+										<form class="respon" data-contribucio={f.id} data-admin onsubmit="return false">
+											<textarea rows="4" maxlength={MAX_COS} data-resposta aria-label="Resposta" placeholder="Escriu una resposta (com a AulariBIT)" />
+											<p class="avis-accio" data-avis role="status" hidden />
+											<div class="peu-respon">
+												{/* Triar un estat només el marca; el que l'aplica és el botó de la dreta. Un avís no en té */}
+												{!teEstat(f.tipus) || f.proposta ? <span /> : (
+												<div class="estats" role="group" aria-label="Canvia l'estat">
+													<span class="suau petit">Marca-la:</span>
+													{ESTATS_CONTRIBUCIO.filter((e) => e !== f.estat).map((e) => (
+														<button class="boto boto-secundari petit amb-icona tria-estat" type="button" data-estat={e} aria-pressed="false">
+															<Icona nom={ICONA_ESTAT[e]} />
+															{nomEstat(e)}
+														</button>
+													))}
+												</div>
+												)}
+												<span class="accions-editor">
+													<button class="boto" type="button" data-accio="envia" disabled>
+														Contesta
+													</button>
+												</span>
+											</div>
+										</form>
+									) : usuari !== null ? (
+										<form class="respon" data-contribucio={f.id} onsubmit="return false">
+											<textarea rows="3" maxlength={MAX_COS} data-resposta aria-label="Resposta" placeholder="Escriu una resposta" />
+											<p class="avis-accio" data-avis role="status" hidden />
+											<div class="peu-respon">
+												<span />
+												<button class="boto" type="button" data-accio="envia" disabled>
+													<Icona nom="enviat" /> Contesta
+												</button>
+											</div>
+										</form>
+									) : (
+										<p class="entra-per-respondre">
+											{/* Obre el pop-up «Entra al teu compte» (CalCompte.astro); sense script, és un enllaç a /login */}
+											<a
+												class="boto boto-secundari petit-boto"
+												href={`/login?torna=${encodeURIComponent(sol ? `/forum/${f.id}` : `/forum?id=${f.id}`)}`}
+												data-cal-compte="Per respondre i participar, entra al teu compte."
+												data-torna={sol ? `/forum/${f.id}` : `/forum?id=${f.id}`}
+											>
+												<Icona nom="persona" /> Entra per respondre <Icona nom="fletxaDreta" />
+											</a>
+										</p>
+									)}
+								</div>
+							</Capsa>
+						</li>
+					);
+				})}
+			</ul>
+		</>
+	)
+}
+
+<script>
+	// La caixa de resposta creix amb el text. Els navegadors amb «field-sizing: content» (a l'estil) ja
+	// ho fan sols; als altres, s'ajusta l'alçada a cada tecla.
+	if (!CSS.supports('field-sizing', 'content')) {
+		document.addEventListener('input', (e) => {
+			const t = e.target;
+			if (!(t instanceof HTMLTextAreaElement) || !t.matches('[data-resposta]')) return;
+			t.style.height = 'auto';
+			t.style.height = `${t.scrollHeight + 3}px`;
+		});
+	}
+
+	// Els filtres: un botó per grup (tornar a clicar el triat el treu), el desplegable d'assignatura i
+	// el cercador. Tot va a l'adreça sense recarregar, igual que la fila oberta (?id=).
+	const adreca = new URL(location.href);
+	const filtres = document.querySelector<HTMLElement>('[data-filtres]');
+	if (filtres) {
+		const files = [...document.querySelectorAll<HTMLLIElement>('.safata-c > li')];
+		const cerca = filtres.querySelector<HTMLInputElement>('[data-cerca]')!;
+		// Amb «as unknown as» i no amb el genèric: l'Element global de worker-configuration.d.ts (HTMLRewriter)
+		// fa que querySelector<HTMLSelectElement> no passi el check
+		const assignatura = filtres.querySelector('[data-assignatura]') as unknown as HTMLSelectElement;
+		const cap = document.querySelector<HTMLElement>('[data-cap]')!;
+		const normalitza = (t: string) =>
+			t
+				.normalize('NFD')
+				.replace(/[̀-ͯ·]/g, '')
+				.toLowerCase()
+				.trim();
+		const botons = [...filtres.querySelectorAll<HTMLButtonElement>('[data-filtre]')];
+const triat = (camp: string) => botons.find((b) => b.dataset.filtre === camp && b.getAttribute('aria-pressed') === 'true')?.dataset.valor;
+		const obreFiltres = filtres.querySelector<HTMLButtonElement>('[data-obre-filtres]')!;
+		const quantsTriats = filtres.querySelector<HTMLElement>('[data-quants-triats]')!;
+		obreFiltres.addEventListener('click', () => obreFiltres.setAttribute('aria-expanded', String(obreFiltres.getAttribute('aria-expanded') !== 'true')));
+
+		const aplica = () => {
+			const tipus = triat('t');
+			const estat = triat('e');
+			const paraules = normalitza(cerca.value).split(/\s+/).filter(Boolean);
+			let visibles = 0;
+			const ambFiltres = Boolean(tipus || estat || assignatura.value);
+			for (const fila of files) {
+				// Els avisos (fixats) no s'amaguen amb l'estat ni l'assignatura; amb el tipus, van amb el
+				// Calaix de sastre (amb un altre tipus triat, no surten). El cercador, sí que els amaga
+				const fixat = fila.hasAttribute('data-fixat');
+				const avisAlCalaix = fixat && tipus === 'general';
+				const surt =
+					((fixat && (!tipus || avisAlCalaix)) ||
+						(!fixat && (!tipus || fila.dataset.tipus === tipus) &&
+							(!estat || fila.dataset.estat === estat) &&
+							(!assignatura.value || fila.dataset.assignatura === assignatura.value))) &&
+					paraules.every((p) => fila.dataset.text!.includes(p));
+				fila.hidden = !surt;
+				// Si només hi queda l'avís perquè els filtres no l'amaguen, es diu igualment que no hi ha res
+				if (surt && (!fixat || avisAlCalaix || !ambFiltres)) visibles++;
+			}
+cap.hidden = visibles > 0;
+			const triats = [tipus, estat].filter(Boolean).length;
+			quantsTriats.textContent = String(triats);
+			quantsTriats.hidden = triats === 0;
+			for (const [clau, valor] of [['t', tipus], ['e', estat], ['a', assignatura.value], ['q', cerca.value.trim()]] as const) {
+				if (valor) adreca.searchParams.set(clau, valor);
+				else adreca.searchParams.delete(clau);
+			}
+			history.replaceState(null, '', adreca);
+		};
+
+		for (const boto of botons) {
+			boto.addEventListener('click', () => {
+				const ara = boto.getAttribute('aria-pressed') === 'true';
+				for (const b of botons) if (b.dataset.filtre === boto.dataset.filtre) b.setAttribute('aria-pressed', 'false');
+				boto.setAttribute('aria-pressed', String(!ara));
+				aplica();
+			});
+		}
+		cerca.addEventListener('input', aplica);
+		assignatura.addEventListener('change', aplica);
+		document.querySelector('[data-treu-filtres]')?.addEventListener('click', () => {
+			for (const b of botons) b.setAttribute('aria-pressed', 'false');
+			cerca.value = '';
+			assignatura.value = '';
+			aplica();
+		});
+
+		// Els filtres que venen a l'adreça
+		for (const camp of ['t', 'e']) {
+			const valor = adreca.searchParams.get(camp);
+			botons.find((b) => b.dataset.filtre === camp && b.dataset.valor === valor)?.setAttribute('aria-pressed', 'true');
+		}
+		cerca.value = adreca.searchParams.get('q') ?? '';
+		assignatura.value = adreca.searchParams.get('a') ?? '';
+		// Si l'assignatura de l'adreça ja no hi és, el desplegable queda buit: millor «Totes»
+		if (assignatura.selectedIndex < 0) assignatura.value = '';
+		aplica();
+
+		for (const det of document.querySelectorAll<HTMLDetailsElement>('details.tiquet')) {
+			det.addEventListener('toggle', () => {
+				if (det.open) adreca.searchParams.set('id', det.dataset.id!);
+				else if (adreca.searchParams.get('id') === det.dataset.id) adreca.searchParams.delete('id');
+				history.replaceState(null, '', adreca);
+			});
+		}
+		const obert = document.querySelector<HTMLDetailsElement>('details.tiquet:is([open], .sol)');
+		if (obert) {
+			// Si els filtres l'amagaven, es mostra igualment: és la que s'ha demanat
+			const fila = obert.parentElement!;
+			fila.hidden = false;
+			fila.scrollIntoView({ block: 'start' });
+		}
+	}
+
+	// Respondre: els editors, a /api/admin/contribucions (amb l'estat, si cal); la resta, al fil.
+	// Si va bé, es torna a carregar amb aquesta fila oberta i els mateixos filtres.
+	const ACCIO_ESTAT: Record<string, string> = {
+		pendent: 'torna-la a pendent',
+		'en-curs': 'marca-la en curs',
+		resolta: 'resol-la',
+		rebutjada: 'rebutja-la',
+	};
+	for (const form of document.querySelectorAll<HTMLFormElement>('[data-contribucio]')) {
+		const id = Number(form.dataset.contribucio);
+		const admin = form.hasAttribute('data-admin');
+		const resposta = form.querySelector<HTMLTextAreaElement>('[data-resposta]')!;
+		const enviar = form.querySelector<HTMLButtonElement>('[data-accio="envia"]')!;
+		const avis = form.querySelector<HTMLElement>('[data-avis]')!;
+		const estats = [...form.querySelectorAll<HTMLButtonElement>('[data-estat]')];
+		const triat = () => estats.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.estat;
+		const textBoto = enviar.innerHTML;
+
+		const actualitza = () => {
+			const estat = triat();
+			const text = resposta.value.trim();
+			if (admin) {
+				const accio = estat ? ACCIO_ESTAT[estat] : '';
+				enviar.textContent = !estat ? 'Contesta' : text ? `Contesta i ${accio}` : accio.charAt(0).toUpperCase() + accio.slice(1);
+			}
+			enviar.disabled = !estat && !text;
+		};
+		for (const boto of estats) {
+			boto.addEventListener('click', () => {
+				const ara = boto.getAttribute('aria-pressed') === 'true';
+				for (const b of estats) b.setAttribute('aria-pressed', 'false');
+				boto.setAttribute('aria-pressed', String(!ara));
+				actualitza();
+			});
+		}
+		resposta.addEventListener('input', actualitza);
+
+		// Esborrar (només els editors): el fil sencer, sense marxa enrere
+		form.closest('.tiquet')?.querySelector<HTMLButtonElement>('[data-accio="esborra"]')?.addEventListener('click', async (e) => {
+			if (!confirm('Vols esborrar aquest fil sencer, amb totes les respostes i els adjunts? No es pot desfer.')) return;
+			const boto = e.currentTarget as HTMLButtonElement;
+			boto.disabled = true;
+			avis.hidden = true;
+			try {
+				const r = await fetch('/api/admin/contribucions', {
+					method: 'DELETE',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ id }),
+				});
+				const dades = (await r.json().catch(() => ({}))) as { error?: string };
+				if (r.ok) {
+					// Al fil sol (/forum/<id>), el fil ja no existeix: cap al Fòrum
+					if (form.closest('.tiquet.sol')) {
+						location.assign('/forum');
+						return;
+					}
+					adreca.searchParams.delete('id');
+					adreca.hash = 'comunitat';
+					history.replaceState(null, '', adreca);
+					location.reload();
+					return;
+				}
+				avis.textContent = dades.error ?? 'No s’ha pogut esborrar. Torna-ho a provar.';
+			} catch {
+				avis.textContent = 'Sense connexió. Torna-ho a provar.';
+			}
+			avis.hidden = false;
+			boto.disabled = false;
+		});
+
+		// Canviar el tipus i l'assignatura (només els editors). Si va bé, es torna a carregar (com en moderar)
+		const tiquet = form.closest('.tiquet');
+		const obreCategoria = tiquet?.querySelector<HTMLButtonElement>('[data-accio="categoria"]');
+		const categoria = tiquet?.querySelector<HTMLElement>('[data-categoria]');
+		if (obreCategoria && categoria) {
+			obreCategoria.addEventListener('click', () => {
+				categoria.hidden = !categoria.hidden;
+				obreCategoria.setAttribute('aria-expanded', String(!categoria.hidden));
+			});
+			const desa = categoria.querySelector<HTMLButtonElement>('[data-desa-categoria]')!;
+			const selTipus = categoria.querySelector('[data-nou-tipus]') as HTMLElement & { value: string };
+			// Calaix de sastre: l'etiqueta substitueix l'assignatura
+			selTipus.addEventListener('change', () => {
+				const calaix = selTipus.value === 'general';
+				categoria.querySelector<HTMLElement>('[data-camp-etiqueta]')!.hidden = !calaix;
+				categoria.querySelector<HTMLElement>('[data-camp-assignatura]')!.hidden = calaix;
+			});
+			desa.addEventListener('click', async () => {
+				const tipus = selTipus.value;
+				const calaix = tipus === 'general';
+				const assignatura = calaix ? null : (categoria.querySelector('[data-nova-assignatura]') as HTMLElement & { value: string }).value || null;
+				const etiqueta = calaix ? (categoria.querySelector('[data-nova-etiqueta]') as HTMLElement & { value: string }).value : null;
+				const privats = (categoria.dataset.privats ?? '').split(' ');
+				// Un fil privat (col·laborar, material) pot portar dades de qui l'ha enviat: es pregunta abans de publicar-lo
+				if (categoria.dataset.public === undefined && !privats.includes(tipus)) {
+					if (!confirm('Aquest fil és privat. Amb aquest tipus, el veurà tothom al Fòrum. Segur?')) return;
+				}
+				desa.disabled = true;
+				avis.hidden = true;
+				try {
+					const r = await fetch('/api/admin/contribucions', {
+						method: 'PATCH',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ id, tipus, assignatura, etiqueta }),
+					});
+					if (r.ok) {
+						location.reload();
+						return;
+					}
+					const dades = (await r.json().catch(() => ({}))) as { error?: string };
+					avis.textContent = dades.error ?? 'No s’ha pogut canviar. Torna-ho a provar.';
+				} catch {
+					avis.textContent = 'Sense connexió. Torna-ho a provar.';
+				}
+				avis.hidden = false;
+				desa.disabled = false;
+			});
+		}
+
+		enviar.addEventListener('click', async () => {
+			enviar.disabled = true;
+			avis.hidden = true;
+			try {
+				const estat = triat();
+				const r = await fetch(admin ? '/api/admin/contribucions' : `/api/contribucions/${id}`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify(admin ? { id, resposta: resposta.value, ...(estat ? { estat } : {}) } : { resposta: resposta.value }),
+				});
+				const dades = (await r.json().catch(() => ({}))) as { error?: string };
+				if (r.ok) {
+					if (form.closest('.tiquet.sol')) {
+						location.assign(location.pathname);
+						return;
+					}
+					adreca.searchParams.set('id', String(id));
+					adreca.hash = 'comunitat';
+					history.replaceState(null, '', adreca);
+					location.reload();
+					return;
+				}
+				avis.textContent = dades.error ?? 'No s’ha pogut enviar. Torna-ho a provar.';
+			} catch {
+				avis.textContent = 'Sense connexió. Torna-ho a provar.';
+			}
+			avis.hidden = false;
+			if (!admin) enviar.innerHTML = textBoto;
+			actualitza();
+		});
+	}
+
+	// «Ho he revisat» d'una proposta: es marca o es desmarca sense recarregar
+	for (const boto of document.querySelectorAll<HTMLButtonElement>('[data-revisa]')) {
+		const caixa = boto.closest<HTMLElement>('[data-revisions]')!;
+		const quantes = caixa.querySelector<HTMLElement>('[data-quantes-revisions]')!;
+		const text = boto.querySelector<HTMLElement>('[data-text-revisa]')!;
+		boto.addEventListener('click', async () => {
+			const revisat = boto.getAttribute('aria-pressed') !== 'true';
+			boto.disabled = true;
+			try {
+				const r = await fetch('/api/revisions', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ id: Number(caixa.dataset.revisions), revisat }),
+				});
+				const dades = (await r.json().catch(() => ({}))) as { error?: string; revisions?: number };
+				if (r.ok && typeof dades.revisions === 'number') {
+					const n = dades.revisions;
+					boto.setAttribute('aria-pressed', String(revisat));
+					text.textContent = revisat ? 'L’has revisada' : 'Ho he revisat';
+					quantes.textContent = n === 0 ? 'Encara no l’ha revisat ningú' : n === 1 ? 'Ho ha revisat 1 persona' : `Ho han revisat ${n} persones`;
+				} else quantes.textContent = dades.error ?? 'No s’ha pogut desar. Torna-ho a provar.';
+			} catch {
+				quantes.textContent = 'Sense connexió. Torna-ho a provar.';
+			}
+			boto.disabled = false;
+		});
+	}
+
+	// Moderació (només editors): amagar o mostrar una resposta i esborrar-la. Si va bé, es torna a
+	// carregar amb el fil obert; si no, el motiu surt a l'avís del formulari de sota.
+	for (const boto of document.querySelectorAll<HTMLButtonElement>('[data-modera]')) {
+		boto.addEventListener('click', async () => {
+			const esborra = boto.dataset.modera === 'esborra';
+			if (esborra && !confirm('Vols esborrar aquesta resposta? No es pot desfer.')) return;
+			const tiquet = boto.closest<HTMLElement>('.tiquet')!;
+			const avis = tiquet.querySelector<HTMLElement>('[data-avis]');
+			boto.disabled = true;
+			try {
+				const r = await fetch('/api/admin/missatges', {
+					method: esborra ? 'DELETE' : 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify(esborra ? { id: Number(boto.dataset.missatge) } : { id: Number(boto.dataset.missatge), amaga: boto.dataset.amaga === 'si' }),
+				});
+				const dades = (await r.json().catch(() => ({}))) as { error?: string };
+				if (r.ok) {
+					if (tiquet.classList.contains('sol')) {
+						location.assign(location.pathname);
+						return;
+					}
+					adreca.searchParams.set('id', tiquet.dataset.id!);
+					history.replaceState(null, '', adreca);
+					location.reload();
+					return;
+				}
+				if (avis) avis.textContent = dades.error ?? 'No s’ha pogut fer. Torna-ho a provar.';
+			} catch {
+				if (avis) avis.textContent = 'Sense connexió. Torna-ho a provar.';
+			}
+			if (avis) avis.hidden = false;
+			boto.disabled = false;
+		});
+	}
+</script>
+
+<style>
+	.petit {
+		font-size: var(--mida-s);
+	}
+	.boto.petit {
+		padding: 0.4rem 0.9rem;
+		font-size: var(--mida-s);
+	}
+
+	/* Filtres a dalt; cada fila, una vista prèvia que es desplega */
+	.filtres {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
+	}
+	.cerca {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0 0.8rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta-suau);
+	}
+	.cerca:focus-within {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.cerca input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.6rem 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--tinta);
+		font: inherit;
+	}
+	.fila-cerca {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+	.fila-cerca .cerca {
+		flex: 1 1 20rem;
+	}
+	.fila-cerca .grup-assignatura {
+		flex: 0 0 auto;
+	}
+	.obre-filtres {
+		display: none;
+	}
+	.grups-filtre {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	/* Cada grup, una caixa amb el seu nom al davant */
+	.grup-filtre {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.35rem 0.4rem;
+		background: var(--fons-targeta);
+	}
+	.nom-grup {
+		padding: 0 0.35rem 0 0.2rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--tinta-suau);
+	}
+	.grup-filtre .filtre {
+		background: var(--fons);
+	}
+	.grup-filtre .filtre[aria-pressed='true'] {
+		background: var(--tinta);
+	}
+	.grup-assignatura select {
+		padding: 0.35rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 600;
+	}
+	.grup-assignatura select:focus {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.filtre {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.3rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: transparent;
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.filtre :global(.icona) {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	/* Es tria: per sobre, el contorn corall; premut, invertit */
+	.filtre:hover {
+		border-color: var(--corall);
+	}
+	.filtre[aria-pressed='true'] {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	/* Sense cap fil, el filtre queda apagat (però es pot triar igualment) */
+	.filtre.buit:not([aria-pressed='true']) {
+		border-style: dashed;
+		color: var(--tinta-suau);
+		font-weight: 500;
+	}
+	.quants {
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		opacity: 0.75;
+	}
+	.cap-resultat {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 1rem 0;
+	}
+	.cap-resultat[hidden] {
+		display: none;
+	}
+	.cap-resultat p {
+		margin: 0;
+	}
+
+	/* Cada fil, una targeta. La columna de l'esquerra (--col) és la de la rajola del tipus a la fila i
+	   a dins queda buida: així la pregunta i les respostes queden alineades amb el títol.
+	   La columna és més ampla que la rajola (--rajola) perquè el nom del tipus de sota hi càpiga */
+	.safata-c {
+		--col: 3.5rem;
+		--rajola: 2.75rem;
+		--espai: 1rem;
+list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+	.safata-c > li {
+		display: block;
+		background: var(--fons-targeta);
+		/* Que la capçalera fixa no tapi la fila quan s'hi salta (?id=) */
+		scroll-margin-top: 6rem;
+	}
+	.safata-c > li[hidden] {
+		display: none;
+	}
+	/* Oberta, la targeta sencera porta la vora corall: la fila i el que s'hi desplega són una sola peça */
+	.tiquet:is([open], .sol) {
+		outline: 2px solid var(--corall);
+		outline-offset: -2px;
+	}
+	.tiquet .cap-tiquet {
+		display: grid;
+		grid-template-columns: var(--col) minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 0 var(--espai);
+		padding: 0.85rem 0.9rem 0.85rem var(--espai);
+		cursor: pointer;
+		list-style: none;
+		transition: background 0.15s;
+	}
+	.tiquet summary::-webkit-details-marker {
+		display: none;
+	}
+	.tiquet summary:hover {
+		background: var(--fons-sobre);
+	}
+	/* El títol és l'enllaç al fil sol. Per sobre no se subratlla: tota la fila s'enfosqueix (13c del
+	   repàs del 7-12), i a dins hi ha «Obre'l en una pàgina» */
+	.enllac-titol {
+		color: inherit;
+		text-decoration: none;
+	}
+	.enllac-titol:hover .enllac-fil,
+	.enllac-titol:focus-visible .enllac-fil {
+		color: var(--tinta);
+	}
+	.tiquet summary:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+
+	/* La rajola del tipus: un quadrat de tinta. Oberta,
+	   s'omple del tot */
+	/* La rajola i, a sota, el nom del tipus: igual plegat que obert */
+	.tipus-fila {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.3rem;
+		align-self: center;
+	}
+	.nom-tipus {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--tinta-suau);
+	}
+	.rajola {
+		display: grid;
+		place-items: center;
+		width: var(--rajola);
+		height: var(--rajola);
+		background: var(--tinta);
+		color: var(--fons);
+		transition:
+			background 0.15s,
+			color 0.15s;
+	}
+	/* Tots els tipus, en tinta: el corall no és per a la decoració */
+	.rajola.error,
+	.rajola.avis {
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.rajola :global(.icona) {
+		width: 1.5rem;
+		height: 1.5rem;
+		stroke-width: 1.9;
+	}
+
+	.resum {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+	.titol-fila {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 600;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	/* Qui, on i quan, en una sola línia de text petit */
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.6rem;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.autor {
+		font-weight: 600;
+		color: var(--tinta);
+		overflow-wrap: anywhere;
+	}
+	.correu {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		color: var(--tinta-suau);
+		overflow-wrap: anywhere;
+	}
+	/* Les etiquetes: sense vora, amb el fons de la pàgina */
+	.xip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.05rem 0.45rem;
+		background: var(--fons);
+		color: var(--tinta);
+		font-size: var(--mida-xs);
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	a.xip {
+		text-decoration: none;
+	}
+	a.xip:hover {
+		background: var(--fons-sobre);
+	}
+	.xip.aularibit {
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	.xip.privat {
+		box-shadow: inset 0 0 0 1.5px var(--tinta);
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.nom-xip {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--tinta-suau);
+	}
+
+	/* Els fils que has obert tu: només el fons tenyit (--corall-clar), sense línia */
+	.tiquet.meu-fil {
+		background: var(--corall-clar);
+	}
+	/* Oberta, el fons torna a ser el normal: el corall queda per a la vora i per a AulariBIT */
+	.tiquet.meu-fil:is([open], .sol) {
+		background: var(--fons-targeta);
+	}
+
+	/* L'enllaç al fil, al costat del títol: només la icona */
+	.enllac-fil {
+		display: inline-flex;
+		vertical-align: middle;
+		margin-left: 0.4rem;
+		padding: 0.15rem;
+		color: var(--tinta-suau);
+	}
+	.enllac-fil :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	/* Oberta, la fila es queda igual (és la capçalera del fil) i una línia la separa del que s'hi
+	   desplega. Els números passen a la franja de resum */
+	/* Oberta, el títol es fa gran i la línia de qui, on i quan desapareix: tot això passa a les
+	   etiquetes i al resum de sota, ben separat */
+	.tiquet:is([open], .sol) .titol-fila {
+		font-size: var(--mida-h3);
+		line-height: 1.25;
+	}
+	.tiquet:is([open], .sol) .meta {
+		display: none;
+	}
+	/* Oberta, una línia separa la fila de dalt del que s'hi desplega */
+	.tiquet:is([open], .sol) .desplegat {
+		border-top: 1.5px solid var(--vora);
+	}
+	/* L'assignatura i el capítol, a sobre del títol: en lletra de títol i color, perquè es vegi d'entrada */
+	.assignatura-fila {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		align-self: flex-start;
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 600;
+		color: var(--accent-text);
+		text-decoration: none;
+	}
+	/* La sigla, en una etiqueta corall plena; el capítol, al costat en tinta suau */
+	.assignatura-fila strong {
+		padding: 0.05rem 0.4rem;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		letter-spacing: 0.06em;
+	}
+	.assignatura-fila span {
+		color: var(--tinta-suau);
+	}
+	a.assignatura-fila:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	/* El fil sol: sense vora corall (no hi ha res més a la pàgina) i el títol, més gran */
+	.tiquet.sol {
+		outline: 0;
+	}
+	.tiquet.sol .titol-fila {
+		font-size: var(--mida-h2);
+	}
+
+	.costat {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.35rem;
+	}
+	.comptadors {
+		display: flex;
+		gap: 0.75rem;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.comptadors > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.comptadors :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	/* La fletxa d'obrir i tancar, amb pinta de botó: reacciona en passar-hi per sobre */
+	.obridor {
+		display: grid;
+		place-items: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		transition:
+			border-color 0.15s,
+			background 0.15s;
+	}
+	/* Només quan el ratolí és sobre el botó: per sobre de la fila, només canvia la fila */
+	.obridor:hover,
+	.tiquet summary:focus-visible .obridor {
+		border-color: var(--tinta);
+	}
+	/* Obert: invertit */
+	.tiquet:is([open], .sol) .obridor {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.obridor :global(.xebro) {
+		color: inherit;
+		transition: transform 0.15s;
+	}
+	.tiquet:is([open], .sol) .obridor :global(.xebro) {
+		transform: rotate(180deg);
+	}
+
+	/* Els estats: pendent i en curs, en tinta; tancats, apagats. Sense corall: no és cap acció */
+	.estat {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.15rem 0.55rem;
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--tinta-suau);
+	}
+	.estat :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	.estat.pendent,
+	.estat.en-curs {
+		border-color: var(--tinta);
+		color: var(--tinta);
+	}
+	.estat.rebutjada {
+		border-style: dashed;
+	}
+
+	/* El que es desplega: sense línia que ho separi de la fila. Tot el que no és un missatge
+	   (separador, formulari) comença a la columna del text */
+	.desplegat {
+		padding: 1rem 0.9rem 1.25rem var(--espai);
+	}
+	.desplegat > :not(.post, .respostes, .avis-sense-compte) {
+		margin-left: calc(var(--col) + var(--espai));
+	}
+	.desplegat > p {
+		margin-top: 0.75rem;
+		margin-bottom: 0;
+	}
+	/* Dins la fila desplegada el fons ja és el de targeta: els secundaris, sense fons */
+	.desplegat .boto-secundari {
+		background: transparent;
+	}
+	.desplegat .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	.amb-icona {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.amb-icona :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	/* Cada missatge, a la columna del títol (la de l'esquerra queda buida, sota la rajola). Sense
+	   avatars: el nom ja diu qui és */
+	.post {
+		display: grid;
+		grid-template-columns: var(--col) minmax(0, 1fr);
+		gap: 0 var(--espai);
+	}
+	.post > .cos-post {
+		grid-column: 2;
+	}
+	/* L'isotip d'AulariBIT, de la mida del text, davant del seu nom */
+	.segell {
+		display: inline-grid;
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	.segell img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	/* A la fila plegada va dins del text de l'autor: s'hi alinea i deixa un aire abans del nom */
+	.autor .segell {
+		vertical-align: -0.2em;
+		margin-right: 0.35rem;
+	}
+	.cos-post {
+		min-width: 0;
+	}
+	.cos-post p {
+		margin: 0;
+	}
+	.cap-post {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.2rem 0.6rem;
+		margin-bottom: 0.3rem !important;
+		font-size: var(--mida-s);
+	}
+	.quan {
+		color: var(--tinta-suau);
+	}
+	.etiquetes-post {
+		margin-top: 0.15rem !important;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-bottom: 0.85rem !important;
+	}
+	.pregunta .cos {
+		font-size: var(--mida-text);
+	}
+	.text-llarg {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.adjunts-privats :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	.adjunts-privats {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 0.6rem !important;
+	}
+
+	/* Les etiquetes del fil obert: cadascuna, una peça amb icona i prou aire entre l'una i l'altra */
+	.etiqueta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.25rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-size: var(--mida-s);
+		line-height: 1.4;
+		text-decoration: none;
+	}
+	.etiqueta :global(.icona) {
+		flex-shrink: 0;
+		width: 1rem;
+		height: 1rem;
+	}
+	.etiqueta strong {
+		font-family: var(--font-titol);
+		letter-spacing: 0.03em;
+	}
+	a.etiqueta:hover {
+		border-color: var(--tinta);
+	}
+	.etiqueta.tipus {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.etiqueta.tipus.error {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.etiqueta.privat {
+		border-color: var(--tinta);
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+
+	/* Una línia separa la pregunta de les respostes */
+	.respostes {
+		list-style: none;
+		margin: 1.5rem 0 0;
+		padding: 1.25rem 0 0;
+		border-top: 1.5px solid var(--vora);
+		display: flex;
+		flex-direction: column;
+		gap: 1.1rem;
+	}
+	/* Les d'AulariBIT: només el fons tenyit (--corall-clar), sense línia */
+	/* El fons surt cap a l'esquerra: el text queda a la mateixa columna que el de les altres */
+	.resposta.aularibit .cos-post {
+		margin-left: -0.6rem;
+		padding: 0 0.6rem 0.6rem;
+		background: var(--corall-clar);
+	}
+	.resposta.aularibit .cap-post strong {
+		font-family: var(--font-titol);
+	}
+	/* Les amagades (només les veuen els editors): en gris i amb vora de punts, però que es puguin llegir */
+	.resposta.amagat .cos-post {
+		margin-left: -0.6rem;
+		padding: 0 0.6rem 0.6rem;
+		outline: 1.5px dashed var(--tinta-suau);
+		outline-offset: -1.5px;
+		color: var(--tinta-suau);
+	}
+	.nota-amagada {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		margin-bottom: 0.35rem !important;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.nota-amagada :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	/* Formulari de resposta. «Contesta», desactivat (apagat) fins que hi ha alguna cosa escrita */
+	.respon .boto:disabled {
+		cursor: not-allowed;
+	}
+	.respon {
+		margin-top: 1.25rem;
+	}
+	.respon textarea {
+		width: 100%;
+		padding: 0.5rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		resize: vertical;
+		/* Creix amb el text, perquè sempre es vegi la resposta sencera (on no hi ha field-sizing, ho fa el script) */
+		field-sizing: content;
+		min-height: 5.5rem;
+		overflow-y: hidden;
+	}
+	.respon textarea:focus {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.peu-respon {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-top: 0.6rem;
+	}
+	.accions-editor {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.5rem;
+		margin-left: auto;
+	}
+	/* «Categoria» i «Esborra el fil»: secundaris petits a la dreta de les etiquetes. Són sobre la targeta
+	   del fil: sense fons; per sobre, el fons s'enfosqueix */
+	.esborra-fil {
+		gap: 0.3rem;
+		margin-left: auto;
+		padding: 0.25rem 0.6rem;
+		background: transparent;
+		color: var(--tinta);
+		font-size: var(--mida-xs);
+	}
+	.esborra-fil :global(.icona) {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+	.esborra-fil:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+	}
+	/* «Categoria», just abans d'«Esborra el fil»: és el que va a la dreta */
+	.canvia-fil + .esborra-fil {
+		margin-left: 0;
+	}
+	.obre-sol ~ .esborra-fil {
+		margin-left: 0;
+	}
+	.canvia-fil[aria-expanded='true'] {
+		background: var(--fons-sobre);
+	}
+	/* El tipus i l'assignatura nous, en una fila sota el nom de qui l'ha obert */
+	.categoria-fil {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.6rem 1rem;
+		margin: 0.4rem 0 0.8rem;
+		padding: 0.6rem 0.8rem;
+		background: var(--fons);
+		border-left: 3px solid var(--corall);
+	}
+	.categoria-fil[hidden] {
+		display: none;
+	}
+	.camp-categoria {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+	}
+	.camp-categoria[hidden] {
+		display: none;
+	}
+	.camp-categoria input {
+		width: 10rem;
+		padding: 0.3rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+	}
+	.camp-categoria select {
+		padding: 0.3rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+	}
+	/* El canvi d'una proposta, sota la nota: el diff i, a sota, les revisions */
+	.canvi-proposta {
+		margin: 1rem 0 0.5rem;
+	}
+	.cap-canvi {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.2rem 0.75rem;
+		margin: 0 0 0.4rem;
+	}
+	.cap-canvi a {
+		margin-left: auto;
+	}
+	.revisions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.9rem;
+		margin-top: -0.75rem;
+	}
+	.revisions [data-revisa][aria-pressed='true'] {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.taulell-proposta {
+		margin-left: auto;
+	}
+
+	/* Amaga i Esborra de cada resposta: text petit i apagat, a la dreta del nom */
+	.modera {
+		display: inline-flex;
+		gap: 0.15rem;
+		margin-left: auto;
+	}
+	.modera button {
+		display: inline-flex;
+		padding: 0.2rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		font: inherit;
+		font-size: var(--mida-xs);
+		opacity: 0.7;
+		cursor: pointer;
+	}
+	.modera button :global(.icona) {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+	.modera button:hover,
+	.modera button:focus-visible {
+		opacity: 1;
+		color: var(--accent-text);
+	}
+	/* Desactivats mentre es desa: apagats */
+	.modera button:disabled,
+	.esborra-fil:disabled {
+		opacity: var(--apagat);
+		cursor: wait;
+	}
+	.estats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	/* L'estat triat al formulari (encara no s'ha aplicat): invertit */
+	.tria-estat[aria-pressed='true'] {
+		border-color: var(--tinta);
+		background: var(--tinta) !important;
+		color: var(--fons);
+	}
+	.avis-accio {
+		margin: 0.5rem 0;
+		padding: 0.6rem 0.9rem;
+		background: var(--fons);
+		border-left: 4px solid var(--tinta);
+		font-weight: 600;
+	}
+	.avis-accio[hidden] {
+		display: none;
+	}
+	.avis-sense-compte {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin-bottom: 1rem !important;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border-left: 0.3rem solid var(--tinta);
+	}
+	.avis-sense-compte .petit-boto {
+		padding: 0.35rem 0.8rem;
+		font-size: var(--mida-s);
+	}
+	.entra-per-respondre {
+		margin-top: 1.25rem !important;
+	}
+
+	.buit-forum {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 3rem 1rem;
+		text-align: center;
+	}
+	.buit-forum > :global(.icona) {
+		width: 2.5rem;
+		height: 2.5rem;
+		color: var(--tinta);
+	}
+	.buit-forum p {
+		margin: 0;
+	}
+
+	/* Al mòbil: columna més estreta; l'estat i els números baixen sota el títol. El tipus i l'estat,
+	   plegats sota «Filtres» */
+	@media (max-width: 40rem) {
+		.obre-filtres {
+			display: inline-flex;
+			align-items: center;
+			align-self: flex-start;
+			gap: 0.4rem;
+			padding: 0.45rem 0.75rem;
+			border: 1.5px solid var(--vora);
+			background: var(--fons-targeta);
+			color: var(--tinta);
+			font-family: var(--font-titol);
+			font-size: var(--mida-s);
+			font-weight: 600;
+			cursor: pointer;
+		}
+		.obre-filtres :global(.icona) {
+			width: 1rem;
+			height: 1rem;
+		}
+		.obre-filtres :global(.xebro) {
+			transition: transform 0.15s;
+		}
+		.obre-filtres[aria-expanded='true'] :global(.xebro) {
+			transform: rotate(180deg);
+		}
+		.quants-triats {
+			display: inline-grid;
+			place-items: center;
+			min-width: 1.2rem;
+			height: 1.2rem;
+			padding: 0 0.3rem;
+			background: var(--tinta);
+			color: var(--fons);
+			font-size: var(--mida-xs);
+		}
+		.quants-triats[hidden] {
+			display: none;
+		}
+		.obre-filtres[aria-expanded='false'] + .grups-filtre {
+			display: none;
+		}
+		.fila-cerca .grup-assignatura {
+			flex: 1 1 100%;
+		}
+		.grup-assignatura select {
+			flex: 1;
+		}
+		.safata-c {
+			--col: 2.9rem;
+			--rajola: 2.25rem;
+			--espai: 0.75rem;
+		}
+		.tiquet .cap-tiquet {
+			grid-template-columns: var(--col) minmax(0, 1fr) auto;
+			align-items: start;
+		}
+		.rajola :global(.icona) {
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+		.resum {
+			grid-column: 2;
+		}
+		.tipus-fila {
+			grid-row: 1 / 3;
+		}
+		.nom-tipus {
+			font-size: var(--mida-xs);
+		}
+		.costat {
+			grid-column: 2;
+			grid-row: 2;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.6rem;
+			margin-top: 0.5rem;
+		}
+		.obridor {
+			grid-column: 3;
+			grid-row: 1 / 3;
+			align-self: center;
+		}
+		/* Els botons dels editors: els estats en una fila i, a sota, «Contesta» a la dreta */
+		.accions-editor {
+			width: 100%;
+			justify-content: flex-end;
+		}
+}
+</style>

@@ -1,0 +1,236 @@
+---
+// <DibuixArbre arbre="(5 (3 1 4) (8 . 9))" />: un arbre en notació de parèntesis.
+// Cada «( … )» és un node: primer el valor i després els fills. Un número sol és una fulla.
+// En un arbre binari (per defecte) els fills són l'esquerre i el dret, i «.» vol dir «buit»:
+// «(8 . 9)» és un 8 sense fill esquerre i amb un 9 a la dreta. Amb binari={false}, és un arbre general.
+// ressalta: valors que es pinten de corall. ordre: valors en l'ordre en què es visiten (surt un número a cada node).
+// buits: dibuixa també els arbres buits (petits quadres discontinus).
+// actual: valor del node on és ara un recorregut (anella de corall al voltant).
+// contorn: 'pre', 'in' o 'post' dibuixa el «passeig» al voltant de l'arbre (la línia que fa un recorregut
+//   en profunditat) i marca amb un punt on es visita cada node: a l'esquerra (preordre), a sota (inordre)
+//   o a la dreta (postordre). Amb 'tots', es marquen els tres punts.
+import Figura from './Figura.astro';
+import { ampladaText, enumera, llegeixArbre, nouId, type NodeArbre } from './dibuix';
+import Puntes from './Puntes.astro';
+
+interface Props {
+	arbre: string;
+	binari?: boolean;
+	buits?: boolean;
+	ressalta?: (string | number)[];
+	ordre?: (string | number)[];
+	actual?: string | number;
+	contorn?: 'pre' | 'in' | 'post' | 'tots';
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+}
+const { arbre, binari = true, buits = false, ressalta = [], ordre = [], actual, contorn, peu, alt, miniatura } = Astro.props;
+const arrel = llegeixArbre(arbre);
+if (binari) {
+	const comprova = (n: NodeArbre | null) => {
+		if (!n) return;
+		if (n.fills.length > 2) throw new Error(`El node ${n.valor} té més de dos fills i l'arbre és binari: «${arbre}»`);
+		n.fills.forEach(comprova);
+	};
+	comprova(arrel);
+}
+
+interface Posat {
+	node: NodeArbre;
+	x: number;
+	y: number;
+	fills: (Posat | null)[];
+}
+const radiDe = (v: string) => Math.max(16, ampladaText(v) / 2 + 7);
+const R = Math.max(16, ...(function* totsElsRadis(n: NodeArbre | null): Generator<number> {
+	if (!n) return;
+	yield radiDe(n.valor);
+	for (const f of n.fills) yield* totsElsRadis(f);
+})(arrel));
+const UNITAT = Math.max(40, 2 * R + 10);
+const NIVELL = 62;
+const MARGE = R + 6 + (contorn ? 14 : 0);
+
+let comptador = 0;
+function posa(n: NodeArbre | null, fondaria: number): Posat | null {
+	if (!n) return null;
+	const y = MARGE + fondaria * NIVELL;
+	if (binari) {
+		const e = posa(n.fills[0] ?? null, fondaria + 1);
+		const x = MARGE + comptador++ * UNITAT;
+		const d = posa(n.fills[1] ?? null, fondaria + 1);
+		return { node: n, x, y, fills: [e, d] };
+	}
+	if (n.fills.length === 0) return { node: n, x: MARGE + comptador++ * UNITAT, y, fills: [] };
+	const fills = n.fills.map((f) => posa(f, fondaria + 1));
+	const reals = fills.filter((f): f is Posat => f !== null);
+	const x = reals.length ? (reals[0].x + reals[reals.length - 1].x) / 2 : MARGE + comptador++ * UNITAT;
+	return { node: n, x, y, fills };
+}
+const posat = posa(arrel, 0);
+
+const tots: Posat[] = [];
+const recull = (p: Posat | null) => {
+	if (!p) return;
+	tots.push(p);
+	p.fills.forEach(recull);
+};
+recull(posat);
+
+// Número d'ordre de visita per a cada node (si hi ha valors repetits, en l'ordre del recorregut en preordre)
+const numero = new Map<Posat, number>();
+ordre.forEach((v, i) => {
+	const lliure = tots.find((p) => p.node.valor === String(v) && !numero.has(p));
+	if (lliure) numero.set(lliure, i + 1);
+});
+
+const ampladaTotal = Math.max(2 * MARGE, ...tots.map((p) => p.x + MARGE + (ordre.length ? 10 : 0)), ...(buits ? tots.map((p) => p.x + UNITAT / 2 + 12) : [0]));
+const fondariaMax = Math.max(0, ...tots.map((p) => p.y));
+const alcadaTotal = fondariaMax + MARGE + (buits ? 30 : 0) + (contorn ? 8 : 0);
+
+const descripcio =
+	alt ??
+	(posat
+		? `Arbre ${binari ? 'binari' : 'general'} amb arrel ${posat.node.valor}. ` +
+			tots
+				.filter((p) => p.node.fills.some((f) => f))
+				.map((p) =>
+					binari
+						? `${p.node.valor} té ${[p.node.fills[0] ? `fill esquerre ${p.node.fills[0].valor}` : '', p.node.fills[1] ? `fill dret ${p.node.fills[1].valor}` : ''].filter(Boolean).join(' i ')}`
+						: `fills de ${p.node.valor}: ${enumera(p.node.fills.filter((f): f is NodeArbre => f !== null).map((f) => f.valor))}`,
+				)
+				.join('; ') +
+			(ordre.length ? `. Ordre de visita: ${ordre.join(', ')}` : '')
+		: 'Arbre buit');
+
+// Punt de la vora del cercle en direcció a un altre punt
+const vora = (a: { x: number; y: number }, b: { x: number; y: number }, r: number) => {
+	const dx = b.x - a.x;
+	const dy = b.y - a.y;
+	const d = Math.hypot(dx, dy) || 1;
+	return { x: a.x + (dx / d) * r, y: a.y + (dy / d) * r };
+};
+const esRessaltat = (p: Posat) => ressalta.map(String).includes(p.node.valor);
+
+// El passeig al voltant de l'arbre (el «contorn»): es ressegueix l'arbre per fora, en sentit contrari
+// a les agulles del rellotge, a una distància fixa dels nodes i de les arestes. A cada node s'hi arriba
+// per l'esquerra (preordre), es passa per sota entre fill i fill (inordre) i se'n surt per la dreta (postordre).
+const D = 11; // distància del passeig als nodes
+const RP = R + D;
+type Punt = [number, number];
+const punts: Punt[] = [];
+const visites: { x: number; y: number; tipus: 'pre' | 'in' | 'post' }[] = [];
+const enAngle = (p: Posat, a: number): Punt => [p.x + RP * Math.cos(a), p.y + RP * Math.sin(a)];
+// Normal «de fora» quan es baixa de p a f (a l'esquerra de qui camina)
+const normal = (p: Posat, f: Posat) => {
+	const l = Math.hypot(f.x - p.x, f.y - p.y) || 1;
+	return Math.atan2((f.x - p.x) / l, -(f.y - p.y) / l);
+};
+// On es tallen la recta que passa per a amb direcció da i la que passa per b amb direcció db
+const tall = (a: Punt, da: Punt, b: Punt, db: Punt): Punt => {
+	const det = da[0] * -db[1] + db[0] * da[1];
+	if (Math.abs(det) < 1e-6) return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+	const t = ((b[0] - a[0]) * -db[1] + db[0] * (b[1] - a[1])) / det;
+	return [a[0] + t * da[0], a[1] + t * da[1]];
+};
+// Gir al voltant de p: el passeig arriba a l'angle a (venint en la direcció da) i en surt per l'angle b
+// (anant en la direcció db). Si el gir és cap a fora, fa un arc al voltant del node (angle decreixent);
+// si és cap a dins (com a la V entre dos fills), les dues rectes es tallen abans i n'hi ha prou amb el tall.
+// Retorna l'índex del primer i de l'últim punt del gir.
+const gira = (p: Posat, a: number, da: Punt, b: number, db: Punt): [number, number] => {
+	const delta = (((a - b) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+	if (delta > Math.PI + 0.01) {
+		const t = tall(enAngle(p, a), da, enAngle(p, b), db);
+		punts.push(t);
+		return [punts.length - 1, punts.length - 1];
+	}
+	const n = Math.max(1, Math.ceil(delta / (Math.PI / 12)));
+	const primer = punts.length;
+	for (let i = 0; i <= n; i++) punts.push(enAngle(p, a - (i * delta) / n));
+	return [primer, punts.length - 1];
+};
+const marques: { i: number; tipus: 'pre' | 'in' | 'post' }[] = [];
+const mig = ([x, y]: [number, number]) => Math.round((x + y) / 2);
+// Passeig del subarbre p: s'hi entra per l'angle «entrada» venint de la direcció dEntrada,
+// i se'n surt per l'angle «sortida» anant en la direcció dSortida.
+function passeig(p: Posat, entrada: number, dEntrada: Punt, sortida: number, dSortida: Punt) {
+	const fills = p.fills.filter((f): f is Posat => f !== null);
+	let angle = entrada;
+	let direccio = dEntrada;
+	let primer = true;
+	fills.forEach((f, k) => {
+		const a = normal(p, f);
+		const g = gira(p, angle, direccio, a, [f.x - p.x, f.y - p.y]);
+		if (primer) marques.push({ i: g[0], tipus: 'pre' });
+		if (binari && (k === 1 || p.fills[0] === null)) marques.push({ i: k === 1 ? mig(g) : g[1], tipus: 'in' });
+		primer = false;
+		passeig(f, a, [f.x - p.x, f.y - p.y], a + Math.PI, [p.x - f.x, p.y - f.y]);
+		angle = a + Math.PI;
+		direccio = [p.x - f.x, p.y - f.y];
+	});
+	const g = gira(p, angle, direccio, sortida, dSortida);
+	if (primer) marques.push({ i: g[0], tipus: 'pre' });
+	if (binari && (fills.length === 0 || p.fills[1] === null)) marques.push({ i: fills.length === 0 ? mig(g) : g[0], tipus: 'in' });
+	marques.push({ i: g[1], tipus: 'post' });
+}
+if (contorn && posat) passeig(posat, Math.PI + 0.45, [1, 0.6], 2 * Math.PI - 0.45, [1, -0.6]);
+for (const m of marques) visites.push({ x: punts[m.i][0], y: punts[m.i][1], tipus: m.tipus });
+const corba = (ps: Punt[]) => (ps.length < 2 ? '' : 'M' + ps.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L'));
+const idPasseig = nouId('passeig');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${Math.max(alcadaTotal, 2 * MARGE)}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		{contorn && <Puntes id={idPasseig} />}
+		{contorn && <path class="f-linia-suau" style="stroke-linejoin: round" d={corba(punts)} marker-end={`url(#${idPasseig})`} />}
+		{!posat && (
+			<text class="f-etiqueta" x={MARGE} y={MARGE}>
+				buit
+			</text>
+		)}
+		{tots.flatMap((p) =>
+			p.fills.map((f, i) => {
+				if (f) {
+					const a = vora(p, f, R);
+					const b = vora(f, p, R);
+					return <line class="f-linia" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+				}
+				if (!buits) return null;
+				const q = { x: p.x + (i === 0 ? -1 : 1) * (UNITAT / 2), y: p.y + NIVELL * 0.7 };
+				const a = vora(p, q, R);
+				return (
+					<g>
+						<line class="f-linia-suau" x1={a.x} y1={a.y} x2={q.x} y2={q.y - 7} />
+						<rect class="f-buit" x={q.x - 7} y={q.y - 7} width="14" height="14" />
+					</g>
+				);
+			}),
+		)}
+		{tots.map((p) => {
+			const r = esRessaltat(p);
+			const n = numero.get(p);
+			return (
+				<g>
+					{actual !== undefined && String(actual) === p.node.valor && <circle class="f-linia-corall" cx={p.x} cy={p.y} r={R + 5} style="stroke-width: 3" />}
+					<circle class={r ? 'f-ressalt' : 'f-caixa'} cx={p.x} cy={p.y} r={R} />
+					<text class={r ? 'f-text-ressalt' : 'f-text'} x={p.x} y={p.y}>
+						{p.node.valor}
+					</text>
+					{n !== undefined && (
+						<g>
+							<circle class="f-ressalt" cx={p.x + R * 0.8} cy={p.y - R * 0.8} r="9" />
+							<text class="f-text-ressalt" x={p.x + R * 0.8} y={p.y - R * 0.8} style="font-size: 11px">
+								{n}
+							</text>
+						</g>
+					)}
+				</g>
+			);
+		})}
+		{contorn &&
+			visites
+				.filter((v) => contorn === 'tots' || v.tipus === contorn)
+				.map((v) => <circle class={contorn === 'tots' && v.tipus !== 'in' ? 'f-punt' : 'f-punta-corall'} cx={v.x} cy={v.y} r={contorn === 'tots' ? 3.5 : 5} />)}
+	</svg>
+</Figura>

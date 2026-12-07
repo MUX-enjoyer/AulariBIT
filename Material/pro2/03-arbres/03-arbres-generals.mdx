@@ -1,0 +1,353 @@
+---
+titol: "Arbres generals"
+numero: 3
+resum: "Arbres on cada node pot tenir qualsevol nombre de fills. Les funcions recursives segueixen el mateix patró que amb els binaris, però amb un bucle que recorre els fills."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què arbres generals?
+
+Les carpetes del teu ordinador no tenen sempre dues subcarpetes: en poden tenir cap, una o cent. Un arbre genealògic de descendents, l'organigrama d'una empresa, l'índex d'un llibre (capítols, apartats, subapartats…), una pàgina web (cada element HTML conté d'altres elements)… Tots són jerarquies on cada element pot tenir **qualsevol nombre** de fills.
+
+Un arbre binari no hi encaixa: hauries de decidir quins dos fills et quedes. Per a això hi ha els **arbres generals**.
+
+## La idea
+
+<DibuixArbre arbre="(1 2 (3 5 6 7) 4)" binari={false} miniatura peu="Un arbre general. L'1 té tres fills (2, 3 i 4), el 3 en té tres més, i el 2, el 4, el 5, el 6 i el 7 són fulles." />
+
+<Definicio terme="Arbre general">
+Un arbre general és:
+
+- o bé l'**arbre buit**;
+- o bé un **node** amb un **valor** i una **seqüència de fills**, que són arbres generals **no buits**. La seqüència pot ser buida: llavors el node és una fulla.
+</Definicio>
+
+Dues diferències amb els binaris:
+
+- El nombre de fills **varia** d'un node a l'altre. El nombre més gran de fills que té algun node és el **grau** de l'arbre (aquí, 3).
+- Els fills **no poden ser buits**. En un binari, una fulla té dos fills buits i un node pot tenir «només fill dret». En un general no té sentit: una fulla simplement no té fills, i no hi ha «forats». L'arbre buit només surt com a arbre sencer.
+
+<Nota titol="I els arbres n-aris?">
+Entre els binaris i els generals hi ha els **arbres n-aris**: cada node té **exactament** $n$ fills, i alguns poden ser buits. Un arbre binari és un arbre n-ari amb $n = 2$. Es treballen com els binaris (cas buit i combinar els fills), però amb un bucle de $0$ a $n - 1$ com als generals.
+</Nota>
+
+El vocabulari (arrel, fulla, camí, alçada, mida, nivell) és el mateix que als [arbres binaris](/pro2/arbres/arbres-binaris).
+
+## La classe `Tree`
+
+Al chuletari tens la classe `Tree<T>` (fitxer `tree.hh`). Aquesta és la seva interfície, amb una constructora de més per fer fulles còmodament:
+
+```cpp
+template <typename T> class Tree {
+public:
+    // Pre: cert. Post: l'arbre buit.
+    Tree();
+
+    // Pre: cert. Post: una fulla amb valor x.
+    Tree(const T& x);
+
+    // Pre: cap element de fills és buit.
+    // Post: un arbre amb arrel x i aquests fills, en aquest ordre.
+    Tree(const T& x, const vector<Tree>& fills);
+
+    // Pre: cert. Post: retorna si l'arbre és buit.
+    bool empty() const;
+
+    // Pre: l'arbre no és buit. Post: retorna el valor de l'arrel.
+    const T& value() const;
+
+    // Pre: l'arbre no és buit. Post: retorna el nombre de fills.
+    int num_children() const;
+
+    // Pre: l'arbre no és buit i 0 <= i < num_children(). Post: retorna el fill i.
+    Tree child(int i) const;
+};
+```
+
+Com `BinTree`, és immutable i totes les operacions costen $\Theta(1)$. Els fills es numeren de 0 a `num_children() - 1`.
+
+Per construir l'arbre del dibuix:
+
+```cpp
+Tree<int> t3(3, {Tree<int>(5), Tree<int>(6), Tree<int>(7)});
+Tree<int> a(1, {Tree<int>(2), t3, Tree<int>(4)});
+```
+
+## El patró: recursió i un bucle
+
+Amb un binari, el cas recursiu cridava la funció per a dos fills. Amb un general, en té un nombre qualsevol: els recorres amb un **bucle**, i dins del bucle hi ha la crida recursiva.
+
+```cpp
+resultat f(const Tree<T>& a) {
+    if (a.empty()) return el resultat per a l'arbre buit;
+    combinar a.value() amb f(a.child(i)) per a cada i de 0 a a.num_children() - 1;
+}
+```
+
+### Mida
+
+```cpp
+// Pre: cert. Post: retorna el nombre de nodes de a.
+int mida(const Tree<int>& a) {
+    if (a.empty()) return 0;
+    int n = 1;
+    for (int i = 0; i < a.num_children(); ++i) n += mida(a.child(i));
+    return n;
+}
+```
+
+### Alçada
+
+L'alçada d'un node és 1 més l'alçada del seu fill més alt. Si no té fills (és una fulla), el bucle no fa res, `h` queda a 0 i l'alçada és 1.
+
+```cpp
+// Pre: cert. Post: retorna l'alçada de a (0 si és buit, 1 si és una fulla).
+int alcada(const Tree<int>& a) {
+    if (a.empty()) return 0;
+    int h = 0;  // l'alçada més gran dels fills
+    for (int i = 0; i < a.num_children(); ++i) h = max(h, alcada(a.child(i)));
+    return 1 + h;
+}
+```
+
+Fixa't que **no cal cap cas especial per a les fulles**: un bucle de zero voltes ja les tracta bé. Com que els fills d'un general no són mai buits, el cas `a.empty()` només es dona si l'arbre sencer ho és.
+
+### Cerca
+
+Una cerca dins del bucle: parem en el primer fill on el trobem.
+
+```cpp
+// Pre: cert. Post: retorna si x és a a.
+bool hi_es(const Tree<int>& a, int x) {
+    if (a.empty()) return false;
+    if (a.value() == x) return true;
+    int i = 0;
+    while (i < a.num_children() and not hi_es(a.child(i), x)) ++i;
+    return i < a.num_children();
+}
+```
+
+És l'[esquema de cerca](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes) de sempre, aplicat a la seqüència de fills.
+
+## Recorreguts
+
+**Preordre** (l'arrel, després cada fill sencer, en ordre) i **postordre** (cada fill sencer, després l'arrel) funcionen igual que als binaris:
+
+<Costat>
+
+```cpp
+void preordre(const Tree<int>& a,
+              list<int>& l) {
+    if (a.empty()) return;
+    l.push_back(a.value());
+    for (int i = 0; i < a.num_children(); ++i)
+        preordre(a.child(i), l);
+}
+```
+
+```cpp
+void postordre(const Tree<int>& a,
+               list<int>& l) {
+    if (a.empty()) return;
+    for (int i = 0; i < a.num_children(); ++i)
+        postordre(a.child(i), l);
+    l.push_back(a.value());
+}
+```
+
+</Costat>
+
+<DibuixArbre arbre="(1 2 (3 5 6 7) 4)" binari={false} contorn="pre" ordre={[1, 2, 3, 5, 6, 7, 4]} peu="Preordre (el punt on el contorn passa per l'esquerra de cada node): 1, 2, 3, 5, 6, 7, 4." />
+
+<DibuixArbre arbre="(1 2 (3 5 6 7) 4)" binari={false} contorn="post" ordre={[2, 5, 6, 7, 3, 4, 1]} peu="Postordre (on el contorn passa per la dreta): 2, 5, 6, 7, 3, 4, 1." />
+
+L'**inordre** no té sentit en un arbre general: amb tres fills, on poses l'arrel? Entre el primer i el segon? Entre el segon i el tercer? Per això no se'n parla.
+
+El recorregut **per nivells** és el mateix que als binaris, amb una cua; l'únic canvi és que es posen a la cua **tots** els fills:
+
+```cpp
+// Pre: cert. Post: retorna els valors de a per nivells.
+list<int> per_nivells(const Tree<int>& a) {
+    list<int> l;
+    queue<Tree<int>> c;
+    if (not a.empty()) c.push(a);
+    while (not c.empty()) {
+        Tree<int> t = c.front();
+        c.pop();
+        l.push_back(t.value());
+        for (int i = 0; i < t.num_children(); ++i) c.push(t.child(i));
+    }
+    return l;
+}
+```
+
+Amb l'arbre del dibuix: 1, 2, 3, 4, 5, 6, 7.
+
+## Llegir un arbre general
+
+Un format habitual: el valor de l'arrel, el **nombre de fills**, i després cada fill en el mateix format. L'arbre del dibuix:
+
+```
+1 3   2 0   3 3  5 0  6 0  7 0   4 0
+```
+
+(L'1 té 3 fills; el primer, el 2, en té 0; el segon, el 3, en té 3: el 5, el 6 i el 7, sense fills; el tercer, el 4, cap.)
+
+```cpp
+// Pre: a l'entrada hi ha un arbre no buit: el valor de l'arrel, el nombre de fills
+//      i, després, cada fill en el mateix format.
+// Post: l'ha llegit i el retorna.
+Tree<int> llegeix() {
+    int x, n;
+    cin >> x >> n;
+    vector<Tree<int>> fills(n);
+    for (int i = 0; i < n; ++i) fills[i] = llegeix();
+    return Tree<int>(x, fills);
+}
+```
+
+## Errors habituals
+
+<Compte titol="Cridar child(i) fora de rang">
+Els fills van de 0 a `num_children() - 1`. Un `for (int i = 0; i <= a.num_children(); ++i)` (amb `<=`) accedeix a un fill que no existeix.
+</Compte>
+
+<Compte titol="Crear fills buits">
+`Tree<int>(1, {Tree<int>(), Tree<int>(2)})` viola la Pre de la constructora: els fills d'un arbre general no poden ser buits. Si un node no té fills, el vector de fills és buit, no conté arbres buits.
+</Compte>
+
+<Compte titol="Fer servir left() i right()">
+Un `Tree` no té fill esquerre ni dret: té `child(i)`. Si el problema parla de «primer fill» o «últim fill», són `child(0)` i `child(num_children() - 1)` (si n'hi ha).
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Troba l'error">
+Aquesta funció hauria de dir si `x` és a l'arbre, però falla. Amb l'arbre del capítol, què retorna `hi_es(a, 4)`? Per què? Arregla-la.
+
+```cpp
+bool hi_es(const Tree<int>& a, int x) {
+    if (a.empty()) return false;
+    if (a.value() == x) return true;
+    for (int i = 0; i < a.num_children(); ++i)
+        return hi_es(a.child(i), x);
+    return false;
+}
+```
+
+<Solucio>
+Retorna **fals**. El `return` és dins del bucle: a la primera volta retorna el resultat del fill 0 i el bucle ja no continua. Amb `hi_es(a, 4)`: l'1 no és el 4, es mira només el fill 0 (el 2), que no és el 4 i no té fills, i es retorna fals. El 3 i el 4 no es miren mai.
+
+Només s'ha de sortir del bucle si el fill **sí** que el té:
+
+```cpp
+for (int i = 0; i < a.num_children(); ++i)
+    if (hi_es(a.child(i), x)) return true;
+return false;
+```
+</Solucio>
+</Exercici>
+
+<Exercici titol="El grau">
+Escriu una funció que retorni el grau d'un arbre general no buit: el nombre més gran de fills que té algun dels seus nodes. Amb l'arbre del capítol, 3.
+
+<Solucio>
+El grau és el màxim entre el nombre de fills de l'arrel i el grau de cadascun dels fills.
+
+```cpp
+// Pre: a no és buit. Post: retorna el nombre més gran de fills que té algun node de a.
+int grau(const Tree<int>& a) {
+    int g = a.num_children();
+    for (int i = 0; i < a.num_children(); ++i) g = max(g, grau(a.child(i)));
+    return g;
+}
+```
+
+Com que els fills d'un arbre general mai no són buits, podem cridar `grau` amb cadascun sense comprovar res: la Pre es compleix. Cost $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Fulles">
+Escriu una funció que compti les fulles d'un arbre general. Amb l'arbre del capítol, 5.
+
+<Solucio>
+```cpp
+// Pre: cert. Post: retorna el nombre de fulles de a.
+int fulles(const Tree<int>& a) {
+    if (a.empty()) return 0;
+    if (a.num_children() == 0) return 1;
+    int f = 0;
+    for (int i = 0; i < a.num_children(); ++i) f += fulles(a.child(i));
+    return f;
+}
+```
+
+Aquí sí que cal el cas de la fulla: si no el posem, una fulla entraria al bucle, no faria cap volta i retornaria 0.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Suma per nivells">
+Escriu una funció que retorni un `vector<int>` on la posició $k$ és la suma dels valors dels nodes del nivell $k + 1$. Amb l'arbre del capítol: $[1, 9, 18]$ ($1$; $2 + 3 + 4$; $5 + 6 + 7$). Fes-la **recursiva**, sense cua.
+
+<Solucio>
+Passem per referència el vector on acumulem i el nivell del node actual. Quan arribem a un nivell que encara no té posició, l'afegim.
+
+```cpp
+// Pre: niv >= 0 i s té com a mínim niv posicions.
+// Post: s'ha sumat a s[niv + k] el valor de cada node de a que és al nivell k + 1 de a.
+void suma_nivells(const Tree<int>& a, int niv, vector<int>& s) {
+    if (a.empty()) return;
+    if (niv == int(s.size())) s.push_back(0);
+    s[niv] += a.value();
+    for (int i = 0; i < a.num_children(); ++i) suma_nivells(a.child(i), niv + 1, s);
+}
+
+// Pre: cert. Post: la suma de cada nivell de a, començant per l'arrel.
+vector<int> suma_nivells(const Tree<int>& a) {
+    vector<int> s;
+    suma_nivells(a, 0, s);
+    return s;
+}
+```
+
+Per què n'hi ha prou amb `niv == s.size()`? Perquè la recursió (un preordre) arriba al primer node del nivell $k$ baixant des d'un node del nivell $k - 1$, i per tant les posicions dels nivells anteriors ja existeixen.
+
+Aquesta parella de funcions és una **immersió**: la de fora té els paràmetres que demana el problema; la de dins, més paràmetres per poder fer la recursió. Ho veuràs a fons a [Immersió i generalització](/pro2/disseny-recursiu/immersio-i-generalitzacio).
+</Solucio>
+</Exercici>
+
+<Exercici titol="Un general dins d'un binari">
+Qualsevol arbre general es pot guardar en un arbre **binari** amb aquesta regla: el fill **esquerre** de cada node és el seu **primer fill**, i el fill **dret** és el seu **germà següent**. Dibuixa la representació binària de l'arbre del capítol i escriu una funció que la construeixi.
+
+<Solucio>
+- L'1 té com a primer fill el 2, i no té germans: esquerre 2, dret buit.
+- El 2 no té fills; el seu germà següent és el 3: esquerre buit, dret 3.
+- El 3 té com a primer fill el 5; el seu germà següent és el 4.
+- El 5: sense fills; germà següent, el 6. El 6: sense fills; germà següent, el 7.
+
+<DibuixArbre arbre="(1 (2 . (3 (5 . (6 . 7)) 4)) .)" peu="La representació binària de l'arbre general del capítol. Les arestes cap a l'esquerra baixen a un fill; les de cap a la dreta passen al germà." />
+
+La funció es fa amb dues versions: una per a l'arbre sencer, i una altra que converteix «els fills d'un node a partir del fill `i`», que és el que va a la branca dreta.
+
+```cpp
+// Pre: 0 <= i <= pare.num_children().
+// Post: retorna la representació binària dels fills i, i+1, ... de pare.
+BinTree<int> binari(const Tree<int>& pare, int i) {
+    if (i == pare.num_children()) return BinTree<int>();
+    Tree<int> f = pare.child(i);
+    return BinTree<int>(f.value(), binari(f, 0), binari(pare, i + 1));
+}
+
+// Pre: a no és buit. Post: la representació binària de a.
+BinTree<int> binari(const Tree<int>& a) {
+    return BinTree<int>(a.value(), binari(a, 0), BinTree<int>());
+}
+```
+
+Si `f` no té fills, `binari(f, 0)` ja retorna l'arbre buit: no cal cap cas especial.
+
+Curiositat: el **preordre** de l'arbre binari és el mateix que el de l'arbre general (1, 2, 3, 5, 6, 7, 4). Aquesta representació és la que es fa servir sovint per implementar arbres generals amb [punters](/pro2/implementacio-d-estructures-amb-punters/arbres-amb-punters): cada node només necessita dos punters, tingui els fills que tingui.
+</Solucio>
+</Exercici>

@@ -1,0 +1,288 @@
+---
+titol: "Disseny modular"
+numero: 1
+resum: "Un programa gran es divideix en mòduls amb una interfície clara. Així cada part es pot entendre, provar i canviar per separat, i hi poden treballar diverses persones alhora."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què dividir un programa?
+
+A l'inici els nostres programes eren senzills, i en teníem prou amb unes 100 línies formades per un `main` i unes quantes funcions en un mateix fitxer. Amb 100 línies, funciona.
+Però quan un programa creix fins a milers de línies, tenir-ho tot en un sol fitxer porta problemes:
+
+- **No ho pots entendre sencer.** Tant de codi junt, barrejant coses que no tenen res a veure no té sentit.
+- **Un canvi petit trenca coses lluny.** Canvies una part i, de sobte, en falla una altra que semblava que no hi tenia res a veure.
+- **No hi podeu treballar diverses persones** sense trepitjar-vos.
+- **No ho pots provar per parts.** Només pots provar el programa sencer.
+
+Per exemple, imagina una aplicació de reproducció de música: cançons, artistes, llistes de reproducció, usuaris, recomanacions… Fàcilment arriba a 10.000 línies. I si canvies com guardes les cançons, de sobte pot fallar la cerca per artista.
+
+La solució és la mateixa que a qualsevol enginyeria: dividir el sistema en peces, els **mòduls**, que es poden fer, entendre i provar per separat. Un cotxe no es dissenya sencer de cop: hi ha el motor, els frens, l'electrònica… i cada equip sap què ha de rebre i què ha de donar la seva peça.
+
+## La idea: què fa i com ho fa
+
+Cada mòdul té dues cares:
+
+- **La interfície**: **què** fa. La llista d'operacions que ofereix i què fa cadascuna. És l'única cosa que en veuen els altres mòduls.
+- **La implementació**: **com** ho fa. El codi i les dades de dins. Només l'ha de conèixer qui fa el mòdul.
+
+Pensa en el volant d'un cotxe: és la interfície de la direcció. Saps que si el gires a la dreta, el cotxe gira a la dreta. No saps (ni et cal saber) si la direcció és hidràulica o elèctrica. I si el fabricant canvia la direcció hidràulica per una d'elèctrica, tu continues conduint igual.
+
+<Definicio terme="Mòdul">
+Una part d'un programa amb una **interfície** (què ofereix i què fa cada operació) i una **implementació** (com ho fa) que queda amagada als altres mòduls.
+</Definicio>
+
+## Què és una bona descomposició?
+
+No totes les maneres de partir un programa són bones. Una descomposició és bona quan els mòduls tenen aquestes dues propietats:
+
+- **Independència.** Canviar la implementació d'un mòdul no obliga a canviar-ne cap altre. Això només passa si els altres mòduls fan servir la interfície i res més.
+- **Coherència interna.** Cada mòdul té sentit per si sol: fa una cosa clara i la fa sencera. Per parlar amb els altres mòduls només li calen unes poques operacions clares.
+
+Un mòdul «Utilitats» amb una funció per calcular l'IVA, una altra per llegir dates i una altra per ordenar noms no té coherència interna: és un calaix de sastre. Un mòdul `List` que guarda les cançons de la llista i en calcula la durada, sí.
+
+## Abstracció
+
+Per poder treballar amb mòduls que no coneixes per dins, cal una eina mental: l'**abstracció**. Abstraure és **mirar només el que t'importa ara** i deixar de banda la resta. Quan condueixes no penses en els pistons; quan fas servir un mòdul no penses en el seu codi.
+
+Quan fas servir `sort(v.begin(), v.end())`, no penses en com ordena: només saps que, després, el vector està ordenat. Això és abstracció. A PRO2 la faràs servir a tot arreu: dissenyaràs un mòdul suposant que els altres fan el que diuen, sense mirar-ne el codi.
+
+La forma precisa de dir «què fa» una operació és la seva **especificació**, que veuràs a [Especificació pre/post](/pro2/especificacio-i-programacio-orientada-a-objectes/especificacio-pre-post). Per ara, n'hi ha prou amb una idea:
+
+<Nota titol="La regla d'or">
+Mentre un mòdul compleixi el que promet la seva interfície, pots reescriure'l per dins tantes vegades com vulguis: els programes que el fan servir continuaran funcionant igual.
+</Nota>
+
+## Dos tipus de mòduls
+
+- **Mòdul funcional**: un conjunt d'operacions noves per resoldre un problema, sense cap tipus nou. Des dels altres mòduls, només se'n veuen les especificacions de les operacions. Per exemple, un mòdul `Time` amb funcions per passar 245 segons a «4:05» i al revés (`to_minutes`, `to_seconds`).
+- **Mòdul de dades**: defineix un **tipus nou** i les seves operacions. Des dels altres mòduls, se'n veu el nom del tipus i les operacions, però no com està guardat per dins. Per exemple, un mòdul `Song` amb el tipus `Song` i les operacions per crear-ne una, consultar-ne la durada o comptar quantes vegades s'ha escoltat.
+
+A PRO2 gairebé tots els mòduls seran **de dades**. Un tipus definit així, per les seves operacions i no per com està fet, és un **tipus abstracte de dades**, i és la idea central de l'assignatura: la veuràs al [capítol següent](/pro2/especificacio-i-programacio-orientada-a-objectes/tipus-abstractes-de-dades).
+
+## El diagrama modular
+
+Quan un mòdul fa servir operacions d'un altre, diem que el **fa servir** (o que en depèn). Ho dibuixem amb una fletxa: $A \to B$ vol dir «A fa servir B». El dibuix de tots els mòduls i les fletxes és el **diagrama modular** del programa. Hi ha unes quantes coses que sempre s'hi compleixen:
+
+- El **programa principal** (el que té el `main`) no té cap fletxa que hi entri: ningú no el fa servir.
+- Un mòdul que no té cap fletxa que en surti no depèn de ningú. Es pot fer i provar el primer.
+- **No hi ha d'haver cicles.** Si A fa servir B i B fa servir A, no pots entendre ni provar cap dels dos per separat. Un cicle al diagrama és un senyal d'alarma.
+- Si canvies la implementació d'un mòdul, els que en depenen (els que hi arriben amb una fletxa) **no s'han de tocar**, sempre que la interfície no canviï.
+
+Per exemple, per a l'aplicació de música, una primera versió podria tenir quatre mòduls:
+
+<Figura miniatura peu="Diagrama modular de l'aplicació de música. El programa principal fa servir `List`, `Song` i `Time`; `List` fa servir `Song`.">
+	<svg viewBox="0 0 320 200" width="320" role="img" aria-label="Diagrama modular: el programa principal, a dalt, té fletxes cap a List, cap a Song i cap a Time. List té una fletxa cap a Song.">
+		<defs>
+			<marker id="dm-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-ressalt" x="100" y="10" width="120" height="36" />
+		<text class="f-text-ressalt" x="160" y="28">main</text>
+		<rect class="f-caixa" x="10" y="90" width="100" height="36" />
+		<text class="f-text" x="60" y="108">List</text>
+		<rect class="f-caixa" x="210" y="90" width="100" height="36" />
+		<text class="f-text" x="260" y="108">Time</text>
+		<rect class="f-caixa" x="110" y="154" width="100" height="36" />
+		<text class="f-text" x="160" y="172">Song</text>
+		<line class="f-linia" x1="130" y1="46" x2="80" y2="88" marker-end="url(#dm-punta)" />
+		<line class="f-linia" x1="190" y1="46" x2="240" y2="88" marker-end="url(#dm-punta)" />
+		<line class="f-linia" x1="160" y1="46" x2="160" y2="152" marker-end="url(#dm-punta)" />
+		<line class="f-linia" x1="90" y1="126" x2="125" y2="152" marker-end="url(#dm-punta)" />
+	</svg>
+</Figura>
+
+`Song` i `Time` no depenen de ningú: són els primers que faries i provaries. I si canvies com es guarda una cançó per dins, ni `List` ni el `main` no s'han de tocar.
+
+## A C++: un mòdul, dos fitxers
+
+A C++, cada mòdul es reparteix en dos fitxers:
+
+- **`<Mòdul>.hh`** (la capçalera): la interfície. Les declaracions de les operacions, amb un comentari que diu què fa cadascuna.
+- **`<Mòdul>.cc`**: la implementació. El codi de les operacions.
+
+Qui vol fer servir el mòdul fa `#include "<Mòdul>.hh"`. Cada `#include` d'un mòdul nostre és una fletxa del diagrama modular (menys el que fa cada `.cc` de la seva pròpia capçalera, que és el mateix mòdul).
+
+Per exemple, el mòdul `Song` són els fitxers `Song.hh` i `Song.cc`. Aquesta és la capçalera:
+
+```cpp
+// Mòdul de dades: una cançó.
+#include <string>
+using namespace std;
+
+class Song {
+public:
+    // Pre: duration > 0.
+    // Post: crea una cançó amb aquest títol, aquest artista i aquesta durada (en segons), sense cap reproducció.
+    Song(const string& title, const string& artist, int duration);
+
+    // Pre: cert. Post: retorna el títol de la cançó.
+    string title() const;
+
+    // Pre: cert. Post: retorna l'artista de la cançó.
+    string artist() const;
+
+    // Pre: cert. Post: retorna la durada de la cançó, en segons.
+    int duration() const;
+
+    // Pre: cert. Post: retorna quantes vegades s'ha escoltat la cançó.
+    int plays() const;
+
+    // Pre: cert. Post: la cançó té una reproducció més.
+    void play();
+
+private:
+    string _title;
+    string _artist;
+    int _duration;  // en segons
+    int _plays;
+};
+```
+
+I aquest és el programa principal, que fa servir `Song`, `List` i `Time` sense saber com estan fets per dins:
+
+```cpp
+#include <iostream>
+#include "Song.hh"
+#include "List.hh"
+#include "Time.hh"
+using namespace std;
+
+int main() {
+    Song s1("Boig per tu", "Sau", 245);
+    Song s2("L'estaca", "Lluís Llach", 198);
+
+    List party;
+    party.add(s1);
+    party.add(s2);
+    cout << party.size() << " cançons" << endl;                        // 2 cançons
+    cout << "Durada: " << to_minutes(party.total_duration()) << endl;  // 7:23
+}
+```
+
+De moment, no et preocupis per la sintaxi de `class`, `public`, `private` o `const`: les veuràs a [Classes i objectes a C++](/pro2/especificacio-i-programacio-orientada-a-objectes/classes-i-objectes-a-c). I com es compilen junts diversos fitxers (`.hh`, `.cc` i el `Makefile`) ho veuràs a [Implementació de classes](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes). Allà també veuràs tres línies que tot `.hh` ha de portar (la **guarda d'inclusió**) i que aquí hem tret perquè s'entengui millor. Aquí l'important és la idea: **el `main` només veu la interfície**.
+
+## Errors habituals
+
+<Compte titol="Dependre de la implementació d'un altre mòdul">
+Si un mòdul fa servir com està guardat un altre per dins (per exemple, sap que la llista té un `vector` i en mira la posició 0), qualsevol canvi a la llista el trenca. Fes servir només les operacions de la interfície. A C++, posar les dades a la part `private` de la classe fa que el compilador t'ho impedeixi.
+</Compte>
+
+<Compte titol="Tot al main">
+Un `main` de 300 línies no és un disseny modular. Si una part del `main` es pot explicar amb una frase («llegeix la cançó», «calcula la durada»), probablement ha de ser una operació, i potser d'un mòdul a part.
+</Compte>
+
+<Compte titol="Dependències en cercle">
+Si `List` fa servir `User` i `User` fa servir `List`, no els pots provar per separat i qualsevol canvi en un pot trencar l'altre. Normalment vol dir que una operació és al mòdul que no toca.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Funcional o de dades?">
+Digues si cada mòdul és funcional o de dades:
+
+1. Un mòdul amb les funcions `mcd(a, b)`, `mcm(a, b)` i `es_primer(n)`.
+2. Un mòdul que defineix el tipus `Rellotge` amb les operacions `avanca_minut()`, `hora()` i `minut()`.
+3. Un mòdul amb funcions per llegir i escriure vectors d'enters.
+4. Un mòdul que defineix el tipus `Comanda`, amb operacions per afegir-hi productes i saber-ne el total.
+
+<Solucio>
+1. **Funcional**: només hi ha operacions, cap tipus nou.
+2. **De dades**: defineix el tipus `Rellotge` i les seves operacions.
+3. **Funcional**: els vectors d'enters ja existeixen; el mòdul només hi afegeix operacions.
+4. **De dades**: defineix el tipus `Comanda`.
+
+La pregunta clau és: **hi ha un tipus nou?** Si n'hi ha, és de dades.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Dibuixa el diagrama">
+Un programa té aquests fitxers, i aquests són els `#include` de mòduls propis de cadascun:
+
+- `main.cc`: `Torneig.hh`, `Jugador.hh`
+- `Torneig.cc`: `Torneig.hh`, `Partida.hh`, `Jugador.hh`
+- `Partida.cc`: `Partida.hh`, `Jugador.hh`
+- `Jugador.cc`: `Jugador.hh`
+
+Dibuixa el diagrama modular. Quin mòdul faries i provaries el primer? I l'últim?
+
+<Solucio>
+Els fitxers `.cc` inclouen la seva pròpia capçalera, però això no és una fletxa: és el mateix mòdul. Les fletxes són:
+
+- main → Torneig, main → Jugador
+- Torneig → Partida, Torneig → Jugador
+- Partida → Jugador
+
+<Figura peu="Jugador no depèn de ningú; main no és fet servir per ningú.">
+	<svg viewBox="0 0 300 230" width="300" role="img" aria-label="Diagrama modular: main fa servir Torneig i Jugador; Torneig fa servir Partida i Jugador; Partida fa servir Jugador.">
+		<defs>
+			<marker id="dm2-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-ressalt" x="100" y="8" width="100" height="34" />
+		<text class="f-text-ressalt" x="150" y="25">main</text>
+		<rect class="f-caixa" x="10" y="70" width="110" height="34" />
+		<text class="f-text" x="65" y="87">Torneig</text>
+		<rect class="f-caixa" x="10" y="135" width="110" height="34" />
+		<text class="f-text" x="65" y="152">Partida</text>
+		<rect class="f-caixa" x="170" y="188" width="120" height="34" />
+		<text class="f-text" x="230" y="205">Jugador</text>
+		<line class="f-linia" x1="130" y1="42" x2="90" y2="68" marker-end="url(#dm2-punta)" />
+		<line class="f-linia" x1="175" y1="42" x2="228" y2="186" marker-end="url(#dm2-punta)" />
+		<line class="f-linia" x1="65" y1="104" x2="65" y2="133" marker-end="url(#dm2-punta)" />
+		<line class="f-linia" x1="120" y1="98" x2="200" y2="186" marker-end="url(#dm2-punta)" />
+		<line class="f-linia" x1="120" y1="162" x2="168" y2="196" marker-end="url(#dm2-punta)" />
+	</svg>
+</Figura>
+
+El primer que pots fer i provar és **Jugador**, perquè no depèn de cap altre mòdul. Després Partida, després Torneig i, al final, el programa principal. És l'ordre invers de les fletxes.
+</Solucio>
+</Exercici>
+
+<Exercici titol="On és el problema?">
+En un programa de la biblioteca, el mòdul `Prestec` necessita saber si un llibre està disponible. El mòdul `Llibre` guarda internament un enter `estat` que val 0 si el llibre és a la prestatgeria, 1 si està prestat i 2 si està en reparació. El programador de `Prestec` ha escrit:
+
+```cpp
+if (llibre.estat == 0) { ... }
+```
+
+Per què és un mal disseny? Què passa si demà el mòdul `Llibre` vol afegir l'estat 3, «reservat»? Com ho arreglaries?
+
+<Solucio>
+`Prestec` depèn de la **implementació** de `Llibre`: sap que hi ha un enter `estat` i què vol dir cada número. Això trenca la independència entre mòduls.
+
+Si `Llibre` afegeix l'estat 3, potser un llibre reservat tampoc no s'ha de poder prestar, però `Prestec` no ho sabrà: el seu codi només mira si l'estat és 0. I si `Llibre` decideix guardar l'estat amb un `string` o amb dos booleans, `Prestec` ni tan sols compilarà.
+
+La solució és afegir una operació a la interfície de `Llibre`:
+
+```cpp
+// Pre: cert. Post: retorna si el llibre es pot prestar ara mateix.
+bool disponible() const;
+```
+
+i que `Prestec` faci `if (llibre.disponible())`. Ara, quan `Llibre` canviï per dins, només ha de mantenir el que diu `disponible()`, i `Prestec` no s'ha de tocar. A més, si `estat` és a la part `private` de la classe, el compilador ja no deixa escriure `llibre.estat`.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Parteix el problema">
+Vols fer un programa per gestionar una cursa popular: s'hi inscriuen corredors (nom, dorsal i categoria), cada corredor té un temps d'arribada i al final cal treure la classificació general i la de cada categoria.
+
+Proposa'n una descomposició en mòduls: quins mòduls hi hauria, quines operacions tindria cadascun (només el nom i una frase) i quin seria el diagrama modular.
+
+<Solucio>
+Hi ha moltes solucions bones. Una de raonable:
+
+- **`Temps`** (de dades): un temps en hores, minuts i segons. Operacions: crear-lo, comparar dos temps, escriure'l.
+- **`Corredor`** (de dades): nom, dorsal, categoria i temps d'arribada. Operacions: crear-lo, consultar cada dada, posar-li el temps d'arribada, saber si ha arribat.
+- **`Cursa`** (de dades): el conjunt de corredors inscrits. Operacions: inscriure un corredor, registrar l'arribada d'un dorsal, obtenir la classificació (general o d'una categoria).
+- **Programa principal**: llegeix les ordres i crida les operacions de `Cursa`.
+
+Diagrama: main → Cursa, main → Corredor, Cursa → Corredor, Corredor → Temps, Cursa → Temps (per comparar temps en fer la classificació).
+
+El que fa que sigui una bona descomposició: cada mòdul té sentit per si sol (coherència), i si demà canvies com es guarden els corredors dins de `Cursa` (un vector, una llista, un `map`…), ni `Corredor` ni el `main` no s'han de tocar (independència).
+</Solucio>
+</Exercici>

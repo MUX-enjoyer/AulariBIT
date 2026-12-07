@@ -1,0 +1,216 @@
+---
+titol: "Directives per crear tasques"
+numero: 3
+resum: "Comprova que saps què fa cada directiva (`parallel`, `single`, `task`, `taskloop`), com controles la mida de les tasques d'un `taskloop` i què canvia quan treus la barrera del `single` amb `nowait`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Què fa cada directiva?">
+Relaciona cada directiva amb el que fa.
+
+<Grup nom="parallel">
+`#pragma omp parallel`
+</Grup>
+
+<Grup nom="single">
+`#pragma omp single`
+</Grup>
+
+<Grup nom="task">
+`#pragma omp task`
+</Grup>
+
+<Grup nom="taskloop">
+`#pragma omp taskloop`
+</Grup>
+
+<Peca va="parallel">
+Crea el team: una tasca implícita per thread.
+
+<Explicacio si="taskloop">
+`taskloop` crea tasques explícites a partir d'un bucle, i les deixa a la pool.
+Qui crea, però, els threads que les executaran?
+</Explicacio>
+
+<Explicacio>
+Abans de crear cap tasca explícita, cal tenir threads. Quina directiva els crea?
+</Explicacio>
+</Peca>
+
+<Peca va="single">
+Fa que el bloc l'executi un sol thread.
+
+<Explicacio si="task">
+Una `task` també s'executa una vegada, però no la decideix cap thread concret: va a la pool.
+I `task` no té cap bloc per a un sol thread: crea feina.
+</Explicacio>
+
+<Explicacio>
+Quina directiva fas servir perquè els threads del team no creïn tots les mateixes tasques?
+</Explicacio>
+</Peca>
+
+<Peca va="task">
+Crea una tasca explícita i la deixa a la pool.
+
+<Explicacio si="taskloop">
+`taskloop` també crea tasques explícites, però **moltes**, a partir de les iteracions d'un bucle.
+Aquesta frase parla d'una sola tasca.
+</Explicacio>
+
+<Explicacio>
+Quina directiva crea **una** tasca explícita?
+</Explicacio>
+</Peca>
+
+<Peca va="taskloop">
+Reparteix les iteracions d'un bucle en tasques explícites.
+
+<Explicacio si="parallel">
+`parallel` no reparteix cap bucle: tots els threads executen el bloc sencer.
+</Explicacio>
+
+<Explicacio>
+Quina directiva va just davant d'un `for` i en fa tasques?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- `parallel` crea el **team** (una tasca implícita per thread).
+- `single` fa que **un sol** thread executi el bloc: és on es creen les tasques.
+- `task` crea **una** tasca explícita i la deixa a la pool.
+- `taskloop` crea **diverses** tasques explícites amb les iteracions d'un `for` comptable.
+</Justificacio>
+</Relaciona>
+
+<Escriu titol="Quantes iteracions per tasca?" resposta="100">
+```c
+#pragma omp taskloop num_tasks(8)
+for (int i = 0; i < 800; i++)
+    v[i] = 2 * v[i];
+```
+
+Aproximadament, quantes iteracions fa cada tasca?
+
+<Explicacio valor="8">
+Has llegit `num_tasks(8)` com si fos la mida de cada tasca.
+`num_tasks` diu **quantes** tasques hi ha. Com es reparteixen les 800 iteracions?
+</Explicacio>
+
+<Explicacio valor="6400">
+Les tasques es reparteixen les iteracions, no les repeteixen.
+</Explicacio>
+
+<Explicacio>
+Amb `num_tasks(8)` es creen unes 8 tasques. Quantes iteracions toquen a cadascuna?
+</Explicacio>
+
+<Justificacio>
+`num_tasks(8)` crea unes **8 tasques**, i les 800 iteracions es reparteixen entre elles: unes 800 / 8 = **100** per tasca.
+
+Si vols triar la **mida** de les tasques en lloc de quantes n'hi ha, fas servir `grainsize(m)`: cada tasca fa entre $m$ i $2m$ iteracions.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Quina mida de tasca?">
+Un `taskloop` d'1.000.000 d'iteracions, i cada iteració és només una suma.
+Tens 4 threads.
+
+Quina opció va més de pressa?
+
+<Opcio bona>
+`grainsize(50000)`
+</Opcio>
+
+<Opcio>
+`grainsize(1)`
+
+<Explicacio>
+Amb tasques d'1 o 2 iteracions se'n creen centenars de milers.
+Crear i gestionar una tasca costa molt més que una suma. Què domina, llavors, el temps?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`num_tasks(1)`
+
+<Explicacio>
+Una sola tasca vol dir un sol thread treballant.
+Què fan els altres tres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Totes van igual: la feina és la mateixa.
+
+<Explicacio>
+La feina útil és la mateixa, sí. Però cada tasca afegeix un overhead de creació i gestió.
+Quantes tasques es creen en cada opció?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+És la **granularitat** del tema 2.
+Amb `grainsize(1)`, les tasques són tan petites que l'overhead de crear-les i gestionar-les supera la feina útil. Amb `num_tasks(1)`, no hi ha paral·lelisme.
+
+Amb `grainsize(50000)` es creen entre 10 i 20 tasques: prou per ocupar els 4 threads, i prou poques perquè l'overhead no compti.
+</Justificacio>
+</Tria>
+
+<Tria titol="Què fa el nowait?">
+```c
+#pragma omp parallel num_threads(3)
+{
+    #pragma omp single nowait
+    {
+        prepara();
+    }
+    altra_feina();
+}
+```
+
+Què canvia en posar-hi el `nowait`?
+
+<Opcio bona>
+Els threads que no fan el `single` comencen `altra_feina()` sense esperar que acabi `prepara()`.
+</Opcio>
+
+<Opcio>
+`prepara()` l'executen els tres threads.
+
+<Explicacio>
+`nowait` no toca qui fa el bloc: el `single` continua sent d'un sol thread.
+Què hi ha al final d'un `single` que el `nowait` treu?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Ja no hi ha barrera al final del `parallel`.
+
+<Explicacio>
+El `nowait` és al `single`, i només afecta el `single`.
+La barrera del final del `parallel` continua.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`altra_feina()` només l'executa el thread que ha fet el `single`.
+
+<Explicacio>
+`altra_feina()` és fora del `single`, dins del `parallel`. Qui executa el cos del `parallel`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El `single` té una **barrera implícita al final**: els threads que no el fan s'hi esperen. El `nowait` la treu, i continuen de seguida amb el codi de després.
+
+Fes-lo servir només si el que ve després no necessita el que fa el `single`.
+
+<Figura peu="A dalt, amb la barrera del `single`, T1 i T2 esperen que T0 acabi. A baix, amb `nowait`, comencen de seguida.">
+<DibuixCronograma nu titol="single" files={['T0', 'T1', 'T2']} fins={10} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 5, text: 'prepara' }, { f: 1, de: 0, a: 5, tipus: 'espera' }, { f: 2, de: 0, a: 5, tipus: 'espera' }, { f: 0, de: 5, a: 8, text: 'altra', tipus: 't1' }, { f: 1, de: 5, a: 8, text: 'altra', tipus: 't1' }, { f: 2, de: 5, a: 8, text: 'altra', tipus: 't1' }]} noms={{ espera: 'esperant a la barrera' }} />
+<DibuixCronograma nu titol="single nowait" files={['T0', 'T1', 'T2']} fins={10} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 5, text: 'prepara' }, { f: 1, de: 0, a: 3, text: 'altra', tipus: 't1' }, { f: 2, de: 0, a: 3, text: 'altra', tipus: 't1' }, { f: 0, de: 5, a: 8, text: 'altra', tipus: 't1' }]} />
+</Figura>
+</Justificacio>
+</Tria>

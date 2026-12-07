@@ -1,0 +1,81 @@
+---
+titol: "Reduccions i quin mecanisme triar"
+numero: 8
+resum: "La manera més eficient de sumar resultats parcials és que cada thread acumuli en local i que només es combini al final. Veuràs la reducció manual, la clàusula `reduction` i una comparativa de tots els mecanismes."
+estat: esborrany
+paginaPdf: 19
+autors:
+  - roger-bitlloch
+---
+
+## Reducció manual
+
+Cada thread acumula en una variable **local** (privada) i fa una **única operació atòmica** al final per combinar el resultat parcial amb el global. Redueix les operacions atòmiques de $N$ (una per iteració) al **nombre de threads**.
+
+```c
+int total = 0;
+#pragma omp parallel
+{
+    int id = omp_get_thread_num();
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    int total_local = 0;
+    for (int i = id*BS; i < (id+1)*BS; i++) {
+        total_local += v[i] * w[i];
+    }
+    #pragma omp atomic
+    total += total_local; // una única atòmica per thread
+}
+```
+
+<Figura miniatura peu="Tres threads sumant en una variable compartida. A dalt, amb un `atomic` per iteració, cada suma és un accés exclusiu (corall): si dos threads hi arriben alhora, un ha d'esperar (ratllat). A baix, amb reducció manual, cada thread suma en local i només fa un accés exclusiu al final.">
+<DibuixCronograma nu titol="atomic a cada iteració" files={['T0', 'T1', 'T2']} fins={12} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 1.4, tipus: 't0' }, { f: 0, de: 1.4, a: 1.9, tipus: 'recurs' }, { f: 0, de: 1.9, a: 3.3, tipus: 't0' }, { f: 0, de: 3.3, a: 3.8, tipus: 'recurs' }, { f: 0, de: 3.8, a: 5.2, tipus: 't0' }, { f: 0, de: 5.2, a: 5.7, tipus: 'recurs' }, { f: 0, de: 5.7, a: 7.1, tipus: 't0' }, { f: 0, de: 7.1, a: 7.6, tipus: 'recurs' }, { f: 1, de: 0, a: 1.4, tipus: 't0' }, { f: 1, de: 1.4, a: 1.9, tipus: 'espera' }, { f: 1, de: 1.9, a: 2.4, tipus: 'recurs' }, { f: 1, de: 2.4, a: 3.3, tipus: 't0' }, { f: 1, de: 3.3, a: 3.8, tipus: 'espera' }, { f: 1, de: 3.8, a: 4.3, tipus: 'recurs' }, { f: 1, de: 4.3, a: 5.7, tipus: 't0' }, { f: 1, de: 5.7, a: 6.2, tipus: 'recurs' }, { f: 1, de: 6.2, a: 7.6, tipus: 't0' }, { f: 1, de: 7.6, a: 8.1, tipus: 'recurs' }, { f: 2, de: 0, a: 1.4, tipus: 't0' }, { f: 2, de: 1.4, a: 2.4, tipus: 'espera' }, { f: 2, de: 2.4, a: 2.9, tipus: 'recurs' }, { f: 2, de: 2.9, a: 4.3, tipus: 't0' }, { f: 2, de: 4.3, a: 4.8, tipus: 'recurs' }, { f: 2, de: 4.8, a: 6.2, tipus: 't0' }, { f: 2, de: 6.2, a: 6.7, tipus: 'recurs' }, { f: 2, de: 6.7, a: 8.1, tipus: 't0' }, { f: 2, de: 8.1, a: 8.6, tipus: 'recurs' }]} noms={{ recurs: 'suma atòmica', espera: 'espera' }} />
+<DibuixCronograma nu titol="reducció manual" files={['T0', 'T1', 'T2']} fins={12} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 6, text: 'total_local += …', tipus: 't0' }, { f: 0, de: 6, a: 6.4, tipus: 'recurs' }, { f: 1, de: 0, a: 6, text: 'total_local += …', tipus: 't0' }, { f: 1, de: 6.4, a: 6.8, tipus: 'recurs' }, { f: 1, de: 6, a: 6.4, tipus: 'espera' }, { f: 2, de: 0, a: 6, text: 'total_local += …', tipus: 't0' }, { f: 2, de: 6, a: 6.8, tipus: 'espera' }, { f: 2, de: 6.8, a: 7.2, tipus: 'recurs' }]} noms={{ recurs: 'suma atòmica' }} />
+</Figura>
+
+<Compte>Aquesta optimització **només la podem aplicar quan les iteracions són independents entre si** i l'operació és associativa i commutativa (els resultats parcials es combinen en qualsevol ordre)! Si existeixen dependències entre iteracions, no podem acumular resultats locals sense alterar el funcionament del programa. Amb `float` i `double`, a més, el resultat pot canviar una mica d'una execució a una altra, perquè l'ordre de les sumes canvia l'arrodoniment.</Compte>
+
+## Reducció automàtica (`reduction`)
+
+La clàusula `reduction(op:var)` és la solució més neta i eficient. OpenMP gestiona automàticament les còpies privades i les combina al final.
+
+- Operadors suportats: `+`, `*`, `&`, `|`, `^`, `&&`, `||`, `max` i `min`. (El `-` també s'accepta, però està en desús; la divisió no és vàlida.)
+- Per a tasques explícites amb `task` (no `taskloop`), cal posar `task_reduction(op:var)` en un `taskgroup` i `in_reduction(op:var)` a cada tasca que hi participa.
+
+```c
+int total = 0;
+#pragma omp parallel
+#pragma omp single
+{
+    #pragma omp taskloop reduction(+:total)
+    for (int i = 0; i < N; i++)
+        total += v[i] * w[i]; // OpenMP gestiona les còpies privades
+}
+```
+
+```c
+int total = 0;
+#pragma omp parallel
+#pragma omp single
+#pragma omp taskgroup task_reduction(+:total)
+{
+    for (int t = 0; t < NT; t++) {
+        #pragma omp task in_reduction(+:total)
+        total += feina(t);
+    }
+}
+```
+
+## Quin mecanisme triar
+
+| Mètode | Sobrecost | Escalabilitat | Ús típic |
+|---|---|---|---|
+| `critical` | Molt alt | Baixa | Accés genèric a recursos |
+| Locks | Alt | Mitjana | Recursos independents (taula hash) |
+| `atomic` | Mitjà | Baixa | Operacions simples sobre una variable |
+| Reducció manual | Baix | Alta | Càlculs acumulatius |
+| Reducció automàtica | Baix | Alta | Sumes, màxims, mínims… |
+
+`atomic` és barat cada vegada, però si tots els threads el fan servir sobre la **mateixa** variable a cada iteració, s'acaben esperant: per això escala malament. Els locks només escalen bé si els threads toquen recursos diferents.
+
+<IdeaClau>Acumula en local i combina una sola vegada al final. Si l'operació és estàndard (`+`, `max`…), deixa-ho fer a `reduction`; si no, fes la reducció manual amb un `atomic` o un `critical` per thread.</IdeaClau>

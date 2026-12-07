@@ -1,0 +1,544 @@
+---
+// El projecte, en una sola pàgina: què és AulariBIT en tres targetes, com s'hi col·labora (el
+// recull de totes les crides a l'acció de la web) i els documents (el repositori i els manuals).
+// A la portada, «Què és AulariBIT?», «Qui ho fa possible?» i «Col·labora» hi porten amb una targeta.
+// Els documents i el repositori enllacen a GitHub: fins que el repositori sigui públic, donen 404.
+import PaginaText from '../layouts/PaginaText.astro';
+import Icona from '../components/Icona.astro';
+import DonaDiners from '../components/DonaDiners.astro';
+import type { NomIcona } from '../lib/icones';
+
+const REPO = 'https://github.com/MUX-enjoyer/AulariBIT';
+const pdf = (cami: string) => `${REPO}/blob/main/Docus/${cami}`;
+
+// Els documents que expliquen com es fa AulariBIT
+const DOCUMENTS = [
+	{ titol: 'Decisions', text: 'Per què la web és com és.', href: pdf('decisions.md'), simbol: 'document' },
+	{ titol: 'Manual de marca', text: 'El logo, els colors i la lletra.', href: pdf('marca/manual-de-marca.pdf'), simbol: 'marca' },
+	{ titol: 'Manual de disseny', text: 'Com és la web: les peces i els seus estats.', href: pdf('manual-de-disseny.pdf'), simbol: 'web' },
+	{ titol: 'Manual del temari', text: 'Com escrivim els capítols i els exercicis.', href: pdf('manual-del-temari.pdf'), simbol: 'llapis' },
+];
+
+// Què és AulariBIT, en quatre punts
+const PUNTS: { icona: NomIcona; titol: string }[] = [
+	{ icona: 'llibres', titol: 'Apunts, vídeos i exercicis' },
+	{ icona: 'cadenatObert', titol: 'Gratuït i obert' },
+	{ icona: 'forum', titol: 'Íntegrament en català' },
+];
+
+// Les maneres d'ajudar: cadascuna amb la seva icona i el seu camí
+interface Boto {
+	text: string;
+	href?: string;
+	icona?: NomIcona;
+	fora?: boolean;
+	dona?: boolean;
+}
+// El punt que porta la icona de «Edita el capítol» dins del text
+const EDITA = 'edita';
+
+// Com ajudar: tres maneres, cadascuna amb uns quants punts i un sol botó
+const AJUDES: { id: string; titol: string; punts: string[]; ombra: string; icona: string; tapa?: string; boto: Boto }[] = [
+	{
+		id: 'millora',
+		titol: 'Millora un capítol',
+		punts: [EDITA, "Escriu el canvi i envia'l a revisió."],
+		ombra: 'M4 3h9l4.5 4.5V21H4z',
+		icona: 'M13 3v4.5h4.5M7 11.5h7M7 15h4M18.9 14.2l2.2 2.2',
+		tapa: 'M13.5 21.5l.7-2.9 5.8-5.8a1.55 1.55 0 0 1 2.2 2.2l-5.8 5.8z',
+		boto: { text: "Obre l'editor", href: '/editor', icona: 'edita' },
+	},
+	{
+		id: 'escriu',
+		titol: 'Escriu amb nosaltres',
+		punts: ["Ajuda'ns a seguir ampliant el contingut.", 'Afegeix apunts, exercicis o alguna assignatura.'],
+		ombra: 'M6 3h8l4 4v14H6z',
+		icona: 'M14 3v4h4M12 11v6M9 14h6',
+		boto: { text: 'Proposa-ho', href: '/forum?tipus=collaborar', icona: 'proposta' },
+	},
+	{
+		id: 'dona',
+		titol: 'Fes una aportació monetària',
+		punts: [
+			'Mantenir AulariBIT té molta feina al darrere i despeses.',
+			"Ajuda'ns a fer que la Teoria continuï sent gratuïta.",
+		],
+		ombra: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z',
+		icona: 'M15 9.2a3.5 3.5 0 1 0 0 5.6M8.5 11h4.5M8.5 13h4.5',
+		boto: { text: 'Dona', dona: true },
+	},
+];
+
+// Estigues al dia: on passen les coses
+const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora?: boolean }[] = [
+	{ titol: '@aularibit', text: 'No et perdis cap novetat.', href: 'https://www.instagram.com/aularibit/', icona: 'instagram', fora: true },
+	{ titol: 'Fòrum', text: 'Dubtes, errors i propostes.', href: '/forum', icona: 'forum' },
+	{ titol: 'YouTube', text: 'Troba-hi tot el contingut.', href: 'https://www.youtube.com/AulariBIT', icona: 'youtube', fora: true },
+];
+---
+
+<PaginaText
+	icona="isotip"
+	titol="El projecte d'AulariBIT"
+	descripcio="Què és AulariBIT, els seus documents i com hi pots col·laborar."
+	entradeta={false}
+>
+	<section>
+		{/* Què és: la filosofia (com el lema) i tres targetes amb el més important */}
+		<p class="filosofia"><span class="nom-marca">Aulari<span>BIT</span></span> és per a <span class="subratllat">tothom</span>, i creix <span class="invertida">entre tots</span>.</p>
+		<ul class="punts">
+			{
+				PUNTS.map((pt) => (
+					<li class="punt tallat">
+						<span class="icona-punt tallat" aria-hidden="true">
+							<Icona nom={pt.icona} />
+						</span>
+						<strong>{pt.titol}</strong>
+					</li>
+				))
+			}
+		</ul>
+		<p class="independent">AulariBIT és un projecte independent de la FIB i la UPC.</p>
+
+
+		{/* Estigues al dia: el Fòrum i les xarxes, en targetes com les dels documents */}
+		<h2 class="qe-cap" id="al-dia">Estigues al dia de tot</h2>
+		<ul class="al-dia">
+			{
+				AL_DIA.map((d) => (
+					<li>
+						<a class="document tallat" href={d.href} rel={d.fora ? 'noopener' : undefined}>
+							<span class="insignia-doc insignia-icona" aria-hidden="true">
+								<Icona nom={d.icona} />
+							</span>
+							<span class="cos-doc">
+								<strong>{d.titol}</strong>
+								<span>{d.text}</span>
+							</span>
+							<Icona nom={d.fora ? 'fletxaFora' : 'fletxaDreta'} class="fletxa" />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+
+		{/* Com ajudar: totes les crides a l'acció d'AulariBIT, en un sol lloc. Les altres hi porten */}
+		<h2 class="qe-cap" id="col-labora">Com hi pots ajudar</h2>
+		<ul class="ajudes">
+			{
+				AJUDES.map((a) => (
+					<li class="ajuda tallat" id={a.id}>
+						<h3>{a.titol}</h3>
+						<span class="insignia-ajuda tallat" aria-hidden="true">
+							<svg viewBox="0 0 24 24">
+								<path class="ombra" d={a.ombra} />
+								<path d={a.ombra} />
+								<path d={a.icona} />
+								{a.tapa && <path class="tapa" d={a.tapa} />}
+							</svg>
+						</span>
+						<ul>
+							{a.punts.map((pt) =>
+								pt === EDITA ? (
+									<li>
+										Prem <Icona nom="edita" class="mini-edita" /> per editar un capítol.
+									</li>
+								) : (
+									<li>{pt}</li>
+								)
+							)}
+						</ul>
+						<div class="accions">
+							{a.boto.dona ? (
+								<button type="button" class="boto boto-secundari" data-obre-dona>
+									<Icona nom="aporta" class="icona-boto" />
+									{a.boto.text} <Icona nom="fletxaFora" class="fletxa" />
+								</button>
+							) : (
+								<a class="boto boto-secundari" href={a.boto.href}>
+									{a.boto.icona && <Icona nom={a.boto.icona} class="icona-boto" />}
+									{a.boto.text} <Icona nom="fletxaDreta" class="fletxa" />
+								</a>
+							)}
+						</div>
+					</li>
+				))
+			}
+		</ul>
+
+		{/* Els documents: el repositori (ample, a dalt) i els manuals, cadascun amb el seu símbol */}
+		<h2 class="qe-cap">Documentació</h2>
+		<p>Les normes que seguim. Llegeix-les abans de començar.</p>
+		<ul class="documents">
+			<li class="ample">
+				<a class="document tallat" href={REPO} rel="noopener">
+					<span class="insignia-doc insignia-github" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3" />
+						</svg>
+					</span>
+					<span class="cos-doc">
+						<strong>El repositori</strong>
+						<span>
+							Tot AulariBIT a GitHub: la web, els apunts i aquests documents.<br />
+							Cada carpeta té un README que explica què hi ha.
+						</span>
+					</span>
+					<Icona nom="fletxaFora" class="fletxa" />
+				</a>
+			</li>
+			{
+				DOCUMENTS.map((d) => (
+					<li>
+						<a class="document tallat" href={d.href} rel="noopener">
+							<span class="insignia-doc" aria-hidden="true">
+								{d.simbol === 'marca' ? (
+									// L'isotip, en corall
+									<svg class="isotip" viewBox="54.5 33.6 91 91.4">
+										<path d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H121.25L121.5 119H78.5L78.75 118.5H60.5Z" />
+										<path fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+										<path d="M60.5 39.6H139.5V42.6H60.5Z" />
+									</svg>
+								) : d.simbol === 'web' ? (
+									// Una finestra del navegador
+									<svg viewBox="0 0 24 24">
+										<path class="ombra" d="M3 4.5h18v15H3z" />
+										<path d="M3 9h18M6 6.8h.01M8.5 6.8h.01M7 12.5h6M7 15.5h10" />
+									</svg>
+								) : d.simbol === 'llapis' ? (
+									<svg viewBox="0 0 24 24">
+										<path class="ombra" d="M4 20h4L19 9l-4-4L4 16z" />
+										<path d="M13 7l4 4M14 20h6" />
+									</svg>
+								) : (
+									<svg viewBox="0 0 24 24">
+										<path class="ombra" d="M5 3h9l5 5v13H5z" />
+										<path d="M14 3v5h5M8.5 12.5h7M8.5 16h7" />
+									</svg>
+								)}
+							</span>
+							<span class="cos-doc">
+								<strong>{d.titol}</strong>
+								<span>{d.text}</span>
+							</span>
+							<Icona nom="fletxaFora" class="fletxa" />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+	<DonaDiners />
+</PaginaText>
+
+<style>
+	/* La pàgina fa servir tota l'amplada; només el text de lectura es queda a l'amplada de lectura */
+	:global(.pagina-text) > section {
+		max-width: none;
+	}
+	section > :global(p) {
+		max-width: var(--amplada-text);
+	}
+	section > p {
+		margin: 0 0 0.75rem;
+	}
+	/* Les tres coses que és AulariBIT: tres targetes en fila, amb la icona, el títol i una frase */
+	.punts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.punt {
+		--tall: 0.9rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 1.5rem 1.25rem;
+		background: var(--fons-targeta);
+		text-align: center;
+	}
+	.icona-punt {
+		--tall: 0.6rem;
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		margin-bottom: 0.5rem;
+		background: var(--fons);
+		color: var(--corall);
+	}
+	.icona-punt :global(svg) {
+		width: 1.9rem;
+		height: 1.9rem;
+		stroke-width: 1.6;
+	}
+	.punt strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		line-height: 1.25;
+		text-wrap: balance;
+	}
+	/* La filosofia, com el lema de la portada: centrada, gran, amb les paraules clau subratllades
+	   en corall. A sota, petit i suau, que és independent */
+	section > .filosofia {
+		max-width: none;
+		margin: 0 0 2rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 600;
+		line-height: 1.3;
+		text-align: center;
+		text-wrap: balance;
+	}
+	/* «BIT» en corall al títol i al lema, també en mode clar (en lletra gran i negreta) */
+	:global(.titol-pagina .nom-marca > span),
+	.filosofia :global(.nom-marca > span) {
+		color: var(--corall);
+	}
+	/* Com el lema de la portada: una paraula subratllada en corall i l'altra invertida */
+	.filosofia .subratllat {
+		text-decoration: underline var(--corall);
+		text-decoration-thickness: 0.09em;
+		text-underline-offset: 0.25em;
+	}
+	.filosofia .invertida {
+		--tall: 0.35em;
+		padding: 0.05em 0.4em;
+		background: var(--tinta);
+		color: var(--fons);
+		clip-path: polygon(0 0, calc(100% - var(--tall)) 0, 100% var(--tall), 100% 100%, var(--tall) 100%, 0 calc(100% - var(--tall)));
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+	section > .independent {
+		max-width: none;
+		margin: 1rem 0 0;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+		text-align: center;
+	}
+	.qe-cap {
+		scroll-margin-top: 5.5rem;
+	}
+	/* Els títols de cada part, amb un quadradet corall tallat al davant (com a la portada) */
+	.qe-cap {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin: 3rem 0 1rem;
+		font-size: var(--mida-h2);
+		line-height: 1.2;
+	}
+	section > .qe-cap:first-child {
+		margin-top: 0;
+	}
+	/* Els documents: targetes que porten al PDF */
+	.documents {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+		gap: 1rem;
+		margin: 1rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.document {
+		--tall: 0.9rem;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		height: 100%;
+		padding: 1.1rem 1.25rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.document:hover {
+		background: color-mix(in srgb, var(--tinta) 14%, var(--fons-targeta));
+	}
+	.insignia-doc svg {
+		display: block;
+		width: 2.2rem;
+		height: 2.2rem;
+		fill: none;
+		stroke: var(--corall);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* El logo de GitHub és de farciment, del color del text */
+	.insignia-github svg {
+		fill: var(--tinta);
+		stroke: none;
+	}
+	/* Estigues al dia: tres targetes en fila */
+	.al-dia {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: 1rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.insignia-icona :global(svg) {
+		width: 2rem;
+		height: 2rem;
+		color: var(--corall);
+		stroke-width: 1.6;
+	}
+	/* La fletxa de dins d'AulariBIT (el Fòrum) avança cap a la dreta, no en diagonal */
+	.al-dia a[href^='/']:hover :global(.fletxa) {
+		transform: translateX(4px);
+	}
+	/* El repositori ocupa tota l'amplada */
+	.ample {
+		grid-column: 1 / -1;
+	}
+	.insignia-doc .isotip {
+		fill: var(--corall);
+		stroke: none;
+	}
+	.insignia-doc .ombra {
+		fill: color-mix(in srgb, var(--corall) 18%, transparent);
+	}
+	.cos-doc {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	.cos-doc strong {
+		font-family: var(--font-titol);
+	}
+	.cos-doc span {
+		text-wrap: balance;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.boto :global(.fletxa),
+	.document :global(.fletxa) {
+		flex: none;
+		width: 1.1rem;
+		height: 1.1rem;
+		transition: transform 0.2s ease;
+	}
+	.boto:hover :global(.fletxa),
+	.document:hover :global(.fletxa) {
+		transform: translate(2px, -2px);
+	}
+	.ajuda .boto:hover :global(.fletxa) {
+		transform: translateX(4px);
+	}
+	/* Com ajudar: com «Col·labora» de la portada. Columnes iguals, cadascuna amb el títol, una
+	   insígnia gran, uns quants punts i el botó centrat a baix */
+	.ajudes {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1.25rem;
+		margin: 1.25rem 0 0;
+		scroll-margin-top: 5.5rem;
+		padding: 0;
+		list-style: none;
+	}
+	.ajuda {
+		--tall: 1rem;
+		scroll-margin-top: 5.5rem;
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 1.75rem 1.5rem 1.5rem;
+		background: var(--fons-targeta);
+		transition: transform 0.2s ease;
+	}
+	.ajuda:hover {
+		transform: translateY(-4px);
+	}
+	.ajuda h3 {
+		margin: 0 0 1rem;
+		font-size: var(--mida-h3);
+		text-align: center;
+	}
+	.insignia-ajuda {
+		--tall: 0.9rem;
+		display: grid;
+		place-items: center;
+		align-self: center;
+		width: 4.75rem;
+		height: 4.75rem;
+		margin-bottom: 1.25rem;
+		background: var(--fons);
+		transition: transform 0.2s ease;
+	}
+	.ajuda:hover .insignia-ajuda {
+		transform: rotate(-4deg) scale(1.05);
+	}
+	.insignia-ajuda svg {
+		width: 2.8rem;
+		height: 2.8rem;
+		fill: none;
+		stroke: var(--corall);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.insignia-ajuda .ombra {
+		fill: color-mix(in srgb, var(--corall) 18%, transparent);
+		stroke: none;
+	}
+	/* El llapis tapa el full que té al darrere */
+	.insignia-ajuda .tapa {
+		fill: var(--fons);
+	}
+	/* Els punts, amb la bola del color del text destacat, com a «Col·labora» */
+	.ajuda ul {
+		flex: 1;
+		margin: 0 0 1.5rem;
+		padding-left: 1.1rem;
+		list-style: disc;
+	}
+	.ajuda li {
+		margin-bottom: 0.4rem;
+	}
+	.ajuda li::marker {
+		color: var(--accent-text);
+	}
+	/* La icona de «Edita el capítol» dins del text, en corall com a la barra del capítol */
+	:global(svg.mini-edita) {
+		width: 1.05em;
+		height: 1.05em;
+		vertical-align: -0.15em;
+		color: var(--corall);
+	}
+	/* Els botons, centrats a baix i un al costat de l'altre */
+	.accions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6rem;
+	}
+	.ajuda .accions .boto {
+		padding-inline: 0.9rem;
+		background: var(--fons);
+	}
+	.ajuda .accions .boto:hover {
+		background: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+	}
+	.accions :global(.icona-boto) {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ajuda,
+		.insignia-ajuda {
+			transition: none;
+		}
+		.boto :global(.fletxa),
+		.document :global(.fletxa) {
+			transition: none;
+		}
+	}
+</style>

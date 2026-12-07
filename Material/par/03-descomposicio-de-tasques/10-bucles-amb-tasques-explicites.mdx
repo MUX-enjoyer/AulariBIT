@@ -1,0 +1,59 @@
+---
+titol: "Bucles amb tasques explícites: task i taskloop"
+numero: 10
+resum: "El mateix bucle, ara amb tasques explícites: una `task` a mà per cada bloc d'iteracions, o `taskloop` amb `reduction`, que ho fa tot per tu."
+estat: esborrany
+paginaPdf: 20
+autors:
+  - roger-bitlloch
+---
+
+## Amb tasques explícites
+
+En el model de tasques explícites, un thread crea tasques que s'insereixen en una *pool* de tasques. La resta de threads del *team* van agafant tasques de la pool i les van executant a mesura que queden lliures. Un cop el thread creador acaba de generar totes les tasques, també passa a executar-ne de la pool.
+
+**Creació manual (`#pragma omp task`).** En aquesta versió, un thread (dins d'un `single`) crea explícitament una tasca per cada bloc d'iteracions. Cada tasca acumula el seu resultat parcial en una variable local i el combina amb un `atomic`, de manera anàloga a la reducció manual:
+
+```c
+int sum = 0;
+#pragma omp parallel
+#pragma omp single
+{
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    for (int t = 0; t < nt; t++) {
+        int start = t * BS;
+        int end   = start + BS; // o (t + 1)*BS;
+        #pragma omp task firstprivate(start, end) shared(sum)
+        {
+            int local_sum = 0;
+            for (int i = start; i < end; i++)
+                local_sum += v[i];
+            #pragma omp atomic
+            sum += local_sum;
+        }
+    }
+} // barrera implícita del single, espera que finalitzin totes les tasques
+```
+
+**Versió amb reducció automàtica (`taskloop`).** Una altra forma més neta és delegar tant el repartiment d'iteracions com la gestió de la reducció a l'*entorn d'execució* d'OpenMP. Quan el bucle és comptable, podem usar la instrucció `taskloop`:
+
+```c
+int sum = 0;
+#pragma omp parallel
+#pragma omp single
+{
+    int nt = omp_get_num_threads();
+    #pragma omp taskloop reduction(+:sum) num_tasks(nt)
+    for (int i = 0; i < N; i++) {
+        sum += v[i];
+    } // taskgroup implícit: espera totes les tasques del taskloop
+}
+```
+
+- `num_tasks(nt)` indica quantes tasques es crearan. També podríem usar `grainsize(m)` per indicar la mida de cada tasca, i que se'n creïn tantes com calgui.
+- `reduction(+:sum)` manté còpies privades de la variable i les combina al final, sense que el programador hagi de gestionar cap operació atòmica.
+
+Aquesta és la forma **recomanada** per a bucles regulars amb operacions associatives simples, perquè és més llegible. Ara bé, `taskloop` només es pot aplicar a bucles **comptables** (on se sap el nombre d'iteracions abans de començar), i `reduction` només accepta els operadors estàndard (`+`, `*`, `max`, `min`…). Quan el bucle no és comptable o la combinació de resultats requereix una lògica més complexa, caldrà recórrer a les tasques a mà i a la reducció manual amb `atomic`.
+
+<IdeaClau>Per a un bucle regular, `taskloop` amb `reduction` fa tota la feina. Si fas el repartiment a mà, calcula bé el rang de cada thread i sincronitza un cop per thread, no un cop per iteració.</IdeaClau>

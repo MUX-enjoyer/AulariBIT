@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: carrusel fixat</title>
+<!--
+	Carrusel de presentació per tenir fixat a l'Instagram, en mode clar.
+	Cada <section> és una imatge de 1080 × 1350 (4:5); genera.mjs les fa una a una. Les que porten
+	data-fitxer (les propostes de portada) es desen a part i no compten per a la numeració.
+	Les captures (la web a mida d'ordinador, figures, un fotograma del vídeo i el PDF) són a captures/
+	i les fa captures.mjs. L'exercici interactiu de la 7 està fet aquí, amb el text real del
+	primer exercici de punters (encara no és a la web).
+	Sobre crema, el corall no va mai en text (no té prou contrast): només en franges, blocs i
+	ombres. Sobre indi, sí.
+-->
+<style>
+	@font-face { font-family: 'Chakra Petch'; font-weight: 700; src: url('../../../Docus/marca/fonts/ChakraPetch-Bold.ttf'); }
+	@font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../Docus/marca/fonts/ChakraPetch-SemiBold.ttf'); }
+	@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; src: url('../../../Docus/marca/fonts/IBMPlexSans-Regular.ttf'); }
+	@font-face { font-family: 'IBM Plex Sans'; font-weight: 700; src: url('../../../Docus/marca/fonts/IBMPlexSans-Bold.ttf'); }
+	@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../../Docus/marca/fonts/JetBrainsMono-Regular.ttf'); }
+
+	/* Els colors del mode clar de la web (Base.astro) i la tinta del fosc, per als plafons indi */
+	:root {
+		--fons: #FBF7F2;
+		--targeta: #F3EDE4;
+		--tinta: #2E2A6B;
+		--tinta-suau: #5C5891;
+		--vora: #D9D4EA;
+		--corall: #FF6C4A;
+		--clar: #F6F1FF;
+		--clar-suau: color-mix(in srgb, var(--clar) 72%, var(--tinta));
+		--marge: 96px;
+	}
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+	body { background: #888; font-family: 'IBM Plex Sans', sans-serif; color: var(--tinta); }
+
+	.diapo {
+		position: relative;
+		width: 1080px;
+		height: 1350px;
+		overflow: hidden;
+		padding: var(--marge) var(--marge) 0;
+		background: var(--fons);
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* Capçalera: l'isotip a l'esquerra i la pàgina a la dreta */
+	.cap { display: flex; align-items: center; justify-content: space-between; height: 72px; flex: none; }
+	.cap .isotip { width: 72px; height: 72px; }
+	.pagina { font-family: 'JetBrains Mono', monospace; font-size: 32px; color: var(--tinta-suau); }
+	.pagina b { color: var(--tinta); font-weight: 400; }
+
+	h1, h2, .titol { font-family: 'Chakra Petch', sans-serif; font-weight: 700; line-height: 1.04; }
+	h2 { font-size: 84px; margin-top: 22px; }
+	.sub { margin-top: 22px; font-size: 38px; line-height: 1.35; color: var(--tinta-suau); }
+
+	/* Paraula destacada sobre crema: indi sobre una franja corall, com un retolador */
+	.marca {
+		background: linear-gradient(transparent 62%, var(--corall) 62%, var(--corall) 88%, transparent 88%);
+		padding: 0 0.06em;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+
+	/* Cantonades tallades (dalt a la dreta i baix a l'esquerra), com els botons de la web */
+	.tall { clip-path: polygon(0 0, calc(100% - var(--t)) 0, 100% var(--t), 100% 100%, var(--t) 100%, 0 calc(100% - var(--t))); }
+
+	/* L'etiqueta de cada recurs: indi ple */
+	.etiqueta {
+		--t: 14px;
+		align-self: flex-start;
+		margin-top: 48px;
+		padding: 8px 22px 6px;
+		background: var(--tinta);
+		color: var(--clar);
+		font-family: 'Chakra Petch', sans-serif;
+		font-weight: 700;
+		font-size: 32px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	/*
+		L'escena: el que hi ha sota el text. Un plafó de color a sang (indi o corall, amb la cantonada
+		de dalt a la dreta tallada) i, damunt, la captura, a cavall del plafó.
+	*/
+	.escena { position: relative; flex: 1; margin-top: 56px; }
+	.plafo {
+		position: absolute;
+		top: var(--entra, 90px);
+		left: calc(-1 * var(--marge));
+		right: calc(-1 * var(--marge));
+		bottom: 0;
+		background: var(--tinta);
+		clip-path: polygon(0 0, calc(100% - 90px) 0, 100% 90px, 100% 100%, 0 100%);
+	}
+	.corall .plafo { background: var(--corall); }
+	.escena > .marc, .escena > .pdfs, .escena > .collage, .escena > .sino { position: relative; }
+
+	/*
+		La finestra del navegador, de la marca: cantonades tallades, vora indi (que fa de barra a dalt,
+		amb l'isotip i l'adreça) i una ombra plana del color que no té el plafó.
+	*/
+	.marc { --t: 40px; --g: 6px; --ombra: var(--corall); position: relative; }
+	.corall .marc { --ombra: var(--tinta); }
+	.marc::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		transform: translate(24px, 24px);
+		background: var(--ombra);
+		clip-path: polygon(0 0, calc(100% - var(--t)) 0, 100% var(--t), 100% 100%, var(--t) 100%, 0 calc(100% - var(--t)));
+	}
+	.finestra {
+		position: relative;
+		padding: 0 var(--g) var(--g);
+		background: var(--tinta);
+		clip-path: polygon(0 0, calc(100% - var(--t)) 0, 100% var(--t), 100% 100%, var(--t) 100%, 0 calc(100% - var(--t)));
+	}
+	.barra { display: flex; align-items: center; gap: 18px; height: 66px; padding: 0 26px 0 20px; }
+	.barra img { width: 38px; height: 38px; }
+	.adreca { font-family: 'JetBrains Mono', monospace; font-size: 25px; color: var(--clar-suau); white-space: nowrap; }
+	.adreca b { color: var(--clar); font-weight: 400; }
+	.dins {
+		--ti: calc(var(--t) - 0.586 * var(--g));
+		background: var(--fons);
+		overflow: hidden;
+		clip-path: polygon(0 0, 100% 0, 100% 100%, var(--ti) 100%, 0 calc(100% - var(--ti)));
+	}
+	.dins > img { display: block; width: 100%; }
+
+	/* El vídeo: el fotograma, un botó de reproduir i la barra de control */
+	.video .dins { background: var(--tinta); }
+	.video .play {
+		--t: 26px;
+		position: absolute;
+		left: 50%;
+		top: 46%;
+		width: 150px;
+		height: 150px;
+		transform: translate(-50%, -50%);
+		display: grid;
+		place-items: center;
+		background: var(--corall);
+	}
+	.video .play svg { width: 64px; height: 64px; fill: var(--clar); margin-left: 8px; }
+	.video .imatge { position: relative; }
+	.video .imatge img { display: block; width: 100%; }
+	.controls { display: flex; align-items: center; gap: 22px; height: 76px; padding: 0 26px; color: var(--clar); }
+	.controls svg { width: 30px; height: 30px; fill: var(--clar); }
+	.controls .pista { flex: 1; height: 8px; background: rgba(246, 241, 255, 0.3); position: relative; }
+	.controls .pista::before { content: ''; position: absolute; inset: 0 62% 0 0; background: var(--corall); }
+	.controls .pista::after { content: ''; position: absolute; left: 38%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); background: var(--corall); border-radius: 50%; }
+	.controls .temps { font-family: 'JetBrains Mono', monospace; font-size: 24px; }
+
+	/* L'exercici interactiu (7), amb l'estil de la web */
+	.ex { padding: 34px 38px 40px; }
+	.ex-cap { display: flex; align-items: center; gap: 18px; }
+	.ex-tipus { --t: 10px; padding: 5px 14px 3px; background: var(--corall); font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 0.06em; text-transform: uppercase; }
+	.ex-titol { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 38px; }
+	.ex-num { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 24px; color: var(--tinta-suau); }
+	.ex-barra { margin-top: 18px; height: 8px; background: var(--vora); }
+	.ex-barra i { display: block; width: 20%; height: 100%; background: var(--corall); }
+	.ex-codi { margin-top: 24px; padding: 20px 26px; background: var(--targeta); border: 2px solid var(--vora); font-family: 'JetBrains Mono', monospace; font-size: 25px; line-height: 1.5; white-space: pre; }
+	.ex-codi .k { color: var(--tinta-suau); }
+	.ex-opcions { margin-top: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+	.op {
+		--t: 14px;
+		position: relative;
+		padding: 16px 0;
+		text-align: center;
+		background: var(--vora);
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 28px;
+	}
+	.op span { position: relative; }
+	.op::before { content: ''; position: absolute; inset: 3px; background: var(--fons); clip-path: inherit; }
+	.op.mal { background: var(--corall); }
+	.op.mal::before { inset: 5px; background: var(--targeta); }
+	.op .creu { position: absolute; top: -2px; right: -2px; }
+	.ex-explica { margin-top: 22px; padding: 20px 26px; background: var(--targeta); border-left: 8px solid var(--corall); font-size: 29px; line-height: 1.4; }
+	.ex-explica .cap-explica { display: flex; align-items: center; gap: 12px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 31px; margin-bottom: 6px; }
+	.ex-explica .cap-explica svg { width: 30px; height: 30px; fill: none; stroke: var(--corall); stroke-width: 3.2; stroke-linecap: round; }
+	.ex-explica code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; background: var(--fons); padding: 0 6px; }
+
+	/* Caixa amb cantonades tallades i vora marcada també a la diagonal (llista del 2) */
+	.tallat {
+		--tall: 24px;
+		--gruix: 4px;
+		position: relative;
+		background: var(--vora);
+		clip-path: polygon(0 0, calc(100% - var(--tall)) 0, 100% var(--tall), 100% 100%, var(--tall) 100%, 0 calc(100% - var(--tall)));
+	}
+	.tallat::before {
+		--t: calc(var(--tall) - 0.586 * var(--gruix));
+		content: '';
+		position: absolute;
+		inset: var(--gruix);
+		background: var(--targeta);
+		clip-path: polygon(0 0, calc(100% - var(--t)) 0, 100% var(--t), 100% 100%, var(--t) 100%, 0 calc(100% - var(--t)));
+	}
+	.tallat > * { position: relative; }
+	svg.icona { fill: none; stroke: var(--tinta); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+	svg.icona .co { stroke: var(--corall); }
+	svg.icona .farcit { fill: var(--corall); stroke: none; }
+
+	/* «Llisca» de les portades: a baix a la dreta, en una etiqueta indi */
+	.llisca {
+		--t: 18px;
+		position: absolute;
+		right: var(--marge);
+		bottom: 70px;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		padding: 18px 30px;
+		background: var(--tinta);
+		color: var(--clar);
+		font-family: 'Chakra Petch', sans-serif;
+		font-weight: 700;
+		font-size: 48px;
+	}
+	.corall .llisca { background: var(--tinta); }
+	.llisca svg { width: 96px; height: 40px; fill: none; stroke: var(--corall); stroke-width: 8; stroke-linecap: square; }
+
+	/* Portades: el ganxo molt gran, i la imatge a sota */
+	.portada { padding-top: 120px; }
+	.portada h1 { font-size: 118px; line-height: 1.02; }
+	.portada .escena { margin-top: 70px; }
+	.portada .marc { transform: rotate(-3deg); width: 960px; margin-left: 10px; }
+	.portada.collage-p h1 { font-size: 126px; }
+
+	/* Collage de figures (proposta B) */
+	.collage { height: 900px; }
+	.collage .peca { --t: 30px; position: absolute; background: var(--tinta); padding: 6px; }
+	.collage .peca img { display: block; width: 100%; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px)); }
+	.collage .p1 { left: -40px; top: 40px; width: 600px; transform: rotate(-6deg); }
+	.collage .p2 { right: -50px; top: 0; width: 560px; transform: rotate(5deg); }
+	.collage .p3 { left: 120px; top: 330px; width: 760px; transform: rotate(-1.5deg); }
+
+	/* 2. Per què */
+	.perque h2 { margin-top: 56px; font-size: 88px; }
+	.llista { list-style: none; display: flex; flex-direction: column; gap: 26px; margin-top: 52px; }
+	.llista li { display: flex; align-items: center; gap: 36px; font-size: 50px; line-height: 1.2; }
+	.insignia { flex: none; width: 116px; height: 116px; display: grid; place-items: center; }
+	.insignia svg { width: 70px; height: 70px; }
+	.perque .plafo { --entra: 0px; }
+	.perque .sino { padding: 76px 0 0; font-size: 66px; line-height: 1.16; color: var(--clar); }
+	.perque .sino .co { color: var(--corall); }
+
+	/* 3. Què és: el logo gran */
+	.que-es .logo { width: 680px; margin-top: 44px; }
+	.que-es h2 { margin-top: 48px; font-size: 62px; line-height: 1.1; }
+
+	/* 8. PDF: tres pàgines en ventall */
+	.pdfs { height: 900px; }
+	.pdfs img { position: absolute; width: 430px; border: 3px solid var(--tinta); }
+	.pdfs .esq { left: -10px; top: 70px; transform: rotate(-7deg); box-shadow: 16px 16px 0 var(--tinta); }
+	.pdfs .dre { right: -10px; top: 70px; transform: rotate(7deg); box-shadow: 16px 16px 0 var(--tinta); }
+	.pdfs .mig { left: 50%; top: 0; transform: translateX(-50%); box-shadow: 20px 20px 0 var(--tinta); }
+	.portada .pdfs .esq, .portada .pdfs .dre { box-shadow: 16px 16px 0 var(--corall); }
+	.portada .pdfs .mig { box-shadow: 20px 20px 0 var(--corall); }
+
+	/* 10. Tancament: l'isotip gran, què és en tres xips i l'adreça sola */
+	.final { align-items: center; text-align: center; padding-top: 150px; }
+	.final .isotip-gran { width: 330px; }
+	.xips { margin-top: 90px; display: flex; gap: 16px; justify-content: center; white-space: nowrap; }
+	.xip {
+		--t: 16px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 14px 22px;
+		background: var(--corall);
+		font-family: 'Chakra Petch', sans-serif;
+		font-weight: 700;
+		font-size: 38px;
+	}
+	.xip svg { width: 40px; height: 40px; fill: none; stroke: var(--tinta); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+	.final .escena { width: 100%; }
+	.final .plafo { top: auto; height: 470px; }
+	.final .on { position: absolute; left: 0; right: 0; bottom: 130px; color: var(--clar); }
+	.final .url { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 124px; line-height: 1.1; }
+	.final .url span { text-decoration: underline var(--corall); text-decoration-thickness: 10px; text-underline-offset: 18px; }
+	.final .independent { margin-top: 40px; font-size: 30px; color: var(--clar-suau); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. Portada (proposta A): la que va al carrusel ============ -->
+<section class="diapo portada">
+	<h1>I si no calgués <span class="marca">anar&nbsp;a&nbsp;classe</span> per tenir tot&nbsp;el&nbsp;temari?</h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 140px"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/par/mesurar-el-paral-lelisme</span></div>
+				<div class="dins"><img src="captures/web.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+	<div class="llisca tall">Llisca <svg viewBox="0 0 96 40"><path d="M4 20H88M70 4L88 20L70 36" /></svg></div>
+</section>
+
+<!-- 2. Per què -->
+<section class="diapo perque">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>2</b> / 10</div></div>
+	<h2>Aprendre no hauria de dependre de…</h2>
+	<ul class="llista">
+		<li>
+			<div class="insignia tallat"><svg class="icona" viewBox="0 0 24 24">
+				<rect x="4" y="4" width="16" height="16" rx="2.5" />
+				<circle class="farcit" cx="8.5" cy="8.5" r="1.4" /><circle class="farcit" cx="12" cy="12" r="1.4" /><circle class="farcit" cx="15.5" cy="15.5" r="1.4" />
+			</svg></div>
+			<span>tenir sort amb el professor</span>
+		</li>
+		<li>
+			<div class="insignia tallat"><svg class="icona" viewBox="0 0 24 24">
+				<rect x="3" y="4" width="18" height="12" rx="1" />
+				<path class="co" d="M6.5 8h6M6.5 11h4" /><path d="M12 16v4M8.5 20h7" />
+			</svg></div>
+			<span>PowerPoints antiquats</span>
+		</li>
+		<li>
+			<div class="insignia tallat"><svg class="icona" viewBox="0 0 24 24">
+				<path d="M4 5h16v11h-9l-4.5 3.5V16H4z" />
+				<path class="co" d="M12 7.6v4.8M9.6 10h4.8" />
+			</svg></div>
+			<span>preguntar-ho tot a una IA</span>
+		</li>
+	</ul>
+	<div class="escena">
+		<div class="plafo"></div>
+		<p class="titol sino">Sinó que hauria de ser una experiència <span class="co">clara</span>, <span class="co">ordenada</span> i <span class="co">pensada per a tu</span>.</p>
+	</div>
+</section>
+
+<!-- 3. Què és AulariBIT: el logo, ben presentat -->
+<section class="diapo que-es">
+	<div class="cap"><span></span><div class="pagina"><b>3</b> / 10</div></div>
+	<img class="logo" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<h2>Una web per estudiar, amb tot el temari de les assignatures <span class="marca">en&nbsp;un&nbsp;sol&nbsp;lloc</span>.</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/par/mesurar-el-paral-lelisme</span></div>
+				<div class="dins"><img src="captures/web.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 4. Teoria explicada a fons -->
+<section class="diapo corall">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>4</b> / 10</div></div>
+	<div class="etiqueta tall">Teoria</div>
+	<h2>Explicat <span class="marca">a&nbsp;fons</span></h2>
+	<p class="sub">Res de diapos confuses: cada concepte, explicat amb calma, amb exemples i figures clares.</p>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/par/descomposicio-de-tasques</span></div>
+				<div class="dins"><img src="captures/teoria.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 5. Figures interactives -->
+<section class="diapo">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>5</b> / 10</div></div>
+	<div class="etiqueta tall">Teoria</div>
+	<h2>Figures interactives <span class="marca">que&nbsp;pots&nbsp;tocar</span></h2>
+	<p class="sub">Canvia els valors i mira com canvia el dibuix al moment.</p>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/pro2/arbres/arbres-binaris</span></div>
+				<div class="dins"><img src="captures/interactiu.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 6. Vídeos -->
+<section class="diapo corall">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>6</b> / 10</div></div>
+	<div class="etiqueta tall">Vídeos</div>
+	<h2>Conceptes explicats <span class="marca">en&nbsp;pocs&nbsp;minuts</span></h2>
+	<p class="sub">Un vídeo curt per a cada capítol.</p>
+	<div class="escena">
+		<div class="plafo" style="--entra: 150px"></div>
+		<div class="marc video">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>PRO2</b> · 0.2 Compilar i executar</span></div>
+				<div class="dins">
+					<div class="imatge">
+						<img src="captures/video.jpg" alt="" />
+						<div class="play tall"><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" /></svg></div>
+					</div>
+					<div class="controls">
+						<svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" /></svg>
+						<div class="pista"></div>
+						<span class="temps">1:12 / 3:05</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 7. Exercicis interactius: «Què escriu?», el primer de punters, amb una resposta errònia -->
+<section class="diapo">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>7</b> / 10</div></div>
+	<div class="etiqueta tall">Pràctica</div>
+	<h2>Exercicis <span class="marca">interactius</span></h2>
+	<p class="sub">Si t’equivoques, et diu on és l’error i per què. Així ho consolides.</p>
+	<div class="escena">
+		<div class="plafo" style="--entra: 120px"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/pro2/punters/pra</span></div>
+				<div class="dins">
+					<div class="ex">
+						<div class="ex-cap"><span class="ex-tipus tall">Tria</span><span class="ex-titol">Què escriu?</span><span class="ex-num">1 / 5</span></div>
+						<div class="ex-barra"><i></i></div>
+<div class="ex-codi"><span class="k">int</span> a = 4, b = 9;
+<span class="k">int</span>* p = &amp;a;
+<span class="k">int</span>* q = &amp;b;
+*p = *q + 1;
+p = q;
+*p = 0;
+cout &lt;&lt; a &lt;&lt; b &lt;&lt; *p &lt;&lt; *q;</div>
+						<div class="ex-opcions">
+							<div class="op tall"><span>10 0 0 0</span></div>
+							<div class="op tall mal"><span>0 9 0 9</span></div>
+							<div class="op tall"><span>4 0 0 0</span></div>
+							<div class="op tall"><span>10 9 0 9</span></div>
+						</div>
+						<div class="ex-explica">
+							<div class="cap-explica"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>No és això</div>
+							Això passaria si <code>p = q</code> copiés el 9 de <code>b</code> dins de <code>a</code>. Però <code>p = q</code> copia <b>l’adreça</b>, no la dada.
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 8. Apunts en PDF -->
+<section class="diapo corall">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>8</b> / 10</div></div>
+	<div class="etiqueta tall">Apunts</div>
+	<h2>Tot el temari <span class="marca">en&nbsp;PDF</span></h2>
+	<p class="sub">Perquè el puguis descarregar, imprimir i tenir a tot arreu.</p>
+	<div class="escena">
+		<div class="plafo" style="--entra: 160px"></div>
+		<div class="pdfs">
+			<img class="esq" src="captures/pdf-8.png" alt="" />
+			<img class="dre" src="captures/pdf-22.png" alt="" />
+			<img class="mig" src="captures/pdf-1.png" alt="" />
+		</div>
+	</div>
+</section>
+
+<!-- 9. El teu compte: el progrés -->
+<section class="diapo">
+	<div class="cap"><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /><div class="pagina"><b>9</b> / 10</div></div>
+	<div class="etiqueta tall">El teu compte</div>
+	<h2>Segueix el teu <span class="marca">progrés</span></h2>
+	<p class="sub">Entra al teu compte i marca els capítols que ja tens fets.</p>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/pro2</span></div>
+				<div class="dins"><img src="captures/progres.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<!-- 10. Tancament: l'isotip, tres xips amb les icones de la web i l'adreça sola -->
+<section class="diapo final">
+	<img class="isotip-gran" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT" />
+	<div class="xips">
+		<span class="xip tall"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" /><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M18 13.9c2 .9 3.5 3 3.5 5.6" /></svg>Per a tothom</span>
+		<span class="xip tall"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>Gratuït</span>
+		<span class="xip tall"><svg viewBox="0 0 24 24"><path d="M4 4.5h16v11H11l-4.5 4v-4H4z" /><path d="M8 8.5h8M8 11.8h5" /></svg>En català</span>
+	</div>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="on">
+			<div class="url"><span>aularibit.cat</span></div>
+			<p class="independent">Projecte independent de la FIB i la UPC.</p>
+		</div>
+	</div>
+</section>
+
+<!-- ============ Propostes de portada (es desen a propostes/) ============ -->
+
+<!-- B: collage de figures -->
+<section class="diapo portada collage-p corall" data-fitxer="propostes/portada-b.png">
+	<h1>Ningú t’ho havia explicat <span class="marca">així</span>.</h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="collage">
+			<div class="peca tall p1"><img src="captures/fig-tdg.jpg" alt="" /></div>
+			<div class="peca tall p2"><img src="captures/fig-arbre.jpg" alt="" /></div>
+			<div class="peca tall p3"><img src="captures/fig-tasques.jpg" alt="" /></div>
+		</div>
+	</div>
+	<div class="llisca tall">Llisca <svg viewBox="0 0 96 40"><path d="M4 20H88M70 4L88 20L70 36" /></svg></div>
+</section>
+
+<!-- C: els apunts en PDF -->
+<section class="diapo portada" data-fitxer="propostes/portada-c.png">
+	<h1>Els apunts que t’hauria agradat <span class="marca">tenir</span>.</h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="pdfs">
+			<img class="esq" src="captures/pdf-8.png" alt="" />
+			<img class="dre" src="captures/pdf-22.png" alt="" />
+			<img class="mig" src="captures/pdf-1.png" alt="" />
+		</div>
+	</div>
+	<div class="llisca tall">Llisca <svg viewBox="0 0 96 40"><path d="M4 20H88M70 4L88 20L70 36" /></svg></div>
+</section>
+
+<!-- D: entendre, no empollar, amb la figura interactiva -->
+<section class="diapo portada corall" data-fitxer="propostes/portada-d.png">
+	<h1>Deixa d’empollar. <span class="marca">Comença a entendre</span>.</h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 140px"></div>
+		<div class="marc">
+			<div class="finestra">
+				<div class="barra"><img src="../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="" /><span class="adreca"><b>aularibit.cat</b>/pro2/arbres/arbres-binaris</span></div>
+				<div class="dins"><img src="captures/interactiu.jpg" alt="" /></div>
+			</div>
+		</div>
+	</div>
+	<div class="llisca tall">Llisca <svg viewBox="0 0 96 40"><path d="M4 20H88M70 4L88 20L70 36" /></svg></div>
+</section>
+
+</body>
+</html>

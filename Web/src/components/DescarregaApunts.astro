@@ -1,0 +1,485 @@
+---
+// «Apunts de PAR»: una icona i el botó «Descarrega», que obre una finestra per triar què et baixes:
+// la teoria completa, el PDF de cada tema (eines/compila-apunts.py) i els extres (la guia de
+// laboratoris…). Un sol fitxer es baixa tal qual; si en tries més, el navegador els empaqueta en un zip.
+// El que es posa a dins (l'autor) surt sota el botó.
+import { rutaPdf, type AssignaturaAmbTemes } from '../lib/contingut';
+import { ICONES } from '../lib/icones';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+}
+
+const { a } = Astro.props;
+const d = a.entrada.data;
+const pagines = (n: number) => (n === 1 ? '1 pàgina' : `${n} pàgines`);
+
+const temes = a.temes.flatMap((t) =>
+	t.apunts
+		? [
+				{
+					ruta: t.apunts.ruta,
+					nom: `${a.sigla} - Tema ${t.numero} - ${t.titol}.pdf`,
+					num: `T${t.numero}`,
+					titol: t.titol,
+					detall: t.apunts.pagines ? pagines(t.apunts.pagines) : '',
+				},
+			]
+		: [],
+);
+// Els PDF de l'assignatura: primer la teoria completa (el PDF on apunten els temes) i després els extres
+const pdfsDelsTemes = new Set(a.temes.map((t) => t.entrada.data.pdf));
+const fitxers = d.pdfs.flatMap((p) => {
+	const ruta = rutaPdf(a.slug, p.fitxer);
+	return ruta
+		? [
+				{
+					ruta,
+					nom: `${a.sigla} - ${p.titol}.pdf`,
+					titol: p.titol,
+					detall: p.pagines ? pagines(p.pagines) : '',
+					sencer: pdfsDelsTemes.has(p.fitxer),
+				},
+			]
+		: [];
+});
+const sencers = fitxers.filter((f) => f.sencer);
+const extres = fitxers.filter((f) => !f.sencer);
+const zip = `${a.sigla} - Apunts.zip`;
+const hiHaApunts = fitxers.length + temes.length > 0;
+const hiHaContingut = hiHaApunts || Astro.slots.has('default');
+---
+
+{
+	hiHaContingut && (
+		<div class="apunts targeta tallat">
+			{hiHaApunts && (
+				<>
+					<p class="titol-apunts">Apunts de {a.sigla}</p>
+					<div class="fila-apunts">
+						<svg class="icona-document" viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.document} />
+						</svg>
+						<button class="boto" type="button" data-obre-apunts>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d={ICONES.baixa} />
+							</svg>
+							Descarrega
+						</button>
+					</div>
+				</>
+			)}
+			<slot />
+		</div>
+	)
+}
+
+<dialog class="dialeg-apunts tallat" aria-labelledby="titol-dialeg-apunts" data-dialeg-apunts data-zip={zip}>
+	<form method="dialog">
+		<header>
+			<h2 id="titol-dialeg-apunts">Descarrega els apunts</h2>
+			<button class="tanca" type="submit" value="cancel" aria-label="Tanca" title="Tanca">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.creu}></path></svg>
+			</button>
+		</header>
+		<p class="suau explicacio">Tria què et vols baixar. Si en marques més d'un, te'ls donem tots junts en un zip.</p>
+
+		<div class="llista">
+
+		{
+			sencers.length > 0 && (
+				<fieldset>
+					<legend>Tot junt</legend>
+					{sencers.map((f) => (
+						<label>
+							<input type="checkbox" checked data-fitxer={f.ruta} data-nom={f.nom} />
+							<span class="nom">{f.titol}</span>
+							<span class="detall suau">{f.detall}</span>
+						</label>
+					))}
+				</fieldset>
+			)
+		}
+		{
+			temes.length > 0 && (
+				<fieldset>
+					<legend>
+						Temes
+						<button class="tots boto boto-secundari" type="button" data-tots>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llista}></path></svg>
+							<span data-text-tots>Desmarca-ho tot</span>
+						</button>
+					</legend>
+					{temes.map((f) => (
+						<label class="amb-num">
+							<input type="checkbox" checked data-fitxer={f.ruta} data-nom={f.nom} data-tema />
+							<span class="num">{f.num}</span>
+							<span class="nom">{f.titol}</span>
+							<span class="detall suau">{f.detall}</span>
+						</label>
+					))}
+				</fieldset>
+			)
+		}
+		{
+			extres.length > 0 && (
+				<fieldset>
+					<legend>Extres</legend>
+					{extres.map((f) => (
+						<label>
+							<input type="checkbox" checked data-fitxer={f.ruta} data-nom={f.nom} />
+							<span class="nom">{f.titol}</span>
+							<span class="detall suau">{f.detall}</span>
+						</label>
+					))}
+				</fieldset>
+			)
+		}
+
+		</div>
+
+		<p class="estat suau" role="status" data-estat></p>
+
+		<footer>
+			<button class="boto boto-secundari" type="submit" value="cancel">Cancel·la</button>
+			<button class="boto" type="button" data-descarrega>
+				<span data-text-descarrega>Descarrega</span>
+				<svg class="fletxa-baixa" viewBox="0 0 24 24" aria-hidden="true">
+					<path d={ICONES.baixa}></path>
+				</svg>
+			</button>
+		</footer>
+	</form>
+</dialog>
+
+<script>
+	// ZIP sense compressió (els PDF ja van comprimits): capçalera de cada fitxer, el fitxer,
+	// i al final el directori central. Els noms van en UTF-8 (bit 11) perquè surtin els accents.
+	const taulaCrc = Array.from({ length: 256 }, (_, n) => {
+		let c = n;
+		for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+		return c >>> 0;
+	});
+	const crc32 = (dades: Uint8Array) => {
+		let c = 0xffffffff;
+		for (const b of dades) c = taulaCrc[(c ^ b) & 0xff] ^ (c >>> 8);
+		return (c ^ 0xffffffff) >>> 0;
+	};
+
+	function fesZip(fitxers: { nom: string; dades: Uint8Array<ArrayBuffer> }[]): Blob {
+		const ara = new Date();
+		const hora = (ara.getHours() << 11) | (ara.getMinutes() << 5) | (ara.getSeconds() >> 1);
+		const dia = ((ara.getFullYear() - 1980) << 9) | ((ara.getMonth() + 1) << 5) | ara.getDate();
+		const peces: BlobPart[] = [];
+		const central: Uint8Array<ArrayBuffer>[] = [];
+		let posicio = 0;
+		for (const f of fitxers) {
+			const nom = new Uint8Array(new TextEncoder().encode(f.nom));
+			const crc = crc32(f.dades);
+			const local = new DataView(new ArrayBuffer(30));
+			local.setUint32(0, 0x04034b50, true);
+			local.setUint16(4, 20, true);
+			local.setUint16(6, 0x0800, true);
+			local.setUint16(10, hora, true);
+			local.setUint16(12, dia, true);
+			local.setUint32(14, crc, true);
+			local.setUint32(18, f.dades.length, true);
+			local.setUint32(22, f.dades.length, true);
+			local.setUint16(26, nom.length, true);
+			peces.push(local.buffer, nom, f.dades);
+
+			const c = new DataView(new ArrayBuffer(46 + nom.length));
+			c.setUint32(0, 0x02014b50, true);
+			c.setUint16(4, 20, true);
+			c.setUint16(6, 20, true);
+			c.setUint16(8, 0x0800, true);
+			c.setUint16(12, hora, true);
+			c.setUint16(14, dia, true);
+			c.setUint32(16, crc, true);
+			c.setUint32(20, f.dades.length, true);
+			c.setUint32(24, f.dades.length, true);
+			c.setUint16(28, nom.length, true);
+			c.setUint32(42, posicio, true);
+			new Uint8Array(c.buffer).set(nom, 46);
+			central.push(new Uint8Array(c.buffer));
+			posicio += 30 + nom.length + f.dades.length;
+		}
+		const midaCentral = central.reduce((s, c) => s + c.length, 0);
+		const final = new DataView(new ArrayBuffer(22));
+		final.setUint32(0, 0x06054b50, true);
+		final.setUint16(8, fitxers.length, true);
+		final.setUint16(10, fitxers.length, true);
+		final.setUint32(12, midaCentral, true);
+		final.setUint32(16, posicio, true);
+		return new Blob([...peces, ...central, final.buffer], { type: 'application/zip' });
+	}
+
+	function baixa(href: string, nom: string) {
+		const a = document.createElement('a');
+		a.href = href;
+		a.download = nom;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+	}
+
+	const dialeg = document.querySelector<HTMLDialogElement>('[data-dialeg-apunts]');
+	const obre = document.querySelector<HTMLButtonElement>('[data-obre-apunts]');
+	if (dialeg && obre) {
+		const caselles = [...dialeg.querySelectorAll<HTMLInputElement>('[data-fitxer]')];
+		const temes = caselles.filter((c) => c.hasAttribute('data-tema'));
+		const tots = dialeg.querySelector<HTMLButtonElement>('[data-tots]');
+		const boto = dialeg.querySelector<HTMLButtonElement>('[data-descarrega]')!;
+		const text = dialeg.querySelector<HTMLElement>('[data-text-descarrega]')!;
+		const estat = dialeg.querySelector<HTMLElement>('[data-estat]')!;
+
+		const actualitza = () => {
+			const n = caselles.filter((c) => c.checked).length;
+			boto.disabled = n === 0;
+			text.textContent = n > 1 ? `Descarrega (${n})` : 'Descarrega';
+			const textTots = tots?.querySelector<HTMLElement>('[data-text-tots]');
+			if (textTots) textTots.textContent = temes.every((c) => c.checked) ? 'Desmarca-ho tot' : 'Marca-ho tot';
+		};
+		caselles.forEach((c) => c.addEventListener('change', actualitza));
+		tots?.addEventListener('click', () => {
+			const marca = !temes.every((c) => c.checked);
+			temes.forEach((c) => (c.checked = marca));
+			actualitza();
+		});
+
+		obre.addEventListener('click', () => {
+			estat.textContent = '';
+			actualitza();
+			dialeg.showModal();
+		});
+		// Clicar fora de la finestra també la tanca
+		dialeg.addEventListener('click', (e) => {
+			if (e.target === dialeg) dialeg.close();
+		});
+
+		boto.addEventListener('click', async () => {
+			const triats = caselles.filter((c) => c.checked);
+			if (triats.length === 1) {
+				baixa(triats[0].dataset.fitxer!, triats[0].dataset.nom!);
+				dialeg.close();
+				return;
+			}
+			boto.disabled = true;
+			estat.textContent = 'Preparant el zip…';
+			try {
+				const fitxers = await Promise.all(
+					triats.map(async (c) => {
+						const r = await fetch(c.dataset.fitxer!);
+						if (!r.ok) throw new Error(String(r.status));
+						return { nom: c.dataset.nom!, dades: new Uint8Array(await r.arrayBuffer()) };
+					}),
+				);
+				const url = URL.createObjectURL(fesZip(fitxers));
+				baixa(url, dialeg.dataset.zip!);
+				setTimeout(() => URL.revokeObjectURL(url), 10_000);
+				dialeg.close();
+			} catch {
+				estat.textContent = 'No s’ha pogut preparar el zip. Torna-ho a provar.';
+			} finally {
+				actualitza();
+			}
+		});
+	}
+</script>
+
+<style>
+	/* Quadre de dalt a la dreta */
+	.apunts {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 1rem 1.5rem 1.1rem;
+		text-align: center;
+	}
+	.titol-apunts {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 700;
+	}
+	.fila-apunts {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	.icona-document {
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.boto svg {
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* Finestra per triar */
+	.dialeg-apunts {
+		--tall: 1rem;
+		width: min(34rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - 2rem);
+		padding: 1.5rem;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	/* La llista es desplaça per dins: el títol i els botons queden sempre a la vista */
+	.dialeg-apunts[open] {
+		display: flex;
+	}
+	form {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		width: 100%;
+	}
+	.llista {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.dialeg-apunts::backdrop {
+		background: rgb(30 27 75 / 0.55);
+	}
+	header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	h2 {
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.tanca {
+		display: inline-flex;
+		flex-shrink: 0;
+		padding: 0.25rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	.tanca:hover {
+		color: var(--accent-text);
+	}
+	.tanca svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+	}
+	.explicacio {
+		margin: 0.5rem 0 1.25rem;
+		font-size: var(--mida-m);
+	}
+	fieldset {
+		margin: 0 0 1.25rem;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		width: 100%;
+		margin-bottom: 0.5rem;
+		padding: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--tinta-suau);
+	}
+	/* «Desmarca-ho tot»: secundari, petit, amb icona */
+	.tots {
+		gap: 0.4rem;
+		padding: 0.3rem 0.75rem;
+		letter-spacing: normal;
+		text-transform: none;
+		font-size: var(--mida-s);
+	}
+	.tots svg {
+		width: 1.1em;
+		height: 1.1em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	label {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.55rem 0.75rem;
+		border-bottom: 1px solid var(--vora);
+		cursor: pointer;
+	}
+	label:hover {
+		background: var(--fons-sobre);
+	}
+	label.amb-num {
+		grid-template-columns: auto auto 1fr auto;
+	}
+	input[type='checkbox'] {
+		width: 1.15rem;
+		height: 1.15rem;
+		margin: 0;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	.num {
+		font-family: var(--font-titol);
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	.nom {
+		font-weight: 600;
+	}
+	.detall {
+		font-size: var(--mida-s);
+		text-align: right;
+	}
+	.estat {
+		min-height: 1.4em;
+		margin: 0 0 0.75rem;
+		font-size: var(--mida-s);
+	}
+	footer {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	footer .boto {
+		white-space: nowrap;
+	}
+	@media (max-width: 30rem) {
+		.dialeg-apunts {
+			padding: 1.25rem 1rem;
+		}
+		label {
+			gap: 0.5rem;
+			padding: 0.5rem 0.25rem;
+		}
+	}
+</style>

@@ -1,0 +1,247 @@
+---
+// Els adjunts d'un missatge del Fòrum. Les imatges, en miniatura: en clicar-les, surten en gran
+// damunt la pàgina. La resta (PDF, text), en una fitxa que s'obre en una pestanya nova, on el
+// navegador ja els sap mostrar.
+import Icona from './Icona.astro';
+
+interface Props {
+	adjunts: { id: number; nom: string; tipus: string; mida: number }[];
+}
+const { adjunts } = Astro.props;
+
+const url = (id: number) => `/api/adjunt/${id}`;
+const mida = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} kB` : `${(b / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`);
+const ETIQUETA: Record<string, string> = { 'application/pdf': 'PDF', 'text/plain': 'TXT', 'text/markdown': 'MD' };
+
+const imatges = adjunts.filter((a) => a.tipus.startsWith('image/'));
+const documents = adjunts.filter((a) => !a.tipus.startsWith('image/'));
+---
+
+{
+	imatges.length > 0 && (
+		<ul class="imatges">
+			{imatges.map((a) => (
+				<li>
+					<button type="button" class="miniatura" data-amplia={url(a.id)} data-nom={a.nom} title={`Amplia: ${a.nom}`}>
+						<img src={url(a.id)} alt={a.nom} loading="lazy" decoding="async" />
+					</button>
+				</li>
+			))}
+		</ul>
+	)
+}
+{
+	documents.length > 0 && (
+		<ul class="documents">
+			{documents.map((a) => (
+				<li>
+					<a class="document" href={url(a.id)} target="_blank" rel="noopener" title={`Obre ${a.nom} en una pestanya nova`}>
+						<span class="etiqueta">{ETIQUETA[a.tipus] ?? 'Fitxer'}</span>
+						<span class="dades">
+							<span class="nom">{a.nom}</span>
+							<span class="mida">{mida(a.mida)}</span>
+						</span>
+						<Icona nom="obre" />
+					</a>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+<script>
+	// Una sola finestra per a tota la pàgina: es fa la primera vegada que cal
+	let finestra: HTMLDialogElement | null = null;
+	const obreImatge = (src: string, nom: string) => {
+		if (!finestra) {
+			finestra = document.createElement('dialog');
+			finestra.className = 'caixa-imatge';
+			finestra.setAttribute('aria-label', 'Imatge adjunta');
+			finestra.innerHTML = `
+				<div class="cap-caixa-imatge">
+					<span class="nom-caixa-imatge"></span>
+					<a class="original-caixa-imatge" target="_blank" rel="noopener">Obre l'original</a>
+					<button type="button" class="tanca-caixa-imatge" aria-label="Tanca">×</button>
+				</div>
+				<p class="carrega-caixa-imatge">Carregant…</p>
+				<img alt="" />`;
+			finestra.querySelector('.tanca-caixa-imatge')!.addEventListener('click', () => finestra!.close());
+			// Clicar fora de la imatge (al fons) també la tanca
+			finestra.addEventListener('click', (e) => {
+				if (e.target === finestra || (e.target as HTMLElement).tagName === 'IMG') finestra!.close();
+			});
+			document.body.appendChild(finestra);
+		}
+		// Mentre carrega, la finestra ja té mida i diu que carrega; la imatge d'abans no es veu
+		const img = finestra.querySelector('img')!;
+		finestra.classList.add('carregant');
+		img.onload = img.onerror = () => finestra!.classList.remove('carregant');
+		img.removeAttribute('src');
+		img.src = src;
+		img.alt = nom;
+		if (img.complete) finestra.classList.remove('carregant');
+		finestra.querySelector('.nom-caixa-imatge')!.textContent = nom;
+		finestra.querySelector<HTMLAnchorElement>('.original-caixa-imatge')!.href = src;
+		finestra.showModal();
+	};
+	document.addEventListener('click', (e) => {
+		const boto = (e.target as HTMLElement).closest<HTMLElement>('[data-amplia]');
+		if (!boto) return;
+		e.preventDefault();
+		obreImatge(boto.dataset.amplia!, boto.dataset.nom ?? '');
+	});
+</script>
+
+<style>
+	.imatges,
+	.documents {
+		list-style: none;
+		margin: 0.75rem 0 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.miniatura {
+		display: block;
+		max-width: 100%;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		cursor: zoom-in;
+	}
+	/* La imatge sencera, sense retallar: el botó s'ajusta a la mida de la miniatura */
+	.miniatura img {
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 16rem;
+		max-height: 8rem;
+	}
+	.miniatura:hover {
+		border-color: var(--tinta);
+	}
+	.document {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		max-width: 20rem;
+		padding: 0.45rem 0.7rem 0.45rem 0.45rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.document:hover {
+		background: var(--fons-sobre);
+	}
+	.document:hover .nom {
+		color: var(--accent-text);
+	}
+	.etiqueta {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2.4rem;
+		height: 2.4rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+	}
+	.dades {
+		display: grid;
+		min-width: 0;
+		line-height: 1.25;
+	}
+	.nom {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--mida-s);
+		font-weight: 600;
+	}
+	.mida {
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.document :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+		color: var(--tinta-suau);
+	}
+</style>
+
+<style is:global>
+	/* La imatge en gran (la finestra es crea des del script, per això els estils són globals) */
+	.caixa-imatge {
+		max-width: min(92vw, 80rem);
+		max-height: 92vh;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	.caixa-imatge::backdrop {
+		background: rgb(30 27 75 / 0.85);
+	}
+	.cap-caixa-imatge {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.5rem 0.5rem 0.5rem 1rem;
+		border-bottom: 1.5px solid var(--vora);
+		font-size: var(--mida-s);
+	}
+	.nom-caixa-imatge {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 600;
+	}
+	.original-caixa-imatge {
+		flex-shrink: 0;
+		color: var(--accent-text);
+	}
+	.tanca-caixa-imatge {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		font-size: var(--mida-h3);
+		line-height: 1;
+		cursor: pointer;
+	}
+	.tanca-caixa-imatge:hover {
+		color: var(--tinta);
+	}
+	.caixa-imatge.carregant {
+		min-width: min(92vw, 24rem);
+	}
+	.caixa-imatge.carregant img,
+	.caixa-imatge:not(.carregant) .carrega-caixa-imatge {
+		display: none;
+	}
+	.carrega-caixa-imatge {
+		margin: 0;
+		padding: 3rem 1rem;
+		text-align: center;
+		color: var(--tinta-suau);
+	}
+	.caixa-imatge img {
+		display: block;
+		max-width: 100%;
+		max-height: calc(92vh - 3.5rem);
+		margin: 0 auto;
+		object-fit: contain;
+		cursor: zoom-out;
+	}
+</style>

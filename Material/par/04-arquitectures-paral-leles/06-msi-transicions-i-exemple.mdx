@@ -1,0 +1,96 @@
+---
+titol: "Protocol MSI: transicions i exemple"
+numero: 6
+resum: "Amb els estats i els esdeveniments ja pots seguir el protocol MSI pas a pas: què fa cada línia quan el seu processador llegeix o escriu, què fa quan escolta el bus, i qui serveix les dades."
+estat: esborrany
+interactius:
+  - coherencia
+paginaPdf: 33
+autors:
+  - roger-bitlloch
+---
+
+Amb els estats i els esdeveniments definits, podem descriure exactament com reacciona cada línia de cache davant de cada situació. Les transicions es divideixen en dos grups: les provocades per **accions del processador local** (PrRd, PrWr) i les provocades per **observar transaccions d'altres processadors** al bus (*snooped events*).
+
+## Transicions d'estat
+
+**Des de l'estat I (Invalid):**
+
+- PrRd → genera BusRd → passa a **S**
+- PrWr → genera BusRdX → passa a **M**
+
+**Des de l'estat S (Shared):**
+
+- PrRd → hit local, es queda a **S**
+- PrWr → genera BusUpgr → passa a **M**
+- Snoop BusRd → no cal fer res, es queda a **S**
+- Snoop BusRdX o BusUpgr → invalida → passa a **I**
+
+**Des de l'estat M (Modified):**
+
+- PrRd → hit local, es queda a **M**
+- PrWr → hit local, es queda a **M**
+- Snoop BusRd → Flush (serveix dades) → passa a **S**
+- Snoop BusRdX → Flush (serveix dades) → passa a **I**
+
+<Figura miniatura peu="El diagrama d'estats del MSI. Les fletxes contínues són accions del teu processador (esdeveniment / el que diu al bus); les discontínues, el que fas quan escoltes un altre core al bus. Les que porten Flush (corall) són les que serveixen la línia. Sempre que escrius vas a M; sempre que llegeixes d'I vas a S.">
+	<svg viewBox="0 0 600 380" width="600" role="img" aria-label="Diagrama de transicions MSI. De I a S amb PrRd generant BusRd. De I a M amb PrWr generant BusRdX. De S a M amb PrWr generant BusUpgr. De S a I quan s'escolta BusRdX o BusUpgr. De M a S quan s'escolta BusRd, fent Flush. De M a I quan s'escolta BusRdX, fent Flush. S es queda a S amb PrRd o en escoltar BusRd. M es queda a M amb PrRd i PrWr.">
+		<defs>
+			<marker id="msi-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="msi-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<path class="f-linia" d="M248,66 C228,14 292,14 272,66" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta" x="260" y="12" style="font-size: 12px; font-family: var(--font-codi)">PrRd, PrWr (hit)</text>
+		<path class="f-linia" d="M462,286 C540,250 540,350 462,314" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta f-inici" x="500" y="270" style="font-size: 12px; font-family: var(--font-codi)">PrRd (hit)</text>
+		<text class="f-etiqueta f-inici" x="500" y="334" style="font-size: 12px; font-family: var(--font-codi)">snoop BusRd</text>
+		<path class="f-linia" d="M124,290 Q260,250 394,290" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta" x="260" y="256" style="font-size: 12px; font-family: var(--font-codi)">PrRd / BusRd</text>
+		<path class="f-linia" d="M394,314 Q260,354 124,314" style="stroke-dasharray: 5 3" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta" x="260" y="352" style="font-size: 12px; font-family: var(--font-codi)">snoop BusRdX o BusUpgr</text>
+		<path class="f-linia" d="M84,266 Q80,150 226,96" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta f-final" x="104" y="150" style="font-size: 12px; font-family: var(--font-codi)">PrWr / BusRdX</text>
+		<line class="f-linia-corall" x1="236" y1="128" x2="114" y2="274" style="stroke-dasharray: 5 3" marker-end="url(#msi-corall)" />
+		<text class="f-etiqueta-forta f-inici" x="182" y="204" style="font-size: 12px">snoop BusRdX</text>
+		<text class="f-etiqueta-forta f-inici" x="182" y="218" style="font-size: 12px">/ Flush</text>
+		<path class="f-linia" d="M436,266 Q440,150 294,96" marker-end="url(#msi-punta)" />
+		<text class="f-etiqueta f-inici" x="416" y="150" style="font-size: 12px; font-family: var(--font-codi)">PrWr / BusUpgr</text>
+		<line class="f-linia-corall" x1="284" y1="128" x2="406" y2="274" style="stroke-dasharray: 5 3" marker-end="url(#msi-corall)" />
+		<text class="f-etiqueta-forta f-final" x="318" y="156" style="font-size: 12px">snoop BusRd</text>
+		<text class="f-etiqueta-forta f-final" x="318" y="170" style="font-size: 12px">/ Flush</text>
+		<circle class="f-ressalt" cx="260" cy="100" r="34" />
+		<text class="f-text-ressalt" x="260" y="100" style="font-size: 24px; font-family: var(--font-titol)">M</text>
+		<circle class="f-t1" cx="430" cy="300" r="34" />
+		<text class="f-tt1" x="430" y="300" style="font-size: 24px; font-family: var(--font-titol)">S</text>
+		<circle class="f-caixa" cx="90" cy="300" r="34" />
+		<text class="f-text" x="90" y="300" style="font-size: 24px; font-family: var(--font-titol)">I</text>
+	</svg>
+</Figura>
+
+## Provisió de la línia
+
+Un aspecte fonamental és **qui serveix les dades** quan una cache les demana. Si alguna altra cache té la línia en estat **M**, **ella** és l'única que té el valor correcte (la memòria principal està desactualitzada), de manera que ha de fer un **Flush** per posar la línia al bus. En canvi, si cap cache té la línia en M (totes estan en S o totes en I), la **memòria principal** la proporciona directament.
+
+## Exemple pas a pas
+
+L'exemple següent il·lustra com interactuen tots aquests elements en un escenari concret amb dos cores que accedeixen a la mateixa línia de cache X (al principi, cap cache té la línia: totes dues la tenen en I).
+
+<Figura peu="Exemple MSI sobre la línia X. A cada pas, en corall, la petició que surt al bus i les caches que canvien d'estat. Fletxa contínua indi: dades. Discontínua: el que una cache escolta al bus (snoop).">
+<DibuixCaches nu pas={1} accio="PrRd(A, X)" cores={[{ nom: 'Core A', estat: 'I → S', ressalta: true }, { nom: 'Core B', estat: 'I' }]} missatges={[{ cache: 0, puja: true, text: 'BusRd', tipus: 'clau' }, { cache: 0, puja: false, text: 'dades', tipus: 'dades' }]} memoria={{ puja: true, text: 'serveix', tipus: 'dades' }} nomMemoria="Mem" />
+<DibuixCaches nu pas={2} accio="PrWr(B, X)" cores={[{ nom: 'Core A', estat: 'S → I', ressalta: true }, { nom: 'Core B', estat: 'I → M', ressalta: true }]} missatges={[{ cache: 1, puja: true, text: 'BusRdX', tipus: 'clau' }, { cache: 1, puja: false, text: 'dades', tipus: 'dades' }, { cache: 0, puja: false, text: 'snoop', tipus: 'control' }]} memoria={{ puja: true, text: 'serveix', tipus: 'dades' }} nomMemoria="Mem" />
+<DibuixCaches nu pas={3} accio="PrRd(A, X)" cores={[{ nom: 'Core A', estat: 'I → S', ressalta: true }, { nom: 'Core B', estat: 'M → S', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'BusRd', tipus: 'clau' }, { cache: 0, puja: false, text: 'dades', tipus: 'dades' }, { cache: 1, puja: true, text: 'Flush', tipus: 'dades' }, { cache: 1, puja: false, text: 'snoop', tipus: 'control' }]} memoria={{ puja: false, text: 'wb', tipus: 'dades' }} nomMemoria="Mem" />
+</Figura>
+
+1. **PrRd(A, X)**: la cache A demana la línia amb BusRd; la memòria la serveix. A: I → **S**.
+2. **PrWr(B, X)**: la cache B demana la línia amb BusRdX; la memòria la serveix. El snoop del BusRdX invalida la còpia d'A. A: S → **I**; B: I → **M**.
+3. **PrRd(A, X)**: la cache A demana amb BusRd; B és l'única amb el valor correcte (M), fa Flush per servir les dades i actualitza la memòria (*writeback*). A: I → **S**; B: M → **S**.
+
+<Eina nom="coherencia">
+
+- Una escriptura invalida les còpies dels altres: després, el primer que vulgui llegir tindrà un miss.
+- Si llegeixes una línia que un altre té en M, és ell qui ha de fer el Flush: la memòria està desactualitzada.
+- Escriure sobre una línia en S costa un BusUpgr encara que ningú més la tingui: això és el que MESI t'estalvia amb l'estat E (ho veuràs al capítol següent).
+
+</Eina>
+
+<IdeaClau>Escriure porta sempre a M (i invalida els altres); llegir porta a S. Qui té la línia en M és l'únic que té el valor bo i és qui l'ha de servir amb un Flush.</IdeaClau>

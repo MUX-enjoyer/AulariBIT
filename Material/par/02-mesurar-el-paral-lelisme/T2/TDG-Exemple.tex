@@ -1,0 +1,26 @@
+% Figures/TDG-Only.tex
+\begin{tikzpicture}[
+  font=\small,
+  task/.style={circle,draw,minimum size=10mm,align=center,inner sep=1pt},
+  dep/.style={->,>=Stealth,thick},
+]
+
+% Nodes (dalt -> baix) + colors
+\node[task, fill=blue!20]   (A) at (0,  0)   {A\\\scriptsize 4};
+
+\node[task, fill=green!20]  (B) at (-1.4,-1.6){B\\\scriptsize 3};
+\node[task, fill=orange!25] (C) at ( 0.0,-1.6){C\\\scriptsize 3};
+\node[task, fill=cyan!20]    (D) at ( 1.4,-1.6){D\\\scriptsize 6};
+
+\node[task, fill=red!20] (E) at (0, -3.2) {E\\\scriptsize 1};
+
+% Dependències
+\draw[dep] (A) -- (B);
+\draw[dep] (A) -- (C);
+\draw[dep] (A) -- (D);
+
+\draw[dep] (B) -- (E);
+\draw[dep] (C) -- (E);
+\draw[dep] (D) -- (E);
+
+\end{tikzpicture}

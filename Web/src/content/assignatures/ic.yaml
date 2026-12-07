@@ -1,0 +1,10 @@
+sigla: IC
+nom: Introducció als Computadors
+quadrimestre: 1
+ordre: 5
+descripcio: >-
+  Què hi ha dins d'un computador, des del bit fins al processador. Representació
+  de la informació, circuits combinacionals i seqüencials, unitat de procés i de
+  control, i programació en assemblador.
+autors:
+  - roger-bitlloch

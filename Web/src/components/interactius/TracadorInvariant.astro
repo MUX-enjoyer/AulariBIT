@@ -1,0 +1,720 @@
+---
+// Traçador d'invariants (PRO2): executa quatre bucles pas a pas i comprova l'invariant de debò
+// cada vegada que s'avalua la condició. Mostra el codi, el vector, les variables i la fita.
+// Fa servir el marc comú dels pas a pas («Pas a pas»): el codi a l'esquerra; el bucle i el vector nou, a les opcions.
+// Calcula tots els passos de cop (fotos de l'estat), i així es pot anar endavant i enrere.
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+---
+
+<div class="tracador" data-tracador>
+	<MarcPasAPas tipus="pas-a-pas" titol="Traçador d'invariants" interval={1.2} velocitat>
+		<Fragment slot="opcions">
+			<div class="bucles" role="group" aria-label="Bucle">
+				<button type="button" data-bucle="0" aria-pressed="true">Suma</button>
+				<button type="button" data-bucle="1">Màxim</button>
+				<button type="button" data-bucle="2">Primer negatiu</button>
+				<button type="button" data-bucle="3">Dicotòmica</button>
+			</div>
+			<button type="button" data-accio-tracador="nou">Vector nou</button>
+		</Fragment>
+		<button slot="botons" type="button" data-accio-tracador="volta" title="Fins a la volta següent">Volta ⏭</button>
+		<pre slot="esquerra" class="codi-bucle" data-codi tabindex="0" aria-label="Codi del bucle"></pre>
+		<div class="estat-bucle">
+			<div class="vector" data-vector role="img"></div>
+			<ul class="llegenda" data-llegenda></ul>
+			<table class="variables">
+				<thead data-capcalera></thead>
+				<tbody data-valors></tbody>
+			</table>
+			<div class="invariant">
+				<p class="inv-estat" data-inv-estat></p>
+				<p class="inv-text">Invariant: <code data-inv-text></code></p>
+				<ul class="inv-detalls" data-inv-detalls></ul>
+				<p class="fita" data-fita></p>
+			</div>
+		</div>
+		<p class="explicacio-pas fixa" data-missatge aria-live="polite"></p>
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+
+	type V = { s?: number; i?: number; m?: number; trobat?: boolean; esq?: number; dre?: number; mig?: number; pos?: number };
+	type Ctx = { v: number[]; n: number; x: number; S: V };
+	type Pas = { next: number; msg: string };
+	type Tram = { de: number; fins: number; tipus: 'tractat' | 'descartat' | 'viu'; text: string; desc: string };
+	interface Bucle {
+		codi: { t: string; f?: (c: Ctx) => Pas }[];
+		cond: number;
+		sortida: number;
+		inv: string;
+		vars: string[];
+		inici: string;
+		fantasmaEsq: boolean;
+		defecte: { v: number[]; x: number };
+		genera: () => { v: number[]; x: number };
+		invariant: (c: Ctx) => { t: string; ok: boolean }[];
+		fita: (c: Ctx) => number;
+		post: (c: Ctx) => { ok: boolean; t: string };
+		marques: (c: Ctx) => { nom: string; idx: number }[];
+		trams: (c: Ctx) => Tram[];
+	}
+
+	const alea = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+	const suma = (v: number[], a: number, b: number) => v.slice(Math.max(a, 0), b + 1).reduce((x, y) => x + y, 0);
+	const tros = (a: number, b: number) => (b < a ? `v[${a}..${b}] (buit)` : `v[${a}..${b}]`);
+	const vectorAlea = (negatius: boolean) => {
+		const n = alea(6, 8);
+		return Array.from({ length: n }, () => alea(negatius ? -6 : 0, 9));
+	};
+
+	const BUCLES: Bucle[] = [
+		// 1. Suma
+		{
+			codi: [
+				{ t: 'int s = 0;', f: ({ S }) => ((S.s = 0), { next: 1, msg: 's = 0: encara no he sumat res.' }) },
+				{ t: 'int i = 0;', f: ({ S }) => ((S.i = 0), { next: 4, msg: 'i = 0: encara no he mirat cap element.' }) },
+				{ t: '// Inv: 0 <= i <= n, s = suma de v[0..i-1]' },
+				{ t: '// Fita: n - i' },
+				{
+					t: 'while (i < n) {',
+					f: ({ S, n }) => {
+						const ok = S.i! < n;
+						return {
+							next: ok ? 5 : 8,
+							msg: ok
+								? `i < n? ${S.i} < ${n}: cert, entro al cos.`
+								: `i < n? ${S.i} < ${n}: fals, surto del bucle. Invariant + condició falsa ⇒ postcondició: i ≤ n i i ≥ n donen i = n, i per l'invariant s és la suma de v[0..n-1], tot el vector.`,
+						};
+					},
+				},
+				{
+					t: '    s += v[i];',
+					f: ({ S, v }) => ((S.s = S.s! + v[S.i!]), { next: 6, msg: `s += v[${S.i}]: sumo ${v[S.i!]}, ara s = ${S.s}. L'invariant s'ha trencat un moment: s ja inclou v[${S.i}] però i encara no ho diu.` }),
+				},
+				{ t: '    ++i;', f: ({ S }) => ((S.i = S.i! + 1), { next: 4, msg: `++i: i = ${S.i}. Ara el tros tractat és ${tros(0, S.i - 1)}.` }) },
+				{ t: '}' },
+				{
+					t: 'return s;',
+					f: (c) => {
+						const p = BUCLES[0].post(c);
+						return { next: -1, msg: `return s: retorna ${c.S.s}. Postcondició ${p.ok ? '✓' : '✗'}: ${p.t}` };
+					},
+				},
+			],
+			cond: 4,
+			sortida: 8,
+			inv: '0 <= i <= n, s = suma de v[0..i-1]',
+			vars: ['n', 'i', 's'],
+			inici: "Les inicialitzacions fan cert l'invariant: el tros tractat és buit, i la suma d'un tros buit és 0.",
+			fantasmaEsq: false,
+			defecte: { v: [3, 1, 4, 1, 5, 9], x: 0 },
+			genera: () => ({ v: vectorAlea(true), x: 0 }),
+			invariant: ({ S, v, n }) => [
+				{ t: `0 ≤ i ≤ n (0 ≤ ${S.i} ≤ ${n})`, ok: S.i! >= 0 && S.i! <= n },
+				{ t: `s = suma de ${tros(0, S.i! - 1)}: ${S.s} = ${suma(v, 0, S.i! - 1)}`, ok: S.s === suma(v, 0, S.i! - 1) },
+			],
+			fita: ({ S, n }) => n - S.i!,
+			post: ({ S, v }) => ({ ok: S.s === suma(v, 0, v.length - 1), t: `s és la suma de tot el vector (${suma(v, 0, v.length - 1)}).` }),
+			marques: ({ S }) => (S.i === undefined ? [] : [{ nom: 'i', idx: S.i }]),
+			trams: ({ S }) => (S.i === undefined ? [] : [{ de: 0, fins: S.i - 1, tipus: 'tractat', text: 'tractat', desc: `tractat: ${tros(0, S.i - 1)}` }]),
+		},
+		// 2. Màxim
+		{
+			codi: [
+				{ t: 'int m = v[0];', f: ({ S, v }) => ((S.m = v[0]), { next: 1, msg: `m = v[0] = ${v[0]}: el màxim de v[0..0] és v[0].` }) },
+				{ t: 'int i = 1;', f: ({ S }) => ((S.i = 1), { next: 4, msg: 'i = 1: v[0] ja està tractat (per això i no pot començar a 0).' }) },
+				{ t: '// Inv: 1 <= i <= n, m = màxim de v[0..i-1]' },
+				{ t: '// Fita: n - i' },
+				{
+					t: 'while (i < n) {',
+					f: ({ S, n }) => {
+						const ok = S.i! < n;
+						return {
+							next: ok ? 5 : 8,
+							msg: ok
+								? `i < n? ${S.i} < ${n}: cert, entro al cos.`
+								: `i < n? ${S.i} < ${n}: fals, surto del bucle. Invariant + condició falsa ⇒ postcondició: i = n, i per l'invariant m és el màxim de v[0..n-1], tot el vector.`,
+						};
+					},
+				},
+				{
+					t: '    if (v[i] > m) m = v[i];',
+					f: ({ S, v }) => {
+						const gran = v[S.i!] > S.m!;
+						const msg = gran ? `v[i] > m? ${v[S.i!]} > ${S.m}: cert, m passa a ser ${v[S.i!]}.` : `v[i] > m? ${v[S.i!]} > ${S.m}: fals, m es queda igual.`;
+						if (gran) S.m = v[S.i!];
+						return { next: 6, msg };
+					},
+				},
+				{ t: '    ++i;', f: ({ S }) => ((S.i = S.i! + 1), { next: 4, msg: `++i: i = ${S.i}. Ara el tros tractat és ${tros(0, S.i - 1)}.` }) },
+				{ t: '}' },
+				{
+					t: 'return m;',
+					f: (c) => {
+						const p = BUCLES[1].post(c);
+						return { next: -1, msg: `return m: retorna ${c.S.m}. Postcondició ${p.ok ? '✓' : '✗'}: ${p.t}` };
+					},
+				},
+			],
+			cond: 4,
+			sortida: 8,
+			inv: '1 <= i <= n, m = màxim de v[0..i-1]',
+			vars: ['n', 'i', 'm'],
+			inici: "Les inicialitzacions fan cert l'invariant: el tros tractat és només v[0], i m és el seu màxim.",
+			fantasmaEsq: false,
+			defecte: { v: [3, 7, 2, 9, 4, 6], x: 0 },
+			genera: () => ({ v: vectorAlea(false), x: 0 }),
+			invariant: ({ S, v, n }) => {
+				const real = Math.max(...v.slice(0, Math.max(S.i!, 1)));
+				return [
+					{ t: `1 ≤ i ≤ n (1 ≤ ${S.i} ≤ ${n})`, ok: S.i! >= 1 && S.i! <= n },
+					{ t: `m = màxim de ${tros(0, S.i! - 1)}: ${S.m} = ${real}`, ok: S.m === real },
+				];
+			},
+			fita: ({ S, n }) => n - S.i!,
+			post: ({ S, v }) => ({ ok: S.m === Math.max(...v), t: `m és el màxim de tot el vector (${Math.max(...v)}).` }),
+			marques: ({ S }) => (S.i === undefined ? [] : [{ nom: 'i', idx: S.i }]),
+			trams: ({ S }) => (S.i === undefined ? [] : [{ de: 0, fins: S.i - 1, tipus: 'tractat', text: 'tractat', desc: `tractat: ${tros(0, S.i - 1)}` }]),
+		},
+		// 3. Primer negatiu
+		{
+			codi: [
+				{ t: 'int i = 0;', f: ({ S }) => ((S.i = 0), { next: 1, msg: 'i = 0: encara no he mirat cap element.' }) },
+				{ t: 'bool trobat = false;', f: ({ S }) => ((S.trobat = false), { next: 5, msg: 'trobat = false: encara no he trobat cap negatiu.' }) },
+				{ t: '// Inv: 0 <= i <= n, cap de v[0..i-1] és negatiu,' },
+				{ t: '//      si trobat, v[i] < 0' },
+				{ t: '// Fita: (n - i) + (trobat ? 0 : 1)' },
+				{
+					t: 'while (i < n and not trobat) {',
+					f: ({ S, n }) => {
+						const ok = S.i! < n && !S.trobat;
+						let msg = `i < n and not trobat? ${S.i} < ${n} i trobat = fals: cert, entro al cos.`;
+						if (!ok && S.trobat) msg = `trobat és cert: la condició és falsa, surto. Invariant + condició falsa ⇒ postcondició: v[${S.i}] és negatiu i, per l'invariant, cap dels anteriors ho és.`;
+						if (!ok && !S.trobat) msg = `i < n? ${S.i} < ${n}: fals, surto. Invariant + condició falsa ⇒ postcondició: i = n i, per l'invariant, cap element de v[0..n-1] és negatiu.`;
+						return { next: ok ? 6 : 9, msg };
+					},
+				},
+				{
+					t: '    if (v[i] < 0) trobat = true;',
+					f: ({ S, v }) => {
+						const neg = v[S.i!] < 0;
+						if (neg) S.trobat = true;
+						return { next: neg ? 5 : 7, msg: neg ? `v[i] < 0? ${v[S.i!]} < 0: cert, trobat = true. No avanço i: així apunta al negatiu.` : `v[i] < 0? ${v[S.i!]} < 0: fals, vaig al else.` };
+					},
+				},
+				{ t: '    else ++i;', f: ({ S }) => ((S.i = S.i! + 1), { next: 5, msg: `++i: i = ${S.i}. Un element més passa a ser tractat (no és negatiu).` }) },
+				{ t: '}' },
+				{
+					t: 'return trobat;',
+					f: (c) => {
+						const p = BUCLES[2].post(c);
+						return { next: -1, msg: `return trobat: retorna ${c.S.trobat}. Postcondició ${p.ok ? '✓' : '✗'}: ${p.t}` };
+					},
+				},
+			],
+			cond: 5,
+			sortida: 9,
+			inv: '0 <= i <= n, cap de v[0..i-1] és negatiu, si trobat, v[i] < 0',
+			vars: ['n', 'i', 'trobat'],
+			inici: "Les inicialitzacions fan cert l'invariant: el tros tractat és buit, i trobat és fals.",
+			fantasmaEsq: false,
+			defecte: { v: [4, 2, 7, -3, 5, -1, 8], x: 0 },
+			genera: () => {
+				const v = vectorAlea(true);
+				return { v: Math.random() < 0.3 ? v.map((e) => Math.abs(e)) : v, x: 0 };
+			},
+			invariant: ({ S, v, n }) => [
+				{ t: `0 ≤ i ≤ n (0 ≤ ${S.i} ≤ ${n})`, ok: S.i! >= 0 && S.i! <= n },
+				{ t: `cap de ${tros(0, S.i! - 1)} és negatiu`, ok: v.slice(0, S.i!).every((e) => e >= 0) },
+				{ t: S.trobat ? `trobat: v[${S.i}] = ${v[S.i!]} < 0` : 'trobat és fals: res a comprovar', ok: !S.trobat || (S.i! < n && v[S.i!] < 0) },
+			],
+			fita: ({ S, n }) => n - S.i! + (S.trobat ? 0 : 1),
+			post: ({ S, v }) => {
+				const p = v.findIndex((e) => e < 0);
+				const ok = p === -1 ? !S.trobat && S.i === v.length : S.trobat === true && S.i === p;
+				return { ok, t: p === -1 ? 'no hi ha cap negatiu al vector.' : `el primer negatiu és v[${p}] = ${v[p]}.` };
+			},
+			marques: ({ S }) => (S.i === undefined ? [] : [{ nom: 'i', idx: S.i }]),
+			trams: ({ S }) => (S.i === undefined ? [] : [{ de: 0, fins: S.i - 1, tipus: 'tractat', text: 'tractat', desc: `tractat (cap negatiu): ${tros(0, S.i - 1)}` }]),
+		},
+		// 4. Cerca dicotòmica
+		{
+			codi: [
+				{ t: 'int esq = 0;', f: ({ S }) => ((S.esq = 0), { next: 1, msg: 'esq = 0.' }) },
+				{ t: 'int dre = n - 1;', f: ({ S, n }) => ((S.dre = n - 1), { next: 2, msg: `dre = n - 1 = ${n - 1}: de moment, x pot ser a qualsevol lloc.` }) },
+				{ t: 'int pos = -1;', f: ({ S }) => ((S.pos = -1), { next: 6, msg: "pos = -1: encara no l'hem trobat." }) },
+				{ t: '// Inv: 0 <= esq, dre < n, si x és a v, és a v[esq..dre],' },
+				{ t: '//      si pos != -1, v[pos] = x' },
+				{ t: '// Fita: dre - esq + 1, o 0 si pos != -1' },
+				{
+					t: 'while (esq <= dre and pos == -1) {',
+					f: ({ S }) => {
+						const ok = S.esq! <= S.dre! && S.pos === -1;
+						let msg = `esq <= dre and pos == -1? ${S.esq} <= ${S.dre} i pos = -1: cert, entro al cos.`;
+						if (!ok && S.pos !== -1) msg = `pos != -1: la condició és falsa, surto. Invariant + condició falsa ⇒ postcondició: v[${S.pos}] = x.`;
+						if (!ok && S.pos === -1) msg = `esq <= dre? ${S.esq} <= ${S.dre}: fals, surto. Invariant + condició falsa ⇒ postcondició: el tros on x podia ser és buit, i per l'invariant x no és a v.`;
+						return { next: ok ? 7 : 12, msg };
+					},
+				},
+				{ t: '    int mig = (esq + dre) / 2;', f: ({ S }) => ((S.mig = Math.floor((S.esq! + S.dre!) / 2)), { next: 8, msg: `mig = (${S.esq} + ${S.dre}) / 2 = ${S.mig}. Està entre esq i dre, per tant és una posició vàlida.` }) },
+				{
+					t: '    if (v[mig] < x) esq = mig + 1;',
+					f: ({ S, v, x }) => {
+						if (v[S.mig!] < x) {
+							S.esq = S.mig! + 1;
+							return { next: 6, msg: `v[mig] < x? ${v[S.mig!]} < ${x}: cert. Com que v està ordenat, tot el de v[0..mig] és més petit que x: esq = mig + 1 = ${S.esq}.` };
+						}
+						return { next: 9, msg: `v[mig] < x? ${v[S.mig!]} < ${x}: fals, provo l'altra branca.` };
+					},
+				},
+				{
+					t: '    else if (v[mig] > x) dre = mig - 1;',
+					f: ({ S, v, x }) => {
+						if (v[S.mig!] > x) {
+							S.dre = S.mig! - 1;
+							return { next: 6, msg: `v[mig] > x? ${v[S.mig!]} > ${x}: cert. Tot el de v[mig..n-1] és més gran que x: dre = mig - 1 = ${S.dre}.` };
+						}
+						return { next: 10, msg: `v[mig] > x? ${v[S.mig!]} > ${x}: fals, per tant v[mig] = x.` };
+					},
+				},
+				{ t: '    else pos = mig;', f: ({ S }) => ((S.pos = S.mig), { next: 6, msg: `pos = mig = ${S.pos}: trobat. No cal seguir buscant.` }) },
+				{ t: '}' },
+				{
+					t: 'return pos;',
+					f: (c) => {
+						const p = BUCLES[3].post(c);
+						return { next: -1, msg: `return pos: retorna ${c.S.pos}. Postcondició ${p.ok ? '✓' : '✗'}: ${p.t}` };
+					},
+				},
+			],
+			cond: 6,
+			sortida: 12,
+			inv: '0 <= esq, dre < n, si x és a v, és a v[esq..dre], si pos != -1, v[pos] = x',
+			vars: ['n', 'x', 'esq', 'dre', 'mig', 'pos'],
+			inici: "Les inicialitzacions fan cert l'invariant: el tros on x pot ser és tot el vector.",
+			fantasmaEsq: true,
+			defecte: { v: [2, 5, 8, 11, 14, 17, 20], x: 14 },
+			genera: () => {
+				const n = alea(6, 8);
+				const v: number[] = [];
+				let a = alea(0, 3);
+				for (let k = 0; k < n; k++) {
+					v.push(a);
+					a += alea(1, 4);
+				}
+				if (Math.random() < 0.5) return { v, x: v[alea(0, n - 1)] };
+				let x = alea(v[0] - 1, v[n - 1] + 1);
+				while (v.includes(x)) x = alea(v[0] - 1, v[n - 1] + 1);
+				return { v, x };
+			},
+			invariant: ({ S, v, n, x }) => {
+				const hiEs = v.includes(x);
+				const dins = v.slice(Math.max(S.esq!, 0), S.dre! + 1).includes(x);
+				return [
+					{ t: `0 ≤ esq i dre < n (0 ≤ ${S.esq}, ${S.dre} < ${n})`, ok: S.esq! >= 0 && S.dre! < n },
+					{ t: hiEs ? `x = ${x} és a v: ${dins ? 'és' : 'NO és'} a ${tros(S.esq!, S.dre!)}` : `x = ${x} no és a v: res a comprovar`, ok: !hiEs || dins },
+					{ t: S.pos === -1 ? 'pos = -1: res a comprovar' : `pos = ${S.pos}: v[${S.pos}] = ${v[S.pos!]} = x`, ok: S.pos === -1 || v[S.pos!] === x },
+				];
+			},
+			fita: ({ S }) => (S.pos !== -1 ? 0 : Math.max(0, S.dre! - S.esq! + 1)),
+			post: ({ S, v, x }) => {
+				const ok = S.pos === -1 ? !v.includes(x) : v[S.pos!] === x;
+				return { ok, t: S.pos === -1 ? `x = ${x} no és al vector.` : `v[${S.pos}] = ${x}.` };
+			},
+			marques: ({ S }) => {
+				const r: { nom: string; idx: number }[] = [];
+				if (S.esq !== undefined) r.push({ nom: 'esq', idx: S.esq });
+				if (S.mig !== undefined) r.push({ nom: 'mig', idx: S.mig });
+				if (S.dre !== undefined) r.push({ nom: 'dre', idx: S.dre });
+				if (S.pos !== undefined && S.pos >= 0) r.push({ nom: 'pos', idx: S.pos });
+				return r;
+			},
+			trams: ({ S, n }) => {
+				if (S.esq === undefined || S.dre === undefined) return [];
+				const e = Math.min(S.esq, n);
+				const d = Math.max(S.dre, -1);
+				return [
+					{ de: 0, fins: e - 1, tipus: 'descartat', text: 'descartat', desc: `descartat: ${tros(0, e - 1)}` },
+					{ de: e, fins: d, tipus: 'viu', text: 'x hi pot ser', desc: `x hi pot ser: ${tros(e, d)}` },
+					{ de: d + 1, fins: n - 1, tipus: 'descartat', text: 'descartat', desc: `descartat: ${tros(d + 1, n - 1)}` },
+				];
+			},
+		},
+	];
+
+	document.querySelectorAll<HTMLElement>('[data-tracador]').forEach((arrel) => {
+		const q = <T extends HTMLElement>(s: string) => arrel.querySelector<T>(s)!;
+		const elCodi = q('[data-codi]');
+		const elVector = q('[data-vector]');
+		const elLlegenda = q('[data-llegenda]');
+		const elCap = q('[data-capcalera]');
+		const elValors = q('[data-valors]');
+		const elInvEstat = q('[data-inv-estat]');
+		const elInvText = q('[data-inv-text]');
+		const elInvDetalls = q('[data-inv-detalls]');
+		const elFita = q('[data-fita]');
+		const elMissatge = q('[data-missatge]');
+		const bBucle = arrel.querySelectorAll<HTMLButtonElement>('[data-bucle]');
+
+		let k = 0;
+		const dades = BUCLES.map((b) => ({ v: [...b.defecte.v], x: b.defecte.x }));
+		let S: V = {};
+		let prev: V = {};
+		let pc = 0;
+		let iniciat = false;
+		let fet = false;
+		let fites: number[] = [];
+		let voltes = 0;
+
+		const ctx = (): Ctx => ({ v: dades[k].v, n: dades[k].v.length, x: dades[k].x, S });
+		const MSG_INICI = "Abans de començar: primer s'executen les inicialitzacions, abans del bucle.";
+
+		// Una foto de l'estat per pas: el pas 0 és abans de les inicialitzacions
+		type Foto = { S: V; prev: V; pc: number; iniciat: boolean; fet: boolean; fites: number[]; voltes: number; msg: string };
+		let fotos: Foto[] = [];
+		const foto = (msg: string): Foto => ({ S: { ...S }, prev: { ...prev }, pc, iniciat, fet, fites: [...fites], voltes, msg });
+
+		function reinicia(msg = MSG_INICI) {
+			S = {};
+			prev = {};
+			pc = 0;
+			iniciat = false;
+			fet = false;
+			fites = [];
+			voltes = 0;
+			fotos = [foto(msg)];
+			let max = 500;
+			while (!fet && --max > 0) fotos.push(foto(pas()));
+			pasAPas.canviaTotal(fotos.length);
+		}
+
+		function pas(): string {
+			const b = BUCLES[k];
+			prev = { ...S };
+			const r = b.codi[pc].f!(ctx());
+			let msg = r.msg;
+			pc = r.next;
+			if (pc === -1) {
+				fet = true;
+			} else if (pc === b.cond) {
+				const ok = b.invariant(ctx()).every((p) => p.ok);
+				if (!iniciat) {
+					iniciat = true;
+					msg += ` ${b.inici}`;
+				} else {
+					voltes++;
+					msg += ok ? " Final de la volta: l'invariant torna a ser cert." : " Compte: l'invariant s'ha trencat!";
+				}
+				fites.push(b.fita(ctx()));
+			}
+			return msg;
+		}
+
+		function pinta() {
+			const b = BUCLES[k];
+			const c = ctx();
+			const { v, n } = c;
+			bBucle.forEach((x, j) => x.setAttribute('aria-pressed', String(j === k)));
+
+			// Codi
+			elCodi.innerHTML = `<code>${b.codi
+				.map((l, j) => `<span class="${j === pc ? 'actual' : ''}${l.t.startsWith('//') ? ' comentari' : ''}">${l.t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`)
+				.join('')}</code>`;
+
+			// Vector
+			const off = b.fantasmaEsq ? 1 : 0;
+			const N = n + 1 + off;
+			const col = (j: number) => j + off + 1;
+			const trams = iniciat ? b.trams(c) : [];
+			const marques = b.marques(c);
+			const tipusDe = (j: number) => trams.find((t) => j >= t.de && j <= t.fins)?.tipus ?? '';
+			const actual = marques.find((m) => m.nom === 'i' || m.nom === 'mig')?.idx;
+			const trobatIdx = k === 2 && S.trobat ? S.i : k === 3 && S.pos !== undefined && S.pos >= 0 ? S.pos : -99;
+			let h = '';
+			trams.forEach((t) => {
+				if (t.fins < t.de) return;
+				const mida = t.fins - t.de + 1;
+				h += `<div class="tram ${t.tipus}" style="grid-row:1;grid-column:${col(t.de)} / ${col(t.fins) + 1}">${mida >= 3 ? t.text : ''}</div>`;
+			});
+			for (let j = -off; j <= n; j++) {
+				const fantasma = j < 0 || j >= n;
+				const cls = fantasma ? 'fantasma' : `${tipusDe(j)}${j === actual ? ' actual' : ''}${j === trobatIdx ? ' trobat' : ''}`;
+				h += `<div class="caixa ${cls}" style="grid-row:2;grid-column:${col(j)}">${fantasma ? '' : v[j]}</div>`;
+				h += `<div class="indexs" style="grid-row:3;grid-column:${col(j)}">${j === n ? 'n' : j}</div>`;
+			}
+			const perCol = new Map<number, string[]>();
+			marques.forEach((m) => {
+				if (m.idx < -off || m.idx > n) return;
+				perCol.set(m.idx, [...(perCol.get(m.idx) ?? []), m.nom]);
+			});
+			perCol.forEach((noms, idx) => {
+				h += `<div class="marca-v" style="grid-row:4;grid-column:${col(idx)}">↑${noms.map((x) => `<br>${x}`).join('')}</div>`;
+			});
+			elVector.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+			elVector.innerHTML = h;
+			elVector.setAttribute('aria-label', `Vector: ${v.join(', ')}${k === 3 ? `. Busquem x = ${c.x}` : ''}`);
+			elLlegenda.innerHTML = trams.map((t) => `<li class="${t.tipus}"><span class="mostra"></span>${t.desc}</li>`).join('');
+
+			// Variables
+			type Mapa = Record<string, number | boolean | undefined>;
+			elCap.innerHTML = `<tr>${b.vars.map((x) => `<th scope="col">${x}</th>`).join('')}</tr>`;
+			const valor = (nom: string) => (nom === 'n' ? n : nom === 'x' ? c.x : (S as Mapa)[nom]);
+			elValors.innerHTML = `<tr>${b.vars
+				.map((x) => {
+					const val = valor(x);
+					const canvi = x !== 'n' && x !== 'x' && val !== (prev as Mapa)[x] ? ' class="canvi"' : '';
+					return `<td${canvi}>${val === undefined ? '?' : String(val)}</td>`;
+				})
+				.join('')}</tr>`;
+
+			// Invariant
+			const avaluat = iniciat && (fet || pc === b.cond || pc === b.sortida);
+			elInvText.textContent = b.inv;
+			elInvEstat.className = 'inv-estat';
+			if (avaluat) {
+				const parts = b.invariant(c);
+				const ok = parts.every((p) => p.ok);
+				elInvEstat.classList.add(ok ? 'ok' : 'ko');
+				elInvEstat.textContent = ok ? 'Inv: ✓' : 'Inv: ✗';
+				elInvDetalls.innerHTML = parts.map((p) => `<li>${p.ok ? '✓' : '✗'} ${p.t}</li>`).join('');
+			} else {
+				elInvEstat.classList.add('pausa');
+				elInvEstat.textContent = iniciat ? 'Inv: en pausa (dins el cos es pot trencar un moment)' : 'Inv: encara no té sentit (falten les inicialitzacions)';
+				elInvDetalls.innerHTML = '';
+			}
+
+			// Fita
+			elFita.innerHTML = iniciat ? `Fita: <strong>${fites.join(' → ')}</strong>${fites.length > 1 ? ' (decreix a cada volta)' : ''}` : 'Fita: —';
+		}
+
+		const pasAPas = controlaPasAPas(arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!, {
+			total: 1,
+			pinta: (i) => {
+				const f = fotos[i];
+				if (!f) return;
+				({ pc, iniciat, fet, voltes } = f);
+				S = { ...f.S };
+				prev = { ...f.prev };
+				fites = [...f.fites];
+				elMissatge.textContent = f.msg;
+				pinta();
+			},
+		});
+
+		bBucle.forEach((x, j) =>
+			x.addEventListener('click', () => {
+				k = j;
+				reinicia();
+			}),
+		);
+		// Fins a la volta següent: on es torna a avaluar la condició (o al final)
+		q('[data-accio-tracador=volta]').addEventListener('click', () => {
+			const b = BUCLES[k];
+			const j = fotos.findIndex((f, i) => i > pasAPas.actual() && (f.fet || f.pc === b.cond || f.pc === b.sortida));
+			pasAPas.ves(j === -1 ? fotos.length - 1 : j);
+		});
+		q('[data-accio-tracador=nou]').addEventListener('click', () => {
+			dades[k] = BUCLES[k].genera();
+			reinicia(`Vector nou${k === 3 ? ` i x = ${dades[k].x}` : ''}. ${MSG_INICI}`);
+		});
+
+		reinicia();
+	});
+</script>
+
+<style>
+	.codi-bucle {
+		margin: 0;
+		padding: 0.5rem 0;
+		overflow-x: auto;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		line-height: 1.55;
+	}
+	.codi-bucle :global(code) {
+		display: block;
+		width: max-content;
+		min-width: 100%;
+		font: inherit;
+	}
+	.codi-bucle :global(span) {
+		display: block;
+		padding: 0 0.75rem;
+		border-left: 4px solid transparent;
+		white-space: pre;
+	}
+	.codi-bucle :global(span.comentari) {
+		color: var(--tinta-suau);
+	}
+	.codi-bucle :global(span.actual) {
+		border-left-color: var(--corall);
+		background: color-mix(in srgb, var(--corall) 16%, transparent);
+	}
+	.vector {
+		display: grid;
+		row-gap: 0.15rem;
+		margin-top: 1rem;
+		font-family: var(--font-codi);
+	}
+	.vector :global(.caixa) {
+		display: grid;
+		place-items: center;
+		min-width: 0;
+		height: 2rem;
+		margin: 0 1px;
+		border: 1.5px solid var(--tinta-suau);
+		background: var(--fons);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+	}
+	.vector :global(.caixa.tractat) {
+		background: var(--vora);
+	}
+	.vector :global(.caixa.descartat) {
+		border-style: dashed;
+		color: var(--tinta-suau);
+		text-decoration: line-through;
+	}
+	.vector :global(.caixa.viu) {
+		border-color: var(--tinta);
+	}
+	.vector :global(.caixa.actual) {
+		outline: 2px solid var(--corall);
+		outline-offset: 1px;
+	}
+	.vector :global(.caixa.trobat) {
+		background: var(--corall);
+		border-color: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.vector :global(.caixa.fantasma) {
+		border-style: dotted;
+		border-color: var(--vora);
+		background: transparent;
+	}
+	.vector :global(.indexs) {
+		text-align: center;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.vector :global(.marca-v) {
+		min-height: 2.6rem;
+		text-align: center;
+		font-size: var(--mida-xs);
+		line-height: 1.2;
+		font-weight: 700;
+		color: var(--accent-text);
+	}
+	.vector :global(.tram) {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		min-height: 1.3rem;
+		margin: 0 1px;
+		padding-bottom: 0.05rem;
+		overflow: hidden;
+		border: 2px solid var(--tinta-suau);
+		border-bottom: 0;
+		font-size: var(--mida-xs);
+		line-height: 1.2;
+		color: var(--tinta-suau);
+		white-space: nowrap;
+	}
+	.vector :global(.tram.descartat) {
+		border-style: dashed;
+		border-bottom: 0;
+	}
+	.vector :global(.tram.viu) {
+		border-color: var(--tinta);
+		color: var(--tinta);
+	}
+	.llegenda {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 1rem;
+		min-height: 1.2em;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.llegenda :global(.mostra) {
+		display: inline-block;
+		width: 0.7rem;
+		height: 0.7rem;
+		margin-right: 0.35rem;
+		border: 1.5px solid var(--tinta-suau);
+		background: var(--vora);
+	}
+	.llegenda :global(li.descartat .mostra) {
+		border-style: dashed;
+		background: transparent;
+	}
+	.llegenda :global(li.viu .mostra) {
+		border-color: var(--tinta);
+		background: var(--fons);
+	}
+	.variables {
+		width: 100%;
+		margin: 1rem 0 0;
+		border-collapse: collapse;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		text-align: center;
+	}
+	.variables :global(th),
+	.variables :global(td) {
+		padding: 0.25rem 0.3rem;
+		border: 1.5px solid var(--vora);
+	}
+	.variables :global(th) {
+		background: var(--fons);
+		font-weight: 600;
+	}
+	.variables :global(td.canvi) {
+		color: var(--accent-text);
+		font-weight: 700;
+		background: color-mix(in srgb, var(--corall) 16%, transparent);
+	}
+	.invariant {
+		margin-top: 1rem;
+		padding: 0.5rem 0.75rem;
+		background: var(--fons);
+		border-left: 4px solid var(--indi);
+	}
+	.invariant p {
+		margin: 0.2rem 0;
+		font-size: var(--mida-s);
+	}
+	.inv-estat {
+		font-family: var(--font-codi);
+		font-weight: 700;
+	}
+	.inv-estat.ok {
+		color: var(--accent-text);
+	}
+	.inv-estat.pausa {
+		color: var(--tinta-suau);
+		font-weight: 400;
+	}
+	.inv-estat.ko {
+		color: var(--corall);
+	}
+	.inv-text code {
+		font-size: var(--mida-xs);
+		overflow-wrap: anywhere;
+	}
+	.inv-detalls {
+		margin: 0.2rem 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+</style>

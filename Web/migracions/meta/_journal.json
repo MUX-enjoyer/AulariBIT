@@ -1,0 +1,146 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791072734605,
+      "tag": "0000_comptes",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791077841690,
+      "tag": "0001_limit-per-ip",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793905593053,
+      "tag": "0002_usuaris-i-contribucions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1793907136346,
+      "tag": "0003_correu-de-benvinguda",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1794002524115,
+      "tag": "0004_contribucions-sense-compte",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1794012693292,
+      "tag": "0005_visites",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794064890105,
+      "tag": "0006_aparenca",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1794140265586,
+      "tag": "0007_alies-en-crear-compte",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1794142646968,
+      "tag": "0008_respostes-vistes",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1794143679658,
+      "tag": "0009_collaborar-a-la-benvinguda",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1794149095518,
+      "tag": "0010_limit-peticions",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1794225621236,
+      "tag": "0011_forum-public",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1794336634297,
+      "tag": "0012_avisos-de-respostes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1794487545817,
+      "tag": "0013_dubtes-i-errors-publics",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1794522814429,
+      "tag": "0014_avis-de-benvinguda",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1794526610278,
+      "tag": "0015_propostes-publiques",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1794777052304,
+      "tag": "0016_visites-per-tipus",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1794847765816,
+      "tag": "0017_exercicis-interactius",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1794922281890,
+      "tag": "0018_treu-avisos-de-respostes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796381906775,
+      "tag": "0019_camins-material",
+      "breakpoints": true
+    }
+  ]
+}

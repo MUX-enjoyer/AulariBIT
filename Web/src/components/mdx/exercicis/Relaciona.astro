@@ -1,0 +1,11 @@
+---
+// <Relaciona titol="…"> enunciat · <Grup nom="a">…</Grup> · <Peca va="a">…<Explicacio si="b">…</Explicacio></Peca> · <Justificacio>…</Justificacio> </Relaciona>
+// Cada grup (a l'esquerra) té una sola parella: la peça que hi va.
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+}
+const { titol } = Astro.props;
+---
+
+<Exint mecanica="Relaciona" titol={titol}><slot /></Exint>

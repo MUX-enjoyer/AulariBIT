@@ -1,0 +1,876 @@
+/* Exercicis interactius de les pàgines de pràctica (components/mdx/exercicis i lib/exercicis/jugador.ts).
+   Globals perquè el jugador crea i mou peces per la pàgina. Només els colors de Base.astro: indi,
+   corall, fons i tintes. Encert i error es distingeixen per la icona, el text i la forma de la vora
+   (contínua o discontínua), no només pel color. */
+
+.practica {
+	scroll-margin-top: 7.5rem;
+	/* Els marges de l'exercici es calculen amb l'amplada de la columna (cqi), no amb la de cada caixa */
+	container-type: inline-size;
+}
+/* Al mòbil, sota la capçalera i la fila de cercles del sumari */
+@media (max-width: 71.99rem) {
+	.practica {
+		scroll-margin-top: 8rem;
+	}
+}
+.practica :where(code:not(pre code)) {
+	padding: 0.1em 0.3em;
+	background: var(--fons-targeta);
+}
+.practica .ocult {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* ---- L'exercici ---- */
+.exint {
+	--tall: 0.75rem;
+	margin: 1.5rem 0;
+	padding: 1.1rem 1.25rem 1.25rem;
+	background: var(--fons-targeta); /* tallat i sense vora: la vora es perdria a la diagonal */
+	clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+}
+/* Amb el jugador, l'exercici és la pantalla: sense marc, al mig de la columna, i a sota, el retorn
+   i els botons */
+.practica.viu .exint {
+	--costat: max(1.5rem, calc((100cqi - var(--amplada-text)) / 2));
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 1.75rem var(--costat) 0;
+	border: 0;
+	clip-path: none;
+}
+@media (max-width: 71.99rem) {
+	.practica.viu .exint {
+		--costat: 0rem;
+		padding-top: 1.25rem;
+	}
+}
+.exint[hidden],
+.practica.viu .exint[hidden] {
+	display: none;
+}
+/* El nom de l'exercici (7.1c), a la dreta del títol: és el que dius al Fòrum */
+.codi-exint {
+	margin-left: auto;
+	font-family: var(--font-codi);
+	font-size: var(--mida-xs);
+	color: var(--tinta-suau);
+}
+.cap-exint {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: baseline;
+	margin: 0 0 0.75rem;
+	font-family: var(--font-titol);
+	font-size: var(--mida-text);
+}
+.cap-exint:focus {
+	outline: none;
+}
+.mecanica-exint {
+	padding: 0.05rem 0.45rem;
+	background: var(--tinta);
+	color: var(--fons);
+	font-size: var(--mida-xs);
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+.cos-exint > :first-child {
+	margin-top: 0;
+}
+.zona-exint {
+	margin-top: 1rem;
+}
+.pista-exint {
+	margin: 0 0 0.5rem;
+	font-size: var(--mida-s);
+	color: var(--tinta-suau);
+}
+.exint p:empty {
+	display: none;
+}
+
+/* Les explicacions només surten quan falles (dins del retorn) */
+.exint-explicacio {
+	display: none;
+}
+.retorn-exint .exint-explicacio {
+	display: block;
+}
+.retorn-exint .exint-explicacio + .exint-explicacio {
+	margin-top: 0.75rem;
+	padding-top: 0.75rem;
+	border-top: 1px dashed var(--vora);
+}
+.magatzem-exint {
+	display: none;
+}
+
+/* Sense JavaScript: les opcions i les peces, com una llista; la justificació, plegada */
+.practica:not(.viu) .exint-opcio,
+.practica:not(.viu) .exint-peca,
+.practica:not(.viu) .exint-grup {
+	margin: 0.5rem 0;
+	padding: 0.5rem 0.75rem;
+	border: 1.5px solid var(--vora);
+}
+.exint-justificacio {
+	margin-top: 1rem;
+	padding-top: 0.75rem;
+	border-top: 1px dashed var(--vora);
+}
+.exint-justificacio[hidden] {
+	display: none;
+}
+.exint-justificacio > summary {
+	cursor: pointer;
+	font-family: var(--font-titol);
+	font-weight: 600;
+	color: var(--accent-text);
+}
+/* Amb el jugador: «Vols veure per què?», plegat, com un enllaç amb fletxa. A l'Obert és la
+   solució i va oberta, sense fletxa (data-exint="Obert"). */
+.practica.viu .exint-justificacio {
+	margin-top: 1.25rem;
+}
+.practica.viu .exint-justificacio > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	list-style: none;
+}
+.practica.viu .exint-justificacio > summary::-webkit-details-marker {
+	display: none;
+}
+.practica.viu .exint-justificacio > summary::before {
+	content: '';
+	width: 0.45rem;
+	height: 0.45rem;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+.practica.viu .exint-justificacio[open] > summary::before {
+	transform: rotate(45deg);
+}
+.practica.viu .exint-justificacio[open] > summary {
+	margin-bottom: 0.75rem;
+}
+.practica.viu .exint-justificacio > summary:hover {
+	text-decoration: underline;
+	text-decoration-color: var(--corall);
+}
+.practica.viu [data-exint='Obert'] .exint-justificacio > summary {
+	cursor: default;
+	color: var(--tinta);
+}
+.practica.viu [data-exint='Obert'] .exint-justificacio > summary::before {
+	display: none;
+}
+.practica.viu [data-exint='Obert'] .exint-justificacio > summary:hover {
+	text-decoration: none;
+}
+.cos-justificacio > :first-child {
+	margin-top: 0;
+}
+
+/* ---- Marques d'encert i d'error (opcions, peces, línies) ---- */
+.marca-exint {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 1.4rem;
+	height: 1.4rem;
+	margin-left: auto;
+}
+[data-marca='bona'] > .marca-exint {
+	background: var(--tinta);
+	color: var(--fons);
+}
+[data-marca='errada'] > .marca-exint {
+	border: 2px dashed var(--corall);
+	color: var(--tinta);
+}
+.icona-exint {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* ---- Tria ---- */
+.opcions-exint {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+.practica.viu .exint-opcio {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	padding: 0.6rem 0.8rem;
+	border: 1.5px solid var(--vora);
+	background: var(--fons);
+	cursor: pointer;
+}
+.exint-opcio > :is(p, div, pre, figure) {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+.exint-opcio .astro-code {
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+}
+/* Es tria: per sobre, el contorn corall; triada, fons de targeta, contorn de tinta i la
+   marca plena. Sense corall: el corall és on ets. */
+.practica.viu .exint-opcio:hover:not([aria-disabled='true']) {
+	border-color: var(--corall);
+}
+.practica.viu .exint-opcio[aria-checked='true'] {
+	border-color: var(--tinta);
+	box-shadow: inset 0 0 0 1px var(--tinta);
+	background: var(--fons-targeta);
+}
+/* Després de Comprova (manual, «Després de Comprova»): la marca triada es queda com estava i el senyal
+   va a la dreta, en corall. Bona triada, contorn de tinta; dolenta triada, contorn corall; la bona que
+   no has triat, contorn discontinu de tinta amb «Faltava»; la resta, apagada. */
+.practica.viu .exint-opcio[data-marca='bona'] {
+	border-color: var(--tinta);
+	box-shadow: inset 0 0 0 1px var(--tinta);
+}
+.practica.viu .exint-opcio[data-marca='errada'] {
+	border-color: var(--corall);
+	box-shadow: inset 0 0 0 1px var(--corall);
+}
+.practica.viu .exint-opcio[data-marca='faltava'] {
+	border-style: dashed;
+	border-color: var(--tinta);
+}
+.practica.viu .exint-opcio[data-marca='apagada'] {
+	color: var(--tinta-suau);
+}
+.exint-opcio > .marca-exint {
+	gap: 0.4rem;
+	width: auto;
+	min-width: 1.4rem;
+	border: 0;
+	background: none;
+	color: var(--corall);
+}
+.faltava-exint {
+	color: var(--tinta-suau);
+	font-size: var(--mida-xs);
+	font-weight: 400;
+}
+.exint-opcio[aria-disabled='true'] {
+	cursor: default;
+}
+/* Opció «acceptable»: no és la bona, però no és del tot dolenta. Amb la solució, un asterisc corall */
+.exint-opcio.acceptable-exint::after {
+	content: '*';
+	margin-left: auto;
+	padding-left: 0.5rem;
+	color: var(--corall);
+	font-weight: 700;
+	font-size: var(--mida-h3);
+	line-height: 1;
+}
+.casella-exint {
+	flex-shrink: 0;
+	width: 1.1rem;
+	height: 1.1rem;
+	margin-top: 0.2rem;
+	border: 2px solid var(--tinta-suau);
+	border-radius: 50%;
+}
+[role='checkbox'] > .casella-exint {
+	border-radius: 0;
+}
+/* Triada (abans i després de Comprova, en tots dos modes): una marca plena de tinta dins de la casella,
+   amb aire al voltant perquè es distingeixi de la vora: un punt al cercle, un quadrat al quadrat */
+[aria-checked='true'] > .casella-exint {
+	border-color: var(--tinta);
+	background: radial-gradient(var(--tinta) 0 42%, transparent 47%);
+}
+[role='checkbox'][aria-checked='true'] > .casella-exint {
+	background: var(--tinta);
+	box-shadow: inset 0 0 0 2px var(--fons-targeta); /* l'aire, del color del fons de l'opció triada */
+}
+
+/* ---- Escriu ---- */
+.escriu-exint {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+}
+.escriu-exint label {
+	font-family: var(--font-titol);
+	font-weight: 600;
+}
+.camp-exint {
+	width: 9rem;
+	padding: 0.45rem 0.7rem;
+	border: 2px solid var(--vora);
+	background: var(--fons);
+	color: var(--tinta);
+	font-family: var(--font-codi);
+	font-size: var(--mida-text);
+}
+.camp-exint:focus {
+	outline: none;
+	border-color: var(--corall);
+}
+.camp-exint[data-marca='bona'] {
+	border-color: var(--tinta);
+}
+.camp-exint[data-marca='errada'] {
+	border-style: dashed;
+	border-color: var(--corall);
+}
+
+/* ---- Peces que es mouen ---- */
+.fitxa-exint {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	max-width: 100%;
+	padding: 0.35rem 0.65rem;
+	border: 1.5px solid var(--vora);
+	background: var(--fons-targeta);
+	color: var(--tinta);
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	white-space: normal;
+}
+.fitxa-exint > :is(p, div, pre, figure) {
+	margin: 0;
+	min-width: 0;
+}
+.fitxa-exint .astro-code {
+	margin: 0;
+	padding: 0.3rem 0.5rem;
+	border: 0;
+	background: transparent;
+}
+.fitxa-exint code {
+	background: transparent;
+	padding: 0;
+}
+.fitxa-exint:hover:not([aria-disabled='true']) {
+	border-color: var(--corall);
+}
+/* La peça agafada: triada, sense corall (el corall és on ets) */
+.fitxa-exint.triada {
+	border: 2px solid var(--tinta);
+	transform: translateY(-2px);
+}
+.fitxa-exint.arrossegant {
+	opacity: 0.35;
+}
+.fitxa-exint[data-marca='bona'] {
+	border-color: var(--tinta);
+}
+.fitxa-exint[data-marca='errada'] {
+	border: 2px dashed var(--corall);
+}
+.fitxa-exint[aria-disabled='true'] {
+	cursor: default;
+}
+.fitxa-exint .marca-exint {
+	width: 1.15rem;
+	height: 1.15rem;
+}
+.fantasma-exint {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 1000;
+	pointer-events: none;
+	opacity: 0.9;
+	border-color: var(--tinta);
+}
+.safata-exint {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	min-height: 3rem;
+	padding: 0.6rem;
+	border: 1.5px dashed var(--vora);
+}
+.safata-exint:empty::after {
+	content: '';
+}
+.amb-triada .safata-exint {
+	border-color: var(--tinta-suau);
+}
+
+/* Omple: els forats del codi */
+.codi-exint .astro-code {
+	margin: 0 0 1rem;
+	line-height: 2.1;
+}
+.astro-code .forat-exint {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 5ch;
+	min-height: 1.7em;
+	vertical-align: middle;
+	border: 1.5px dashed var(--tinta-suau);
+	background: var(--fons);
+	color: var(--tinta-suau);
+	cursor: pointer;
+	line-height: 1.3;
+}
+.astro-code .forat-exint .num-forat {
+	color: var(--tinta-suau);
+	font-family: var(--font-titol);
+	font-size: var(--mida-xs);
+}
+.astro-code .forat-exint.ple {
+	border-color: transparent;
+	background: transparent;
+}
+.astro-code .forat-exint.ple .num-forat {
+	display: none;
+}
+.amb-triada .astro-code .forat-exint:not(.ple),
+.amb-triada .cabuda-exint,
+.amb-triada .parella-exint:not(.ple) {
+	border-color: var(--corall);
+}
+.astro-code .forat-exint .fitxa-exint {
+	padding: 0.05rem 0.4rem;
+	font-size: 1em;
+}
+.astro-code .forat-exint .fitxa-exint p {
+	display: inline;
+}
+
+/* Classifica: un grup al costat de l'altre */
+.grups-exint {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+/* Amb quatre grups, dos i dos (no tres a dalt i un a baix) */
+.grups-exint:has(> .columna-exint:nth-child(4):last-child) {
+	grid-template-columns: repeat(auto-fit, minmax(max(11rem, calc(50% - 0.4rem)), 1fr));
+}
+.columna-exint {
+	display: flex;
+	flex-direction: column;
+}
+.grup-exint {
+	padding: 0.4rem 0.7rem;
+	background: var(--tinta);
+	color: var(--fons);
+	font-family: var(--font-titol);
+	font-weight: 700;
+}
+.grup-exint > * {
+	margin: 0;
+}
+.grup-exint code {
+	background: transparent;
+	color: inherit;
+}
+.cabuda-exint {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4rem;
+	min-height: 4.5rem;
+	padding: 0.5rem;
+	border: 1.5px dashed var(--vora);
+	border-top: 0;
+	cursor: pointer;
+}
+
+/* Relaciona: cada caixa amb el lloc per a la seva parella */
+.parelles-exint {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	margin-bottom: 1rem;
+}
+.fila-exint {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6rem;
+	align-items: stretch;
+}
+.esquerra-exint {
+	padding: 0.5rem 0.75rem;
+	background: var(--fons-targeta);
+	border-left: 4px solid var(--tinta);
+}
+.esquerra-exint > * {
+	margin: 0;
+}
+.esquerra-exint .astro-code {
+	padding: 0.4rem 0.6rem;
+}
+.parella-exint {
+	display: flex;
+	align-items: center;
+	padding: 0.4rem;
+	border: 1.5px dashed var(--vora);
+	cursor: pointer;
+}
+.parella-exint.ple {
+	border-style: solid;
+	border-color: transparent;
+}
+.parella-exint .fitxa-exint {
+	width: 100%;
+}
+.buit-exint {
+	font-size: var(--mida-s);
+	color: var(--tinta-suau);
+}
+.parella-exint.ple .buit-exint {
+	display: none;
+}
+@media (max-width: 40rem) {
+	.fila-exint {
+		grid-template-columns: 1fr;
+		gap: 0.3rem;
+	}
+	.fila-exint + .fila-exint {
+		margin-top: 0.5rem;
+	}
+}
+
+/* Ordena: una llista numerada */
+.ordre-exint {
+	counter-reset: ordre;
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ordre-exint li {
+	counter-increment: ordre;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+.ordre-exint li::before {
+	content: counter(ordre);
+	flex-shrink: 0;
+	width: 1.5rem;
+	font-family: var(--font-titol);
+	font-weight: 700;
+	color: var(--tinta-suau);
+	text-align: right;
+}
+.ordre-exint .fitxa-exint {
+	flex: 1;
+}
+
+/* Assenyala: cada línia del codi es pot tocar */
+.amb-linies .astro-code code {
+	display: block;
+}
+.amb-linies .line {
+	display: flex;
+	align-items: center;
+	min-height: 1.6em;
+	margin: 0 -0.6rem;
+	padding: 0 0.6rem 0 0;
+	white-space: pre;
+	cursor: pointer;
+}
+.amb-linies .line::before {
+	content: attr(data-num);
+	flex-shrink: 0;
+	width: 2.2ch;
+	margin-right: 1ch;
+	color: var(--tinta-suau);
+	text-align: right;
+}
+.astro-code .line:hover:not([aria-disabled='true']) {
+	background-color: var(--fons);
+}
+.astro-code .line.triada {
+	background-color: var(--fons);
+	box-shadow: inset 3px 0 0 var(--tinta);
+}
+.astro-code .line[data-marca='errada'] {
+	box-shadow: inset 3px 0 0 var(--corall);
+	outline: 1.5px dashed var(--corall);
+	outline-offset: -1.5px;
+}
+.astro-code .line[data-marca='bona'] {
+	box-shadow: inset 4px 0 0 var(--tinta);
+	background-color: var(--fons);
+}
+.astro-code .line .marca-exint {
+	margin-left: auto;
+	background-color: transparent;
+}
+.astro-code .line[data-marca='bona'] .marca-exint {
+	background-color: var(--tinta);
+	color: var(--fons);
+}
+.astro-code .line[aria-disabled='true'] {
+	cursor: default;
+}
+.segon-pas-exint {
+	margin-top: 1rem;
+}
+.segon-pas-exint[hidden] {
+	display: none;
+}
+.pregunta-exint {
+	margin: 0 0 0.5rem;
+	font-family: var(--font-titol);
+	font-weight: 700;
+}
+
+/* ---- Sota l'exercici: el que diu la comprovació i els botons ----
+   Al seu lloc, just després de l'exercici (no és cap barra enganxada). Quan hi ha retorn, es pinta
+   del seu color. */
+.franja-exint {
+	margin: 1.75rem 0 2.5rem;
+	border-top: 1.5px solid var(--vora);
+	background: var(--fons);
+}
+.franja-exint[data-tipus] {
+	padding-inline: 1rem;
+	background: var(--fons-targeta);
+	border-top: 3px solid var(--tinta-suau);
+}
+.franja-exint:is([data-tipus='bona'], [data-tipus='pas']) {
+	border-top-color: var(--tinta);
+}
+.franja-exint[data-tipus='errada'] {
+	border-top: 3px dashed var(--corall);
+}
+.franja-exint[data-tipus='solucio'] {
+	border-top-color: var(--corall);
+}
+/* Sobre la franja pintada, els botons secundaris porten el fons de la pàgina perquè es vegin */
+.franja-exint[data-tipus] .boto-secundari {
+	background: var(--fons);
+}
+.dins-franja {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.9rem 0 1rem;
+}
+.retorn-exint[hidden] {
+	display: none;
+}
+.titol-retorn {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+	font-family: var(--font-titol);
+	font-size: var(--mida-text);
+}
+.titol-retorn + * {
+	margin-top: 0.5rem;
+}
+.titol-retorn .icona-exint {
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0.2rem;
+	stroke-width: 3;
+}
+.retorn-exint[data-tipus='bona'] .titol-retorn .icona-exint,
+.retorn-exint[data-tipus='pas'] .titol-retorn .icona-exint {
+	background: var(--tinta);
+	color: var(--fons);
+}
+.retorn-exint[data-tipus='errada'] .titol-retorn .icona-exint {
+	border: 2px dashed var(--corall);
+}
+.retorn-exint .exint-explicacio > :first-child {
+	margin-top: 0;
+}
+.retorn-exint .exint-explicacio > :last-child {
+	margin-bottom: 0;
+}
+
+/* ---- Botons ---- */
+.accions-exint {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+.franja-exint .accions-exint {
+	margin-top: 0;
+}
+.accions-esquerra,
+.accions-dreta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+.accions-dreta {
+	margin-left: auto;
+}
+.accions-exint [hidden] {
+	display: none;
+}
+.icona-boto {
+	width: 1.1rem;
+	height: 1.1rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (max-width: 30rem) {
+	.accions-dreta,
+	.accions-esquerra {
+		width: 100%;
+	}
+	.accions-dreta .boto,
+	.accions-esquerra .boto {
+		flex: 1;
+	}
+}
+
+/* ---- Resum ---- */
+.resum-exint {
+	--costat: max(1.5rem, calc((100cqi - var(--amplada-text)) / 2));
+	padding: 1.75rem var(--costat) 2rem;
+}
+@media (max-width: 71.99rem) {
+	.resum-exint {
+		--costat: 0rem;
+		padding-top: 1.25rem;
+	}
+}
+.resum-exint[hidden] {
+	display: none;
+}
+.resum-exint h2 {
+	margin: 0 0 0.25rem;
+}
+.resum-exint h2:focus {
+	outline: none;
+}
+.llista-resum {
+	margin: 0.75rem 0 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1.5px solid var(--vora);
+}
+.fila-resum {
+	display: grid;
+	grid-template-columns: 1.6rem 3.2rem 1fr auto;
+	align-items: center;
+	gap: 0.6rem;
+	width: 100%;
+	padding: 0.7rem 0.25rem;
+	border: 0;
+	border-bottom: 1.5px solid var(--vora);
+	background: none;
+	color: var(--tinta);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.fila-resum:hover .titol-resum {
+	text-decoration: underline;
+	text-decoration-color: var(--corall);
+}
+/* El mateix cercle que al sumari: buit, fet (corall amb la ✓) o solució mirada (discontinu) */
+.icona-resum {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 1.5rem;
+	height: 1.5rem;
+	border: 2px solid var(--vora);
+	border-radius: 50%;
+	color: transparent;
+}
+.icona-resum .icona-exint {
+	width: 0.85rem;
+	height: 0.85rem;
+}
+.fila-resum[data-estat='fet'] .icona-resum {
+	border-color: var(--corall);
+	background: var(--corall);
+	color: var(--sobre-corall);
+}
+.num-resum {
+	font-family: var(--font-codi);
+	font-size: var(--mida-s);
+	color: var(--tinta-suau);
+}
+.titol-resum {
+	font-weight: 600;
+}
+.estat-resum {
+	font-size: var(--mida-s);
+	color: var(--tinta-suau);
+	text-align: right;
+}
+@media (max-width: 40rem) {
+	.fila-resum {
+		grid-template-columns: 1.6rem 1fr;
+		row-gap: 0.1rem;
+	}
+	.num-resum {
+		display: none;
+	}
+	.estat-resum {
+		grid-column: 2;
+		text-align: left;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fitxa-exint.triada {
+		transform: none;
+	}
+	.exint-justificacio > summary::before {
+		transition: none;
+	}
+}
+@media print {
+	.franja-exint .accions-exint {
+		display: none;
+	}
+	.exint[hidden] {
+		display: block;
+	}
+	.exint-justificacio[hidden] {
+		display: block;
+	}
+}

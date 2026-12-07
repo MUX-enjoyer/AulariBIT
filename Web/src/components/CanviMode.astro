@@ -1,0 +1,128 @@
+---
+// Interruptor de la capçalera per passar de mode clar a fosc i al revés: el sol a l'esquerra, la
+// lluna a la dreta, i el cercle es posa sobre el mode que tens. Així es veu que és un commutador i
+// no un botó més. Va per parelles: clar ↔ fosc i paper ↔ confort, perquè si has triat una aparença
+// per llegir a /compte, l'interruptor no te'n tregui. La tria es desa al navegador i, amb sessió, al
+// compte (lib/aparenca.ts). L'script que l'aplica abans de pintar la pàgina és a Base.astro.
+---
+
+<button class="canvi-mode" type="button" role="switch" aria-checked="false" aria-label="Mode fosc" title="Canvia de mode">
+	<span class="pom" aria-hidden="true"></span>
+	<svg class="sol" viewBox="0 0 24 24" aria-hidden="true">
+		<circle cx="12" cy="12" r="4" />
+		<path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+	</svg>
+	<svg class="lluna" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+	</svg>
+</button>
+
+<script>
+	import { aparencaActual, desaAparencaAlCompte, posaAparenca, type Aparenca } from '../lib/aparenca';
+	import { jo } from '../lib/jo';
+
+	// N'hi pot haver més d'un (a la capçalera i, al mòbil, dins del menú): tots van alhora
+	const botons = [...document.querySelectorAll<HTMLButtonElement>('.canvi-mode')];
+	const fosc = () => document.documentElement.dataset.mode === 'fosc';
+	// L'altra de la parella. En automàtic, la contrària de la que es veu ara.
+	const PARELLA: Record<Aparenca, Aparenca> = { auto: 'clar', clar: 'fosc', fosc: 'clar', confort: 'paper', paper: 'confort' };
+	const seguent = (): Aparenca => {
+		const a = aparencaActual();
+		return a === 'auto' ? (fosc() ? 'clar' : 'fosc') : PARELLA[a];
+	};
+
+	// Un interruptor: «Mode fosc», activat o no
+	function estat() {
+		for (const b of botons) b.setAttribute('aria-checked', String(fosc()));
+	}
+
+	for (const boto of botons) {
+		boto.addEventListener('click', async () => {
+			const a = seguent();
+			posaAparenca(a);
+			estat();
+			if ((await jo()).usuari) desaAparencaAlCompte(a);
+		});
+	}
+	estat();
+	document.addEventListener('aparenca', estat);
+</script>
+
+<style>
+	/* Dues caselles iguals (sol | lluna) i el pom ocupa exactament una de les dues: així les icones
+	   queden centrades dins del pom, sense ajustos a ull. Tot surt de dues mides: l'alçada (la
+	   mateixa que la resta de botons de la capçalera) i el marge interior. */
+	.canvi-mode {
+		--alcada: 2.25rem;
+		--marge: 0.2rem;
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: center;
+		justify-items: center;
+		flex-shrink: 0;
+		width: calc(2 * var(--alcada) - 2 * var(--marge) - 3px);
+		height: var(--alcada);
+		padding: var(--marge);
+		border: 1.5px solid var(--vora);
+		border-radius: calc(var(--alcada) / 2);
+		background: transparent;
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	.canvi-mode:hover {
+		border-color: var(--corall);
+	}
+	.canvi-mode:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	/* El pom: una casella rodona que llisca d'esquerra (clar) a dreta (fosc) */
+	.pom {
+		position: absolute;
+		top: var(--marge);
+		left: var(--marge);
+		width: calc((100% - 2 * var(--marge)) / 2);
+		height: calc(100% - 2 * var(--marge));
+		border-radius: 50%;
+		background: var(--tinta);
+		transition: transform 0.2s ease;
+	}
+	:global(:root[data-mode='fosc']) .pom {
+		transform: translateX(100%);
+	}
+	svg {
+		position: relative;
+		width: 0.9rem;
+		height: 0.9rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition:
+			color 0.2s ease,
+			transform 0.2s ease;
+	}
+	/* La icona del mode actual va sobre el pom, més gran i amb el color del fons */
+	.sol,
+	:global(:root[data-mode='fosc']) .lluna {
+		color: var(--fons);
+		transform: scale(1.25);
+	}
+	:global(:root[data-mode='fosc']) .sol {
+		color: var(--tinta-suau);
+		transform: none;
+	}
+	@media (max-width: 24rem) {
+		.canvi-mode {
+			--alcada: 2.25rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pom,
+		svg {
+			transition: none;
+		}
+	}
+</style>

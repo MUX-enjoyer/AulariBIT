@@ -1,0 +1,45 @@
+---
+titol: "Quina estratègia triar"
+numero: 5
+resum: "Block, cyclic i block-cyclic, cara a cara: localitat, false sharing i balanceig en elements i en temps. I quina convé segons si el cost de les iteracions és uniforme o no."
+estat: esborrany
+interactius:
+  - descomposicio
+paginaPdf: 49
+autors:
+  - roger-bitlloch
+---
+
+## Comparativa
+
+| Estratègia | Localitat | False sharing | Imbalance en elements | Imbalance en temps |
+|---|---|---|---|---|
+| **Block** | Bona | Baix (fronteres) | ≤ nt − 1 | Alt |
+| **Block repartit** | Bona | Baix (fronteres) | ≤ 1 | Alt |
+| **Cyclic** | Dolenta | Molt alt | ≤ 1 | Baix |
+| **Block-cyclic** | Bona | Depèn de BS | ≤ BS | Mig |
+| **Block-cyclic alineat** | Bona | No n'hi ha! | ≤ BS | Mig |
+
+<Figura miniatura peu="Un bucle triangular de 16 iteracions (la iteració i costa i + 1), repartit de tres maneres entre 4 threads. A la dreta, la feina de cada thread, i en corall la del que marca el temps: block 58 (de 10 a 58), cyclic 40 (de 28 a 40) i block-cyclic 46, entremig.">
+<DibuixIteracions nu titol="Block" ampleTitol={110} n={16} nt={4} estrategia="block" indexs={false} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]} />
+<DibuixIteracions nu titol="Cyclic" ampleTitol={110} n={16} nt={4} estrategia="cyclic" indexs={false} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]} />
+<DibuixIteracions nu titol="BC (BS = 2)" ampleTitol={110} n={16} nt={4} estrategia="block-cyclic" bs={2} indexs={false} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]} />
+</Figura>
+
+## Quan fer servir cadascuna
+
+- Si el cost per iteració és **uniforme** i volem **màxima localitat**: **Block (repartit)** és la millor opció, ja que combina rang contigu amb desbalanceig mínim.
+- Si el cost per iteració és **molt irregular** i el que més importa és **equilibrar la càrrega**: **Cyclic** reparteix millor el temps, però a costa de destruir la localitat i provocar false sharing.
+- Si volem un **compromís** entre localitat i balanceig: **Block-Cyclic Alineat** és l'opció més versàtil. Ajustant BS controlem el balanç entre més localitat o més balanceig.
+
+En general, **Block-Cyclic Alineat** amb un BS múltiple de la línia de cache sol ser l'estratègia per defecte més segura, ja que ofereix bona localitat, elimina el false sharing i manté un balanceig raonable.
+
+<Eina nom="descomposicio">
+
+- Block té la millor localitat, però desequilibra si el cost no és uniforme.
+- Cyclic equilibra, però omple les línies de false sharing: compta quantes línies queden compartides.
+- Block-cyclic amb `BS` múltiple de la línia és un compromís: amb `BS` tries si t'acostes més a la localitat del block o al balanceig del cyclic.
+
+</Eina>
+
+<IdeaClau>Cost uniforme: block. Cost irregular: cyclic si només importa el balanceig, i block-cyclic alineat si també t'importa la localitat (que és gairebé sempre).</IdeaClau>

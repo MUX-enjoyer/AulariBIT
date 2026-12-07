@@ -1,0 +1,16 @@
+{
+	"name": "AulariBIT",
+	"short_name": "AulariBIT",
+	"description": "Coneixement de qualitat, en català i accessible a tothom.",
+	"lang": "ca",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#FBF7F2",
+	"theme_color": "#2E2A6B",
+	"icons": [
+		{ "src": "/icones/icona-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icones/icona-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/icones/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

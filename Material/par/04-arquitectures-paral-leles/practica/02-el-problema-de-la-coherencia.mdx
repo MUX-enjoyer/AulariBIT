@@ -1,0 +1,160 @@
+---
+titol: "El problema de la coherència de cache"
+numero: 2
+resum: "Comprova que saps per què les còpies a diverses caches poden quedar velles, quan passa i què ha de fer un protocol de coherència per evitar-ho."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Què llegeix B?" resposta="0">
+Al principi, `x` val 0 a memòria i cap cache en té còpia.
+No hi ha cap protocol de coherència.
+
+1. Core A: `load x`
+2. Core B: `load x`
+3. Core A: `x = 15` (a la seva cache)
+4. Core B: `load x`
+
+Quin valor llegeix B al pas 4?
+
+<Explicacio valor="15">
+15 és el valor bo, el que hauria de llegir.
+Però al pas 4, B ja té `x` a la seva cache. On mira primer?
+</Explicacio>
+
+<Explicacio>
+Segueix la línia pas a pas: què hi ha a la cache de B després del pas 2? I qui la canvia després?
+</Explicacio>
+
+<Justificacio>
+B llegeix **0**, un valor vell.
+
+Al pas 2, B es va copiar `x` = 0 a la seva cache. Al pas 3, A escriu 15 a la **seva** cache, i ningú no avisa B. Al pas 4, B troba `x` a la seva cache (és un *hit*) i la llegeix sense preguntar res a ningú.
+
+<DibuixCaches cores={[{ nom: 'Core A', linia: 'x = 15' }, { nom: 'Core B', linia: 'x = 0', ressalta: true }]} nomMemoria="Mem[X] = 0" pas={4} accio="B: load x" peu="La còpia de B és obsoleta: A ja ha escrit 15, però B té encara el 0." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="I si A escriu també a memòria?">
+Al principi, `x` val 0 a memòria i cap cache en té còpia.
+No hi ha cap protocol de coherència.
+
+1. Core A: `load x`
+2. Core B: `load x`
+3. Core A: `x = 15`, a la seva cache **i també** a la memòria
+4. Core B: `load x`
+
+Què llegeix B al pas 4?
+
+<Opcio bona>
+0, perquè B troba `x` a la seva cache i no mira la memòria.
+</Opcio>
+
+<Opcio>
+15, perquè ara la memòria està al dia.
+
+<Explicacio>
+La memòria està al dia, sí. Però B, quan fa el `load`, on busca `x` primer?
+I si l'hi troba, cal que vagi a la memòria?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Depèn de qui arribi abans a la memòria, A o B.
+
+<Explicacio>
+Al pas 4, A ja ha acabat d'escriure. La pregunta és si B arriba a mirar la memòria.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+B llegeix **0** igualment. Té una còpia de `x` a la seva cache, i un *hit* no pregunta res a la memòria.
+
+El problema no és que la memòria estigui desactualitzada: és que **la còpia de B** ha quedat vella i ningú no li ho ha dit. Per això el protocol ha d'actuar sobre les còpies de les altres caches.
+</Justificacio>
+</Tria>
+
+<Tria titol="Quan hi ha perill?" diverses>
+En quins d'aquests casos pot passar que un core llegeixi un valor vell (sense protocol de coherència)?
+
+<Opcio bona>
+A i B tenen una còpia de la mateixa línia, i A hi escriu.
+</Opcio>
+
+<Opcio>
+Només A té una còpia de la línia, i hi escriu.
+
+<Explicacio>
+Si ningú més en té còpia, no hi ha cap còpia que pugui quedar vella.
+Quan B la demani, l'anirà a buscar.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+A i B tenen una còpia de la mateixa línia, i tots dos només la llegeixen.
+
+<Explicacio>
+Si ningú escriu, totes les còpies tenen el mateix valor.
+Què ha de passar perquè una còpia quedi vella?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Per tenir una còpia obsoleta calen dues coses alhora:
+
+- La mateixa línia ha d'estar **copiada a diverses caches**.
+- Un core hi ha d'**escriure**.
+
+Si només hi ha una còpia, o si tothom només llegeix, totes les còpies diuen el mateix.
+</Justificacio>
+</Tria>
+
+<Tria titol="Què ha de fer el protocol?">
+Al principi, `x` val 0 a memòria i cap cache en té còpia.
+
+1. Core A: `load x`
+2. Core B: `load x`
+3. Core A: `x = 15` (a la seva cache)
+4. Core B: `load x`
+
+Volem que B llegeixi 15 al pas 4.
+Què ha de fer un protocol de coherència?
+
+<Opcio bona>
+Quan A escriu, invalidar o actualitzar la còpia de B.
+</Opcio>
+
+<Opcio>
+Prohibir que dues caches tinguin una còpia de la mateixa línia.
+
+<Explicacio>
+Funcionaria, però les còpies són justament el que fa anar de pressa la lectura.
+El problema no és tenir còpies: quin és el moment en què una còpia es fa vella?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Fer que A escrigui sempre a memòria.
+
+<Explicacio>
+Al pas 4, B té `x` a la seva cache: és un *hit*, i no mira la memòria.
+Encara que la memòria estigués al dia, què llegiria B?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Fer que B torni a llegir de memòria cada vegada.
+
+<Explicacio>
+Llavors la cache de B no serviria de res: cada lectura aniria a memòria.
+Es pot avisar B només quan cal?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El moment clau és l'**escriptura**: és quan les altres còpies es fan velles. Llavors el protocol ha d'**invalidar** la còpia de B (i B la tornarà a demanar quan la necessiti) o **actualitzar-la** amb el valor nou.
+
+Així es guanya per les dues bandes: les còpies continuen fent anar ràpides les lectures, i ningú no llegeix un valor vell.
+</Justificacio>
+</Tria>

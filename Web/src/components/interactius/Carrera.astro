@@ -1,0 +1,254 @@
+---
+// Condició de carrera pas a pas: dos fils fan x = x + 1 alhora. Cada increment són tres
+// instruccions (llegir, sumar, escriure), i tu tries l'ordre. Sense protecció es pot perdre
+// una actualització; amb critical o atomic, no.
+---
+
+<figure class="interactiu carrera tallat" data-carrera>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Condició de carrera (data race)</strong>
+	</figcaption>
+	<div class="modes" role="group" aria-label="Protecció">
+		<button type="button" data-mode="cap" aria-pressed="true">Sense protecció</button>
+		<button type="button" data-mode="critical">critical</button>
+		<button type="button" data-mode="atomic">atomic</button>
+	</div>
+	<pre class="codi-carrera" data-codi></pre>
+	<div class="fils">
+		<div class="fil" data-fil="0"></div>
+		<div class="memoria-carrera"><span class="suau">memòria</span><span class="x" data-x>x = 0</span></div>
+		<div class="fil" data-fil="1"></div>
+	</div>
+	<p class="estat-carrera" data-estat aria-live="polite"></p>
+	<div class="accions-carrera">
+		<button type="button" data-reinicia>Torna a començar</button>
+		<button type="button" data-simula>Executa 1.000 vegades a l'atzar</button>
+	</div>
+	<p class="formula" data-simulacio></p>
+</figure>
+
+<script>
+	type Mode = 'cap' | 'critical' | 'atomic';
+	const PASSOS: Record<Mode, string[]> = {
+		cap: ['r = x', 'r = r + 1', 'x = r'],
+		critical: ['entra a critical', 'r = x', 'r = r + 1', 'x = r', 'surt de critical'],
+		atomic: ['x = x + 1 (atòmic)'],
+	};
+	const CODI: Record<Mode, string> = {
+		cap: '#pragma omp parallel num_threads(2)\nx = x + 1;   // r = x; r = r + 1; x = r',
+		critical: '#pragma omp parallel num_threads(2)\n{\n  #pragma omp critical\n  x = x + 1;\n}',
+		atomic: '#pragma omp parallel num_threads(2)\n{\n  #pragma omp atomic\n  x = x + 1;\n}',
+	};
+
+	interface Fil {
+		pas: number;
+		r: number | null;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-carrera]').forEach((arrel) => {
+		const botonsMode = [...arrel.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+		const estat = arrel.querySelector<HTMLElement>('[data-estat]')!;
+		let mode: Mode = 'cap';
+		let x = 0;
+		let fils: Fil[] = [];
+		let pany: number | null = null; // qui és dins de critical
+
+		const reinicia = () => {
+			x = 0;
+			fils = [
+				{ pas: 0, r: null },
+				{ pas: 0, r: null },
+			];
+			pany = null;
+			arrel.querySelector('[data-codi]')!.textContent = CODI[mode];
+			arrel.querySelector('[data-simulacio]')!.textContent = '';
+			pinta();
+		};
+
+		/** Executa el pas següent del fil i (si pot). Retorna false si està bloquejat o ha acabat. */
+		function avanca(i: number, estatSim?: { x: number; fils: Fil[]; pany: number | null }): boolean {
+			const s = estatSim ?? { x, fils, pany };
+			const f = s.fils[i];
+			const passos = PASSOS[mode];
+			if (f.pas >= passos.length) return false;
+			const instr = passos[f.pas];
+			if (instr === 'entra a critical') {
+				if (s.pany !== null && s.pany !== i) return false;
+				s.pany = i;
+			} else if (instr === 'surt de critical') s.pany = null;
+			else if (instr === 'r = x') f.r = s.x;
+			else if (instr === 'r = r + 1') f.r = f.r! + 1;
+			else if (instr === 'x = r') s.x = f.r!;
+			else if (instr === 'x = x + 1 (atòmic)') s.x += 1;
+			f.pas++;
+			if (!estatSim) ((x = s.x), (pany = s.pany));
+			return true;
+		}
+
+		function pinta() {
+			const passos = PASSOS[mode];
+			fils.forEach((f, i) => {
+				const caixa = arrel.querySelector<HTMLElement>(`[data-fil="${i}"]`)!;
+				const bloquejat = f.pas < passos.length && passos[f.pas] === 'entra a critical' && pany !== null && pany !== i;
+				caixa.innerHTML = `<span class="nom-fil">Fil ${i}</span>
+					<ol class="passos">${passos.map((p, k) => `<li class="${k < f.pas ? 'fet' : k === f.pas ? 'ara' : ''}"><code>${p}</code></li>`).join('')}</ol>
+					<span class="registre">r = ${f.r ?? '—'}</span>
+					<button type="button" data-pas="${i}" ${f.pas >= passos.length || bloquejat ? 'disabled' : ''}>${f.pas >= passos.length ? 'Ha acabat' : bloquejat ? 'Espera (critical)' : 'Fes el pas següent'}</button>`;
+				caixa.querySelector('button')!.addEventListener('click', () => {
+					avanca(i);
+					pinta();
+				});
+			});
+			arrel.querySelector('[data-x]')!.textContent = `x = ${x}`;
+			const acabat = fils.every((f) => f.pas >= passos.length);
+			if (!acabat) {
+				estat.className = 'estat-carrera';
+				estat.textContent = 'Tria quin fil avança. Prova de fer llegir els dos fils abans que cap escrigui.';
+			} else if (x === 2) {
+				estat.className = 'estat-carrera be';
+				estat.textContent = 'x = 2: correcte. Els dos increments hi són.';
+			} else {
+				estat.className = 'estat-carrera malament';
+				estat.textContent = `x = ${x}: s'ha perdut una actualització! Els dos fils han llegit el mateix valor abans que l'altre escrivís.`;
+			}
+		}
+
+		function simula() {
+			let perdudes = 0;
+			const N = 1000;
+			for (let k = 0; k < N; k++) {
+				const s = { x: 0, fils: [{ pas: 0, r: null }, { pas: 0, r: null }] as Fil[], pany: null as number | null };
+				const total = PASSOS[mode].length;
+				// Com a la realitat, un fil sol fer unes quantes instruccions seguides abans no el
+				// substitueix l'altre: a cada pas, el 80% de les vegades continua el mateix fil.
+				let actual = Math.random() < 0.5 ? 0 : 1;
+				while (s.fils.some((f) => f.pas < total)) {
+					if (Math.random() < 0.2) actual = 1 - actual;
+					if (!avanca(actual, s)) avanca(1 - actual, s);
+				}
+				if (s.x !== 2) perdudes++;
+			}
+			arrel.querySelector('[data-simulacio]')!.textContent =
+				perdudes > 0
+					? `Amb un ordre a l'atzar, en ${perdudes.toLocaleString('ca')} de les ${N.toLocaleString('ca')} execucions (${Math.round((100 * perdudes) / N)}%) x ha acabat valent 1 en lloc de 2. ${perdudes < N / 2 ? 'Per això una data race és tan traïdora: la majoria de vegades surt bé, i l’error apareix quan menys t’ho esperes.' : 'Amb dos fils i una sola variable, l’error surt molt sovint.'}`
+					: `En ${N.toLocaleString('ca')} execucions amb un ordre a l'atzar, x ha valgut 2 totes les vegades: ${mode === 'critical' ? 'critical' : 'atomic'} evita la data race.`;
+		}
+
+		botonsMode.forEach((b) =>
+			b.addEventListener('click', () => {
+				botonsMode.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				mode = b.dataset.mode as Mode;
+				reinicia();
+			}),
+		);
+		arrel.querySelector('[data-reinicia]')!.addEventListener('click', reinicia);
+		arrel.querySelector('[data-simula]')!.addEventListener('click', simula);
+		reinicia();
+	});
+</script>
+
+<style>
+	.modes,
+	.accions-carrera {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.modes button {
+		font-family: var(--font-codi);
+	}
+	.codi-carrera {
+		margin: 1rem 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-s);
+	}
+	.fils {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		gap: 0.75rem;
+		align-items: start;
+	}
+	@media (max-width: 34rem) {
+		.fils {
+			grid-template-columns: 1fr 1fr;
+		}
+		.memoria-carrera {
+			grid-column: 1 / -1;
+			order: -1;
+		}
+	}
+	.fils :global(.fil) {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		padding: 0.75rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+	}
+	.fils :global(.nom-fil) {
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	.fils :global(.passos) {
+		margin: 0;
+		padding-left: 1.25rem;
+		font-size: var(--mida-xs);
+	}
+	.fils :global(.passos li) {
+		color: var(--tinta-suau);
+	}
+	.fils :global(.passos li.fet) {
+		text-decoration: line-through;
+		text-decoration-color: var(--corall);
+	}
+	.fils :global(.passos li.ara) {
+		color: var(--tinta);
+		font-weight: 700;
+	}
+	.fils :global(.passos li.ara)::marker {
+		color: var(--accent-text);
+	}
+	.fils :global(.registre) {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+	}
+	/* Desactivat, com a tota la web: fons enfosquit i text suau, sense transparència */
+	.fils :global(button:disabled) {
+		background: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+		border-color: transparent;
+		color: var(--tinta-suau);
+		cursor: default;
+	}
+	.memoria-carrera {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		padding: 0.75rem 1rem;
+		border: 2px solid var(--tinta);
+		background: var(--fons);
+	}
+	.memoria-carrera .x {
+		font-family: var(--font-codi);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+	}
+	.estat-carrera {
+		margin: 1rem 0 0.75rem;
+		padding-left: 0.75rem;
+		border-left: 4px solid var(--vora);
+	}
+	.estat-carrera.malament {
+		border-left-color: var(--corall);
+		font-weight: 600;
+	}
+	.estat-carrera.be {
+		border-left-color: var(--tinta);
+		font-weight: 600;
+	}
+</style>

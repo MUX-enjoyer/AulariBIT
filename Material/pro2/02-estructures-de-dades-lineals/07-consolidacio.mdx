@@ -1,0 +1,317 @@
+---
+titol: "Consolidació"
+numero: 7
+resum: "Repàs de tot el tema en una sola pàgina: què ofereix cada estructura, quant costa cada operació, com triar-ne una i els errors més habituals. I exercicis en format d'examen que les barregen."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## El tema en una pàgina
+
+| Capítol | La idea clau |
+|---|---|
+| [Contenidors, memòria i iteradors](/pro2/estructures-de-dades-lineals/contenidors-i-classes-generiques) | El vector és un sol bloc contigu; la llista són nodes repartits per la memòria. Per moure-t'hi fas servir un iterador. |
+| [Piles](/pro2/estructures-de-dades-lineals/piles) | LIFO: tot passa pel cim. `push`, `pop`, `top`. Parèntesis, desfer, expressions. |
+| [Cues](/pro2/estructures-de-dades-lineals/cues) | FIFO: s'entra pel final i se surt pel davant. `push`, `pop`, `front`, `back`. Atendre en ordre, simular, recórrer per nivells. |
+| [Llistes i iteradors](/pro2/estructures-de-dades-lineals/llistes-i-iteradors) | Inserir i esborrar a qualsevol lloc en $\Theta(1)$ amb un iterador. `insert` va davant; `erase` retorna el següent. |
+| [Recorreguts, cerques i modificació](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes) | Recorregut, cerca, inserir ordenat, dos iteradors, fusió en $\Theta(n + m)$, `splice` en $\Theta(1)$. |
+| [Diccionaris](/pro2/estructures-de-dades-lineals/diccionaris-map-i-set) | `map`: clau → valor, ordenat per clau, tot en $\Theta(\log n)$. `m[k]` crea si no hi és. `set`: conjunt ordenat. |
+
+### Les operacions i el seu cost
+
+| | `stack` | `queue` | `list` | `vector` | `map` / `set` |
+|---|---|---|---|---|---|
+| Afegir | cim: $\Theta(1)$ | final: $\Theta(1)$ | on sigui (amb iterador): $\Theta(1)$ | final: $\Theta(1)$; enmig: $\Theta(n)$ | $\Theta(\log n)$ |
+| Treure | cim: $\Theta(1)$ | davant: $\Theta(1)$ | on sigui (amb iterador): $\Theta(1)$ | final: $\Theta(1)$; enmig: $\Theta(n)$ | $\Theta(\log n)$ |
+| Consultar | només el cim: $\Theta(1)$ | davant i final: $\Theta(1)$ | on sigui l'iterador: $\Theta(1)$ | qualsevol posició: $\Theta(1)$ | per clau: $\Theta(\log n)$ |
+| Buscar un valor | buidant-la: $\Theta(n)$ | buidant-la: $\Theta(n)$ | cerca: $\Theta(n)$ | cerca: $\Theta(n)$ | per clau: $\Theta(\log n)$ |
+| Recórrer-ho tot | buidant-la | buidant-la | iteradors: $\Theta(n)$ | $\Theta(n)$ | iteradors, en ordre: $\Theta(n)$ |
+
+### Quina estructura?
+
+<Figura miniatura peu="Una manera de triar. No és l'única: de vegades en calen dues alhora (una pila i un map, per exemple).">
+	<svg viewBox="0 0 340 300" width="340" role="img" aria-label="Arbre de decisió. Primera pregunta: accedeixes per una clau, com un nom? Si sí, map (o set si només hi ha claus). Si no: només et cal l'últim element que ha entrat? Si sí, stack. Si no: només el primer que ha entrat? Si sí, queue. Si no: insereixes o esborres enmig mentre recorres? Si sí, list. Si no, vector.">
+		<defs>
+			<marker id="c2-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="5" y="5" width="220" height="40" />
+		<text class="f-etiqueta" x="115" y="18" style="fill: var(--tinta)">Accedeixes per una clau</text>
+		<text class="f-etiqueta" x="115" y="34" style="fill: var(--tinta)">(un nom, un DNI…)?</text>
+		<rect class="f-ressalt" x="255" y="10" width="80" height="30" />
+		<text class="f-text-ressalt" x="295" y="25" style="font-size: 13px">map / set</text>
+		<line class="f-linia" x1="225" y1="25" x2="253" y2="25" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="240" y="14" style="font-size: 11px">sí</text>
+		<line class="f-linia" x1="115" y1="45" x2="115" y2="73" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="127" y="59" style="font-size: 11px">no</text>
+		<rect class="f-caixa" x="5" y="75" width="220" height="40" />
+		<text class="f-etiqueta" x="115" y="88" style="fill: var(--tinta)">Només et cal l'últim</text>
+		<text class="f-etiqueta" x="115" y="104" style="fill: var(--tinta)">que ha entrat?</text>
+		<rect class="f-ressalt" x="255" y="80" width="80" height="30" />
+		<text class="f-text-ressalt" x="295" y="95" style="font-size: 13px">stack</text>
+		<line class="f-linia" x1="225" y1="95" x2="253" y2="95" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="240" y="84" style="font-size: 11px">sí</text>
+		<line class="f-linia" x1="115" y1="115" x2="115" y2="143" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="127" y="129" style="font-size: 11px">no</text>
+		<rect class="f-caixa" x="5" y="145" width="220" height="40" />
+		<text class="f-etiqueta" x="115" y="158" style="fill: var(--tinta)">Només et cal el primer</text>
+		<text class="f-etiqueta" x="115" y="174" style="fill: var(--tinta)">que ha entrat?</text>
+		<rect class="f-ressalt" x="255" y="150" width="80" height="30" />
+		<text class="f-text-ressalt" x="295" y="165" style="font-size: 13px">queue</text>
+		<line class="f-linia" x1="225" y1="165" x2="253" y2="165" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="240" y="154" style="font-size: 11px">sí</text>
+		<line class="f-linia" x1="115" y1="185" x2="115" y2="213" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="127" y="199" style="font-size: 11px">no</text>
+		<rect class="f-caixa" x="5" y="215" width="220" height="40" />
+		<text class="f-etiqueta" x="115" y="228" style="fill: var(--tinta)">Insereixes o esborres</text>
+		<text class="f-etiqueta" x="115" y="244" style="fill: var(--tinta)">enmig mentre recorres?</text>
+		<rect class="f-ressalt" x="255" y="220" width="80" height="30" />
+		<text class="f-text-ressalt" x="295" y="235" style="font-size: 13px">list</text>
+		<line class="f-linia" x1="225" y1="235" x2="253" y2="235" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="240" y="224" style="font-size: 11px">sí</text>
+		<line class="f-linia" x1="115" y1="255" x2="115" y2="268" marker-end="url(#c2-punta)" />
+		<text class="f-etiqueta" x="127" y="262" style="font-size: 11px">no</text>
+		<rect class="f-ressalt" x="75" y="270" width="80" height="28" />
+		<text class="f-text-ressalt" x="115" y="284" style="font-size: 13px">vector</text>
+	</svg>
+</Figura>
+
+## Errors habituals de tot el tema
+
+- **`top()`, `front()` o `pop()` d'una estructura buida.** Abans de cada crida, pregunta't si pot ser buida.
+- **`pop()` no retorna res**: primer llegeixes (`top()` o `front()`), després treus.
+- **Fer servir un iterador després d'esborrar-lo**: sempre `it = l.erase(it);`.
+- **Desreferenciar `end()`**, avançar des d'`end()` o retrocedir des de `begin()`.
+- **Condicions de cerca en l'ordre equivocat**: primer `it != l.end()`, després `*it`.
+- **`m[k]` per consultar** una clau que potser no hi és: la crea. Fes servir `find` o `count`.
+- **Copiar contenidors sense voler**: passa'ls per `const&` si només els llegeixes.
+- **Plantilles repartides en `.hh` i `.cc`**: tot el codi d'una plantilla va al `.hh`.
+
+## Exercicis d'examen
+
+<Exercici titol="Què escriu?">
+```cpp
+stack<int> p;
+queue<int> c;
+list<int> l;
+for (int i = 1; i <= 4; ++i) {
+    p.push(i);
+    c.push(i * 10);
+}
+while (not p.empty()) {
+    if (p.top() % 2 == 0) l.push_front(p.top());
+    else l.push_back(c.front());
+    p.pop();
+    c.push(c.front());
+    c.pop();
+}
+for (int x : l) cout << x << ' ';
+cout << endl;
+cout << c.front() << ' ' << c.back() << endl;
+```
+
+<Solucio>
+```
+2 4 20 40
+10 40
+```
+
+Al principi, la pila és $[1, 2, 3, 4]$ (4 al cim) i la cua $[10, 20, 30, 40]$. A cada volta, la cua **rota** una posició.
+
+| Volta | Cim | Què fa a `l` | `l` | Cua després de rotar |
+|---|---|---|---|---|
+| 1 | 4 (parell) | `push_front(4)` | $[4]$ | $[20, 30, 40, 10]$ |
+| 2 | 3 (senar) | `push_back(20)` | $[4, 20]$ | $[30, 40, 10, 20]$ |
+| 3 | 2 (parell) | `push_front(2)` | $[2, 4, 20]$ | $[40, 10, 20, 30]$ |
+| 4 | 1 (senar) | `push_back(40)` | $[2, 4, 20, 40]$ | $[10, 20, 30, 40]$ |
+
+Després de quatre rotacions, la cua torna a estar com al principi.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Una cua capicua">
+Escriu una funció que digui si una cua d'enters és capicua (es llegeix igual del davant al final que del final al davant). Pots fer servir una pila. La cua de qui crida no ha de canviar.
+
+<Solucio>
+Si passem una còpia de la cua a una pila, la pila té els elements **al revés**. Després comparem la cua (del davant cap al final) amb la pila (del cim cap avall): és comparar la seqüència amb la seva inversa.
+
+```cpp
+// Pre: cert. Post: retorna si c es llegeix igual del davant al final que del final al davant.
+bool cua_capicua(queue<int> c) {
+    stack<int> p;
+    queue<int> copia = c;
+    while (not copia.empty()) {
+        p.push(copia.front());
+        copia.pop();
+    }
+    while (not c.empty()) {
+        if (c.front() != p.top()) return false;
+        c.pop();
+        p.pop();
+    }
+    return true;
+}
+```
+
+`c` es passa per valor: la funció en buida una còpia i la cua original no canvia. Cost: $\Theta(n)$.
+
+(Es podria fer amb la meitat de comparacions, però el cost seria el mateix.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Piles iguals (genèrica)">
+Escriu una funció **genèrica** que digui si dues piles tenen els mateixos elements en el mateix ordre. Què ha de complir el tipus dels elements?
+
+<Solucio>
+```cpp
+// Pre: cert. Post: retorna si a i b tenen els mateixos elements en el mateix ordre
+//      (T ha de tenir l'operador !=).
+template <class T>
+bool iguals(stack<T> a, stack<T> b) {
+    if (a.size() != b.size()) return false;
+    while (not a.empty()) {
+        if (a.top() != b.top()) return false;
+        a.pop();
+        b.pop();
+    }
+    return true;
+}
+```
+
+- Comprovar la mida al principi fa que, dins del bucle, quan `a` no és buida, `b` tampoc. Sense aquesta comprovació, `b.top()` podria fallar.
+- Les piles es passen per valor perquè les buidem.
+- `T` ha de tenir l'operador `!=`.
+
+(La STL ja permet fer `a == b` amb dues piles, però a l'examen et demanaran que ho sàpigues fer.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Comprimir una llista">
+Una llista amb molts elements repetits seguits es pot guardar més curta: $[3, 3, 3, 1, 3, 3]$ es pot escriure com $[(3, 3), (1, 1), (3, 2)]$, és a dir, «tres 3, un 1, dos 3». Escriu una funció que comprimeixi una `list<int>` en una `list<pair<int, int>>`, i una altra que la descomprimeixi.
+
+<Solucio>
+Recorrem la llista. Si l'element és igual al valor de l'últim parell que hem afegit, incrementem el comptador d'aquell parell; si no, comencem un parell nou.
+
+```cpp
+// Pre: cert.
+// Post: retorna la llista dels trams d'elements iguals seguits de l, com a parells
+//       (valor, quantes vegades seguides surt).
+list<pair<int, int>> comprimeix(const list<int>& l) {
+    list<pair<int, int>> r;
+    for (int x : l) {
+        if (not r.empty() and r.back().first == x) ++r.back().second;
+        else r.push_back({x, 1});
+    }
+    return r;
+}
+
+// Pre: cert. Post: retorna la llista original a partir de la comprimida.
+list<int> descomprimeix(const list<pair<int, int>>& c) {
+    list<int> r;
+    for (const pair<int, int>& p : c) {
+        for (int i = 0; i < p.second; ++i) r.push_back(p.first);
+    }
+    return r;
+}
+```
+
+- `r.back()` retorna una **referència** a l'últim parell: `++r.back().second` el modifica a dins de la llista.
+- La condició `not r.empty()` va primer: amb la llista buida, `r.back()` no es pot cridar.
+
+Cost: `comprimeix` és $\Theta(n)$; `descomprimeix` és $\Theta(n)$, on $n$ és la mida de la llista original (la suma de tots els comptadors).
+
+Aquesta idea (*run-length encoding*) es fa servir de debò per comprimir imatges amb grans zones del mateix color.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Índex d'un text">
+Tens un text com una `list<string>`, una línia per element. Escriu una funció que en construeixi l'**índex**: per a cada paraula, la llista de números de línia (començant per 1) on surt, en ordre i sense repetir. Les paraules de cada línia estan separades per espais. Per exemple, amb les línies «el gat i el gos», «un gat» i «el gos el gos», l'índex és: el → 1, 3; gat → 1, 2; gos → 1, 3; i → 1; un → 2.
+
+<Solucio>
+Un `map<string, list<int>>`: la clau és la paraula, el valor la llista de línies. Com que les línies es recorren en ordre, els números s'afegeixen al final i cada llista queda ordenada sola. Per no repetir una línia quan una paraula surt dues vegades a la mateixa línia, mirem si l'últim número ja és el de la línia actual.
+
+```cpp
+// Pre: cert. Post: per a cada paraula del text, la llista de línies (des de 1) on surt,
+//      en ordre i sense repetir.
+map<string, list<int>> index(const list<string>& linies) {
+    map<string, list<int>> r;
+    int num = 0;
+    for (const string& linia : linies) {
+        ++num;
+        istringstream ss(linia);
+        string paraula;
+        while (ss >> paraula) {
+            list<int>& l = r[paraula];
+            if (l.empty() or l.back() != num) l.push_back(num);
+        }
+    }
+    return r;
+}
+```
+
+- `list<int>& l = r[paraula];` és una **referència** a la llista que hi ha dins del `map`. Si la paraula és nova, `[]` la crea amb una llista buida. Sense el `&`, faríem una còpia i el `push_back` no es guardaria.
+- Recórrer el `map` dona les paraules en ordre alfabètic, com un índex de llibre.
+
+Cost: amb $P$ paraules en total i $D$ paraules diferents, $\Theta(P \log D)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba els errors">
+Aquesta funció hauria d'esborrar de `l` els noms que surten a `m` amb valor 0 i retornar quants n'ha esborrat. Té dos errors: un no deixa compilar i l'altre fa petar el programa. Troba'ls i arregla'ls.
+
+```cpp
+int neteja(list<string>& l, const map<string, int>& m) {
+    int n = 0;
+    for (list<string>::iterator it = l.begin(); it != l.end(); ++it) {
+        if (m[*it] == 0) {
+            l.erase(it);
+            ++n;
+        }
+    }
+    return n;
+}
+```
+
+<Solucio>
+1. **`m[*it]` sobre un `const map`** no compila: `[]` podria inserir la clau. A més, encara que compilés, tractaria com a 0 els noms que no hi són. Cal `find`.
+2. **`l.erase(it)` sense guardar el resultat** deixa `it` invàlid, i el `++it` del `for` el fa servir. Cal un `while` amb `it = l.erase(it);`.
+
+```cpp
+// Pre: cert. Post: s'han esborrat de l els noms que surten a m amb valor 0; retorna quants.
+int neteja(list<string>& l, const map<string, int>& m) {
+    int n = 0;
+    list<string>::iterator it = l.begin();
+    while (it != l.end()) {
+        map<string, int>::const_iterator f = m.find(*it);
+        if (f != m.end() and f->second == 0) {
+            it = l.erase(it);
+            ++n;
+        }
+        else ++it;
+    }
+    return n;
+}
+```
+
+Cost: amb $n$ elements a `l` i $k$ claus a `m`, $\Theta(n \log k)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Tria el disseny">
+Una aplicació de comandes d'un restaurant ha de:
+
+1. guardar les comandes en ordre d'arribada i servir-les en aquest mateix ordre;
+2. permetre que un client **cancel·li** la seva comanda, encara que no sigui la primera;
+3. saber en tot moment quantes comandes té pendents cada taula.
+
+Quines estructures faries servir? Raona-ho amb els costos.
+
+<Solucio>
+- Per a l'ordre d'arribada i la cancel·lació (1 i 2), una **`list`** de comandes. Una `queue` serviria per a l'1, però no deixa treure una comanda del mig. Amb una llista, servir és `front()` + `pop_front()`, $\Theta(1)$. Cancel·lar és una cerca ($\Theta(n)$) i un `erase` ($\Theta(1)$).
+- Per al recompte per taula (3), un **`map<int, int>`** de taula → comandes pendents. S'actualitza en $\Theta(\log t)$ ($t$ = nombre de taules) cada vegada que entra, se serveix o es cancel·la una comanda. Recórrer la llista cada vegada per comptar costaria $\Theta(n)$ per consulta.
+
+Si les cancel·lacions fossin molt freqüents i la cerca $\Theta(n)$ fos un problema, es podria guardar, a més, un `map` del número de comanda a l'**iterador** de la llista on és. Així es troba en $\Theta(\log n)$ i s'esborra en $\Theta(1)$. Els iteradors d'una `list` continuen sent vàlids encara que s'insereixin o s'esborrin altres elements, i això permet guardar-los. Amb un `vector` no es podria.
+</Solucio>
+</Exercici>

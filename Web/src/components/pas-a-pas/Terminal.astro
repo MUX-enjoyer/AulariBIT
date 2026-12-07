@@ -1,0 +1,124 @@
+---
+// El terminal dels pas a pas amb codi (el <PasAPas> i els «Prova-ho»): sempre igual i sempre de la mateixa alçada.
+// A dalt, una barra amb «>_ Terminal». A dins, el que ha escrit el programa fins ara i un cursor al final.
+// Fa l'alçada de la fila (la mateixa que l'explicació del costat), i com a mínim les línies de la definició. Qui el fa servir hi escriu amb escriuTerminal() (src/lib/pas-a-pas/terminal.ts).
+// Textos, mides i colors, a src/lib/pas-a-pas/definicio.ts.
+import { TEXTOS } from '../../lib/pas-a-pas/definicio';
+---
+
+<div class="terminal" data-terminal>
+	<div class="barra-terminal" aria-hidden="true">
+		<span class="simbol">&gt;_</span>
+		<span>{TEXTOS.terminal}</span>
+	</div>
+	<pre class="pantalla" data-pantalla aria-label={TEXTOS.terminal}><span class="sortida" data-sortida><span class="linia-terminal"><span class="cursor" /></span></span></pre>
+</div>
+
+<style>
+	.terminal {
+		display: flex;
+		flex-direction: column;
+		--tinta-terminal: var(--pap-terminal-tinta);
+		background: var(--pap-terminal-fons);
+		color: var(--tinta-terminal);
+		border: var(--pap-marc-linia) solid var(--pap-terminal-fons);
+	}
+	:global(:root[data-mode='fosc']) .terminal {
+		--tinta-terminal: var(--pap-terminal-tinta-fosc);
+		background: var(--pap-terminal-fons-fosc);
+		border-color: var(--vora);
+	}
+	.barra-terminal {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: var(--pap-terminal-farciment-barra);
+		background: var(--pap-terminal-barra);
+		font-size: var(--mida-xs);
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+	.barra-terminal > span:last-child {
+		opacity: 0.75;
+	}
+	.simbol {
+		font-family: var(--font-codi);
+		font-weight: 700;
+		color: var(--pap-terminal-cursor);
+		letter-spacing: 0;
+	}
+	.pantalla {
+		margin: 0;
+		padding: var(--pap-terminal-farciment);
+		background: none;
+		border: 0;
+		color: inherit;
+		font-family: var(--font-codi);
+		font-size: var(--pap-terminal-mida);
+		line-height: var(--pap-terminal-interlineat);
+		/* Com a mínim, les línies de la definició; creix amb la fila, però no amb el que hi surt (es desplaça) */
+		box-sizing: content-box;
+		height: calc(var(--pap-terminal-linies) * var(--pap-terminal-interlineat) * 1em);
+		flex: 1 0 auto;
+		overflow-y: auto;
+		/* Si no hi cap (els «Prova-ho», que no saben què sortirà), barra fina en corall i baixa sola fins a l'última línia */
+		scrollbar-width: thin;
+		scrollbar-color: var(--pap-terminal-cursor) transparent;
+	}
+	.sortida {
+		display: contents;
+	}
+	.pantalla :global(.linia-terminal) {
+		display: block;
+		min-height: calc(1em * var(--pap-terminal-interlineat));
+		white-space: pre-wrap;
+	}
+	/* El que ja havia sortit, més suau; el del pas actual, marcat */
+	.pantalla :global(.vella) {
+		opacity: 0.6;
+	}
+	.pantalla :global(.nova) {
+		font-weight: 700;
+	}
+	/* Els errors (de g++ o del programa), en corall; les notes, més suaus */
+	.pantalla :global(.error) {
+		color: var(--pap-terminal-cursor);
+		font-weight: 700;
+	}
+	.pantalla :global(.nota) {
+		opacity: 0.7;
+		font-style: italic;
+	}
+	.pantalla :global(.cursor) {
+		display: inline-block;
+		width: 0.6em;
+		height: 1.1em;
+		vertical-align: text-bottom;
+		background: var(--pap-terminal-cursor);
+		animation: parpelleja 1.1s steps(1) infinite;
+	}
+	@keyframes parpelleja {
+		50% {
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		/* Els errors (de g++ o del programa), en corall; les notes, més suaus */
+	.pantalla :global(.error) {
+		color: var(--pap-terminal-cursor);
+		font-weight: 700;
+	}
+	.pantalla :global(.nota) {
+		opacity: 0.7;
+		font-style: italic;
+	}
+	.pantalla :global(.cursor) {
+			animation: none;
+		}
+	}
+	@media print {
+		.terminal {
+			display: none;
+		}
+	}
+</style>

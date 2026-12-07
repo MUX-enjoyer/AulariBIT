@@ -1,0 +1,287 @@
+---
+titol: "Tipus abstractes de dades"
+numero: 2
+resum: "Un TAD defineix què pots fer amb unes dades sense dir com estan fetes per dins. El mateix TAD pot tenir moltes implementacions, i qui el fa servir no se n'adona. És la idea central de l'assignatura."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Ja fa temps que fas servir tipus que no saps com estan fets. Un `string`: saps que pots fer `s.size()`, `s + t`, `s[i]`… però saps com guarda els caràcters a la memòria? Si reserva espai de més? No ho saps i no et cal. Un `vector`, igual. Has fet servir aquests tipus **per les seves operacions**, sense mirar-ne l'interior.
+
+A PRO2 faràs els teus propis tipus d'aquesta manera. Necessites una hora del dia, una fracció, una cistella de la compra, un calendari… Els definiràs dient **quines operacions tenen i què fan**, i amagaràs com estan fets per dins. Això és un **tipus abstracte de dades**.
+
+<Definicio terme="Tipus abstracte de dades (TAD)">
+Un tipus que coneixes només per **què en pots fer**: quines operacions té i què passa quan en crides una. Com estan guardades les dades per dins queda amagat. Per donar-ne un, n'hi ha prou amb el nom i la llista d'operacions, cadascuna amb el seu contracte.
+</Definicio>
+
+## La idea: el tipus és la seva especificació
+
+Un TAD es fa en dos temps. Pensa-ho amb un rellotge:
+
+1. **Especificació.** Primer decideixes què ha de saber fer un rellotge i quin contracte té cada operació (què necessita i què garanteix). És el que veu qui el fa servir.
+2. **Implementació.** Després, i només després, decideixes amb quins enters el guardes (la **representació**) i escrius el codi de cada operació. Només ho veu qui programa el tipus.
+
+El punt clau és aquest: **un TAD pot tenir moltes implementacions diferents.** El mateix rellotge pot estar fet de moltes maneres per dins, però per a qui el fa servir n'hi ha un de sol: el que descriuen les seves operacions.
+
+Agafa un rellotge que marca l'hora del dia, de 00:00 a 23:59. Es pot guardar de dues maneres, almenys:
+
+<Figura miniatura peu="Un sol TAD, dues representacions. Qui fa servir el `Rellotge` només veu la interfície (a dalt) i no sap quina de les dues hi ha a sota.">
+	<svg viewBox="0 0 340 190" width="340" role="img" aria-label="A dalt, la interfície del TAD Rellotge amb les operacions avanca_minut, hora, minut i abans_que. A sota, dues representacions possibles: a l'esquerra, dos enters h igual a 14 i m igual a 35; a la dreta, un sol enter minuts igual a 875. Totes dues representen les 14:35.">
+		<rect class="f-ressalt" x="20" y="8" width="300" height="56" />
+		<text class="f-text-ressalt" x="170" y="26">Rellotge</text>
+		<text class="f-text-ressalt" x="170" y="47" style="font-size: 12px; font-weight: 400">avanca_minut · hora · minut · abans_que</text>
+		<line class="f-linia-suau" x1="0" y1="82" x2="340" y2="82" />
+		<text class="f-etiqueta" x="170" y="96">implementació (amagada)</text>
+		<rect class="f-caixa" x="10" y="112" width="150" height="70" />
+		<text class="f-etiqueta" x="85" y="126">representació 1</text>
+		<rect class="f-caixa" x="25" y="140" width="55" height="30" />
+		<text class="f-text" x="52" y="155">14</text>
+		<text class="f-etiqueta" x="52" y="176" style="font-size: 11px">_h</text>
+		<rect class="f-caixa" x="90" y="140" width="55" height="30" />
+		<text class="f-text" x="117" y="155">35</text>
+		<text class="f-etiqueta" x="117" y="176" style="font-size: 11px">_m</text>
+		<rect class="f-caixa" x="180" y="112" width="150" height="70" />
+		<text class="f-etiqueta" x="255" y="126">representació 2</text>
+		<rect class="f-caixa" x="215" y="140" width="80" height="30" />
+		<text class="f-text" x="255" y="155">875</text>
+		<text class="f-etiqueta" x="255" y="176" style="font-size: 11px">_minuts</text>
+	</svg>
+</Figura>
+
+- **Representació 1**: dos enters, l'hora i el minut. Les 14:35 són `_h = 14`, `_m = 35`.
+- **Representació 2**: un sol enter, els minuts que han passat des de les 00:00. Les 14:35 són $14 \cdot 60 + 35 = 875$.
+
+Les dues representen exactament els mateixos valors i poden oferir exactament les mateixes operacions. Per a qui fa servir el rellotge, **són el mateix tipus**.
+
+<Nota titol="La regla d'or, per als TAD">
+És la mateixa regla d'or del [disseny modular](/pro2/especificacio-i-programacio-orientada-a-objectes/disseny-modular), aplicada a un tipus: canvia la representació tant com vulguis, que si les operacions fan el mateix, ningú de fora no se n'adonarà.
+</Nota>
+
+## Tres tipus d'operacions
+
+Les operacions d'un TAD es classifiquen en tres grups. Ho faràs a tota l'assignatura: quan dissenyis un TAD, pensa quines operacions de cada grup necessites.
+
+| Tipus | Què fa | Exemple amb `Rellotge` |
+|---|---|---|
+| **Creadores** (constructores) | Creen un valor nou del tipus. | `Rellotge()` (marca les 00:00), `Rellotge(h, m)` |
+| **Modificadores** | Canvien el valor sobre el qual s'apliquen. | `avanca_minut()`, `avanca(n)` |
+| **Consultores** | Donen informació sobre el valor, sense canviar-lo. | `hora()`, `minut()`, `abans_que(r)` |
+
+Una bona pregunta per saber si tens prou operacions: **amb les consultores, puc saber tot el que necessito del valor?** Si al `Rellotge` no hi hagués `hora()` ni `minut()`, no en podries escriure mai l'hora: el tipus seria inútil.
+
+## L'especificació a C++
+
+Aquesta és la interfície del `Rellotge`. Cada operació porta un comentari amb el seu contracte: la **precondició** (`Pre`, el que ha de ser cert abans de cridar-la) i la **postcondició** (`Post`, el que garanteix després). Els veuràs a fons al [capítol següent](/pro2/especificacio-i-programacio-orientada-a-objectes/especificacio-pre-post).
+
+```cpp
+// TAD Rellotge: una hora del dia, de 00:00 a 23:59.
+class Rellotge {
+public:
+    // Pre: cert. Post: un rellotge que marca les 00:00.
+    Rellotge();
+
+    // Pre: 0 <= h < 24 i 0 <= m < 60. Post: un rellotge que marca h:m.
+    Rellotge(int h, int m);
+
+    // Pre: cert. Post: el rellotge marca un minut més (després de 23:59 ve 00:00).
+    void avanca_minut();
+
+    // Pre: minuts >= 0. Post: el rellotge marca aquests minuts més.
+    void avanca(int minuts);
+
+    // Pre: cert. Post: retorna l'hora (0..23).
+    int hora() const;
+
+    // Pre: cert. Post: retorna el minut (0..59).
+    int minut() const;
+
+    // Pre: cert. Post: retorna si aquest rellotge marca una hora anterior a la de r.
+    bool abans_que(const Rellotge& r) const;
+
+private:
+    int _h, _m;  // la representació: hora i minut
+};
+```
+
+La part `private` és la representació. És a la capçalera per raons tècniques de C++ (el compilador ha de saber quant ocupa un `Rellotge`), però **ningú de fora no la pot fer servir**: si un altre mòdul escriu `r._h`, no compila.
+
+## Dues implementacions, el mateix programa
+
+Així queden dues operacions amb cada representació:
+
+<Costat>
+
+```cpp
+// Representació 1: _h i _m
+void Rellotge::avanca_minut() {
+    ++_m;
+    if (_m == 60) {
+        _m = 0;
+        _h = (_h + 1) % 24;
+    }
+}
+
+int Rellotge::hora() const {
+    return _h;
+}
+```
+
+```cpp
+// Representació 2: _minuts
+void Rellotge::avanca_minut() {
+    _minuts = (_minuts + 1) % 1440;
+}
+
+int Rellotge::hora() const {
+    return _minuts / 60;
+}
+```
+
+</Costat>
+
+Ara, un programa que fa servir el `Rellotge`. Fixa't que **només** crida operacions de la interfície:
+
+```cpp
+// Pre: cert. Post: escriu r en format hh:mm.
+void escriu(const Rellotge& r) {
+    if (r.hora() < 10) cout << '0';
+    cout << r.hora() << ':';
+    if (r.minut() < 10) cout << '0';
+    cout << r.minut() << endl;
+}
+
+int main() {
+    Rellotge r(23, 58);
+    escriu(r);           // 23:58
+    r.avanca_minut();
+    r.avanca_minut();
+    escriu(r);           // 00:00
+    r.avanca(135);
+    escriu(r);           // 02:15
+}
+```
+
+Aquest `main` dona **exactament la mateixa sortida** amb les dues implementacions. No cal canviar-ne ni una lletra: només es compila amb l'un o l'altre `Rellotge.cc`. Això és la independència de la representació.
+
+## Com es tria una representació?
+
+Si totes dues funcionen, quina és millor? Depèn de **quines operacions es faran servir més**:
+
+- Amb `_h` i `_m`, `hora()` i `minut()` només retornen un atribut. `avanca(n)` ha de fer més comptes.
+- Amb `_minuts`, `avanca(n)` i `abans_que(r)` són una sola operació. `hora()` i `minut()` fan una divisió.
+
+Aquí la diferència és mínima. Però amb tipus més grans (un calendari amb milers d'esdeveniments, un diccionari amb milions de paraules) la representació decideix si el programa triga un segon o una hora. I com que és amagada, **la pots canviar més endavant** sense tocar la resta del programa.
+
+## Errors habituals
+
+<Compte titol="Confondre el TAD amb una implementació">
+«Un rellotge són dos enters» no és correcte: això és **una** representació. El TAD és el que es pot fer amb un rellotge. Si a l'examen et demanen l'especificació d'un TAD, no hi posis atributs.
+</Compte>
+
+<Compte titol="Operacions que destapen la representació">
+Una operació `int minuts_interns() const` que retorna `_minuts` lliga tots els programes a aquella representació: si després canvies a `_h` i `_m`, l'hauràs de simular. Les operacions han de parlar del **valor** (l'hora, el minut), no de com està guardat.
+</Compte>
+
+<Compte titol="Oblidar alguna consultora">
+Si dissenyes un TAD i no hi ha manera de saber alguna cosa que el programa necessita, el TAD està incomplet. Repassa el problema i pregunta't què han de poder consultar els que el faran servir.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Classifica les operacions">
+Aquestes són les operacions d'un TAD `Compte` (un compte bancari). Classifica-les en creadores, modificadores o consultores.
+
+1. `Compte(titular)`: crea un compte amb saldo 0.
+2. `ingressa(q)`: afegeix `q` euros al saldo.
+3. `saldo()`: retorna el saldo actual.
+4. `retira(q)`: treu `q` euros del saldo.
+5. `titular()`: retorna el nom del titular.
+6. `en_numeros_vermells()`: retorna si el saldo és negatiu.
+
+<Solucio>
+- **Creadora**: 1.
+- **Modificadores**: 2 i 4, perquè canvien el saldo del compte.
+- **Consultores**: 3, 5 i 6, perquè només en donen informació.
+
+Fixa't que `en_numeros_vermells()` es podria calcular des de fora amb `saldo() < 0`. Tot i així pot valer la pena tenir-la a la interfície: és una pregunta habitual i el nom diu clarament què vols saber.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Només amb la interfície">
+Escriu una funció, **fora de la classe**, que digui quants minuts han de passar perquè el rellotge `a` marqui el mateix que el `b`. Per exemple, de les 23:00 a les 01:30 hi ha 150 minuts. Només pots fer servir les operacions públiques del `Rellotge`.
+
+```cpp
+// Pre: cert.
+// Post: retorna quants minuts han de passar perquè a marqui el mateix que b.
+int minuts_fins(const Rellotge& a, const Rellotge& b);
+```
+
+<Solucio>
+Passem els dos rellotges a minuts des de les 00:00 amb `hora()` i `minut()`. Si `b` és «abans» que `a` dins del dia, vol dir que hem de passar per la mitjanit: sumem 1440 (els minuts d'un dia) i fem el mòdul.
+
+```cpp
+int minuts_fins(const Rellotge& a, const Rellotge& b) {
+    int ma = a.hora() * 60 + a.minut();
+    int mb = b.hora() * 60 + b.minut();
+    return (mb - ma + 1440) % 1440;
+}
+```
+
+De les 23:00 ($ma = 1380$) a les 01:30 ($mb = 90$): $(90 - 1380 + 1440) \bmod 1440 = 150$.
+
+Aquesta funció funciona amb **qualsevol** implementació del `Rellotge`, perquè no fa servir cap atribut. No hauries pogut escriure `b._minuts - a._minuts`: no compilaria (és privat) i, a més, només serviria per a una de les dues representacions.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Dissenya un TAD">
+Vols un TAD `Termostat` per a la calefacció d'una casa. El termostat té una temperatura desitjada (que l'usuari pot pujar o baixar de mig grau en mig grau, entre 15 i 25 graus) i rep la temperatura real de la casa d'un sensor. Ha de poder dir si la calefacció ha d'estar engegada (quan la temperatura real és més baixa que la desitjada).
+
+Escriu les operacions del TAD (nom, paràmetres i una frase de què fa), classificades en creadores, modificadores i consultores. No cal implementar-les.
+
+<Solucio>
+Una proposta:
+
+**Creadores**
+- `Termostat()`: un termostat amb la temperatura desitjada a 20 graus i la real a 20 graus.
+
+**Modificadores**
+- `puja()`: puja mig grau la temperatura desitjada, si no passa de 25.
+- `baixa()`: baixa mig grau la temperatura desitjada, si no baixa de 15.
+- `llegeix_sensor(t)`: la temperatura real passa a ser `t`.
+
+**Consultores**
+- `desitjada()`: retorna la temperatura desitjada.
+- `real()`: retorna l'última temperatura llegida del sensor.
+- `calefaccio_engegada()`: retorna si la temperatura real és més baixa que la desitjada.
+
+Una decisió que hauràs de prendre a l'especificació: què passa si es crida `puja()` quan ja és a 25? Aquí hem dit que no fa res. Una altra opció és posar a la precondició que la desitjada ha de ser menor que 25. Totes dues són vàlides, però s'han d'escriure: és part del contracte.
+
+Sobre la representació (que **no** forma part de l'especificació): com que tot va de mig en mig grau, la desitjada es podria guardar com un enter de **mitjos graus** (40 vol dir 20 graus) i així no hi ha problemes d'arrodoniment amb els `double`. Qui faci servir el termostat no se n'assabentarà.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quina representació?">
+Vols un TAD `Fraccio` per treballar amb fraccions $a/b$, amb les operacions: crear-ne una, sumar-hi una altra fracció, multiplicar-la per una altra, consultar el numerador i el denominador, i saber si dues fraccions són iguals.
+
+Tens dues representacions possibles:
+
+- **A**: guardar el numerador i el denominador tal com surten, sense simplificar.
+- **B**: guardar-los sempre **simplificats** (dividits pel seu màxim comú divisor) i amb el denominador positiu.
+
+Quina tria? Pensa en què fa cada operació amb cada representació i en què han de retornar les consultores.
+
+<Solucio>
+La **B** és millor:
+
+- **Igualtat.** Amb la B, $2/4$ i $1/2$ es guarden tots dos com $1/2$, així que dues fraccions són iguals si i només si tenen el mateix numerador i el mateix denominador. Amb la A, has de comparar $a \cdot d = b \cdot c$ (i vigilar els desbordaments).
+- **Consultores.** Què ha de retornar el numerador de $2/4$? Amb la B, sempre 1: la resposta no depèn de com s'ha construït la fracció. Amb la A, depèn de la història, i això és confús per a qui fa servir el tipus.
+- **Desbordament.** Amb la A, després de moltes sumes els números creixen sense parar i acaben desbordant un `int`, encara que la fracció sigui petita. Amb la B, es mantenen tan petits com es pot.
+
+El preu de la B: cada operació modificadora ha de simplificar al final (calcular un `mcd`), cosa que costa una mica més.
+
+Fixa't que la B demana que la representació compleixi sempre una propietat: «numerador i denominador primers entre ells, i denominador positiu». Aquesta propietat és l'**invariant de la representació**, i la veuràs a [Implementació de classes](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes).
+</Solucio>
+</Exercici>

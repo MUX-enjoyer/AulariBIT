@@ -1,0 +1,134 @@
+---
+// <DibuixMap parells={[['Aina', 9], ['Pol', 7]]} nom="notes" />: un map com una taula de dues columnes,
+// clau (first) i valor (second), sempre ordenada per la clau (el dibuix l'ordena sol).
+// Sense valors (<DibuixMap claus={['a', 'c']} />), és un set: una sola columna.
+// - ressalta: claus que es pinten de corall (la que s'acaba d'inserir o de canviar).
+// - esborrades: claus que s'acaben de treure (discontínues, ratllades).
+// - iteradors: { it: 'Pol' } posa una fletxa a la fila d'aquesta clau; amb 'end', a end().
+// - fi: dibuixa la fila d'end() (per defecte, només si algun iterador hi apunta).
+// - capacitat: files mínimes (perquè tots els passos d'un <PasAPas> facin el mateix).
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Props {
+	parells?: [Valor, Valor][];
+	claus?: Valor[];
+	nom?: string;
+	ressalta?: Valor[];
+	esborrades?: Valor[];
+	iteradors?: Record<string, Valor>;
+	fi?: boolean;
+	capacitat?: number;
+	/** Títols de les columnes (per defecte, «first (clau)» i «second (valor)») */
+	titols?: [string, string?];
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { parells, claus, nom, ressalta = [], esborrades = [], iteradors = {}, capacitat = 0, peu, alt, miniatura } = Astro.props;
+const esSet = !parells;
+const titols = Astro.props.titols ?? (esSet ? ['clau'] : ['first (clau)', 'second (valor)']);
+const compara = (a: Valor, b: Valor) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+const files: { clau: Valor; valor?: Valor }[] = (parells ? parells.map(([clau, valor]) => ({ clau, valor })) : (claus ?? []).map((clau) => ({ clau }))).sort((a, b) => compara(a.clau, b.clau));
+const its = Object.entries(iteradors);
+const fi = Astro.props.fi ?? its.some(([, c]) => c === 'end');
+const ressaltada = (c: Valor) => ressalta.map(String).includes(String(c));
+const esborrada = (c: Valor) => esborrades.map(String).includes(String(c));
+
+const WC = Math.max(ampladaCaixa(files.map((f) => text(f.clau)), 56, 24), ampladaText(titols[0], 13) * 0.75 + 12);
+const WVAL = esSet ? 0 : Math.max(ampladaCaixa(files.map((f) => text(f.valor ?? '')), 50, 24), ampladaText(titols[1] ?? '', 13) * 0.75 + 12);
+const H = 32;
+const ALT_NOM = nom ? 24 : 0;
+const ALT_TITOL = 20;
+// Amb capacitat (dins d'un <PasAPas>), es deixa sempre lloc per a un iterador perquè la taula no es mogui
+const XIT = Math.max(its.length ? Math.max(...its.map(([n]) => ampladaText(n, 13))) + 34 : 4, capacitat ? 50 : 0);
+const x0 = XIT;
+const y0 = ALT_NOM + ALT_TITOL;
+const nFiles = Math.max(capacitat, files.length + (fi ? 1 : 0), 1);
+const ampladaTotal = x0 + WC + WVAL + 6;
+const alcadaTotal = y0 + nFiles * H + 6;
+const id = nouId('map');
+const filaDe = (c: Valor) => (c === 'end' ? files.length : files.findIndex((f) => String(f.clau) === String(c)));
+
+const descripcio =
+	alt ??
+	`${nom ? `${nom}: ` : ''}${esSet ? 'set' : 'map'} amb ${files.length ? enumera(files.map((f) => (esSet ? text(f.clau) : `${text(f.clau)} → ${text(f.valor ?? '')}`))) : 'cap element'}` +
+		(its.length ? `; ${enumera(its.map(([n, c]) => `${n} apunta a ${c === 'end' ? 'end()' : text(c)}`))}` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			nom && (
+				<text class="f-etiqueta-forta f-inici" x={x0} y={10}>
+					{nom}
+				</text>
+			)
+		}
+		<text class="f-etiqueta" x={x0 + WC / 2} y={y0 - 9} style="font-size: 11px">{titols[0]}</text>
+		{!esSet && <text class="f-etiqueta" x={x0 + WC + WVAL / 2} y={y0 - 9} style="font-size: 11px">{titols[1]}</text>}
+		{
+			files.length === 0 && !fi && (
+				<g>
+					<rect class="f-buit" x={x0} y={y0} width={WC + WVAL} height={H} />
+					<text class="f-etiqueta" x={x0 + (WC + WVAL) / 2} y={y0 + H / 2}>
+						buit
+					</text>
+				</g>
+			)
+		}
+		{
+			files.map((f, i) => {
+				const y = y0 + i * H;
+				const r = ressaltada(f.clau);
+				const b = esborrada(f.clau);
+				const classe = b ? 'f-fuita' : r ? 'f-ressalt' : 'f-caixa';
+				const classeText = r && !b ? 'f-text-ressalt' : 'f-text';
+				return (
+					<g>
+						<rect class={classe} x={x0} y={y} width={WC} height={H} />
+						<text class={classeText} x={x0 + WC / 2} y={y + H / 2} style="font-weight: 700">
+							{text(f.clau)}
+						</text>
+						{!esSet && (
+							<g>
+								<rect class={classe} x={x0 + WC} y={y} width={WVAL} height={H} />
+								<text class={classeText} x={x0 + WC + WVAL / 2} y={y + H / 2}>
+									{text(f.valor ?? '')}
+								</text>
+							</g>
+						)}
+						{b && <line class="f-linia-corall" x1={x0 + 6} y1={y + H / 2} x2={x0 + WC + WVAL - 6} y2={y + H / 2} />}
+					</g>
+				);
+			})
+		}
+		{
+			fi && (
+				<g>
+					<rect class="f-buit" x={x0} y={y0 + files.length * H} width={WC + WVAL} height={H} />
+					<text class="f-etiqueta" x={x0 + (WC + WVAL) / 2} y={y0 + files.length * H + H / 2}>
+						end()
+					</text>
+				</g>
+			)
+		}
+		{
+			its.map(([n, c]) => {
+				const fila = filaDe(c);
+				if (fila < 0) return null;
+				const y = y0 + fila * H + H / 2;
+				return (
+					<g>
+						<line class="f-linia-corall" x1={4 + ampladaText(n, 13) + 6} y1={y} x2={x0 - 3} y2={y} marker-end={`url(#${id}-corall)`} />
+						<text class="f-etiqueta-forta f-inici" x={2} y={y}>
+							{n}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

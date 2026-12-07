@@ -1,0 +1,102 @@
+---
+// <DibuixModuls moduls={['main', 'Cistella', 'Producte']} usa={[['main', 'Cistella'], ['main', 'Producte'], ['Cistella', 'Producte']]} />
+// Un diagrama modular: cada mòdul és una caixa i cada fletxa A → B vol dir «A fa servir B».
+// Les files es calculen soles: un mòdul va a sota de tots els que el fan servir.
+//   llocs      = { Producte: [fila, columna] } per col·locar un mòdul a mà (la columna pot ser decimal;
+//                0 és el centre, i cada unitat és una caixa)
+//   funcionals = mòduls funcionals (sense tipus nou): es dibuixen amb la vora discontínua
+//   ressalta   = mòduls que es pinten de corall
+//   canviat    = un mòdul que ha canviat la interfície: es ressalten ell i tots els que en depenen
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, enumera, nouId } from './dibuix';
+
+interface Props {
+	moduls: string[];
+	usa: [string, string][];
+	llocs?: Record<string, [number, number]>;
+	funcionals?: string[];
+	ressalta?: string[];
+	canviat?: string;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { moduls, usa, llocs = {}, funcionals = [], ressalta = [], canviat, peu, alt, miniatura } = Astro.props;
+
+// La fila de cada mòdul: el camí més llarg des d'un mòdul que no fa servir ningú.
+const fila = new Map<string, number>(moduls.map((m) => [m, 0]));
+for (let volta = 0; volta < moduls.length; volta++)
+	for (const [a, b] of usa) fila.set(b, Math.max(fila.get(b) ?? 0, (fila.get(a) ?? 0) + 1));
+for (const [m, [f]] of Object.entries(llocs)) fila.set(m, f);
+
+// Els que s'han de revisar si canvia la interfície de `canviat`: tots els que hi arriben.
+const tocats = new Set<string>(canviat ? [canviat] : []);
+for (let volta = 0; volta < moduls.length; volta++) for (const [a, b] of usa) if (tocats.has(b)) tocats.add(a);
+const actiu = (m: string) => ressalta.includes(m) || tocats.has(m);
+
+const H = 34;
+const PAS_Y = 76;
+const W = Math.max(96, ...moduls.map((m) => ampladaText(m) + 26));
+const PAS_X = W + 34;
+const files = Math.max(...fila.values()) + 1;
+const columna = new Map<string, number>();
+for (let f = 0; f < files; f++) {
+	const dAquesta = moduls.filter((m) => fila.get(m) === f);
+	dAquesta.forEach((m, i) => columna.set(m, llocs[m]?.[1] ?? i - (dAquesta.length - 1) / 2));
+}
+const cols = [...columna.values()];
+const minCol = Math.min(...cols);
+const ample = (Math.max(...cols) - minCol) * PAS_X + W + 10;
+const x = (m: string) => 5 + (columna.get(m)! - minCol) * PAS_X + W / 2;
+const y = (m: string) => 5 + fila.get(m)! * PAS_Y;
+const alt_ = (files - 1) * PAS_Y + H + 10;
+const id = nouId('moduls');
+
+// Cada fletxa surt de la vora de baix de qui fa servir i arriba a la vora de dalt del mòdul fet servir.
+// Si van a la mateixa fila (cosa rara), va de costat.
+const fletxa = (a: string, b: string) => {
+	const [xa, ya, xb, yb] = [x(a), y(a), x(b), y(b)];
+	if (ya === yb) {
+		const s = Math.sign(xb - xa);
+		return { x1: xa + (s * W) / 2, y1: ya + H / 2, x2: xb - (s * W) / 2 - s * 2, y2: yb + H / 2 };
+	}
+	const dx = xb - xa;
+	return { x1: xa + Math.max(-W / 3, Math.min(W / 3, dx * 0.3)), y1: ya + H, x2: xb - Math.max(-W / 3, Math.min(W / 3, dx * 0.15)), y2: yb - 2 };
+};
+
+const descripcio =
+	alt ??
+	`Diagrama modular. ${usa.map(([a, b]) => `${a} fa servir ${b}`).join('; ')}.` +
+		(funcionals.length ? ` ${enumera(funcionals)} ${funcionals.length > 1 ? 'són mòduls funcionals' : 'és un mòdul funcional'}.` : '') +
+		(canviat ? ` Ha canviat la interfície de ${canviat}: cal revisar ${enumera([...tocats].filter((t) => t !== canviat)) || 'cap altre mòdul'}.` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			usa.map(([a, b]) => {
+				const corall = tocats.has(a) && tocats.has(b);
+				return <line class={corall ? 'f-linia-corall' : 'f-linia'} {...fletxa(a, b)} marker-end={`url(#${id}${corall ? '-corall' : ''})`} />;
+			})
+		}
+		{
+			moduls.map((m) => (
+				<>
+					<rect
+						class={actiu(m) ? 'f-ressalt' : funcionals.includes(m) ? 'f-buit' : 'f-caixa'}
+						x={x(m) - W / 2}
+						y={y(m)}
+						width={W}
+						height={H}
+						style={funcionals.includes(m) && !actiu(m) ? 'fill: var(--fons-targeta)' : undefined}
+					/>
+					<text class={actiu(m) ? 'f-text-ressalt' : 'f-text'} x={x(m)} y={y(m) + H / 2}>
+						{m}
+					</text>
+				</>
+			))
+		}
+	</svg>
+</Figura>

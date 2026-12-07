@@ -1,0 +1,158 @@
+---
+titol: "Arbres amb punters"
+numero: 10
+resum: "Un arbre binari es fa amb nodes que tenen un valor i dos punters, un a cada fill. Les operacions es programen com a funcions recursives sobre els nodes, i com que l'arbre és modificable, es pot canviar sense reconstruir-lo."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Al tema 3 vas fer servir `BinTree`, que no es pot modificar: per «sumar 10 a tots els nodes» calia construir un arbre nou. I et vam dir que copiar-lo costava $\Theta(1)$ perquè les còpies **comparteixen** els nodes. En aquest capítol i el següent veuràs com es fa un arbre per dins amb punters, i per què aquestes dues coses (immutable i còpia barata) van juntes.
+
+## La idea: un node, dos fills
+
+La [definició recursiva](/pro2/arbres/arbres-binaris) d'arbre binari (buit, o un node amb dos fills que són arbres) es tradueix directament:
+
+```cpp
+struct node_arbre {
+    T info;
+    node_arbre* segE;   // l'arrel del fill esquerre, o nullptr si és buit
+    node_arbre* segD;   // l'arrel del fill dret, o nullptr si és buit
+};
+```
+
+Un arbre buit és `nullptr`. Un arbre no buit és un punter al node de l'arrel.
+
+<Figura miniatura peu="L'arbre (5 (3 1 4) (8 . 9)) amb nodes i punters. Cada node té el valor al mig i un punter a cada fill; un fill buit és nullptr (la ratlla).">
+	<svg viewBox="0 0 330 200" width="330" role="img" aria-label="Sis nodes. L'arrel 5 apunta al 3 i al 8. El 3 apunta a l'1 i al 4. El 8 té el fill esquerre nul i apunta al 9. L'1, el 4 i el 9 tenen els dos fills nuls.">
+		<defs>
+			<marker id="ap-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<g>
+			<rect class="f-caixa" x="135" y="8" width="66" height="28" /><line class="f-linia" x1="153" y1="8" x2="153" y2="36" /><line class="f-linia" x1="183" y1="8" x2="183" y2="36" />
+			<text class="f-text" x="168" y="22">5</text>
+			<circle class="f-punt" cx="144" cy="22" r="2.5" /><circle class="f-punt" cx="192" cy="22" r="2.5" />
+			<line class="f-linia" x1="144" y1="22" x2="84" y2="76" marker-end="url(#ap-punta)" />
+			<line class="f-linia" x1="192" y1="22" x2="252" y2="76" marker-end="url(#ap-punta)" />
+		</g>
+		<g>
+			<rect class="f-caixa" x="45" y="78" width="66" height="28" /><line class="f-linia" x1="63" y1="78" x2="63" y2="106" /><line class="f-linia" x1="93" y1="78" x2="93" y2="106" />
+			<text class="f-text" x="78" y="92">3</text>
+			<circle class="f-punt" cx="54" cy="92" r="2.5" /><circle class="f-punt" cx="102" cy="92" r="2.5" />
+			<line class="f-linia" x1="54" y1="92" x2="38" y2="146" marker-end="url(#ap-punta)" />
+			<line class="f-linia" x1="102" y1="92" x2="118" y2="146" marker-end="url(#ap-punta)" />
+		</g>
+		<g>
+			<rect class="f-caixa" x="219" y="78" width="66" height="28" /><line class="f-linia" x1="237" y1="78" x2="237" y2="106" /><line class="f-linia" x1="267" y1="78" x2="267" y2="106" />
+			<text class="f-text" x="252" y="92">8</text>
+			<line class="f-linia" x1="221" y1="104" x2="235" y2="80" />
+			<circle class="f-punt" cx="276" cy="92" r="2.5" />
+			<line class="f-linia" x1="276" y1="92" x2="290" y2="146" marker-end="url(#ap-punta)" />
+		</g>
+		<g>
+			<rect class="f-caixa" x="5" y="148" width="66" height="28" /><line class="f-linia" x1="23" y1="148" x2="23" y2="176" /><line class="f-linia" x1="53" y1="148" x2="53" y2="176" />
+			<text class="f-text" x="38" y="162">1</text>
+			<line class="f-linia" x1="7" y1="174" x2="21" y2="150" /><line class="f-linia" x1="55" y1="174" x2="69" y2="150" />
+		</g>
+		<g>
+			<rect class="f-caixa" x="85" y="148" width="66" height="28" /><line class="f-linia" x1="103" y1="148" x2="103" y2="176" /><line class="f-linia" x1="133" y1="148" x2="133" y2="176" />
+			<text class="f-text" x="118" y="162">4</text>
+			<line class="f-linia" x1="87" y1="174" x2="101" y2="150" /><line class="f-linia" x1="135" y1="174" x2="149" y2="150" />
+		</g>
+		<g>
+			<rect class="f-caixa" x="257" y="148" width="66" height="28" /><line class="f-linia" x1="275" y1="148" x2="275" y2="176" /><line class="f-linia" x1="305" y1="148" x2="305" y2="176" />
+			<text class="f-text" x="290" y="162">9</text>
+			<line class="f-linia" x1="259" y1="174" x2="273" y2="150" /><line class="f-linia" x1="307" y1="174" x2="321" y2="150" />
+		</g>
+	</svg>
+</Figura>
+
+<Nota titol="Al chuletari">
+Al chuletari, els nodes de l'arbre tenen el valor (`info`) i dos punters `segE` i `segD`, que valen `NULL` si no hi ha fill. Exactament aquesta estructura, amb els mateixos noms.
+</Nota>
+
+## La classe
+
+La classe guarda un punter a l'arrel i, com que és un tipus recursiu, les operacions es fan amb **funcions recursives privades sobre `node_arbre*`**, que les públiques criden amb l'arrel.
+
+```cpp
+template <class T>
+class Arbre {
+private:
+    struct node_arbre {
+        T info;
+        node_arbre* segE;
+        node_arbre* segD;
+    };
+    node_arbre* primer_node;  // nullptr si l'arbre és buit
+    // Invariant: primer_node és nullptr o apunta a l'arrel d'un arbre de nodes: cada node, tret
+    //            de l'arrel, és fill d'un sol pare, i l'arrel no és fill de ningú; cap node
+    //            no és compartit amb cap altre Arbre.
+
+    static int mida(node_arbre* p) {
+        if (p == nullptr) return 0;
+        return 1 + mida(p->segE) + mida(p->segD);
+    }
+
+public:
+    Arbre() {
+        primer_node = nullptr;
+    }
+    int mida() const {
+        return mida(primer_node);
+    }
+
+    // Pre: cert. Post: retorna si el p.i. és buit.
+    bool es_buit() const {
+        return primer_node == nullptr;
+    }
+
+    // Pre: el p.i. no és buit. Post: retorna el valor de l'arrel.
+    T arrel() const {
+        return primer_node->info;
+    }
+    ...
+};
+```
+
+Fixa't que `mida(node_arbre* p)` és la mateixa funció que vas escriure amb `BinTree`, canviant `a.empty()` per `p == nullptr`, `a.left()` per `p->segE` i `a.value()` per `p->info`. El patró recursiu dels arbres no canvia: el que canvia és la representació.
+
+### Modificar sense reconstruir
+
+Com que tenim accés als nodes, podem **canviar-los**. Sumar $k$ a tots els valors ja no crea cap node:
+
+```cpp
+static void suma(node_arbre* p, const T& k) {
+    if (p != nullptr) {
+        p->info += k;
+        suma(p->segE, k);
+        suma(p->segD, k);
+    }
+}
+```
+
+I fer el mirall és intercanviar els dos punters de cada node:
+
+```cpp
+static void mirall(node_arbre* p) {
+    if (p != nullptr) {
+        node_arbre* aux = p->segE;
+        p->segE = p->segD;
+        p->segD = aux;
+        mirall(p->segE);
+        mirall(p->segD);
+    }
+}
+```
+
+Compara-ho amb la versió de `BinTree` del [tema d'arbres](/pro2/arbres/arbres-binaris), que havia de construir un arbre nou sencer.
+
+## Errors habituals
+
+<Compte titol="Confondre l'arbre buit amb una fulla">
+L'arbre buit és `primer_node == nullptr`; una fulla és un node amb `segE` i `segD` a `nullptr`. Comprova sempre `p != nullptr` abans de mirar `p->segE`.
+</Compte>

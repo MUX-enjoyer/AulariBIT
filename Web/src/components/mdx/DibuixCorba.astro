@@ -1,0 +1,108 @@
+---
+// <DibuixCorba x={[1, 64]} y={[0, 70]} series={[{ nom: 'Ideal', punts: [[1, 1], [64, 64]], estil: 'ideal' }]} />
+// Una gràfica de línies senzilla. Cada sèrie té un nom (surt al final de la línia) i un estil:
+//   ideal (indi discontinu, la referència), a (indi amb cercles), b (indi puntejat amb quadrats),
+//   c (indi fi amb triangles) i clau (corall amb cercles: la que s'ha de mirar).
+// sostres: rectes horitzontals corall discontínues amb un text (p. ex. el sostre d'Amdahl).
+// verticals: el mateix, però verticals (p. ex. un any). etiquetesY: el text de cada marca de l'eix vertical
+// (p. ex. { 3: '10³' } per a una escala logarítmica).
+// marquesX / marquesY: valors on van les divisions dels eixos. etiquetaX / etiquetaY: noms dels eixos.
+import Embolcall from './Embolcall.astro';
+import { enumera } from './dibuix';
+
+interface Serie {
+	nom: string;
+	punts: [number, number][];
+	estil?: 'ideal' | 'a' | 'b' | 'c' | 'clau';
+	/** On posar el nom: al final de la línia (per defecte) o a sobre d'un punt concret [x, y] */
+	on?: [number, number];
+}
+interface Props {
+	x: [number, number];
+	y: [number, number];
+	series: Serie[];
+	sostres?: { y: number; text: string }[];
+	verticals?: { x: number; text: string }[];
+	etiquetesY?: Record<number, string>;
+	marquesX?: number[];
+	marquesY?: number[];
+	etiquetaX?: string;
+	etiquetaY?: string;
+	titol?: string;
+	ample?: number;
+	alcada?: number;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	nu?: boolean;
+}
+const { x: rx, y: ry, series, sostres = [], verticals = [], etiquetesY = {}, marquesX = [], marquesY = [], etiquetaX, etiquetaY, titol, ample = 340, alcada = 230, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const ML = 46;
+const MB = etiquetaX ? 40 : 24;
+const MT = titol ? 28 : 10;
+const MR = 92;
+const W = ample;
+const H = alcada;
+const px = (v: number) => ML + ((v - rx[0]) / (rx[1] - rx[0])) * (W - ML - MR);
+const py = (v: number) => MT + (1 - (v - ry[0]) / (ry[1] - ry[0])) * (H - MT - MB);
+const classe = (e?: string) => (e === 'clau' ? 'f-linia-corall' : e === 'ideal' ? 'f-linia-suau' : 'f-linia');
+const estilLinia = (e?: string) =>
+	e === 'ideal' ? 'stroke-dasharray: 6 4; stroke-width: 1.5' : e === 'b' ? 'stroke-dasharray: 3 3; stroke-width: 2' : e === 'c' ? 'stroke-width: 1.2' : 'stroke-width: 2';
+const descripcio = alt ?? `Gràfica${titol ? ` «${titol}»` : ''}: ${enumera(series.map((s) => `${s.nom} (${s.punts.map((p) => `${p[0]}→${Math.round(p[1] * 100) / 100}`).join(', ')})`))}.`;
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${W} ${H}`} width={W} role="img" aria-label={descripcio}>
+		{titol && <text class="f-titol" x={(ML + W - MR) / 2} y="11" style="font-size: 14px">{titol}</text>}
+		{marquesY.map((v) => (
+			<g>
+				<line class="f-graella" x1={ML} y1={py(v)} x2={W - MR} y2={py(v)} />
+				<text class="f-petit f-final" x={ML - 6} y={py(v)}>{etiquetesY[v] ?? v}</text>
+			</g>
+		))}
+		{marquesX.map((v) => (
+			<g>
+				<line class="f-graella" x1={px(v)} y1={MT} x2={px(v)} y2={H - MB} />
+				<text class="f-petit" x={px(v)} y={H - MB + 11}>{v}</text>
+			</g>
+		))}
+		<path class="f-linia" d={`M${ML},${MT} V${H - MB} H${W - MR}`} />
+		{sostres.map((st) => (
+			<g>
+				<line class="f-linia-corall" x1={ML} y1={py(st.y)} x2={W - MR} y2={py(st.y)} style="stroke-dasharray: 6 4; stroke-width: 1.5" />
+				<text class="f-etiqueta-forta f-inici" x={W - MR + 7} y={py(st.y)} style="font-family: var(--font-text); font-size: 12px">{st.text}</text>
+			</g>
+		))}
+		{verticals.map((v) => (
+			<g>
+				<line class="f-linia-corall" x1={px(v.x)} y1={MT} x2={px(v.x)} y2={H - MB} style="stroke-dasharray: 6 4; stroke-width: 1.5" />
+				<text class="f-etiqueta-forta f-final" x={px(v.x) - 5} y={MT + 8} style="font-family: var(--font-text); font-size: 12px">{v.text}</text>
+			</g>
+		))}
+		{etiquetaX && <text class="f-etiqueta" x={(ML + W - MR) / 2} y={H - 8} style="font-size: 12px">{etiquetaX}</text>}
+		{etiquetaY && (
+			<text class="f-etiqueta" x="11" y={(MT + H - MB) / 2} transform={`rotate(-90 11 ${(MT + H - MB) / 2})`} style="font-size: 12px">
+				{etiquetaY}
+			</text>
+		)}
+		{
+			series.map((s) => {
+				const d = s.punts.map((p, i) => `${i ? 'L' : 'M'}${px(p[0])},${py(p[1])}`).join(' ');
+				const fi = s.on ?? s.punts[s.punts.length - 1];
+				return (
+					<g>
+						<path class={classe(s.estil)} d={d} style={estilLinia(s.estil)} />
+						{s.estil === 'a' && s.punts.map((p) => <circle class="f-punt" cx={px(p[0])} cy={py(p[1])} r="3" />)}
+						{s.estil === 'clau' && s.punts.map((p) => <circle class="f-ressalt" cx={px(p[0])} cy={py(p[1])} r="3" style="stroke-width: 1" />)}
+						{s.estil === 'c' && s.punts.map((p) => <path class="f-punt" d={`M${px(p[0])},${py(p[1]) - 4} l3.5,6 h-7 z`} />)}
+						{s.estil === 'b' && s.punts.map((p) => <rect class="f-caixa" x={px(p[0]) - 3} y={py(p[1]) - 3} width="6" height="6" style="fill: var(--fons)" />)}
+						<text class={s.estil === 'clau' ? 'f-etiqueta-forta f-inici' : 'f-etiqueta f-inici'} x={px(fi[0]) + 7} y={py(fi[1])} style="font-family: var(--font-text); font-size: 12px">
+							{s.nom}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

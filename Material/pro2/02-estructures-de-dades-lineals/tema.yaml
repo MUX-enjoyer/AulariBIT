@@ -1,0 +1,3 @@
+numero: 2
+titol: "Estructures de dades lineals"
+resum: "Piles, cues, llistes i diccionaris: les estructures de la STL que guarden elements, com recórrer-les amb iteradors i com fer-ne classes genèriques."

@@ -1,0 +1,266 @@
+---
+titol: "Consolidació"
+numero: 4
+resum: "Repàs de tot el tema en una sola pàgina: el patró recursiu dels arbres, els quatre recorreguts, les diferències entre binaris i generals i els errors més habituals. I exercicis en format d'examen."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## El tema en una pàgina
+
+| Capítol | La idea clau |
+|---|---|
+| [Arbres binaris](/pro2/arbres/arbres-binaris) | Un arbre binari és buit o un node amb dos fills que són arbres binaris. `BinTree`: `empty`, `value`, `left`, `right`, tot $\Theta(1)$ i immutable. Les funcions són recursives: cas buit + combinar els dos fills. |
+| [Recorreguts](/pro2/arbres/recorreguts-d-arbres) | Preordre (arrel primer), inordre (arrel enmig), postordre (arrel al final): recursius. Per nivells: amb una cua. |
+| [Arbres generals](/pro2/arbres/arbres-generals) | Cada node té una seqüència de fills no buits. `Tree`: `num_children`, `child(i)`. Les funcions recursives porten un bucle sobre els fills. |
+
+### Binaris i generals, cara a cara
+
+| | `BinTree<T>` | `Tree<T>` |
+|---|---|---|
+| Fills de cada node | Exactament dos (que poden ser buits) | Qualsevol nombre (cap de buit) |
+| Accedir als fills | `a.left()`, `a.right()` | `a.child(i)`, amb `0 <= i < a.num_children()` |
+| Una fulla és… | un node amb els dos fills buits | un node amb `num_children() == 0` |
+| Patró recursiu | `f(a.left())` i `f(a.right())` | un bucle amb `f(a.child(i))` |
+| Recorreguts | pre, in, post i per nivells | pre, post i per nivells (l'inordre no té sentit) |
+
+### El patró, en una figura
+
+<Figura miniatura peu="Per a qualsevol funció sobre un arbre: decideix què val l'arbre buit, i com es combina l'arrel amb els resultats dels fills, suposant que la recursió ja els ha calculat bé.">
+	<svg viewBox="0 0 320 170" width="320" role="img" aria-label="Esquema del patró recursiu: l'arrel x, amb dos subarbres dibuixats com a triangles. De cada triangle surt una fletxa cap a f del fill, que ja està calculat. A dalt, combinar x amb els dos resultats dona f de l'arbre.">
+		<defs>
+			<marker id="c3-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<circle class="f-ressalt" cx="160" cy="30" r="18" />
+		<text class="f-text-ressalt" x="160" y="30">x</text>
+		<line class="f-linia" x1="148" y1="44" x2="100" y2="80" />
+		<line class="f-linia" x1="172" y1="44" x2="220" y2="80" />
+		<path class="f-caixa" d="M100,80 L60,150 L140,150 Z" />
+		<text class="f-text" x="100" y="138" style="font-size: 12px">esquerre</text>
+		<path class="f-caixa" d="M220,80 L180,150 L260,150 Z" />
+		<text class="f-text" x="220" y="138" style="font-size: 12px">dret</text>
+		<text class="f-etiqueta-forta" x="40" y="100">f(e)</text>
+		<text class="f-etiqueta-forta" x="285" y="100">f(d)</text>
+		<path class="f-linia-suau" d="M40,88 C40,50 100,30 138,30" marker-end="url(#c3-punta)" />
+		<path class="f-linia-suau" d="M285,88 C285,50 220,30 182,30" marker-end="url(#c3-punta)" />
+		<text class="f-etiqueta" x="160" y="165">f(buit) = cas base</text>
+	</svg>
+</Figura>
+
+## Errors habituals de tot el tema
+
+- **`value()`, `left()` o `right()` d'un arbre buit.** Comença sempre per `if (a.empty())`.
+- **Cas base només per a les fulles**: si l'arbre (o un fill) és buit, peta. El cas base és el buit; les fulles, si cal, després.
+- **Fills buits en un arbre general**: no n'hi ha mai. I `child(i)` va de 0 a `num_children() - 1`.
+- **Llegir els fills dins dels paràmetres** d'una constructora (`BinTree<int>(x, llegeix(), llegeix())`): l'ordre d'avaluació no està garantit.
+- **Confondre els recorreguts**: pre, in, post diu on va l'arrel.
+- **Posar fills buits a la cua** del recorregut per nivells.
+- **Comprovar una propietat només entre pare i fill** quan l'enunciat parla de tots els descendents (vegeu l'exercici de l'arbre de cerca).
+
+## Exercicis d'examen
+
+<Exercici titol="És un arbre de cerca?">
+Un **arbre binari de cerca** és un arbre on, per a **cada** node, tots els valors del seu subarbre esquerre són més petits que el del node, i tots els del dret, més grans. Escriu una funció que digui si un `BinTree<int>` ho és.
+
+Compte: aquesta funció **no** és correcta. Per què?
+
+```cpp
+bool es_cerca(const BinTree<int>& a) {
+    if (a.empty()) return true;
+    if (not a.left().empty() and a.left().value() >= a.value()) return false;
+    if (not a.right().empty() and a.right().value() <= a.value()) return false;
+    return es_cerca(a.left()) and es_cerca(a.right());
+}
+```
+
+<Solucio>
+La funció només compara cada node amb els seus **fills**, però la definició parla de **tots** els descendents. Aquest arbre la passa i no és de cerca:
+
+<DibuixArbre arbre="(5 (3 1 6) (8 . 9))" ressalta={[6]} peu="El 6 és més gran que el 3 (el seu pare), però és al subarbre esquerre del 5: hauria de ser més petit que 5." />
+
+Solució: cada node ha d'estar dins d'un **interval** que depèn de tots els seus avantpassats. Quan baixes a l'esquerra d'un node $x$, el màxim permès passa a ser $x$; quan baixes a la dreta, el mínim passa a ser $x$. Com que la funció necessita aquests dos paràmetres de més, fem una **immersió**:
+
+```cpp
+// Pre: cert. Post: retorna si a és un arbre de cerca amb tots els valors > mn i < mx.
+bool es_cerca(const BinTree<int>& a, long long mn, long long mx) {
+    if (a.empty()) return true;
+    int x = a.value();
+    return mn < x and x < mx and es_cerca(a.left(), mn, x) and es_cerca(a.right(), x, mx);
+}
+
+// Pre: cert. Post: retorna si a és un arbre binari de cerca (sense repetits).
+bool es_cerca(const BinTree<int>& a) {
+    return es_cerca(a, LLONG_MIN, LLONG_MAX);
+}
+```
+
+Els límits inicials (`LLONG_MIN` i `LLONG_MAX`, de `<climits>`) són més petits i més grans que qualsevol `int` (per això `long long`). Cost $\Theta(n)$.
+
+Una altra solució: l'inordre d'un arbre de cerca ha de ser estrictament creixent.
+</Solucio>
+</Exercici>
+
+<Exercici titol="L'arbre de sumes">
+Escriu una acció que, donat un arbre binari `a`, construeixi un arbre `r` amb la mateixa forma on cada node valgui la suma de tots els valors del seu subarbre a `a`. Ha de costar $\Theta(n)$.
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" peu="L'arbre a…" />
+<DibuixArbre arbre="(30 (8 1 4) (17 . 9))" peu="…i el seu arbre de sumes." />
+
+<Solucio>
+La temptació és fer servir la funció `suma` del [primer capítol](/pro2/arbres/arbres-binaris) per a cada node. Però llavors cada node torna a sumar tot el seu subarbre: $\Theta(n^2)$ en el cas pitjor.
+
+Millor: que la recursió retorni **dues coses alhora**, l'arbre de sumes i la suma total, perquè el pare aprofiti la suma dels fills.
+
+```cpp
+// Pre: cert.
+// Post: s és la suma de tots els valors de a, i r és un arbre amb la forma de a on
+//       cada node val la suma del seu subarbre.
+void sumes(const BinTree<int>& a, BinTree<int>& r, int& s) {
+    if (a.empty()) {
+        r = BinTree<int>();
+        s = 0;
+    }
+    else {
+        BinTree<int> re, rd;
+        int se, sd;
+        sumes(a.left(), re, se);
+        sumes(a.right(), rd, sd);
+        s = a.value() + se + sd;
+        r = BinTree<int>(s, re, rd);
+    }
+}
+```
+
+És un postordre: primer els fills, després l'arrel. Cada node fa una feina constant: $\Theta(n)$. Retornar més resultats per no recalcular és una tècnica que veuràs a [Millores d'eficiència](/pro2/eficiencia/millores-d-eficiencia).
+</Solucio>
+</Exercici>
+
+<Exercici titol="Un camí amb suma k">
+Escriu una funció que digui si hi ha algun camí **de l'arrel a una fulla** on la suma dels valors sigui exactament $k$. Amb l'arbre del capítol: 9 (5 + 3 + 1), 12 i 22 sí; 13 no (5 + 8 = 13, però el 8 no és una fulla).
+
+<Solucio>
+A cada pas, restem el valor del node a $k$ i busquem als fills un camí amb la resta. Quan arribem a una fulla, la resta ha de ser 0.
+
+```cpp
+// Pre: cert. Post: retorna si hi ha algun camí de l'arrel a una fulla de a amb suma k.
+bool cami_suma(const BinTree<int>& a, int k) {
+    if (a.empty()) return false;
+    int resta = k - a.value();
+    if (a.left().empty() and a.right().empty()) return resta == 0;
+    return cami_suma(a.left(), resta) or cami_suma(a.right(), resta);
+}
+```
+
+El detall clau és el cas de la fulla. Sense ell, l'única manera d'acabar seria al cas buit, que hauria de retornar `resta == 0`. Però llavors, amb $k = 13$, el 8 (que només té fill dret) cridaria `cami_suma(a.left(), 0)` amb el fill esquerre buit i retornaria cert: un camí que acaba al 8, que no és una fulla. Per això el buit retorna sempre `false` i només la fulla mira la resta.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Què escriu?">
+Què escriu aquesta acció amb l'arbre general $1$ amb fills $2$, $3$ (amb fills $5$, $6$, $7$) i $4$? Quin recorregut és, i quin cost té?
+
+<DibuixArbre arbre="(1 2 (3 5 6 7) 4)" binari={false} />
+
+```cpp
+// Pre: a no és buit.
+void misteri(const Tree<int>& a) {
+    cout << a.value();
+    if (a.num_children() > 0) {
+        cout << '(';
+        for (int i = 0; i < a.num_children(); ++i) {
+            if (i > 0) cout << ' ';
+            misteri(a.child(i));
+        }
+        cout << ')';
+    }
+}
+```
+
+<Solucio>
+Escriu `1(2 3(5 6 7) 4)`.
+
+És un **preordre**: el valor de cada node surt abans que els dels seus fills. Els parèntesis tanquen els fills de cada node, així que el text descriu l'arbre sencer i es podria tornar a llegir. Les fulles no porten parèntesis perquè no entren a l'`if`.
+
+Cost $\Theta(n)$: cada node s'escriu una vegada, i el bucle fa en total tantes voltes com fills hi ha, és a dir, $n - 1$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Nodes dominants">
+En un arbre general, un node és **dominant** si el seu valor és més gran que el de tots els seus descendents (les fulles ho són sempre). Escriu una funció que compti els nodes dominants d'un arbre no buit, visitant cada node una sola vegada.
+
+<DibuixArbre arbre="(7 (2 9) 5 (6 1 3))" binari={false} ressalta={[9, 5, 6, 1, 3]} peu="Els dominants, en corall: les quatre fulles i el 6 (més gran que l'1 i el 3). El 2 no ho és (té el 9 a sota) i el 7 tampoc." />
+
+<Solucio>
+Per saber si un node és dominant cal el **màxim dels seus descendents**. Si el calculéssim amb una funció a part per a cada node, visitaríem molts nodes moltes vegades. En lloc d'això, la funció retorna el recompte i, en un paràmetre de sortida, el màxim del subarbre:
+
+```cpp
+// Pre: a no és buit.
+// Post: retorna quants nodes de a són més grans que tots els seus descendents;
+//       m és el valor més gran de a.
+int dominants(const Tree<int>& a, int& m) {
+    int n = 0;
+    int mdesc = 0;       // el valor més gran dels descendents
+    bool algun = false;  // si ja hem vist algun descendent
+    for (int i = 0; i < a.num_children(); ++i) {
+        int mf;
+        n += dominants(a.child(i), mf);
+        if (not algun or mf > mdesc) mdesc = mf;
+        algun = true;
+    }
+    if (not algun or a.value() > mdesc) ++n;  // una fulla sempre ho és
+    m = (algun and mdesc > a.value()) ? mdesc : a.value();
+    return n;
+}
+```
+
+La variable `algun` evita haver d'inventar un valor inicial per a `mdesc` («menys infinit»): si no hi ha descendents, no hi ha màxim. Cost $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="L'amplada">
+L'**amplada** d'un arbre és el nombre més gran de nodes que hi ha en un mateix nivell. Escriu una funció que la calculi per a un arbre binari, fent servir una cua. Amb l'arbre del capítol, 3.
+
+<Solucio>
+El truc és processar la cua **nivell per nivell**: just quan comencem un nivell, la cua conté exactament els nodes d'aquest nivell. En traiem tants com n'hi havia i hi posem els seus fills (que són tots del nivell següent).
+
+```cpp
+// Pre: cert. Post: retorna el nombre més gran de nodes que hi ha en un mateix nivell de a.
+int amplada(const BinTree<int>& a) {
+    if (a.empty()) return 0;
+    int millor = 0;
+    queue<BinTree<int>> c;
+    c.push(a);
+    while (not c.empty()) {
+        int n = c.size();  // tots els de la cua són del mateix nivell
+        millor = max(millor, n);
+        for (int i = 0; i < n; ++i) {
+            BinTree<int> t = c.front();
+            c.pop();
+            if (not t.left().empty()) c.push(t.left());
+            if (not t.right().empty()) c.push(t.right());
+        }
+    }
+    return millor;
+}
+```
+
+És important guardar `c.size()` a `n` **abans** del `for`: dins del bucle la mida canvia (hi entren els fills). Cost $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Reconstrueix-lo a mà">
+D'un arbre binari amb valors diferents en coneixes el **postordre**, $[4, 7, 5, 2, 6, 3, 1]$, i l'**inordre**, $[4, 2, 7, 5, 1, 3, 6]$. Dibuixa'l.
+
+<Solucio>
+Al postordre, l'arrel és l'**últim**: l'1. A l'inordre, l'1 separa el fill esquerre, $[4, 2, 7, 5]$, del dret, $[3, 6]$. Al postordre, els 4 primers són de l'esquerre ($[4, 7, 5, 2]$) i els 2 següents del dret ($[6, 3]$).
+
+- Esquerre: postordre $[4, 7, 5, 2]$ → arrel 2. Inordre $[4, 2, 7, 5]$: a l'esquerra del 2, el 4; a la dreta, $[7, 5]$. Aquest últim: postordre $[7, 5]$ → arrel 5, i a l'inordre el 7 és a l'esquerra del 5.
+- Dret: postordre $[6, 3]$ → arrel 3. Inordre $[3, 6]$: el 6 és a la dreta del 3.
+
+<DibuixArbre arbre="(1 (2 4 (5 7 .)) (3 . 6))" />
+
+És l'arbre del primer exercici de [Recorreguts](/pro2/arbres/recorreguts-d-arbres). Amb el postordre i l'inordre, com amb el preordre i l'inordre, l'arbre queda determinat.
+</Solucio>
+</Exercici>

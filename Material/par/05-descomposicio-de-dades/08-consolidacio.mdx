@@ -1,0 +1,31 @@
+---
+titol: "Consolidació"
+numero: 8
+resum: "Tot el que hauries de saber del tema 5: els objectius d'una bona descomposició de dades, les estratègies geomètriques i com evitar el false sharing."
+estat: esborrany
+paginaPdf: 53
+autors:
+  - roger-bitlloch
+---
+
+**Objectius:**
+
+- Balanceig de càrrega: generar tasques amb temps de còmput similar (no només el mateix nombre d'iteracions).
+- Maximitzar la localitat de dades (cache i NUMA).
+- Minimitzar dades compartides entre tasques → menys tràfic de coherència.
+- Minimitzar volum i freqüència de transmissions.
+- Minimitzar zones molt concurrents (*hot spots*) → usar reduccions.
+- Solapar transmissions per amagar-ne l'*overhead*.
+
+**Estratègies de descomposició geomètrica:**
+
+- **Block**: cada processador executa un rang contigu. Molt bona localitat, poc tràfic de coherència. Mal balanceig si el cost per iteració no és uniforme.
+- **Cyclic**: iteracions saltejades. Excel·lent balanceig, però mala localitat i alt risc de false sharing.
+- **Block-Cyclic**: compromís entre ambdues. Triar `BS` alineat amb la línia de cache per evitar false sharing i maximitzar localitat.
+- **Matrius**: millor per files que per columnes, perquè es guarden per files (*row-major*).
+
+**False sharing i solucions:**
+
+- Alinear `BS` a la línia de cache.
+- Block-cyclic en lloc de cyclic.
+- Padding (afegir espai entre variables de threads diferents), i que les dades comencin alineades a una línia.

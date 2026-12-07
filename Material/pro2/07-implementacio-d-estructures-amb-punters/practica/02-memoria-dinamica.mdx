@@ -1,0 +1,311 @@
+---
+titol: "Memòria dinàmica"
+numero: 2
+resum: "Comprova que saps passar del dibuix de la memòria al codi, reconèixer els dos grans errors (les fuites i els punters penjants) i fer servir `delete` només on toca."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Quina instrucció toca?">
+Quina instrucció porta la memòria del primer dibuix al segon?
+Els dibuixos ensenyen **tota** la memòria dinàmica, també les dades on ja no arriba cap punter.
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }]} peu="Abans" />
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 3 }]} peu="Després" />
+
+<Opcio bona>
+`*q = *p;`
+</Opcio>
+
+<Opcio>
+`q = p;`
+
+<Explicacio>
+`q = p` canvia la fletxa de `q`, no cap dada.
+Dibuixa com quedaria: a quantes caselles arriba alguna fletxa? Compara-ho amb el dibuix de després.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`q = new int(*p);`
+
+<Explicacio>
+Amb `new` apareix una casella nova a la memòria dinàmica, i `q` hi passa a apuntar. I la casella on apuntava abans, què se'n fa?
+Compta les caselles del dibuix de després.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`*p = *q;`
+
+<Explicacio>
+Aquesta instrucció escriu a l'altra banda de `p`.
+Mira quina de les dues caselles ha canviat entre el dibuix d'abans i el de després.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Entre els dos dibuixos, les fletxes són les mateixes: només ha canviat el **valor** de la casella on apunta `q`, que passa de 5 a 3.
+Per canviar la dada de l'altra banda de la fletxa cal `*q = …`, i el 3 és el que hi ha a l'altra banda de `p`: `*q = *p;`.
+
+Cada una de les altres deixaria un altre dibuix:
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'a' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }]} peu="q = p; dues fletxes al 3, i el 5 sense cap punter (fuita)." />
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'c' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }, { id: 'c', valor: 3 }]} peu="q = new int(*p); un 3 nou, i el 5 sense cap punter (fuita)." />
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 5 }, { id: 'b', valor: 5 }]} peu="*p = *q; canvia la casella de p, no la de q." />
+</Justificacio>
+</Tria>
+
+<Escriu titol="Quantes fuites?" resposta="1">
+Quants enters de la memòria dinàmica s'han perdut (són fuites) quan acaba aquest fragment?
+
+```cpp
+int* p = new int(1);
+int* q = new int(2);
+int* r = p;
+p = q;
+q = new int(3);
+r = q;
+```
+
+<Explicacio valor="0">
+Una fuita no la fa cap `delete` equivocat: la fa **perdre l'últim punter** que arribava a una dada.
+Torna a seguir les fletxes línia a línia i mira, al final, quines caselles s'han quedat sense cap fletxa.
+</Explicacio>
+
+<Explicacio valor="2">
+Quan `q` passa a apuntar al 3, el 2 no es queda necessàriament sense punter: n'hi pot haver un altre.
+Mira què ha fet abans la línia `p = q`.
+</Explicacio>
+
+<Explicacio valor="3">
+Un `new` sense el seu `delete` encara no és una fuita: ho és quan **ja no hi arriba cap punter**, i llavors ja no es podrà alliberar mai.
+Al final del fragment, a quins enters encara arriba alguna fletxa?
+</Explicacio>
+
+<Explicacio>
+Segueix cada punter línia a línia i, al final, mira a quins enters no arriba cap fletxa.
+</Explicacio>
+
+<Justificacio>
+Una dada és una fuita quan s'ha perdut l'últim punter que hi arribava, sense haver-ne fet `delete`.
+
+<PasAPas
+	titol="On és la fuita?"
+	codi={`int* p = new int(1);
+int* q = new int(2);
+int* r = p;
+p = q;
+q = new int(3);
+r = q;`}
+>
+	<Pas linia="1-3" text="`p` i `r` apunten a l'1; `q`, al 2.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }, { nom: 'r', a: 'a' }]} heap={[{ id: 'a', valor: 1 }, { id: 'b', valor: 2 }]} />
+	</Pas>
+	<Pas linia="4" text="`p = q`: `p` passa al 2. A l'1 encara hi arriba `r`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: 'b' }, { nom: 'r', a: 'a' }]} heap={[{ id: 'a', valor: 1 }, { id: 'b', valor: 2 }]} />
+	</Pas>
+	<Pas linia="5" text="`q = new int(3)`: `q` apunta al 3 nou. Al 2 encara hi arriba `p`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: 'c' }, { nom: 'r', a: 'a' }]} heap={[{ id: 'a', valor: 1 }, { id: 'b', valor: 2 }, { id: 'c', valor: 3 }]} ressalta={['c']} />
+	</Pas>
+	<Pas linia="6" text="`r = q`: ningú no apunta a l'1. És una **fuita**: ja no el podràs alliberar mai.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: 'c' }, { nom: 'r', a: 'c' }]} heap={[{ id: 'a', valor: 1 }, { id: 'b', valor: 2 }, { id: 'c', valor: 3 }]} />
+	</Pas>
+</PasAPas>
+
+N'hi ha **una**: l'1.
+Per evitar-la, caldria `delete r;` abans de `r = q;` (`r` era l'únic punter que hi arribava).
+</Justificacio>
+</Escriu>
+
+<Classifica titol="Correcte, fuita o punter penjant?">
+Posa cada fragment al seu grup.
+«Correcte» vol dir que, al final, no hi ha cap fuita i no es fa servir cap dada alliberada.
+
+<Grup nom="correcte">Correcte</Grup>
+<Grup nom="fuita">Fuita</Grup>
+<Grup nom="penjant">Punter penjant</Grup>
+
+<Peca va="fuita">
+```cpp
+int* q = new int(3);
+q = new int(5);
+delete q;
+```
+
+<Explicacio si="correcte">
+El `delete q` del final allibera la dada on apunta `q` **en aquell moment**.
+Quina és? I què ha passat amb l'altra?
+</Explicacio>
+
+<Explicacio si="penjant">
+Un punter penjant vol dir fer servir una dada que ja s'ha alliberat. Aquí, el `delete` és l'última cosa que es fa.
+Mira què passa amb el 3 a la segona línia.
+</Explicacio>
+</Peca>
+
+<Peca va="correcte">
+```cpp
+int* q = new int(3);
+delete q;
+q = new int(5);
+delete q;
+```
+
+<Explicacio si="fuita">
+Perquè fos una fuita, alguna dada s'hauria de quedar sense punter **abans** del seu `delete`.
+Mira en quin moment s'allibera el 3, i on apunta `q` llavors.
+</Explicacio>
+
+<Explicacio si="penjant">
+Després d'un `delete`, el que no es pot fer servir és **la dada** alliberada.
+El punter es pot tornar a fer apuntar a una altra dada. Què fa exactament la tercera línia?
+</Explicacio>
+</Peca>
+
+<Peca va="penjant">
+```cpp
+int* q = new int(3);
+int* r = q;
+delete q;
+cout << *r;
+```
+
+<Explicacio si="correcte">
+Això seria cert si `r` tingués el seu propi 3.
+Però `r = q` copia l'adreça. A quina dada arriba `*r` després del `delete q`?
+</Explicacio>
+
+<Explicacio si="fuita">
+El 3 sí que s'allibera, amb el `delete q`.
+Mira, en canvi, què es fa després amb aquell 3.
+</Explicacio>
+</Peca>
+
+<Peca va="correcte">
+```cpp
+int* q = new int(3);
+int* r = q;
+delete r;
+q = nullptr;
+```
+
+<Explicacio si="fuita">
+Això passaria si `q` i `r` tinguessin cada un la seva dada.
+Quantes dades crea aquest fragment?
+</Explicacio>
+
+<Explicacio si="penjant">
+Després del `delete`, `q` apunta a una dada alliberada, sí.
+Però fer servir un punter penjant vol dir llegir o escriure a l'altra banda de la fletxa. Què fa la línia `q = nullptr`?
+</Explicacio>
+</Peca>
+
+<Peca va="fuita">
+```cpp
+int* p = new int(3);
+int* q = new int(7);
+p = q;
+delete p;
+```
+
+<Explicacio si="correcte">
+El `delete p` allibera la dada on apunta `p` **en aquell moment**.
+Quantes dades crea el fragment, i quantes se n'alliberen?
+</Explicacio>
+
+<Explicacio si="penjant">
+Aquí no es fa servir res després del `delete`.
+Mira què passa amb el 3 a la tercera línia.
+</Explicacio>
+</Peca>
+
+<Peca va="penjant">
+```cpp
+int* p = new int(3);
+delete p;
+*p = 7;
+```
+
+<Explicacio si="correcte">
+Seria correcte si `p` no es fes servir després del `delete`.
+Mira la tercera línia: hi ha res a l'altra banda de la fletxa?
+</Explicacio>
+
+<Explicacio si="fuita">
+El 3 sí que s'allibera: hi ha el seu `delete`, i `p` hi arribava.
+Mira què es fa amb `p` després.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Fuita**: perds l'últim punter a una dada sense haver-ne fet `delete` (el 3 quan `q` o `p` passen a apuntar a una altra dada).
+- **Punter penjant**: fas servir una dada després del seu `delete` (llegir `*r` a través de l'altre punter, o escriure a `*p`).
+- **Correcte**: cada `new` té el seu `delete`, i després ningú no fa servir aquella dada. Que un punter apunti a una dada alliberada no és cap error mentre no la facis servir.
+</Justificacio>
+</Classifica>
+
+<Assenyala
+	titol="Un delete de més"
+	linia="5"
+	codi={`int x = 4;
+int* p = &x;
+int* q = new int(7);
+*q = *p;
+delete p;
+delete q;`}
+>
+Aquest fragment té una línia que falla. Toca-la.
+
+<Explicacio linia="4">
+`*q = *p` copia el 4 a la casella de `q`: totes dues caselles existeixen. És una còpia de valors, no de punters.
+</Explicacio>
+
+<Explicacio linia="6">
+`q` ve d'un `new`, i el seu `delete` és el primer i l'únic. Mira els altres `delete`.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Pregunta't, de cada `delete`, d'on ve la dada que allibera.
+</Explicacio>
+
+<Opcio bona>
+`x` no s'ha creat amb `new`, i `delete` només allibera memòria dinàmica.
+</Opcio>
+
+<Opcio>
+Deixa `q` apuntant a una dada alliberada, i `delete q` falla.
+
+<Explicacio>
+`p` i `q` no apunten a la mateixa dada: `*q = *p` copia un valor, no una adreça.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Després del `delete`, `x` es queda amb un valor indefinit.
+
+<Explicacio>
+`delete` no canvia el valor de cap variable normal. El problema és d'on ve la dada que es vol alliberar.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Fa una fuita: el 7 ja no es pot alliberar.
+
+<Explicacio>
+El 7 té el seu `delete` a la línia de sota, i `q` encara hi arriba.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`p` apunta a `x`, una variable normal: no s'ha creat amb `new`, i per tant no se'n pot fer `delete`. Es destrueix sola quan s'acaba el bloc on és declarada.
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: 'y' }]} heap={[{ id: 'x', nom: 'x', valor: 4 }, { id: 'y', valor: 4 }]} titols={['punters', 'dades']} peu="Abans dels delete: p apunta a x, una variable normal; q apunta a una dada creada amb new." />
+
+Només `delete q` és correcte: la dada de `q` sí que ve d'un `new`.
+</Justificacio>
+</Assenyala>

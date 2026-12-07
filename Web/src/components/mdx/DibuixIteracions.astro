@@ -1,0 +1,210 @@
+---
+// <DibuixIteracions n={14} nt={4} estrategia="block" />
+// Les iteracions d'un bucle (0 … n-1) en fila, pintades segons el thread que les fa (quatre intensitats d'indi,
+// de P0 la més clara a P3 la més fosca; a cada casella hi ha el número del thread perquè no calgui distingir colors).
+// estrategia: block (l'últim thread s'emporta el residu), block-repartit (el residu, d'un en un als primers),
+// cyclic, block-cyclic (amb bs). O bé `propietaris`, la llista explícita del thread de cada iteració.
+// linia: elements per línia de cache. Dibuixa les línies a sota i en ressalta (corall) les que comparteixen
+// threads diferents si falsSharing és cert.
+// cost: el cost de cada iteració; dibuixa una barra per iteració i, al costat, el total de cada thread.
+// grups: a dalt, la mida de cada tros contigu («P0: 3»); si tots els trossos són d'un element (cyclic), no
+// en surt cap (s'encavalcarien, i ja ho diuen els colors). titol: el nom de la fila, a l'esquerra.
+// Un `null` a propietaris és una casella que no és de ningú (padding), discontínua.
+// ressaltaThread: el thread que es pinta de corall (el que s'ha de mirar, p. ex. el que s'emporta el residu).
+// Amb cost, el thread amb més feina surt en corall a la llegenda. prefix: el text dels grups («P», «T», «tasca »).
+// ampleTitol: amplada fixa de la columna del títol (perquè quedin alineades diverses files dins d'una figura).
+// lletra: una lletra dins d'un cercle corall, a l'esquerra (opcions «A», «B»… d'un <Tria ordreFix>, com DibuixCaches pas).
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, nouId } from './dibuix';
+
+interface Props {
+	n: number;
+	nt?: number;
+	estrategia?: 'block' | 'block-repartit' | 'cyclic' | 'block-cyclic';
+	bs?: number;
+	propietaris?: (number | null)[];
+	linia?: number;
+	falsSharing?: boolean;
+	cost?: number[];
+	grups?: boolean;
+	indexs?: boolean;
+	/** Text de cada casella en lloc del número del thread */
+	textos?: string[];
+	titol?: string;
+	ampleTitol?: number;
+	lletra?: string;
+	ressaltaThread?: number;
+	prefix?: string;
+	ample?: number;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	/** Només el dibuix, sense <Figura> (per posar-ne uns quants junts) */
+	nu?: boolean;
+}
+const {
+	n,
+	nt = 4,
+	estrategia = 'block',
+	bs = 1,
+	propietaris,
+	linia,
+	falsSharing = false,
+	cost,
+	grups = false,
+	indexs = true,
+	textos,
+	titol,
+	ampleTitol,
+	lletra,
+	ressaltaThread,
+	prefix = 'P',
+	ample: W = 28,
+	peu,
+	alt,
+	miniatura = false,
+	nu = false,
+} = Astro.props;
+
+function propietari(i: number): number {
+	if (estrategia === 'cyclic') return i % nt;
+	if (estrategia === 'block-cyclic') return Math.floor(i / bs) % nt;
+	const BS = Math.floor(n / nt);
+	if (estrategia === 'block') return Math.min(Math.floor(i / BS), nt - 1);
+	const res = n % nt;
+	const llindar = res * (BS + 1);
+	return i < llindar ? Math.floor(i / (BS + 1)) : res + Math.floor((i - llindar) / BS);
+}
+const qui: (number | null)[] = propietaris ?? Array.from({ length: n }, (_, i) => propietari(i));
+const N = qui.length;
+
+const H = 26;
+const XT = ampleTitol ?? (titol ? ampladaText(titol, 14) * 0.85 + 18 : lletra ? 40 : 0);
+const X0 = XT + 4;
+const maxCost = cost ? Math.max(...cost) : 0;
+const HB = cost ? 120 : 0;
+// Trossos contigus del mateix thread
+const trossos: { t: number | null; de: number; fins: number }[] = [];
+qui.forEach((t, i) => {
+	const ultim = trossos[trossos.length - 1];
+	if (ultim && ultim.t === t) ultim.fins = i + 1;
+	else trossos.push({ t, de: i, fins: i + 1 });
+});
+const ambGrups = grups && trossos.some((t) => t.t !== null && t.fins - t.de > 1);
+const HG = ambGrups ? 24 : 0;
+const Y0 = 6 + HB + HG;
+const x = (i: number) => X0 + i * W;
+const yIdx = Y0 + H + 11;
+const yLin = Y0 + H + (indexs ? 24 : 8);
+const HL = linia ? 30 : 0;
+
+// Línies de cache i si les comparteixen threads diferents
+const linies = linia
+	? Array.from({ length: Math.ceil(N / linia) }, (_, k) => {
+			const ts = new Set(qui.slice(k * linia, (k + 1) * linia).filter((t) => t !== null));
+			return { de: k * linia, fins: Math.min(N, (k + 1) * linia), compartida: falsSharing && ts.size > 1 };
+		})
+	: [];
+const totals = cost ? Array.from({ length: nt }, (_, t) => cost.reduce((s, c, i) => s + (qui[i] === t ? c : 0), 0)) : [];
+const XTot = x(N) + 22;
+const ample = Math.max(x(N) + 8, cost ? XTot + 92 : 0);
+const alt_ = yLin + HL + 4;
+const id = nouId('iter');
+const maxTotal = Math.max(...totals);
+/** Classes de la casella i del text d'un thread (el ressaltat, en corall) */
+const cel = (t: number | null) => (t === null ? 'f-suau' : t === ressaltaThread ? 'f-ressalt' : `f-t${t % 4}`);
+const txt = (t: number | null) => (t === null ? 'f-petit' : t === ressaltaThread ? 'f-tt-corall' : `f-tt${t % 4}`);
+
+const nomEstrategia = propietaris ? '' : { block: 'block', 'block-repartit': 'block amb el residu repartit', cyclic: 'cyclic', 'block-cyclic': `block-cyclic amb BS=${bs}` }[estrategia];
+const descripcio =
+	alt ??
+	`${N} iteracions repartides entre ${nt} threads${nomEstrategia ? ` amb ${nomEstrategia}` : ''}: ` +
+		trossos.map((t) => (t.t === null ? `${t.de}–${t.fins - 1} buides` : `${t.fins - t.de > 1 ? `${t.de}–${t.fins - 1}` : t.de} a P${t.t}`)).join(', ') +
+		(linies.some((l) => l.compartida) ? `. Línies de cache compartides entre threads: ${linies.filter((l) => l.compartida).length}` : '') +
+		(cost ? `. Feina total: ${totals.map((s, t) => `P${t} ${s}`).join(', ')}` : '');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{lletra && (
+			<g>
+				<circle class="f-ressalt" cx="18" cy={Y0 + H / 2} r="15" />
+				<text class="f-text-ressalt" x="18" y={Y0 + H / 2}>{lletra}</text>
+			</g>
+		)}
+		{titol && (
+			<text class="f-etiqueta-forta f-final" x={XT} y={Y0 + H / 2} style="font-family: var(--font-text)">
+				{titol}
+			</text>
+		)}
+		{
+			cost &&
+				cost.map((c, i) => {
+					const h = (c / maxCost) * (HB - 8);
+					const t = qui[i];
+					return <rect class={cel(t)} x={x(i) + 3} y={Y0 - HG - 4 - h} width={W - 6} height={h} />;
+				})
+		}
+		{
+			cost &&
+				totals.map((s, t) => (
+					<g>
+						<rect class={s === maxTotal ? 'f-ressalt' : cel(t)} x={XTot} y={14 + t * 22} width="14" height="14" />
+						<text class={s === maxTotal ? 'f-etiqueta-forta f-inici' : 'f-etiqueta f-inici'} x={XTot + 20} y={21 + t * 22} style="font-size: 12px; font-family: var(--font-text)">
+							P{t}: {s}
+						</text>
+					</g>
+				))
+		}
+		{
+			ambGrups &&
+				trossos
+					.filter((t) => t.t !== null)
+					.map((t) => {
+						const a = x(t.de) + 2;
+						const b = x(t.fins) - 2;
+						const y = Y0 - 6;
+						return (
+							<g>
+								<path class="f-linia" style="stroke-width: 1" d={`M${a},${y} V${y - 5} H${b} V${y}`} />
+								<text class="f-petit" x={(a + b) / 2} y={y - 13}>
+									{prefix}{t.t}: {t.fins - t.de}
+								</text>
+							</g>
+						);
+					})
+		}
+		{
+			qui.map((t, i) => (
+				<g>
+					<rect class={cel(t)} x={x(i)} y={Y0} width={W} height={H} />
+					<text class={txt(t)} x={x(i) + W / 2} y={Y0 + H / 2}>
+						{textos ? textos[i] : t === null ? '' : t}
+					</text>
+					{indexs && (
+						<text class="f-petit" x={x(i) + W / 2} y={yIdx} style="font-size: 10px">
+							{i}
+						</text>
+					)}
+				</g>
+			))
+		}
+		{
+			linies.map((l, k) => {
+				const a = x(l.de) + 2;
+				const b = x(l.fins) - 2;
+				const y = yLin;
+				return (
+					<g>
+						<path class={l.compartida ? 'f-linia-corall' : 'f-linia'} style={l.compartida ? undefined : 'stroke-width: 1'} d={`M${a},${y} V${y + 5} H${b} V${y}`} />
+						<text class={l.compartida ? 'f-etiqueta-forta' : 'f-petit'} x={(a + b) / 2} y={y + 16} style="font-size: 11px">
+							{l.compartida ? `línia ${k} ✕` : `línia ${k}`}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

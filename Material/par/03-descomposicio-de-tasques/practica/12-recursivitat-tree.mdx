@@ -1,0 +1,278 @@
+---
+titol: "Descomposició recursiva: tree"
+numero: 12
+resum: "Comprova que saps quantes tasques crea l'estratègia tree, com es recullen els resultats amb `shared` i `taskwait`, en què es diferencia de leaf i què fa `final`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quantes tasques?" resposta="14">
+Una funció recursiva fa un arbre binari de crides: la crida inicial a la profunditat 0 i les fulles a la profunditat 3.
+
+Amb l'estratègia tree, sense cut-off, quantes tasques es creen?
+
+<Explicacio valor="15">
+15 són tots els nodes de l'arbre.
+Però la primera crida, qui la fa? És una tasca?
+</Explicacio>
+
+<Explicacio valor="8">
+8 són les fulles: és el que crearia leaf.
+A tree, també es creen tasques als nodes interns.
+</Explicacio>
+
+<Explicacio valor="7">
+7 són els nodes interns. Les fulles, a tree, són tasques?
+</Explicacio>
+
+<Explicacio>
+Un arbre binari de profunditat $d$ té $2^{d+1}-1$ nodes. Quins d'aquests són tasques?
+</Explicacio>
+
+<Justificacio>
+L'arbre té $2^{3+1}-1 = 15$ nodes. A tree, **cada crida** és una tasca menys la primera, que la fa el thread del `single`: **14** tasques.
+
+Gairebé el doble que les 8 de leaf.
+
+<DibuixRecursio estrategia="tree" nivells={3} peu="Cada caixa és una tasca, i és ella qui crea les tasques dels seus fills." />
+</Justificacio>
+</Escriu>
+
+<Omple
+	titol="Recollir els resultats"
+	llenguatge="c"
+	codi={`int rec(...) {
+  int tmp1 = 0, tmp2 = 0;
+  if (cond) return cas_base(...);
+
+  #pragma omp task ___
+  tmp1 = rec(...left...);
+
+  #pragma omp task shared(tmp2)
+  tmp2 = rec(...right...);
+
+  #pragma omp ___
+  return tmp1 + tmp2;
+}`}
+>
+Completa la funció perquè retorni la suma dels dos fills.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`shared(tmp1)`
+</Peca>
+
+<Peca va="2">
+`taskwait`
+</Peca>
+
+<Peca>
+`firstprivate(tmp1)`
+
+<Explicacio si="1">
+És el que passaria sense dir res: `tmp1` es declara dins de `rec`.
+La tasca escriuria el resultat en una còpia. Què llegiria, llavors, el `return`?
+</Explicacio>
+
+<Explicacio>
+`firstprivate(tmp1)` és una clàusula: no pot anar sola darrere de `#pragma omp`.
+</Explicacio>
+</Peca>
+
+<Peca>
+`atomic`
+
+<Explicacio si="2">
+No hi ha cap data race: cada filla escriu la seva variable, `tmp1` o `tmp2`.
+El que falta és una altra cosa: el `return` necessita que les dues filles hagin acabat.
+</Explicacio>
+
+<Explicacio>
+`atomic` no és una clàusula de `task`.
+I, de tota manera, aquí no hi ha cap variable que dues tasques actualitzin alhora.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **`shared(tmp1)`**: la filla ha d'escriure la `tmp1` del pare. Sense, seria `firstprivate` i el resultat es perdria.
+- **`taskwait`**: el pare no pot sumar `tmp1 + tmp2` fins que les dues filles han acabat.
+
+No cal cap `atomic`: les dues germanes escriuen variables diferents.
+</Justificacio>
+</Omple>
+
+<Tria titol="I sense el taskwait?">
+Aquesta funció recursiva fa una tasca per a cada fill, amb tree:
+
+```c
+int rec(...) {
+  int tmp1 = 0, tmp2 = 0;
+  if (cond) return cas_base(...);
+
+  #pragma omp task shared(tmp1)
+  tmp1 = rec(...left...);
+
+  #pragma omp task shared(tmp2)
+  tmp2 = rec(...right...);
+
+  #pragma omp taskwait
+  return tmp1 + tmp2;
+}
+```
+
+Treus el `taskwait`. Què pot passar?
+
+<Opcio bona>
+Que `rec` retorni abans que les filles hagin escrit `tmp1` i `tmp2`, amb un resultat parcial.
+</Opcio>
+
+<Opcio>
+Res: la barrera del `single` ja espera totes les tasques.
+
+<Explicacio>
+La barrera del `single` les espera, sí, però al final de tot.
+El `return tmp1 + tmp2` de cada crida, quan es fa?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Una data race entre les dues filles.
+
+<Explicacio>
+Les dues filles escriuen variables diferents: no es trepitgen.
+El problema és entre les filles i qui llegeix el que escriuen.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Res: les filles s'executen en el moment de crear-les.
+
+<Explicacio>
+Una tasca va a la pool i pot executar-se més tard, en un altre thread.
+Quan arriba al `return`, el pare té cap garantia que ja hagin acabat?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Sense el `taskwait`, el pare crea les dues filles i arriba de seguida al `return`. `tmp1` i `tmp2` encara poden valer 0, i retorna una suma que no és la bona.
+
+A tree, cada crida combina el resultat dels seus fills. Per això cada crida ha d'esperar les **seves** filles: un `taskwait` a cada nivell.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Leaf o tree?">
+Posa cada frase amb l'estratègia que descriu, o amb totes dues.
+
+<Grup nom="leaf">Leaf</Grup>
+<Grup nom="tree">Tree</Grup>
+<Grup nom="totes">Totes dues</Grup>
+
+<Peca va="leaf">
+Un sol thread crea totes les tasques.
+
+<Explicacio si="tree">
+A tree, cada tasca crea les dels seus fills. Les crea totes un sol thread?
+</Explicacio>
+
+<Explicacio si="totes">
+És veritat en una de les dues. A l'altra, qui crea les tasques dels fills?
+</Explicacio>
+</Peca>
+
+<Peca va="leaf">
+Crea una tasca per fulla.
+
+<Explicacio si="tree">
+Tree també en crea a les fulles, però no només allà.
+</Explicacio>
+
+<Explicacio si="totes">
+Totes dues en creen a les fulles. Però una d'elles en crea també als nodes interns.
+</Explicacio>
+</Peca>
+
+<Peca va="tree">
+La creació de tasques es reparteix entre els threads.
+
+<Explicacio si="leaf">
+A leaf, quants threads recorren l'arbre?
+</Explicacio>
+
+<Explicacio si="totes">
+Pensa en leaf sense cut-off: qui crea les tasques?
+</Explicacio>
+</Peca>
+
+<Peca va="tree">
+Cada crida espera els resultats dels seus fills amb un `taskwait`.
+
+<Explicacio si="leaf">
+A leaf, les crides internes no són tasques i no esperen res.
+Quants `taskwait` hi ha a leaf, i on?
+</Explicacio>
+
+<Explicacio si="totes">
+A leaf hi ha un sol `taskwait`, després de la crida inicial.
+</Explicacio>
+</Peca>
+
+<Peca va="totes">
+Amb un cut-off, es creen menys tasques i més grosses.
+
+<Explicacio>
+El cut-off serveix per a totes dues: en cadascuna atura una cosa diferent, però totes dues hi guanyen.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Leaf**: un sol thread recorre l'arbre i crea una tasca a cada fulla. Menys tasques, però el creador és un coll d'ampolla.
+- **Tree**: cada crida és una tasca que crea les dels seus fills i les espera. La creació es reparteix, però hi ha gairebé el doble de tasques.
+- El **cut-off** serveix a totes dues per no crear més tasques de les que cal.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Què fa final?">
+```c
+#pragma omp task shared(tmp1) final(depth + 1 >= CUTOFF)
+tmp1 = rec(...left..., depth + 1);
+```
+
+Què passa quan la condició del `final` és certa?
+
+<Opcio bona>
+Aquesta tasca es crea igual, però les tasques que es creïn a dins ja no van a la pool: les executa al moment el mateix thread.
+</Opcio>
+
+<Opcio>
+Aquesta tasca ja no es crea, i la crida es fa de manera seqüencial.
+
+<Explicacio>
+`final` no treu la tasca on és: la marca.
+A qui afecta, doncs, la marca?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La recursió s'atura en aquell nivell.
+
+<Explicacio>
+La recursió continua fins als casos base: el que canvia és com s'executa la que ve a sota.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La tasca espera les seves filles abans d'acabar.
+
+<Explicacio>
+Esperar les filles és cosa del `taskwait`.
+`final` parla de què passa amb les tasques que es creen a dins.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `final(condició)` certa, la tasca es marca com a **final**: totes les tasques que es creïn a dins s'executen **immediatament** pel mateix thread, de manera seqüencial. És un cut-off sense haver de fer l'`if-else` a mà.
+
+I, a dins, `omp_in_final()` torna cert: amb `if (omp_in_final()) return rec_seq(...)` vas directament a la versió seqüencial i t'estalvies fins i tot el cost de crear aquestes tasques.
+</Justificacio>
+</Tria>

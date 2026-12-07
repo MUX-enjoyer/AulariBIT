@@ -1,0 +1,146 @@
+% fig-decomp-2d.tex — Descomposicions 2D d'una matriu (6 variants)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  x=0.5cm, y=0.5cm,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+\def\N{8}
+\def\xgap{11}
+\def\ygap{-12}
+
+% =========================================================
+% ROW 1: Block files, Cyclic files, Block-Cyclic files
+% =========================================================
+
+% === Block per files (4 threads, 2 files cada) ===
+\begin{scope}[shift={(0,0)}]
+\node[font=\bfseries\scriptsize, anchor=south] at (\N/2, \N+0.3) {Block per files};
+\fill[P0col] (0,6) rectangle (\N,8);
+\fill[P1col] (0,4) rectangle (\N,6);
+\fill[P2col] (0,2) rectangle (\N,4);
+\fill[P3col] (0,0) rectangle (\N,2);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[very thick, red] (0,6) -- (\N,6);
+\draw[very thick, red] (0,4) -- (\N,4);
+\draw[very thick, red] (0,2) -- (\N,2);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (\N+0.5, 7) {P0};
+\node[font=\tiny] at (\N+0.5, 5) {P1};
+\node[font=\tiny] at (\N+0.5, 3) {P2};
+\node[font=\tiny] at (\N+0.5, 1) {P3};
+\end{scope}
+
+% === Cyclic per files (4 threads) ===
+\begin{scope}[shift={(\xgap,0)}]
+\node[font=\bfseries\scriptsize, anchor=south] at (\N/2, \N+0.3) {Cyclic per files};
+\fill[P0col] (0,7) rectangle (\N,8);
+\fill[P1col] (0,6) rectangle (\N,7);
+\fill[P2col] (0,5) rectangle (\N,6);
+\fill[P3col] (0,4) rectangle (\N,5);
+\fill[P0col] (0,3) rectangle (\N,4);
+\fill[P1col] (0,2) rectangle (\N,3);
+\fill[P2col] (0,1) rectangle (\N,2);
+\fill[P3col] (0,0) rectangle (\N,1);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (\N+0.5, 7.5) {P0};
+\node[font=\tiny] at (\N+0.5, 6.5) {P1};
+\node[font=\tiny] at (\N+0.5, 5.5) {P2};
+\node[font=\tiny] at (\N+0.5, 4.5) {P3};
+\node[font=\tiny] at (\N+0.5, 3.5) {P0};
+\node[font=\tiny] at (\N+0.5, 2.5) {P1};
+\node[font=\tiny] at (\N+0.5, 1.5) {P2};
+\node[font=\tiny] at (\N+0.5, 0.5) {P3};
+\end{scope}
+
+% === Block-Cyclic per files (nt=2, BS=2 files) ===
+\begin{scope}[shift={(2*\xgap,0)}]
+\node[font=\bfseries\scriptsize, anchor=south, text width=4.5cm, align=center] at (\N/2, \N+0.3) {Block-Cyclic per files};
+\fill[P0col] (0,6) rectangle (\N,8);
+\fill[P1col] (0,4) rectangle (\N,6);
+\fill[P0col] (0,2) rectangle (\N,4);
+\fill[P1col] (0,0) rectangle (\N,2);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[very thick, red] (0,6) -- (\N,6);
+\draw[very thick, red] (0,4) -- (\N,4);
+\draw[very thick, red] (0,2) -- (\N,2);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (\N+0.5, 7) {P0};
+\node[font=\tiny] at (\N+0.5, 5) {P1};
+\node[font=\tiny] at (\N+0.5, 3) {P0};
+\node[font=\tiny] at (\N+0.5, 1) {P1};
+\end{scope}
+
+% =========================================================
+% ROW 2: Block columnes, Cyclic columnes, Block-Cyclic columnes
+% =========================================================
+
+% === Block per columnes (4 threads) ===
+\begin{scope}[shift={(0,\ygap)}]
+\node[font=\bfseries\scriptsize, anchor=south] at (\N/2, \N+0.3) {Block per columnes};
+\fill[P0col] (0,0) rectangle (2,\N);
+\fill[P1col] (2,0) rectangle (4,\N);
+\fill[P2col] (4,0) rectangle (6,\N);
+\fill[P3col] (6,0) rectangle (8,\N);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[very thick, red] (2,0) -- (2,\N);
+\draw[very thick, red] (4,0) -- (4,\N);
+\draw[very thick, red] (6,0) -- (6,\N);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (1, -0.5) {P0};
+\node[font=\tiny] at (3, -0.5) {P1};
+\node[font=\tiny] at (5, -0.5) {P2};
+\node[font=\tiny] at (7, -0.5) {P3};
+\end{scope}
+
+% === Cyclic per columnes (4 threads) ===
+\begin{scope}[shift={(\xgap,\ygap)}]
+\node[font=\bfseries\scriptsize, anchor=south] at (\N/2, \N+0.3) {Cyclic per columnes};
+\fill[P0col] (0,0) rectangle (1,\N);
+\fill[P1col] (1,0) rectangle (2,\N);
+\fill[P2col] (2,0) rectangle (3,\N);
+\fill[P3col] (3,0) rectangle (4,\N);
+\fill[P0col] (4,0) rectangle (5,\N);
+\fill[P1col] (5,0) rectangle (6,\N);
+\fill[P2col] (6,0) rectangle (7,\N);
+\fill[P3col] (7,0) rectangle (8,\N);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (0.5, -0.5) {P0};
+\node[font=\tiny] at (1.5, -0.5) {P1};
+\node[font=\tiny] at (2.5, -0.5) {P2};
+\node[font=\tiny] at (3.5, -0.5) {P3};
+\node[font=\tiny] at (4.5, -0.5) {P0};
+\node[font=\tiny] at (5.5, -0.5) {P1};
+\node[font=\tiny] at (6.5, -0.5) {P2};
+\node[font=\tiny] at (7.5, -0.5) {P3};
+\end{scope}
+
+% === Block-Cyclic per columnes (nt=2, BS=2 cols) ===
+\begin{scope}[shift={(2*\xgap,\ygap)}]
+\node[font=\bfseries\scriptsize, anchor=south, text width=4.5cm, align=center] at (\N/2, \N+0.3) {Block-Cyclic per columnes};
+\fill[P0col] (0,0) rectangle (2,\N);
+\fill[P1col] (2,0) rectangle (4,\N);
+\fill[P0col] (4,0) rectangle (6,\N);
+\fill[P1col] (6,0) rectangle (8,\N);
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+\draw[very thick, red] (2,0) -- (2,\N);
+\draw[very thick, red] (4,0) -- (4,\N);
+\draw[very thick, red] (6,0) -- (6,\N);
+\draw[black!70, semithick] (0,0) rectangle (\N,\N);
+\node[font=\tiny] at (1, -0.5) {P0};
+\node[font=\tiny] at (3, -0.5) {P1};
+\node[font=\tiny] at (5, -0.5) {P0};
+\node[font=\tiny] at (7, -0.5) {P1};
+\end{scope}
+
+\end{tikzpicture}
+\label{fig:decomp-2d}
+\end{figure}

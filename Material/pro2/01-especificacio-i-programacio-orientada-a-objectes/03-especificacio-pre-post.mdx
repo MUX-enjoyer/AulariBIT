@@ -1,0 +1,323 @@
+---
+titol: "Especificació pre/post"
+numero: 3
+resum: "Cada operació es descriu amb una precondició i una postcondició. És el contracte entre qui la fa i qui la fa servir: tu garanteixes la pre, l'operació garanteix la post."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què un contracte?
+
+Tens aquesta funció d'un company:
+
+```cpp
+int arrel(int n);
+```
+
+Què fa? Suposes que calcula l'arrel quadrada. Però… si `n` no és un quadrat perfecte, arrodoneix cap amunt o cap avall? I si `n` és negatiu, retorna $-1$, peta, o fa qualsevol cosa? Sense saber-ho no la pots fer servir bé. I el company no sap si ha de comprovar que `n` no sigui negatiu o si ja ho faràs tu.
+
+Les dues preguntes tenen resposta si la funció porta un **contracte**:
+
+```cpp
+// Pre: n >= 0.
+// Post: retorna el nombre enter més gran r tal que r * r <= n.
+int arrel(int n);
+```
+
+Ara està clar: és l'arrel arrodonida avall, i no la pots cridar amb un `n` negatiu: la precondició t'ho prohibeix.
+
+## La idea: qui garanteix què
+
+<Definicio terme="Especificació pre/post">
+- La **precondició** (Pre) és el que ha de ser cert **abans** de cridar l'operació. És una obligació de **qui la crida**.
+- La **postcondició** (Post) és el que serà cert **després**, si la Pre es complia. És una obligació de **qui la implementa**.
+</Definicio>
+
+És com un contracte de lloguer: si tu pagues cada mes (la teva part), el propietari et deixa viure al pis (la seva). Si no pagues, el propietari ja no està obligat a res.
+
+<Figura miniatura peu="El contracte d'una operació. Si la Pre es compleix, l'operació garanteix la Post. Si no, no garanteix res.">
+	<svg viewBox="0 0 340 130" width="340" role="img" aria-label="Esquema: qui crida l'operació garanteix la precondició; l'operació s'executa; després es compleix la postcondició. Si la precondició no es complia, el resultat no està definit.">
+		<defs>
+			<marker id="pp-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="5" y="20" width="90" height="44" />
+		<text class="f-text" x="50" y="42">Pre</text>
+		<text class="f-etiqueta" x="50" y="78">la garanteix</text>
+		<text class="f-etiqueta" x="50" y="94">qui crida</text>
+		<rect class="f-ressalt" x="125" y="20" width="90" height="44" />
+		<text class="f-text-ressalt" x="170" y="42">operació</text>
+		<rect class="f-caixa" x="245" y="20" width="90" height="44" />
+		<text class="f-text" x="290" y="42">Post</text>
+		<text class="f-etiqueta" x="290" y="78">la garanteix</text>
+		<text class="f-etiqueta" x="290" y="94">l'operació</text>
+		<line class="f-linia" x1="95" y1="42" x2="123" y2="42" marker-end="url(#pp-punta)" />
+		<line class="f-linia" x1="215" y1="42" x2="243" y2="42" marker-end="url(#pp-punta)" />
+		<text class="f-etiqueta" x="170" y="118">Pre falsa → no hi ha cap garantia</text>
+	</svg>
+</Figura>
+
+Això té dues conseqüències molt pràctiques:
+
+- **Qui implementa l'operació pot suposar que la Pre és certa.** No cal que la comprovi. A `arrel`, no cal un `if (n < 0)`.
+- **Qui crida l'operació ha d'assegurar-se que la Pre és certa.** Si no ho fa i el programa falla, la culpa és seva, no de l'operació.
+
+Si no hi ha cap condició, s'escriu `Pre: cert`: la pots cridar sempre.
+
+## Com s'escriu una especificació
+
+### La postcondició diu què, no com
+
+La Post descriu **el resultat**, no l'algorisme. «Retorna l'enter més gran $r$ tal que $r^2 \le n$» és una postcondició. «Prova els valors des de 0 fins que $r^2 > n$» no ho és: això és la implementació.
+
+Així, la mateixa especificació admet moltes implementacions, i les pots canviar sense tocar els programes que la fan servir.
+
+### Valors inicials amb majúscules
+
+Quan una operació **modifica** un paràmetre, la Post ha de poder parlar del valor d'abans i del de després. Per convenció, a la Pre posem un nom en majúscules al valor inicial:
+
+```cpp
+// Pre: a = A i b = B.
+// Post: a = B i b = A.
+void intercanvia(int& a, int& b);
+```
+
+Llegeix-ho així: «si en entrar `a` val un cert $A$ i `b` val un cert $B$, en sortir `a` val $B$ i `b` val $A$».
+
+### Els paràmetres
+
+Segons què fa l'operació amb cada paràmetre, n'hi ha de tres tipus, i a C++ es passen de manera diferent:
+
+| Paràmetre | Per a què serveix | Com es passa a C++ |
+|---|---|---|
+| **D'entrada** | L'operació només el llegeix. | Per valor (`int n`) o per referència constant (`const vector<int>& v`) |
+| **De sortida** | L'operació hi deixa un resultat; el valor d'entrada no importa. | Per referència (`int& mn`) |
+| **D'entrada/sortida** | L'operació el llegeix i el modifica. | Per referència (`int& a`) |
+
+Una funció ja té el seu resultat (el que retorna). Quan una operació n'ha de donar més d'un, es fa servir una acció (`void`) amb paràmetres de sortida:
+
+```cpp
+// Pre: v no és buit.
+// Post: mn és el valor més petit de v i mx el més gran.
+void min_max(const vector<int>& v, int& mn, int& mx);
+```
+
+<Nota titol="Per què const vector<int>&?">
+Un vector passat per valor es copia sencer: si té un milió d'elements, és un milió de còpies a cada crida. Per referència no es copia. El `const` garanteix que la funció no el modificarà, i el compilador ho fa complir. A PRO2, els paràmetres d'entrada que no siguin tipus simples (`int`, `char`, `bool`, `double`…) es passen sempre per referència constant.
+</Nota>
+
+### Les operacions d'una classe
+
+Les operacions d'un TAD s'apliquen a un objecte: `r.avanca_minut()` s'aplica al rellotge `r`. Aquest objecte és un paràmetre que no surt entre els parèntesis: és el **paràmetre implícit** (p.i.). L'especificació en parla igual que dels altres:
+
+```cpp
+// Pre: cert.
+// Post: el paràmetre implícit marca un minut més que abans.
+void avanca_minut();
+
+// Pre: cert.
+// Post: retorna si el paràmetre implícit marca una hora anterior a la de r.
+bool abans_que(const Rellotge& r) const;
+```
+
+El `const` del final vol dir que l'operació **no modifica el paràmetre implícit**: és una consultora. En veuràs més a [Classes i objectes a C++](/pro2/especificacio-i-programacio-orientada-a-objectes/classes-i-objectes-a-c).
+
+## Especificació i implementació
+
+Una especificació pot deixar coses obertes a propòsit. Aquesta, per exemple:
+
+```cpp
+// Pre: v no és buit.
+// Post: retorna una posició i de v tal que v[i] és el valor més gran de v.
+int posicio_maxim(const vector<int>& v);
+```
+
+Amb `v = [4, 9, 2, 9, 1]`, el màxim (9) és a les posicions 1 i 3. La Post diu «**una** posició»: totes dues respostes són correctes. Aquestes dues implementacions la compleixen:
+
+<Costat>
+
+```cpp
+// Retorna el primer màxim: 1
+int pos = 0;
+for (int i = 1; i < int(v.size()); ++i) {
+    if (v[i] > v[pos]) pos = i;
+}
+return pos;
+```
+
+```cpp
+// Retorna l'últim màxim: 3
+int pos = int(v.size()) - 1;
+for (int i = int(v.size()) - 2; i >= 0; --i) {
+    if (v[i] > v[pos]) pos = i;
+}
+return pos;
+```
+
+</Costat>
+
+Qui fa servir `posicio_maxim` **no pot comptar** que li tornarà la primera. Si ho necessita, l'especificació ho ha de dir: «retorna la posició **més petita** $i$ tal que…». Si l'especificació no ho diu, depèn de la implementació, i la implementació pot canviar.
+
+<Nota titol="Ni massa ni massa poc">
+Una **Pre massa forta** (que demana més del necessari) fa l'operació menys útil: si `posicio_maxim` demanés que el vector estigués ordenat, no la podries fer servir gairebé mai. Una **Post massa feble** (que garanteix poc) no et deixa raonar sobre el resultat: «retorna una posició vàlida de `v`» no et diu que hi hagi el màxim. Busca la Pre més feble i la Post més forta que pugui complir una implementació raonable.
+</Nota>
+
+## Errors habituals
+
+<Compte titol="Comprovar la Pre a dins i fer-hi alguna cosa estranya">
+Si la Pre diu `n >= 0`, no cal `if (n < 0) return -1;`. I si ho fas, aquest $-1$ no surt a la Post: qui crida no ho sap i no ho tractarà. O bé la condició és a la Pre (i no la comproves), o bé no hi és i aleshores la Post ha de dir què passa en aquest cas.
+</Compte>
+
+<Compte titol="Una Post que no diu quin resultat">
+«Retorna la posició del màxim» quan pot haver-hi diversos màxims és ambigu. Digues «una posició», «la primera» o «l'última», segons el que necessitis.
+</Compte>
+
+<Compte titol="Oblidar què passa amb els paràmetres modificats">
+Si una acció modifica un vector, la Post ha de dir com queda. «Ordena el vector» està bé; però si també el buida, ho has de dir. I si un paràmetre no es modifica, passa'l per valor o amb `const` perquè quedi clar.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Escriu l'especificació">
+Escriu la Pre i la Post d'aquestes funcions:
+
+1. `int maxim(const vector<int>& v)`: el valor més gran del vector.
+2. `bool es_ordenat(const vector<int>& v)`: si el vector està ordenat de petit a gran.
+3. `int compta(const vector<int>& v, int x)`: quantes vegades surt `x` a `v`.
+4. `void duplica(vector<int>& v)`: multiplica per 2 tots els elements de `v`.
+
+<Solucio>
+```cpp
+// Pre: v no és buit.
+// Post: retorna el valor més gran de v.
+int maxim(const vector<int>& v);
+
+// Pre: cert.
+// Post: retorna si v[i] <= v[i+1] per a tot i, 0 <= i < v.size() - 1.
+bool es_ordenat(const vector<int>& v);
+
+// Pre: cert.
+// Post: retorna el nombre de posicions i tals que v[i] = x.
+int compta(const vector<int>& v, int x);
+
+// Pre: v = V.
+// Post: v té la mateixa mida que V i v[i] = 2 * V[i] per a tota posició i.
+void duplica(vector<int>& v);
+```
+
+- A `maxim`, si el vector és buit no hi ha màxim: o ho poses a la Pre, o la Post ha de dir què retorna.
+- `es_ordenat` i `compta` funcionen amb qualsevol vector, també el buit (un vector buit està ordenat i hi surt `x` zero vegades).
+- `duplica` modifica `v`: cal el nom $V$ del valor inicial per poder dir com queda.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Compleix l'especificació?">
+Tens aquesta especificació:
+
+```cpp
+// Pre: v no és buit i està ordenat de petit a gran.
+// Post: retorna si x surt a v.
+bool hi_es(const vector<int>& v, int x);
+```
+
+Digues si cada implementació la compleix:
+
+1. Recorre tot el vector i retorna `true` si troba `x`.
+2. Fa una cerca dicotòmica.
+3. Retorna `v[0] <= x and x <= v[v.size() - 1]`.
+4. Si `v` no està ordenat, l'ordena primer i després fa una cerca dicotòmica.
+
+<Solucio>
+1. **Sí.** No aprofita que està ordenat, però el resultat és correcte. Un algorisme més lent continua complint l'especificació.
+2. **Sí.** I aprofita la Pre.
+3. **No.** Amb `v = [1, 5]` i `x = 3`, retorna `true` però el 3 no hi és. Que `x` estigui entre el mínim i el màxim no vol dir que hi sigui.
+4. **Sí**, però la comprovació i l'ordenació sobren: la Pre ja garanteix que està ordenat. A més, com que `v` és `const`, no el podria ordenar sense fer-ne una còpia. Fer feina per si la Pre no es compleix és malbaratar temps.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba el forat">
+Un company ha especificat aquesta funció:
+
+```cpp
+// Pre: cert.
+// Post: retorna la mitjana dels elements de v.
+double mitjana(const vector<int>& v);
+```
+
+I l'ha implementada així:
+
+```cpp
+double mitjana(const vector<int>& v) {
+    int s = 0;
+    for (int x : v) s += x;
+    return s / v.size();
+}
+```
+
+Hi ha un problema a l'especificació i un altre a la implementació. Quins són?
+
+<Solucio>
+**Especificació.** Amb un vector buit, la mitjana no està definida (dividiries per zero), però la Pre és `cert`. Cal posar `Pre: v no és buit`, o dir a la Post què retorna si és buit.
+
+**Implementació.** `s` és `int` i `v.size()` és un enter sense signe (`size_t`). Quan es divideixen, C++ converteix `s` a sense signe. Això té dues conseqüències:
+
+- La divisió és entera: la mitjana de `[1, 2]` dona 1, no 1.5.
+- Si la suma és negativa, es converteix en un nombre enorme: la «mitjana» de `[-2, -4]` surt 9223372036854775805 en lloc de −3.
+
+Cal convertir a `double` abans de dividir:
+
+```cpp
+// Pre: v no és buit.
+// Post: retorna la mitjana dels elements de v.
+double mitjana(const vector<int>& v) {
+    int s = 0;
+    for (int x : v) s += x;
+    return double(s) / v.size();
+}
+```
+</Solucio>
+</Exercici>
+
+<Exercici titol="Especifica amb paràmetres de sortida">
+Escriu l'especificació (capçalera, Pre i Post) d'una acció que, donat un vector d'enters, et digui alhora quants elements són positius, quants negatius i quants zeros. Digues de quin tipus és cada paràmetre (entrada, sortida o entrada/sortida).
+
+<Solucio>
+```cpp
+// Pre: cert.
+// Post: pos, neg i zeros són, respectivament, el nombre d'elements de v
+//       més grans que 0, més petits que 0 i iguals a 0.
+void compta_signes(const vector<int>& v, int& pos, int& neg, int& zeros);
+```
+
+- `v` és **d'entrada**: només es llegeix. Es passa per referència constant perquè no es copiï.
+- `pos`, `neg` i `zeros` són **de sortida**: el seu valor en entrar no importa (per això la Pre no en diu res), i en sortir hi ha el resultat. Es passen per referència.
+
+Com que retorna tres resultats, és una acció (`void`) i no una funció.
+</Solucio>
+</Exercici>
+
+<Exercici titol="La precondició més feble">
+Quina és la precondició més feble perquè aquesta funció no faci cap operació incorrecta (accedir fora del vector o dividir per zero)?
+
+```cpp
+int quocient(const vector<int>& v, int i, int j) {
+    return v[i] / v[j];
+}
+```
+
+<Solucio>
+```cpp
+// Pre: 0 <= i < v.size(), 0 <= j < v.size() i v[j] != 0.
+// Post: retorna la divisió entera de v[i] entre v[j].
+```
+
+- Els dos índexs han de ser posicions vàlides del vector.
+- El divisor no pot ser zero.
+
+És la **més feble** perquè no demana res que no calgui: per exemple, no demana `i != j` (dividir un element per ell mateix és vàlid si no és zero) ni que els elements siguin positius. Fixa't que «`v` no és buit» ja queda implicat per `0 <= i < v.size()`.
+
+(Si vols ser del tot rigorós, també cal descartar `v[i] = INT_MIN` amb `v[j] = -1`, que desborda. A PRO2 normalment no es demana.)
+</Solucio>
+</Exercici>

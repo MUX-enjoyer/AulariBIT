@@ -1,0 +1,38 @@
+---
+// Llegat fiber: un punt de vista sobre l'especialitat de Computació, publicat al fòrum del Racó
+// (el text és a src/content/llegat/).
+import PaginaText from '../../layouts/PaginaText.astro';
+import Icona from '../../components/Icona.astro';
+import { Content } from '../../content/llegat/especialitat-computacio.md';
+---
+
+<PaginaText
+	avantitol="Llegat fiber"
+	icona="pergami"
+	titol="El meu punt de vista sobre l’especialitat de Computació"
+	descripcio="Assignatura per assignatura, com repartir-les i uns quants consells. Amb la resposta d’un professor que també la va fer."
+>
+	<p><a class="torna" href="/llegat#orientacions"><Icona nom="fletxaEsq" /> Tot el Llegat fiber</a></p>
+	<p class="suau">
+		Font: <a href="https://raco.fib.upc.edu/forum/posts/list/1342605.page" target="_blank" rel="noopener">Fòrum del Racó</a>
+	</p>
+	<Content />
+</PaginaText>
+
+<style>
+	.torna {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.torna :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	:global(.pagina-text blockquote) {
+		margin: 1rem 0;
+		padding: 0.25rem 0 0.25rem 1.25rem;
+		border-left: 3px solid var(--corall);
+		color: var(--tinta-suau);
+	}
+</style>

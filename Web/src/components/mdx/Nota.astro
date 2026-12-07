@@ -1,0 +1,9 @@
+---
+// <Nota titol="…">text</Nota>: un aclariment o una idea de més.
+import Caixa from './Caixa.astro';
+interface Props {
+	titol?: string;
+}
+---
+
+<Caixa tipus="nota" titol={Astro.props.titol}><slot /></Caixa>

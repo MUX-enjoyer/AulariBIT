@@ -1,0 +1,224 @@
+---
+titol: "Padding contra el false sharing"
+numero: 7
+resum: "Comprova que saps reconèixer el false sharing d'un vector de comptadors, com se separen amb `PAD`, quant padding cal en un struct i en una matriu, i què et costa."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Un comptador per thread">
+Tens `int comptador[4]`, un per thread.
+Cada thread fa `comptador[id]++` molt sovint, i el programa va molt més lent del que esperaves.
+
+Per què?
+
+<Opcio bona>
+Els quatre comptadors són a la mateixa línia de cache: cada escriptura d'un thread invalida la línia als altres.
+</Opcio>
+
+<Opcio>
+Hi ha una condició de carrera: dos threads poden escriure el mateix comptador alhora.
+
+<Explicacio>
+Cada thread escriu **el seu** comptador, `comptador[id]`: mai no n'escriuen dos el mateix.
+El resultat és correcte. El problema és de temps: on són aquests quatre enters a memòria?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+És un hot spot: tots els threads escriuen la mateixa variable.
+
+<Explicacio>
+Són quatre variables **diferents**, una per thread.
+Però són molt a prop l'una de l'altra. Què passa si cauen a la mateixa línia?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La localitat és dolenta: cada thread escriu sempre la mateixa posició.
+
+<Explicacio>
+Escriure sempre la mateixa posició és la millor localitat possible.
+El problema no és el que fa cada thread sol, sinó amb qui comparteix la línia.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+És **false sharing**: quatre variables diferents, però a la mateixa línia de cache.
+La coherència va per línies, o sigui que cada `comptador[id]++` invalida la línia a les altres tres caches, i la línia salta d'una cache a l'altra tota l'estona.
+
+<DibuixIteracions n={4} propietaris={[0, 1, 2, 3]} textos={['[0]', '[1]', '[2]', '[3]']} linia={4} falsSharing indexs={false} ample={46} alt="Els quatre comptadors, de quatre threads diferents, a la mateixa línia de cache (compartida)." />
+</Justificacio>
+</Tria>
+
+<Omple titol="Un comptador per línia" llenguatge="c" codi={`#define CL 64                 // bytes per línia de cache
+#define PAD (___ / ___)
+int comptador[nt * PAD];
+comptador[___]++;`}>
+Completa el codi perquè cada thread tingui el seu comptador en una línia de cache diferent.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`CL`
+
+<Explicacio si="2">
+`PAD` ha de ser el nombre d'elements que caben en una línia.
+Això és: bytes de la línia **dividit per** bytes de cada element. Quin va a dalt?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`sizeof(int)`
+
+<Explicacio si="1">
+Així dividiries 4 entre 64. `PAD` són els elements que caben en una línia: quin és el número gran?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`id * PAD`
+
+<Explicacio>
+Aquesta peça és la posició del comptador de cada thread. On la faries servir?
+</Explicacio>
+</Peca>
+
+<Peca>
+`id`
+
+<Explicacio>
+Amb `comptador[id]` tornes al principi: els comptadors seguits, tots a la mateixa línia.
+</Explicacio>
+</Peca>
+
+<Peca>
+`id + PAD`
+
+<Explicacio>
+P0 aniria a `comptador[PAD]` i P1 a `comptador[PAD + 1]`: tornen a ser seguits.
+Cada thread s'ha de separar del següent una línia sencera.
+</Explicacio>
+</Peca>
+
+<Peca>
+`nt`
+
+<Explicacio>
+`PAD` depèn de la línia de cache i de la mida de cada element, no de quants threads hi ha.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+`PAD = CL / sizeof(int) = 64 / 4 = 16`: a cada línia hi caben 16 enters.
+Cada thread fa servir `comptador[id * PAD]`: P0 el 0, P1 el 16, P2 el 32… Cadascun, a la seva línia.
+
+```c
+#define PAD (CL / sizeof(int))
+comptador[id * PAD]++;
+```
+</Justificacio>
+</Omple>
+
+<Escriu titol="Padding d'un struct" resposta="24">
+Tens un vector de structs, i cada thread escriu el seu.
+Els camps útils de cada struct ocupen 40 bytes, i la línia de cache és de 64 bytes.
+
+Quants bytes de padding has d'afegir a cada struct perquè n'ocupi una línia sencera?
+
+<Explicacio valor="64">
+64 és el que ha d'**ocupar** el struct sencer, no el que hi afegeixes.
+Ja n'hi ha 40 d'útils. Quants en falten?
+</Explicacio>
+
+<Explicacio valor="40">
+40 és el residu `40 % 64`: el que ja ocupen els camps.
+El padding és el que falta per arribar a la línia.
+</Explicacio>
+
+<Explicacio valor="104">
+Amb 104 bytes, el struct ocuparia una línia i mitja, i el següent començaria al mig d'una línia.
+Vols que n'ocupi **exactament** una.
+</Explicacio>
+
+<Explicacio>
+Fes servir la fórmula del capítol: `CL - (sizeof(camps) % CL)`.
+</Explicacio>
+
+<Justificacio>
+`CL - (40 % 64) = 64 - 40 = 24` bytes.
+Amb 40 + 24 = 64 bytes, cada struct ocupa una línia sencera i cap línia no té structs de dos threads (si el vector comença al principi d'una línia).
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Padding d'una matriu" resposta="6">
+Una matriu de `double` (8 bytes) amb 10 columnes, i una línia de cache de 64 bytes.
+Cada thread fa files senceres.
+
+Quantes columnes de padding has d'afegir perquè cada fila ocupi un nombre enter de línies?
+
+<Explicacio valor="2">
+2 és `10 % 8`: les columnes que **sobresurten** de la primera línia.
+El padding és el que falta per omplir la segona.
+</Explicacio>
+
+<Explicacio valor="8">
+8 són els `double` que caben en una línia, una línia sencera de padding.
+No cal tant: només has d'acabar d'omplir l'última línia de cada fila.
+</Explicacio>
+
+<Explicacio valor="16">
+16 és el que ocupa la fila **amb** el padding.
+La pregunta és quantes columnes hi afegeixes.
+</Explicacio>
+
+<Explicacio>
+Primer calcula quants `double` caben en una línia. Després, quants en falten perquè 10 arribi al següent múltiple.
+</Explicacio>
+
+<Justificacio>
+A cada línia hi caben $64 / 8 = 8$ `double`.
+Una fila de 10 columnes ocupa una línia i 2 elements de la següent: falten 6 ($8 - 2$) per acabar-la.
+Amb **6** columnes de padding, cada fila fa 16 elements, dues línies justes, i cap línia no barreja dues files.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Què et costa el padding?">
+Has afegit padding al vector de comptadors: ara cada thread té el seu en una línia diferent.
+Què has perdut?
+
+<Opcio bona>
+Memòria: la major part del vector és espai buit. Amb uns quants comptadors, no importa.
+</Opcio>
+
+<Opcio>
+Localitat: ara cada comptador és lluny dels altres.
+
+<Explicacio>
+Cada thread només toca **el seu** comptador, i aquest és sempre al mateix lloc.
+Que sigui lluny dels comptadors dels altres és justament el que volies.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El resultat pot canviar, perquè hi ha posicions buides al vector.
+
+<Explicacio>
+Les posicions buides no les llegeix ni les escriu ningú.
+El padding només canvia on són les dades, no què es calcula.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Res: el padding no té cap cost.
+
+<Explicacio>
+Abans tenies 4 enters. Ara, amb `PAD = 16`, quants n'hi ha al vector?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El padding fa servir més memòria: amb 4 threads i `PAD = 16`, el vector passa de 4 a 64 enters, i 60 són buits.
+En vectors petits de control (comptadors, sumes parcials) és negligible, i el guany de treure el false sharing és molt més gran.
+</Justificacio>
+</Tria>

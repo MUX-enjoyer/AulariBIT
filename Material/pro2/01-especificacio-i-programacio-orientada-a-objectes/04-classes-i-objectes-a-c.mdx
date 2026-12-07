@@ -1,0 +1,356 @@
+---
+titol: "Classes i objectes a C++"
+numero: 4
+resum: "Com es tradueix un TAD a una classe de C++: atributs privats, mètodes públics, constructores, modificadores i consultores amb `const`, i mètodes de classe amb `static`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què classes?
+
+Al [capítol anterior](/pro2/especificacio-i-programacio-orientada-a-objectes/especificacio-pre-post) has vist com s'especifica un TAD. Ara cal escriure'l en C++ de manera que:
+
+- les **operacions** del TAD quedin lligades al tipus;
+- la **representació** quedi amagada, i el compilador no deixi que ningú la toqui des de fora.
+
+L'eina de C++ per fer-ho és la **classe**. És la manera de programar que se'n diu **orientació a objectes**. A PRO2 en faràs servir la part que serveix per implementar TAD. Altres idees de l'orientació a objectes, com l'herència, les veuràs en altres assignatures.
+
+## La idea: el motlle i les galetes
+
+Una **classe** és com un motlle de galetes: defineix la forma, però no és cap galeta. Cada galeta que fas amb el motlle és un **objecte** (o una **instància** de la classe). Totes tenen la mateixa forma, però cadascuna és independent: si en mossegues una, les altres continuen senceres.
+
+En una classe es defineixen:
+
+- els **atributs** (o camps): les dades que té cada objecte;
+- els **mètodes**: les operacions que es poden fer amb els objectes.
+
+<Figura miniatura peu="La classe `Fraccio` defineix quins atributs i quins mètodes té una fracció. Cada objecte té els seus propis valors dels atributs.">
+	<svg viewBox="0 0 340 170" width="340" role="img" aria-label="A l'esquerra, la classe Fraccio amb els atributs _num i _den i mètodes com suma, numerador i denominador. A la dreta, dos objectes: a, amb _num 3 i _den 4, i b, amb _num menys 1 i _den 2.">
+		<defs>
+			<marker id="co-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-buit" x="5" y="20" width="140" height="140" />
+		<text class="f-etiqueta" x="75" y="10">classe</text>
+		<text class="f-text" x="75" y="38" style="font-weight: 700">Fraccio</text>
+		<line class="f-linia-suau" x1="5" y1="54" x2="145" y2="54" />
+		<text class="f-text f-inici" x="15" y="70" style="font-size: 13px">_num</text>
+		<text class="f-text f-inici" x="15" y="88" style="font-size: 13px">_den</text>
+		<line class="f-linia-suau" x1="5" y1="102" x2="145" y2="102" />
+		<text class="f-text f-inici" x="15" y="118" style="font-size: 13px">suma(f)</text>
+		<text class="f-text f-inici" x="15" y="136" style="font-size: 13px">numerador()</text>
+		<text class="f-text f-inici" x="15" y="152" style="font-size: 12px">…</text>
+		<text class="f-etiqueta" x="265" y="10">objectes</text>
+		<rect class="f-caixa" x="200" y="20" width="130" height="58" />
+		<text class="f-etiqueta-forta f-inici" x="210" y="34">a</text>
+		<text class="f-text f-inici" x="210" y="54" style="font-size: 13px">_num = 3</text>
+		<text class="f-text f-inici" x="210" y="70" style="font-size: 13px">_den = 4</text>
+		<rect class="f-caixa" x="200" y="100" width="130" height="58" />
+		<text class="f-etiqueta-forta f-inici" x="210" y="114">b</text>
+		<text class="f-text f-inici" x="210" y="134" style="font-size: 13px">_num = -1</text>
+		<text class="f-text f-inici" x="210" y="150" style="font-size: 13px">_den = 2</text>
+		<line class="f-linia-suau" x1="145" y1="70" x2="197" y2="49" marker-end="url(#co-punta)" />
+		<line class="f-linia-suau" x1="145" y1="100" x2="197" y2="129" marker-end="url(#co-punta)" />
+	</svg>
+</Figura>
+
+## La sintaxi d'una classe
+
+Aquesta és la classe `Fraccio`, la implementació del TAD de fraccions de l'[exercici dels TAD](/pro2/especificacio-i-programacio-orientada-a-objectes/tipus-abstractes-de-dades). La fem servir a tot el capítol.
+
+```cpp
+class Fraccio {
+public:
+    // Constructores
+    Fraccio();                       // Pre: cert. Post: la fracció 0/1.
+    Fraccio(int num, int den);       // Pre: den != 0. Post: la fracció num/den.
+
+    // Modificadores
+    void suma(const Fraccio& f);       // Post: el p.i. val el que valia més f.
+    void multiplica(const Fraccio& f); // Post: el p.i. val el que valia per f.
+    void inverteix();                  // Pre: el p.i. no és zero. Post: el p.i. val 1 / (el que valia).
+
+    // Consultores
+    int numerador() const;               // Post: el numerador de la fracció simplificada.
+    int denominador() const;             // Post: el denominador (positiu) de la fracció simplificada.
+    bool es_igual(const Fraccio& f) const;  // Post: si el p.i. i f són el mateix nombre.
+    double valor() const;                // Post: el valor com a double.
+
+    // Mètodes de classe
+    static int mcd(int a, int b);    // Pre: a i b no són tots dos 0. Post: mcd(|a|, |b|).
+
+private:
+    int _num, _den;
+    void simplifica();
+};
+```
+
+Per estalviar espai, quan la Pre és `cert` no l'hem escrita. A l'examen, escriu-la sempre.
+
+Fixa't en aquestes peces:
+
+- **`public:`** Tot el que ve després és la **interfície**: ho pot fer servir qualsevol.
+- **`private:`** Tot el que ve després només ho poden fer servir els mètodes de la mateixa classe. Aquí hi va la representació (`_num`, `_den`) i les operacions auxiliars (`simplifica`). Si des de fora escrius `f._num`, el compilador dona error.
+- **El `;` final** després de la `}`. Si te l'oblides, el compilador dona errors estranys a la línia següent.
+
+<Nota titol="Per què _num amb guió baix?">
+És una convenció (no una regla de C++) per distingir els atributs de la resta de variables. Quan dins d'un mètode vegis `_num`, saps que és un atribut de l'objecte. També hi ha qui fa servir `num_` o `m_num`. L'important és ser coherent.
+</Nota>
+
+## Objectes i el paràmetre implícit
+
+Un objecte es declara com qualsevol variable, i els mètodes s'hi apliquen amb un punt:
+
+```cpp
+Fraccio a(6, 8);         // a val 3/4
+Fraccio b(1, -2);        // b val -1/2
+a.suma(b);               // ara a val 1/4; b no canvia
+cout << a.numerador();   // escriu 1
+```
+
+A `a.suma(b)`, el mètode `suma` rep dos paràmetres: `b`, entre parèntesis, i `a`, davant del punt. L'objecte de davant del punt és el **paràmetre implícit**. Dins del mètode, `_num` i `_den` són els atributs del paràmetre implícit.
+
+Compara-ho amb la versió sense classes:
+
+<Costat>
+
+```cpp
+// Funció: tots els paràmetres
+// són explícits
+Fraccio r = suma(a, b);
+```
+
+```cpp
+// Mètode: a és el paràmetre
+// implícit
+a.suma(b);
+```
+
+</Costat>
+
+Totes dues són vàlides, però fan coses diferents: la funció retorna una fracció nova i no toca `a`; el mètode modifica `a`. L'especificació ho ha de deixar clar.
+
+## Constructores
+
+Les **constructores** són els mètodes que creen objectes. Tenen el mateix nom que la classe i **no tenen tipus de retorn** (ni tan sols `void`). A l'especificació, una constructora no té paràmetre implícit: no modifica cap objecte que ja existís, en fa un de nou. Dins del seu codi, però, `_num` i `_den` són els atributs d'aquest objecte nou, que encara no tenen cap valor fins que la constructora els n'hi dona.
+
+```cpp
+Fraccio z;              // constructora per defecte: 0/1
+Fraccio a(6, 8);        // constructora amb paràmetres: 3/4
+Fraccio c = a;          // constructora de còpia: c és una còpia de a
+Fraccio d(a);           // el mateix, escrit d'una altra manera
+a.suma(Fraccio(1, 4));  // una fracció temporal, sense nom
+```
+
+- La **constructora per defecte** no té paràmetres. És la que es crida quan declares un objecte sense dir res més, o quan fas un `vector<Fraccio> v(10)` (cada element es crea amb la constructora per defecte).
+- La **constructora de còpia** la genera C++ sola: copia tots els atributs. A [punters](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora) veuràs que de vegades l'has d'escriure tu.
+- Hi pot haver diverses constructores, sempre que es distingeixin pels paràmetres.
+
+<Compte titol="Fraccio f(); no crea cap fracció">
+`Fraccio f();` amb parèntesis buits **no declara un objecte**: C++ ho llegeix com la declaració d'una funció `f` sense paràmetres que retorna una `Fraccio`. L'error surt més tard, quan facis `f.suma(…)`. Per cridar la constructora per defecte, escriu-ho sense parèntesis: `Fraccio f;`.
+</Compte>
+
+<Compte titol="Si en defineixes una, perds la per defecte">
+Si una classe no té cap constructora, C++ en genera una per defecte. Però si n'escrius una amb paràmetres i cap sense, `Fraccio f;` ja no compila. Si la necessites, l'has d'escriure tu.
+</Compte>
+
+## Modificadores i consultores: el `const`
+
+Recorda els tres tipus d'operacions d'un TAD. A C++ es distingeixen així:
+
+- Les **modificadores** canvien el paràmetre implícit. Normalment són `void`.
+- Les **consultores** no el canvien, i porten **`const` al final** de la capçalera: `int numerador() const;`.
+
+Aquest `const` no és decoratiu:
+
+- El compilador **comprova** que el mètode no modifiqui cap atribut. Si a `numerador()` escrius `_num = 0;`, no compila.
+- Sobre un objecte constant (per exemple, un paràmetre `const Fraccio& f`) **només** es poden cridar mètodes `const`.
+
+```cpp
+// Pre: cert. Post: escriu f en format num/den.
+void escriu(const Fraccio& f) {
+    cout << f.numerador() << '/' << f.denominador() << endl;  // bé: són const
+    f.inverteix();  // ERROR: inverteix() no és const i f és constant
+}
+```
+
+Si oblides el `const` en una consultora, el problema surt quan algú la vol cridar sobre un objecte constant: no podrà, encara que el mètode no modifiqui res.
+
+## Mètodes de classe: `static`
+
+Alguns mètodes tenen a veure amb la classe però no amb cap objecte concret. El màxim comú divisor és útil per a les fraccions, però no s'aplica a cap fracció: rep dos enters. És un **mètode de classe**, i es declara amb `static`:
+
+```cpp
+static int mcd(int a, int b);
+```
+
+No té paràmetre implícit. Es crida amb el nom de la classe i `::`:
+
+```cpp
+cout << Fraccio::mcd(12, 18);  // escriu 6
+```
+
+## Un exemple complet
+
+Aquest programa fa servir la `Fraccio` només a través de la interfície. La implementació dels mètodes (el fitxer `Fraccio.cc`) la veuràs al [capítol següent](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes).
+
+```cpp
+#include <iostream>
+#include <vector>
+#include "Fraccio.hh"
+using namespace std;
+
+// Pre: cert. Post: escriu f en format num/den.
+void escriu(const Fraccio& f) {
+    cout << f.numerador() << '/' << f.denominador() << endl;
+}
+
+// Pre: cert. Post: retorna la suma de tots els elements de v.
+Fraccio suma_vector(const vector<Fraccio>& v) {
+    Fraccio s;  // 0/1
+    for (const Fraccio& f : v) s.suma(f);
+    return s;
+}
+
+int main() {
+    vector<Fraccio> v = {Fraccio(1, 2), Fraccio(1, 3), Fraccio(1, 6)};
+    escriu(suma_vector(v));        // 1/1
+    Fraccio d(3, 5);
+    d.multiplica(Fraccio(-10, 9));
+    escriu(d);                     // -2/3
+    cout << d.valor() << endl;     // -0.666667
+}
+```
+
+`escriu` i `suma_vector` són funcions **de fora** de la classe: no són mètodes, no tenen paràmetre implícit i no poden tocar `_num` ni `_den`. Només fan servir mètodes públics.
+
+## Errors habituals
+
+<Compte titol="Accedir als atributs des de fora">
+`cout << f._num;` fora dels mètodes de `Fraccio` no compila: `_num` és privat. Fes servir `f.numerador()`. Si no hi ha cap mètode per consultar el que necessites, és que a la interfície li falta una operació.
+</Compte>
+
+<Compte titol="Oblidar el punt i coma de la classe">
+```cpp
+class Fraccio {
+    ...
+}   // falta ;
+```
+L'error surt a la línia de **després**, i pot semblar que no hi té res a veure.
+</Compte>
+
+<Compte titol="Confondre mètode i funció">
+`a.suma(b)` modifica `a`. Si volies conservar `a` i tenir la suma en una altra fracció, fes una còpia abans: `Fraccio r = a; r.suma(b);`.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Què escriu?">
+Amb la classe `Fraccio` d'aquest capítol (que guarda sempre les fraccions simplificades i amb el denominador positiu), digues què escriu:
+
+```cpp
+Fraccio a(6, 8);
+Fraccio b(1, -2);
+a.suma(b);
+Fraccio c = a;
+c.inverteix();
+cout << a.numerador() << '/' << a.denominador() << endl;
+cout << c.numerador() << '/' << c.denominador() << endl;
+cout << a.es_igual(Fraccio(2, 8)) << endl;
+cout << Fraccio::mcd(12, 18) << endl;
+```
+
+<Solucio>
+```
+1/4
+4/1
+1
+6
+```
+
+- `a` es crea com $6/8 = 3/4$ i `b` com $1/(-2) = -1/2$ (el signe passa al numerador).
+- `a.suma(b)`: $3/4 - 1/2 = 1/4$.
+- `c` és una **còpia** de `a`. Invertir `c` no canvia `a`: `a` continua valent $1/4$ i `c` val $4/1$.
+- $2/8$ simplificada és $1/4$, igual que `a`: `es_igual` retorna `true`, que `cout` escriu com `1`.
+- $\text{mcd}(12, 18) = 6$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba els errors">
+Aquest fragment, escrit fora de la classe `Fraccio`, té quatre errors de compilació. Troba'ls i explica'ls.
+
+```cpp
+void prova(const Fraccio& f) {
+    Fraccio g();
+    g.suma(f);
+    f.inverteix();
+    cout << f._num << endl;
+    int m = mcd(4, 6);
+}
+```
+
+<Solucio>
+1. **`Fraccio g();`** declara una funció, no un objecte. Per tant, `g.suma(f)` no compila. Ha de ser `Fraccio g;`.
+2. **`f.inverteix();`**: `f` és una referència constant i `inverteix()` és modificadora (no és `const`).
+3. **`f._num`**: l'atribut és privat. Cal `f.numerador()`.
+4. **`mcd(4, 6)`**: és un mètode de classe, s'ha de cridar amb el nom de la classe: `Fraccio::mcd(4, 6)`.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Consultora o modificadora?">
+Vols afegir aquestes operacions a la `Fraccio`. Escriu la capçalera de cadascuna dins de la classe (amb `const` quan toqui) i com es cridaria:
+
+1. Saber si la fracció és negativa.
+2. Canviar-li el signe.
+3. Saber si és més petita que una altra fracció.
+4. Crear una fracció a partir d'un enter $n$ (que valgui $n/1$).
+
+<Solucio>
+```cpp
+bool es_negativa() const;                  // consultora
+void canvia_signe();                       // modificadora
+bool mes_petita_que(const Fraccio& f) const;  // consultora
+Fraccio(int n);                            // constructora
+```
+
+Crides:
+
+```cpp
+if (a.es_negativa()) ...
+a.canvia_signe();
+if (a.mes_petita_que(b)) ...
+Fraccio cinc(5);
+```
+
+- `es_negativa` i `mes_petita_que` no modifiquen el paràmetre implícit: porten `const`. El paràmetre `f` es passa per referència constant.
+- `canvia_signe` sí que el modifica: no porta `const`.
+- Crear una fracció és feina d'una **constructora**, no d'un mètode normal.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Producte d'un vector de fraccions">
+Escriu una funció de fora de la classe que retorni el producte de totes les fraccions d'un vector. Si el vector és buit, ha de retornar $1/1$. Fes-la servir per calcular $\frac{1}{2} \cdot \frac{2}{3} \cdot \frac{3}{4}$.
+
+<Solucio>
+```cpp
+// Pre: cert. Post: retorna el producte de tots els elements de v (1/1 si és buit).
+Fraccio producte(const vector<Fraccio>& v) {
+    Fraccio p(1, 1);
+    for (const Fraccio& f : v) p.multiplica(f);
+    return p;
+}
+
+int main() {
+    vector<Fraccio> v = {Fraccio(1, 2), Fraccio(2, 3), Fraccio(3, 4)};
+    Fraccio r = producte(v);
+    cout << r.numerador() << '/' << r.denominador() << endl;  // 1/4
+}
+```
+
+- Es comença amb $1/1$, l'element neutre del producte (amb la constructora per defecte, $0/1$, tot donaria zero).
+- `const Fraccio& f` al `for`: recorrem el vector sense copiar cada fracció i sense poder-la modificar.
+- `multiplica` modifica `p`, que és una variable local: el vector `v` no canvia.
+</Solucio>
+</Exercici>

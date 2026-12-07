@@ -1,0 +1,209 @@
+---
+titol: "Cyclic"
+numero: 3
+resum: "Comprova que saps quin thread fa cada iteració amb cyclic, com s'escriu el bucle, per què equilibra el temps i quin preu paga en localitat i false sharing."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Qui fa la iteració 9?" resposta="1">
+Un bucle de $N = 12$ iteracions (de la 0 a l'11) es reparteix amb **cyclic** entre 4 threads (P0…P3).
+
+Quin thread fa la iteració 9?
+
+<Explicacio valor="3">
+Això seria amb block: trossos de 3 seguits, i la 9 cau a l'últim.
+Amb cyclic, les iteracions van per torns: 0 a P0, 1 a P1, 2 a P2…
+</Explicacio>
+
+<Explicacio valor="2">
+Has fet la divisió $9 / 4$. Però amb cyclic no importa quants torns sencers hi ha hagut, sinó on cau la 9 dins del seu torn.
+</Explicacio>
+
+<Explicacio>
+Amb cyclic, P0 fa les iteracions 0, 4, 8; P1 la 1, 5, 9… Continua.
+</Explicacio>
+
+<Justificacio>
+Les iteracions van per torns: la $i$ és del thread $i \bmod nt$.
+$9 \bmod 4 = 1$: la iteració 9 és de **P1** (que fa la 1, la 5 i la 9).
+
+<DibuixIteracions n={12} nt={4} propietaris={[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]} ressaltaThread={1} alt="12 iteracions en cyclic entre 4 threads: P1 (ressaltat) fa la 1, la 5 i la 9." />
+</Justificacio>
+</Escriu>
+
+<Omple titol="El bucle de cyclic" llenguatge="c" codi={`int id = omp_get_thread_num();
+int nt = omp_get_num_threads();
+for (int i = ___; i < N; i += ___) { ... }`}>
+Completa el bucle perquè cada thread faci les iteracions `id`, `id+nt`, `id+2*nt`…
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`id`
+
+<Explicacio si="2">
+Si cada thread salta de `id` en `id`, P0 no avançaria mai i cada thread aniria a un ritme diferent.
+Quant hi ha d'una iteració d'un thread a la següent del mateix thread?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`nt`
+
+<Explicacio si="1">
+Si tots comencen a `nt`, tots fan les mateixes iteracions.
+On ha de començar cada thread perquè no es trepitgin?
+</Explicacio>
+</Peca>
+
+<Peca>
+`1`
+
+<Explicacio>
+Saltant d'1 en 1, cada thread faria totes les iteracions a partir de la seva.
+Entre dues iteracions d'un mateix thread, quantes n'han fet els altres?
+</Explicacio>
+</Peca>
+
+<Peca>
+`id * BS`
+
+<Explicacio>
+`id * BS` és l'inici del tros de cada thread a block.
+A cyclic no hi ha trossos: el primer que fa cada thread és el del seu número.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Cada thread comença a la seva `id` i salta `nt` posicions: entremig, els altres `nt - 1` threads ja han fet la seva.
+
+```c
+for (int i = id; i < N; i += nt) { ... }
+```
+
+No cal cap càlcul de residu: si `N` no és múltiple de `nt`, els primers threads fan una iteració de més i prou.
+</Justificacio>
+</Omple>
+
+<Escriu titol="Quants threads per línia?" resposta="4">
+Un vector de 16 elements es reparteix amb cyclic entre 4 threads.
+A cada línia de cache hi caben 4 elements.
+
+Quants threads diferents escriuen a cada línia?
+
+<Explicacio valor="1">
+Això passaria amb block, on cada thread té un tros contigu.
+Amb cyclic, de qui són els elements 0, 1, 2 i 3?
+</Explicacio>
+
+<Explicacio valor="2">
+Mira la primera línia: elements 0, 1, 2 i 3. De quin thread és cadascun?
+</Explicacio>
+
+<Explicacio>
+Els elements consecutius són de threads diferents. Quants elements consecutius hi ha a cada línia?
+</Explicacio>
+
+<Justificacio>
+A cyclic, els elements consecutius són de threads consecutius.
+Cada línia té 4 elements seguits, un de cada thread: **4** threads per línia.
+Totes les línies tenen false sharing, i cada escriptura invalida la línia a les altres tres caches.
+
+<DibuixIteracions n={16} nt={4} propietaris={[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]} linia={4} falsSharing alt="16 elements en cyclic entre 4 threads, amb 4 elements per línia: les quatre línies tenen elements dels quatre threads." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Per què equilibra?">
+El bucle triangular del capítol anterior: 12 iteracions, i la $i$ costa $i + 1$.
+Amb block, P0 feia 6 unitats de feina i P3, 33.
+Amb cyclic, els totals queden entre 15 i 24.
+
+Per què cyclic equilibra tant millor?
+
+<Opcio bona>
+Perquè cada thread agafa iteracions de tot el bucle: unes de barates i unes de cares.
+</Opcio>
+
+<Opcio>
+Perquè cada thread fa menys iteracions.
+
+<Explicacio>
+Amb tots dos, cada thread fa 3 iteracions.
+No canvia **quantes** en fa cadascun, sinó **quines**.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè té millor localitat i les iteracions van més de pressa.
+
+<Explicacio>
+Cyclic té la **pitjor** localitat: cada thread salta de `nt` en `nt`.
+L'equilibri ve d'una altra banda: quines iteracions toquen a cada thread?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè reparteix el residu entre els threads.
+
+<Explicacio>
+$12 / 4 = 3$ exacte: no hi ha residu.
+Pensa en el cost de les iteracions que fa P3 amb block i amb cyclic.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb cyclic, P0 fa la 0, la 4 i la 8 ($1 + 5 + 9 = 15$) i P3 fa la 3, la 7 i l'11 ($4 + 8 + 12 = 24$).
+Cap thread no es queda totes les cares: les barreja amb les barates.
+
+<DibuixIteracions n={12} nt={4} propietaris={[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} alt="Cyclic amb cost i + 1: P0 fa 15 unitats de feina, P1 18, P2 21 i P3 24." />
+</Justificacio>
+</Tria>
+
+<Classifica titol="Block o cyclic?">
+Per a cada propietat, quina de les dues estratègies hi guanya?
+
+<Grup nom="block">Hi guanya block</Grup>
+<Grup nom="cyclic">Hi guanya cyclic</Grup>
+
+<Peca va="block">
+Cada thread aprofita les línies de cache que ja ha portat.
+
+<Explicacio si="cyclic">
+Amb cyclic, cada thread salta de `nt` en `nt`: de cada línia que porta, només en fa servir un element.
+</Explicacio>
+</Peca>
+
+<Peca va="block">
+Gairebé cap línia de cache la comparteixen dos threads.
+
+<Explicacio si="cyclic">
+Amb cyclic, els elements consecutius són de threads diferents. Quantes línies queden compartides?
+</Explicacio>
+</Peca>
+
+<Peca va="cyclic">
+Equilibra el temps encara que les últimes iteracions costin molt més.
+
+<Explicacio si="block">
+Amb block, l'últim thread s'emporta totes les iteracions del final.
+Quina de les dues barreja les cares amb les barates?
+</Explicacio>
+</Peca>
+
+<Peca va="cyclic">
+Diferència d'1 iteració com a molt, sense escriure cap codi per al residu.
+
+<Explicacio si="block">
+Block també ho pot aconseguir, però cal repartir el residu a mà amb `BS` i `res`.
+Quina ho fa sola, només saltant de `nt` en `nt`?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Són oposades:
+
+- **Block**: trossos contigus. Bona localitat i poc false sharing, però desequilibra si el cost no és uniforme.
+- **Cyclic**: per torns. Equilibra el temps i el residu es reparteix sol, però destrueix la localitat i hi ha false sharing a totes les línies.
+</Justificacio>
+</Classifica>

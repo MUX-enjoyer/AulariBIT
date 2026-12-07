@@ -1,0 +1,5 @@
+numero: 5
+titol: "Descomposició de dades"
+resum: "Repartir les dades en lloc de les tasques. Estratègies geomètriques per a vectors i matrius, i com evitar el false sharing amb padding."
+pdf: par-teoria.pdf
+pagines: 13

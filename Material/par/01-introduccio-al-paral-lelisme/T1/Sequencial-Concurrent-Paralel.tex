@@ -1,0 +1,86 @@
+% figures/Models-Execucio-2x2.tex
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    panel/.style={draw=black!30, fill=white, rounded corners=6pt,
+                  minimum width=6cm, minimum height=5.5cm, line width=0.8pt},
+    task1/.style={fill=blue!60, rounded corners=3pt},
+    task2/.style={fill=orange!70, rounded corners=3pt},
+    task3/.style={fill=red!65, rounded corners=3pt},
+    timeline/.style={draw=black!40, line width=0.6pt},
+    brace/.style={decorate, decoration={brace, amplitude=4pt}, draw=black!50},
+]
+
+% --- Panells 2x2 ---
+\node[panel] (A) at (3.75,6) {};
+\node[panel] (B) at (10.25,6) {};
+\node[panel] (C) at (3.75,0) {};
+\node[panel] (D) at (10.25,0) {};
+
+% --- Títols principals ---
+\node[anchor=north, font=\bfseries\large] at ($(A.north)+(0,-0.3)$) {Sèrie};
+\node[anchor=north, font=\bfseries\large] at ($(B.north)+(0,-0.3)$) {Concurrent};
+\node[anchor=north, font=\bfseries\large] at ($(C.north)+(0,-0.3)$) {Paral\lgem{}lel};
+\node[anchor=north, font=\bfseries\large] at ($(D.north)+(0,-0.3)$) {Multiprocés};
+
+% --- Subtítols ---
+\node[anchor=north, font=\footnotesize, text=gray]
+    at ($(A.north)+(0,-0.9)$) {Un processador, un únic procés};
+\node[anchor=north, font=\footnotesize, text=gray]
+    at ($(B.north)+(0,-0.9)$) {Un processador, varis processos};
+\node[anchor=north, font=\footnotesize, text=gray]
+    at ($(C.north)+(0,-0.9)$) {Varis processadors, un únic procés};
+\node[anchor=north, font=\footnotesize, text=gray]
+    at ($(D.north)+(0,-0.9)$) {Varis processadors, varis processos};
+
+% Zones internes
+\coordinate (Acontent) at ($(A.north)+(0,-1.35)$);
+\coordinate (Bcontent) at ($(B.north)+(0,-1.35)$);
+\coordinate (Ccontent) at ($(C.north)+(0,-1.35)$);
+\coordinate (Dcontent) at ($(D.north)+(0,-1.35)$);
+
+% =========================================================
+% A: SÈRIE (task1 més llarga)
+% =========================================================
+\draw[task1] ($(Acontent)+(-0.5,-0.2)$) rectangle ++(1.0,-1.8); % més temps
+\draw[task2] ($(Acontent)+(-0.5,-2.1)$) rectangle ++(1.0,-0.8);
+\draw[task3] ($(Acontent)+(-0.5,-3)$) rectangle ++(1.0,-0.8);
+
+% =========================================================
+% B: CONCURRENT (time-slicing; task1 acumula més quàntums)
+% =========================================================
+
+% Intercalat: task1 apareix més vegades (més temps total)
+\draw[task1] ($(Bcontent)+(-0.4,-0.2)$) rectangle ++(0.8,-0.4);
+\draw[task2] ($(Bcontent)+(-0.4,-0.65)$) rectangle ++(0.8,-0.4);
+\draw[task3] ($(Bcontent)+(-0.4,-1.1)$) rectangle ++(0.8,-0.4);
+
+\draw[task1] ($(Bcontent)+(-0.4,-1.55)$) rectangle ++(0.8,-0.4);
+\draw[task2] ($(Bcontent)+(-0.4,-2)$) rectangle ++(0.8,-0.4);
+\draw[task3] ($(Bcontent)+(-0.4,-2.45)$) rectangle ++(0.8,-0.4); % extra per fer-la més llarga
+\draw[task1] ($(Bcontent)+(-0.4,-2.9)$) rectangle ++(0.8,-1);
+
+% =========================================================
+% C: PARAL·LEL (1 procés dividit; es veu la reducció)
+% =========================================================
+\node[font=\scriptsize, text=gray] at ($(Ccontent)+(-1.6,-0.35)$) {CPU1};
+\node[font=\scriptsize, text=gray] at ($(Ccontent)+(0,-0.35)$) {CPU2};
+\node[font=\scriptsize, text=gray] at ($(Ccontent)+(1.6,-0.35)$) {CPU3};
+
+% Dividim task1 en 3 parts (mateix color) per mostrar speedup
+\draw[task1] ($(Ccontent)+(-2.0,-0.6)$) rectangle ++(0.8,-0.8);
+\draw[task1] ($(Ccontent)+(-0.4,-0.6)$) rectangle ++(0.8,-0.8);
+\draw[task1] ($(Ccontent)+(1.2,-0.6)$) rectangle ++(0.8,-0.8);
+
+
+% =========================================================
+% D: MULTIPROCÉS (task1 més llarga que task2/task3)
+% =========================================================
+\node[font=\scriptsize, text=gray] at ($(Dcontent)+(-1.6,-0.35)$) {CPU1};
+\node[font=\scriptsize, text=gray] at ($(Dcontent)+(0,-0.35)$) {CPU2};
+\node[font=\scriptsize, text=gray] at ($(Dcontent)+(1.6,-0.35)$) {CPU3};
+
+\draw[task1] ($(Dcontent)+(-2.0,-0.6)$) rectangle ++(0.8,-1.8); % més temps
+\draw[task2] ($(Dcontent)+(-0.4,-0.6)$) rectangle ++(0.8,-0.8);
+\draw[task3] ($(Dcontent)+(1.2,-0.6)$) rectangle ++(0.8,-0.8);
+
+\end{tikzpicture}

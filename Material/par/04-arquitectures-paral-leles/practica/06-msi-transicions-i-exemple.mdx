@@ -1,0 +1,247 @@
+---
+titol: "Protocol MSI: transicions i exemple"
+numero: 6
+resum: "Comprova que saps seguir el MSI: com canvien els estats quan algú llegeix o escriu, quins accessos surten al bus i qui serveix les dades."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="A escriu" ordreFix>
+Core A i Core B tenen la línia X en S.
+Ara A l'escriu (PrWr).
+
+Com queden les dues caches?
+
+<Figura quadricula>
+<DibuixCaches nu compacte pas="A" cores={[{ nom: 'Core A', estat: 'M' }, { nom: 'Core B', estat: 'I' }]} alt="A: Core A té X en M i Core B en I." />
+<DibuixCaches nu compacte pas="B" cores={[{ nom: 'Core A', estat: 'M' }, { nom: 'Core B', estat: 'S' }]} alt="B: Core A té X en M i Core B en S." />
+<DibuixCaches nu compacte pas="C" cores={[{ nom: 'Core A', estat: 'S' }, { nom: 'Core B', estat: 'I' }]} alt="C: Core A té X en S i Core B en I." />
+<DibuixCaches nu compacte pas="D" cores={[{ nom: 'Core A', estat: 'M' }, { nom: 'Core B', estat: 'M' }]} alt="D: les dues caches tenen X en M." />
+</Figura>
+
+<Opcio bona>
+A
+</Opcio>
+
+<Opcio>
+B
+
+<Explicacio>
+Si B es quedés en S, tindria una còpia amb el valor vell.
+Què fa el BusUpgr d'A a les altres còpies?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+C
+
+<Explicacio>
+S vol dir que la còpia és igual que la memòria.
+A acaba d'escriure: ho és, encara?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+D
+
+<Explicacio>
+Qui ha escrit és A, no B.
+I M vol dir «tinc l'única còpia bona»: ho poden dir tots dos?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A té la línia en S i vol escriure: diu **BusUpgr** i passa a **M**. B escolta el BusUpgr al bus i invalida la seva còpia: S → **I**.
+
+<DibuixCaches cores={[{ nom: 'Core A', estat: 'S → M', ressalta: true }, { nom: 'Core B', estat: 'S → I', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'BusUpgr', tipus: 'clau' }, { cache: 1, puja: false, text: 'snoop', tipus: 'control' }]} accio="PrWr(A, X)" peu="Escriure porta sempre a M, i qui ho escolta passa a I." />
+</Justificacio>
+</Tria>
+
+<Tria titol="Qui serveix les dades?">
+Core B té la línia X en M.
+Core A, que la té en I, la vol llegir.
+
+Qui li dona les dades?
+
+<Opcio bona>
+B, amb un Flush.
+</Opcio>
+
+<Opcio>
+La memòria principal.
+
+<Explicacio>
+Normalment, sí. Però si B té la línia en M, com està la memòria?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Ningú: A té la línia a la seva cache.
+
+<Explicacio>
+A la té en I: la seva còpia no serveix. Tindrà un miss.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Si una cache té la línia en **M**, és l'única que té el valor bo: la memòria està desactualitzada. Per això B escolta el BusRd d'A i fa un **Flush**: posa la línia al bus, A la rep i, de passada, la memòria s'actualitza.
+
+Si ningú la tingués en M (totes en S o en I), la serviria la memòria.
+</Justificacio>
+</Tria>
+
+<Ordena titol="Llegir una línia que un altre té en M">
+Core B té la línia X en M, i Core A la vol llegir.
+Posa en ordre el que passa.
+
+<Peca>
+A fa PrRd: té X en I, i és un miss.
+
+<Explicacio>
+Tot comença al processador d'A. Abans de dir res al bus, què ha de passar a la seva cache?
+</Explicacio>
+</Peca>
+
+<Peca>
+La cache d'A posa un BusRd al bus.
+
+<Explicacio si="abans">
+A només demana la línia si li cal: primer ha de tenir el miss.
+</Explicacio>
+
+<Explicacio si="despres">
+B no pot reaccionar a res fins que algú ha dit alguna cosa al bus.
+</Explicacio>
+</Peca>
+
+<Peca>
+B escolta el BusRd i fa un Flush.
+
+<Explicacio si="abans">
+B només fa Flush quan algú demana la línia. Qui l'ha demanada, i quan?
+</Explicacio>
+
+<Explicacio si="despres">
+Els estats canvien quan les dades ja han viatjat. Qui les ha servit?
+</Explicacio>
+</Peca>
+
+<Peca>
+A passa d'I a S, i B passa de M a S.
+
+<Explicacio>
+Els estats canvien al final, quan A ja té les dades.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+El processador d'A falla (PrRd en I), la cache d'A ho diu al bus (BusRd), B ho escolta i serveix la línia (Flush), i al final tots dos queden en S: la línia és igual que la memòria, que s'ha actualitzat amb el Flush.
+
+<DibuixCaches pas={3} accio="PrRd(A, X)" cores={[{ nom: 'Core A', estat: 'I → S', ressalta: true }, { nom: 'Core B', estat: 'M → S', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'BusRd', tipus: 'clau' }, { cache: 0, puja: false, text: 'dades', tipus: 'dades' }, { cache: 1, puja: true, text: 'Flush', tipus: 'dades' }, { cache: 1, puja: false, text: 'snoop', tipus: 'control' }]} memoria={{ puja: false, text: 'wb', tipus: 'dades' }} nomMemoria="Mem" />
+</Justificacio>
+</Ordena>
+
+<Classifica titol="Hit o bus?">
+Posa cada cas al seu grup, segons si el processador local pot fer l'accés sense dir res al bus.
+
+<Grup nom="hit">Hit local, sense bus</Grup>
+<Grup nom="bus">Ha de sortir al bus</Grup>
+
+<Peca va="hit">
+PrRd d'una línia en S.
+
+<Explicacio>
+En S tens una còpia bona. Per llegir-la, cal el permís de ningú?
+</Explicacio>
+</Peca>
+
+<Peca va="hit">
+PrRd d'una línia en M.
+
+<Explicacio>
+En M tens l'única còpia bona. A qui hauries de preguntar res?
+</Explicacio>
+</Peca>
+
+<Peca va="hit">
+PrWr d'una línia en M.
+
+<Explicacio>
+En M ningú més té la línia: no hi ha cap còpia que calgui invalidar.
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+PrWr d'una línia en S.
+
+<Explicacio>
+Tens les dades, però potser altres caches també en tenen còpia.
+Si escrius sense dir res, què els passa?
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+PrRd d'una línia en I.
+
+<Explicacio>
+En I no tens cap còpia bona: d'on surten les dades?
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+PrWr d'una línia en I.
+
+<Explicacio>
+En I no tens les dades ni el permís per escriure. Les has de demanar.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Només és un hit quan ja tens tot el que necessites:
+
+- **Llegir** necessita una còpia bona: n'hi ha prou amb S o M.
+- **Escriure** necessita, a més, ser l'únic: només M.
+
+En tots els altres casos, cal sortir al bus: BusRd (llegir des d'I), BusRdX (escriure des d'I) o BusUpgr (escriure des d'S).
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Quantes transaccions?" resposta="2">
+Al principi, cap cache té la línia X.
+Core A, tot sol (cap altre core toca X), fa:
+
+1. Llegeix X.
+2. Escriu X.
+3. Escriu X.
+4. Llegeix X.
+
+Amb MSI, quantes transaccions de bus hi ha?
+
+<Explicacio valor="4">
+No tots els accessos surten al bus. Mira en quin estat queda X després de cada pas: quins són hits?
+</Explicacio>
+
+<Explicacio valor="1">
+La lectura del pas 1 deixa X en S. Pot escriure al pas 2 sense dir res?
+</Explicacio>
+
+<Explicacio valor="3">
+Després del pas 2, A té X en M. Els passos 3 i 4, han de sortir al bus?
+</Explicacio>
+
+<Explicacio>
+Segueix l'estat de X a la cache d'A pas a pas, i compta només els passos que no són hits.
+</Explicacio>
+
+<Justificacio>
+Hi ha **2** transaccions:
+
+1. Llegeix des d'I: **BusRd**, I → S.
+2. Escriu des d'S: **BusUpgr**, S → M.
+3. Escriu en M: hit.
+4. Llegeix en M: hit.
+
+El BusUpgr del pas 2 no avisa ningú, perquè ningú més té X. Però amb MSI, A no ho sap. Al capítol següent veuràs com MESI se l'estalvia.
+</Justificacio>
+</Escriu>

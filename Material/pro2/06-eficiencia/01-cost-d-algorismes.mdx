@@ -1,0 +1,337 @@
+---
+titol: "Cost d'algorismes"
+numero: 1
+resum: "Comptes quantes operacions fa un algorisme segons la mida de l'entrada, en el cas pitjor, i et quedes amb el terme que creix més. Així pots comparar algorismes sense cronometrar-los."
+estat: esborrany
+interactius:
+  - creixement
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Tens dos programes que resolen el mateix problema. Amb l'exemple de l'enunciat, tots dos responen a l'instant. Amb les dades reals (un milió d'elements), un triga una dècima de segon i l'altre tres hores. Al Jutge, el segon dona «temps límit excedit».
+
+Cronometrar no és una bona manera de saber-ho abans: depèn de l'ordinador, del compilador i de l'exemple que provis. El que necessites és una manera de **predir com creix el temps** quan creixen les dades. Això és el **cost** d'un algorisme.
+
+## La idea: comptar i quedar-se amb el que creix més
+
+Per analitzar un algorisme:
+
+1. Decideix què és la **mida de l'entrada**, $n$: el nombre d'elements d'un vector, d'una llista o d'un arbre; el valor d'un número; el nombre de dígits…
+2. Compta quantes **operacions elementals** fa en funció de $n$. Una operació elemental és qualsevol cosa que costa sempre el mateix: una assignació d'un `int`, una suma, una comparació, accedir a `v[i]`, un `push` d'una pila…
+3. Mira el **cas pitjor**: l'entrada de mida $n$ que fa treballar més l'algorisme. (Una cerca on l'element no hi és, per exemple.)
+4. Queda't amb el **terme que creix més ràpid** i oblida les constants.
+
+Per què oblidar les constants? Perquè depenen de la màquina i del compilador, i perquè quan $n$ és gran, el terme dominant ho decideix tot. Si un algorisme fa $3n^2 + 100n + 5000$ operacions, amb $n = 10^6$ el $3n^2$ són $3 \cdot 10^{12}$, i la resta, uns $10^8$: menys d'una deumil·lèsima part. Diem que el cost és $\Theta(n^2)$.
+
+Prova-ho a l'eina «Com creix el cost» de dalt de tot: compara les funcions per a $n$ cada vegada més grans.
+
+## La notació asimptòtica
+
+Per dir «creix com $n^2$» amb precisió hi ha tres notacions. Si $f(n)$ és el nombre d'operacions i $g(n)$ una funció de referència:
+
+<Definicio terme="O, Ω i Θ">
+- $f \in O(g)$: $f$ creix **com a molt** com $g$. Hi ha constants $c > 0$ i $n_0$ tals que $f(n) \le c \cdot g(n)$ per a tot $n \ge n_0$.
+- $f \in \Omega(g)$: $f$ creix **com a mínim** com $g$. Hi ha $c > 0$ i $n_0$ tals que $f(n) \ge c \cdot g(n)$ per a tot $n \ge n_0$.
+- $f \in \Theta(g)$: $f$ creix **exactament** com $g$. És alhora $O(g)$ i $\Omega(g)$.
+</Definicio>
+
+Per exemple, $3n^2 + 100n + 5000 \in \Theta(n^2)$, i també és $O(n^3)$ (és cert, però no és la millor fita) i $\Omega(n)$. Per veure que és $O(n^2)$, n'hi ha prou de trobar unes constants: amb $c = 4$ i $n_0 = 200$, $3n^2 + 100n + 5000 \le 4n^2$, perquè per a $n \ge 200$ ja tens $n^2 \ge 100n + 5000$. I és $\Omega(n^2)$ amb $c = 3$ i $n_0 = 1$.
+
+A PRO2 fem servir sobretot $\Theta$: diu el cost exacte, llevat de constants.
+
+Unes quantes regles que es fan servir sempre:
+
+- Les **constants** no compten: $\Theta(5n) = \Theta(n)$.
+- En una **suma**, guanya el terme més gran: $\Theta(n^2 + n \log n) = \Theta(n^2)$.
+- La **base dels logaritmes** no compta (canviar de base és multiplicar per una constant): $\Theta(\log_2 n) = \Theta(\log_{10} n)$, i s'escriu $\Theta(\log n)$.
+
+## Els ordres de creixement habituals
+
+| Cost | Nom | Exemple | Temps amb $n = 10^6$ |
+|---|---|---|---|
+| $\Theta(1)$ | constant | `top()` d'una pila, `v[i]` | instantani |
+| $\Theta(\log n)$ | logarítmic | cerca dicotòmica, operacions d'un `map` | instantani (unes 20 operacions) |
+| $\Theta(n)$ | lineal | recórrer un vector, cerca seqüencial | 0,01 s |
+| $\Theta(n \log n)$ | quasi lineal | ordenar (`sort`, ordenació per fusió) | 0,2 s |
+| $\Theta(n^2)$ | quadràtic | comparar totes les parelles | unes 3 hores |
+| $\Theta(2^n)$ | exponencial | provar tots els subconjunts | mai (ja amb $n = 60$, segles) |
+
+(Els temps suposen uns $10^8$ passos per segon, que és un ordre de magnitud raonable.)
+
+<Figura miniatura peu="Operacions que fa cada ordre de creixement quan n va d'1 a 16 (el gràfic es talla a 64 operacions). Fixa't en com 2ⁿ i n² surten de l'escala abans que les altres.">
+	<svg viewBox="0 0 340 250" width="340" role="img" aria-label="Gràfic de línies del nombre d'operacions segons n, de 1 a 16. log n gairebé no puja i n puja en línia recta. n log n puja una mica per sobre. n² arriba al límit del gràfic cap a n = 8 i 2ⁿ ja hi arriba cap a n = 6.">
+		<line class="f-linia" x1="40" y1="200" x2="272" y2="200" />
+		<line class="f-linia" x1="40" y1="200" x2="40" y2="28" />
+		<text class="f-etiqueta f-inici" x="46" y="8">operacions</text>
+		<text class="f-etiqueta f-final" x="272" y="234">n</text>
+		<text class="f-etiqueta" x="40" y="214">1</text>
+		<text class="f-etiqueta" x="84" y="214">4</text>
+		<text class="f-etiqueta" x="144" y="214">8</text>
+		<text class="f-etiqueta" x="203" y="214">12</text>
+		<text class="f-etiqueta" x="262" y="214">16</text>
+		<line class="f-linia-suau" x1="40" y1="40" x2="262" y2="40" />
+		<text class="f-etiqueta f-final" x="36" y="44">64</text>
+		<polyline class="f-linia" points="40,200 47,199 55,198 62,197 70,196 77,195 84,195 92,195 99,194 107,194 114,194 121,193 129,193 136,193 144,192 151,192 158,192 166,192 173,192 181,192 188,191 195,191 203,191 210,191 218,191 225,191 232,190 240,190 247,190 255,190 262,190" />
+		<polyline class="f-linia" points="40,198 47,196 55,195 62,194 70,192 77,191 84,190 92,189 99,188 107,186 114,185 121,184 129,182 136,181 144,180 151,179 158,178 166,176 173,175 181,174 188,172 195,171 203,170 210,169 218,168 225,166 232,165 240,164 247,162 255,161 262,160" />
+		<polyline class="f-linia" points="40,200 47,198 55,195 62,192 70,188 77,184 84,180 92,176 99,171 107,166 114,161 121,156 129,151 136,145 144,140 151,134 158,129 166,123 173,117 181,111 188,105 195,99 203,92 210,86 218,80 225,73 232,67 240,60 247,53 255,47 262,40" />
+		<polyline class="f-linia-corall" points="40,198 44,196 47,194 51,192 55,190 58,187 62,184 66,181 70,178 73,174 77,169 81,165 84,160 88,155 92,149 96,144 99,138 103,131 107,124 110,117 114,110 118,102 121,94 125,86 129,78 132,69 136,59 140,50 144,40 144,40" />
+		<polyline class="f-linia-corall" points="40,195 44,194 47,193 51,192 55,190 58,188 62,186 66,183 70,180 73,176 77,172 81,166 84,160 88,152 92,143 96,133 99,120 103,105 107,87 110,65 114,40 114,40" />
+		<text class="f-etiqueta-forta f-inici" x="268" y="190">log n</text>
+		<text class="f-etiqueta-forta f-inici" x="268" y="160">n</text>
+		<text class="f-etiqueta-forta f-inici" x="268" y="40">n log n</text>
+		<text class="f-etiqueta-forta" x="152" y="30">n²</text>
+		<text class="f-etiqueta-forta" x="106" y="30">2ⁿ</text>
+	</svg>
+</Figura>
+
+La lliçó: **la diferència entre ordres és enorme**, i cap millora de constants ni cap ordinador més ràpid no la compensa. Passar d'un algorisme $\Theta(n^2)$ a un de $\Theta(n \log n)$ val més que un ordinador mil vegades més ràpid.
+
+## Com es calcula el cost
+
+### Seqüència
+
+Si fas una cosa que costa $C_1$ i després una altra que costa $C_2$, el total és $C_1 + C_2$. En notació $\Theta$, això és **el més gran dels dos**: $\Theta(n) + \Theta(n^2) = \Theta(n^2)$.
+
+### Condicional
+
+`if (B) S1; else S2;` costa el que costa avaluar `B` més, en el cas pitjor, **el més car** de `S1` i `S2`.
+
+### Bucle
+
+Suma el cost de cada volta. Si totes costen el mateix, és **nombre de voltes × cost d'una volta**.
+
+```cpp
+for (int i = 0; i < n; ++i) s += v[i];   // n voltes de Θ(1): Θ(n)
+```
+
+Amb **bucles niuats**, el de dins s'executa sencer a cada volta del de fora:
+
+```cpp
+for (int i = 0; i < n; ++i)
+    for (int j = 0; j < n; ++j) ...      // n · n voltes: Θ(n²)
+```
+
+Si el de dins depèn del de fora, cal sumar:
+
+```cpp
+for (int i = 0; i < n; ++i)
+    for (int j = 0; j < i; ++j) ...      // 0 + 1 + ... + (n-1) = n(n-1)/2: Θ(n²)
+```
+
+I si la variable del bucle es multiplica o es divideix, en lloc de sumar-se, el nombre de voltes és logarítmic:
+
+```cpp
+for (int i = 1; i < n; i *= 2) ...       // i = 1, 2, 4, 8, ...: unes log₂ n voltes, Θ(log n)
+```
+
+### Crides a funcions i operacions
+
+Una crida costa el que costa la funció cridada amb aquells paràmetres. Compte amb les operacions que **semblen** elementals però no ho són:
+
+| Operació | Cost |
+|---|---|
+| `push`, `pop`, `top`, `front`, `back`, `empty`, `size` (pila, cua, llista) | $\Theta(1)$ |
+| `insert(it, x)`, `erase(it)` en una `list` | $\Theta(1)$ |
+| `insert`, `erase` en un `vector` (no al final) | $\Theta(n)$ |
+| `push_back`, `pop_back`, `v[i]`, `size` en un `vector` | $\Theta(1)$ (`push_back`, de mitjana) |
+| `m[k]`, `find`, `count`, `insert`, `erase` en un `map` o `set` | $\Theta(\log n)$ |
+| `BinTree`: `left`, `right`, `value`, construir, copiar | $\Theta(1)$ |
+| Copiar un `vector`, una `list`, un `map`… (o passar-lo per valor) | $\Theta(n)$ |
+| `sort(v.begin(), v.end())` | $\Theta(n \log n)$ |
+
+## Un exemple: tots diferents
+
+Vols saber si tots els elements d'un vector són diferents. La manera directa: comparar cada element amb tots els que té a la dreta.
+
+```cpp
+// Pre: cert. Post: retorna si tots els elements de v són diferents.
+bool tots_diferents(const vector<int>& v) {
+    int n = v.size();
+    bool dif = true;
+    int i = 0;
+    while (i < n and dif) {
+        int j = i + 1;
+        while (j < n and dif) {
+            if (v[i] == v[j]) dif = false;
+            ++j;
+        }
+        ++i;
+    }
+    return dif;
+}
+```
+
+**Cas pitjor**: quan tots són diferents (no s'atura mai abans). El bucle de dins fa $n - 1 - i$ voltes per a cada $i$: en total $(n-1) + (n-2) + \dots + 0 = \frac{n(n-1)}{2}$. Cost $\Theta(n^2)$.
+
+Amb un `set`, cada element es busca entre els que ja s'han vist en $\Theta(\log n)$:
+
+```cpp
+bool tots_diferents(const vector<int>& v) {
+    set<int> vistos;
+    bool dif = true;
+    int i = 0;
+    while (i < int(v.size()) and dif) {
+        if (vistos.count(v[i]) == 1) dif = false;
+        else vistos.insert(v[i]);
+        ++i;
+    }
+    return dif;
+}
+```
+
+$n$ voltes de $\Theta(\log n)$: $\Theta(n \log n)$. (Una altra opció amb el mateix cost: ordenar una còpia i mirar si hi ha dos consecutius iguals.)
+
+## Errors habituals
+
+<Compte titol="Operacions amagades dins d'un bucle">
+```cpp
+for (int i = 0; i < n; ++i) {
+    vector<int> w = v;     // còpia: Θ(n) a cada volta
+    ...
+}
+```
+Sembla un bucle lineal, però és $\Theta(n^2)$. Mira què fa **cada** instrucció del bucle: còpies, passos per valor, `insert` en vectors, crides a funcions que recorren alguna cosa.
+</Compte>
+
+<Compte titol="Confondre el cas pitjor amb un cas concret">
+Una cerca és $\Theta(n)$ encara que a vegades trobi l'element a la primera posició. El cost es dona per al cas pitjor de cada mida, no per al millor.
+</Compte>
+
+<Compte titol="Escriure O quan vols dir Θ">
+Dir que la cerca seqüencial és $O(n^2)$ és **cert** (creix com a molt com $n^2$), però no informa de res útil. Si demanen el cost, dona la fita exacta, $\Theta(n)$.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Simplifica">
+Digues a quin $\Theta$ pertany cada funció:
+
+1. $5n^3 + 2n^2 + 7$
+2. $n + \log n$
+3. $3n \log n + 100n$
+4. $2^n + n^{10}$
+5. $\frac{n(n+1)}{2}$
+6. $\log(n^2)$
+
+<Solucio>
+1. $\Theta(n^3)$.
+2. $\Theta(n)$: el logaritme creix més a poc a poc que $n$.
+3. $\Theta(n \log n)$: $n \log n$ creix més que $n$.
+4. $\Theta(2^n)$: qualsevol exponencial acaba superant qualsevol polinomi (encara que amb $n^{10}$ triga a passar).
+5. $\Theta(n^2)$: és $\frac{1}{2}n^2 + \frac{1}{2}n$.
+6. $\Theta(\log n)$: $\log(n^2) = 2 \log n$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quantes voltes?">
+Digues el cost de cada fragment en funció de $n$ (suposa que `...` és $\Theta(1)$):
+
+```cpp
+// a)
+for (int i = 0; i < n; ++i)
+    for (int j = 0; j < 10; ++j) ...
+
+// b)
+for (int i = 1; i < n; i *= 2)
+    for (int j = 0; j < n; ++j) ...
+
+// c)
+for (int i = 0; i < n; ++i)
+    for (int j = i; j < n; ++j) ...
+
+// d)
+int k = n;
+while (k > 1) k /= 3;
+
+// e)
+for (int i = 0; i < n; ++i)
+    for (int j = 1; j < n; j *= 2) ...
+```
+
+<Solucio>
+- **a)** $\Theta(n)$. El de dins fa sempre 10 voltes: és una constant.
+- **b)** $\Theta(n \log n)$. El de fora fa unes $\log_2 n$ voltes, i el de dins, $n$.
+- **c)** $\Theta(n^2)$. El de dins fa $n - i$ voltes: $n + (n-1) + \dots + 1 = \frac{n(n+1)}{2}$.
+- **d)** $\Theta(\log n)$. `k` es divideix per 3 a cada volta: $\log_3 n$ voltes, que és $\Theta(\log n)$.
+- **e)** $\Theta(n \log n)$. Per a cada $i$, el de dins fa unes $\log_2 n$ voltes.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quin és el cost?">
+Digues el cost de cada funció. `v` té $n$ elements.
+
+```cpp
+// a)
+int f(vector<int> v) { return v[0]; }
+
+// b)
+bool g(const list<int>& l, int x) {
+    for (int y : l) if (y == x) return true;
+    return false;
+}
+
+// c)
+void h(vector<int>& v) {
+    while (not v.empty()) v.erase(v.begin());
+}
+
+// d)
+int k(const map<string, int>& m, const vector<string>& claus) {
+    int s = 0;
+    for (const string& c : claus) s += m.at(c);
+    return s;
+}
+```
+
+<Solucio>
+- **a)** $\Theta(n)$, encara que només llegeixi un element: el vector es passa **per valor**, i copiar-lo costa $\Theta(n)$. Amb `const vector<int>&`, seria $\Theta(1)$.
+- **b)** $\Theta(n)$ en el cas pitjor (quan `x` no hi és).
+- **c)** $\Theta(n^2)$. Cada `erase(v.begin())` desplaça tots els elements que queden: $(n-1) + (n-2) + \dots = \Theta(n^2)$. (Esborrant des del final amb `pop_back` seria $\Theta(n)$, i `v.clear()` també.)
+- **d)** Si `claus` té $k$ elements i el `map` en té $m$: $\Theta(k \log m)$. (Suposant que comparar dues claus és constant; amb `string` llargues, també depèn de la seva llargada.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quin triaries?">
+Tens tres algorismes per al mateix problema, amb costos $\Theta(n^2)$, $\Theta(n \log n)$ i $\Theta(n)$, però el lineal té una constant molt gran: fa $1000n$ operacions, mentre que els altres fan $n^2$ i $10 n \log_2 n$. Quin és millor per a $n = 100$? I per a $n = 10^6$?
+
+<Solucio>
+| | $n^2$ | $10\, n \log_2 n$ | $1000\, n$ |
+|---|---|---|---|
+| $n = 100$ | $10^4$ | $\approx 6.600$ | $10^5$ |
+| $n = 10^6$ | $10^{12}$ | $\approx 2 \cdot 10^8$ | $10^9$ |
+
+- Amb $n = 100$, el millor és el $\Theta(n \log n)$, i el lineal és el pitjor. Per a entrades petites, les constants poden importar més que l'ordre.
+- Amb $n = 10^6$, el quadràtic queda fora de joc (unes 3 hores contra pocs segons). Entre els altres dos, encara guanya el $\Theta(n \log n)$, perquè $10 \log_2 n \approx 200 < 1000$. Però si $n$ continua creixent, a partir de $\log_2 n > 100$ (és a dir, $n > 2^{100}$, una mida absurda) guanyaria el lineal.
+
+La notació asimptòtica diu qui guanya **quan $n$ és prou gran**. Per decidir en un cas concret, de vegades cal mirar també les constants.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Més ràpid que els dos bucles">
+Tens `tots_diferents` amb dos bucles, de cost $\Theta(n^2)$. Escriu-ne una versió de $\Theta(n \log n)$ que **ordeni una còpia** del vector, i digues quant costa cada pas.
+
+<Solucio>
+Si el vector està ordenat, els elements iguals queden junts: n'hi ha prou de mirar si dos de consecutius són iguals.
+
+```cpp
+// Pre: cert. Post: retorna si tots els elements de v són diferents.
+bool tots_diferents(const vector<int>& v) {
+    vector<int> w = v;                     // còpia: Θ(n)
+    sort(w.begin(), w.end());              // ordenar: Θ(n log n)
+    bool dif = true;
+    int i = 1;
+    // Inv: 1 <= i, dif = (w[0..i-1] no té dos consecutius iguals)
+    while (i < int(w.size()) and dif) {    // com a molt n - 1 voltes de Θ(1): Θ(n)
+        if (w[i - 1] == w[i]) dif = false;
+        ++i;
+    }
+    return dif;
+}
+```
+
+Total: $\Theta(n) + \Theta(n \log n) + \Theta(n) = \Theta(n \log n)$. Domina el pas més car. Fixa't que la còpia és necessària: `v` és `const`, i ordenar-lo canviaria l'entrada.
+</Solucio>
+</Exercici>

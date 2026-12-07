@@ -1,0 +1,240 @@
+---
+titol: "True sharing i false sharing"
+numero: 3
+resum: "Comprova que saps que la coherència va per línies de cache, que distingeixes el true sharing del false sharing i quina manera d'escriure el codi en fa menys."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="True, false o cap?">
+Les línies de cache són de 64 bytes, i `v` és un vector d'`int` (4 bytes).
+A i B són threads a cores diferents.
+Posa cada situació al seu grup.
+
+<Grup nom="true">True sharing</Grup>
+<Grup nom="false">False sharing</Grup>
+<Grup nom="cap">Cap tràfic de coherència</Grup>
+
+<Peca va="true">
+A i B fan `result += parcial` sobre la mateixa variable `result`.
+
+<Explicacio si="false">
+Aquí A i B escriuen **la mateixa** variable. El false sharing és quan les variables són diferents.
+</Explicacio>
+
+<Explicacio si="cap">
+Tots dos escriuen la mateixa dada: cadascun ha de veure el que ha escrit l'altre.
+</Explicacio>
+</Peca>
+
+<Peca va="false">
+A escriu `v[0]` i B escriu `v[1]`, una vegada i una altra.
+
+<Explicacio si="true">
+`v[0]` i `v[1]` són variables diferents: A no necessita mai el valor de B.
+Però on són, a memòria?
+</Explicacio>
+
+<Explicacio si="cap">
+Són variables diferents, és cert. Però la coherència no va per variables.
+Cap `v[0]` i `v[1]` a la mateixa línia?
+</Explicacio>
+</Peca>
+
+<Peca va="cap">
+A llegeix `v[0]` i B llegeix `v[1]`, una vegada i una altra.
+
+<Explicacio si="false">
+Són a la mateixa línia, sí. Però algú hi escriu?
+Si tothom només llegeix, totes les còpies són iguals.
+</Explicacio>
+
+<Explicacio si="true">
+Ningú no escriu res: les còpies de tots dos són iguals i es poden quedar a cada cache.
+</Explicacio>
+</Peca>
+
+<Peca va="cap">
+A escriu `v[0]` i B escriu `v[1000]`, una vegada i una altra.
+
+<Explicacio si="false">
+Per al false sharing, les dues variables han de caure a la mateixa línia.
+Cap una línia de 64 bytes entre `v[0]` i `v[1000]`?
+</Explicacio>
+
+<Explicacio si="true">
+Són variables diferents, i molt lluny l'una de l'altra. Cadascú té la seva línia.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per saber-ho, fes-te dues preguntes:
+
+- **Algú escriu?** Si tots dos només llegeixen, no hi ha tràfic de coherència.
+- **És la mateixa variable o només la mateixa línia?** Si és la mateixa variable, és **true sharing**: la comunicació és necessària. Si són variables diferents a la mateixa línia, és **false sharing**: el hardware les tracta com una de sola perquè la coherència va per línies.
+
+`v[0]` i `v[1]` estan l'un al costat de l'altre i cauen a la mateixa línia. `v[1000]` és 4000 bytes més enllà: és en una altra línia.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Quantes línies?" resposta="1">
+`int suma[8];` comença a l'inici d'una línia de cache.
+Les línies són de 64 bytes, i un `int` ocupa 4 bytes.
+
+Hi ha 8 threads, i el thread `id` escriu només `suma[id]`.
+Quantes línies de cache ocupa el vector `suma`?
+
+<Explicacio valor="8">
+Hi ha 8 variables, però la coherència no va per variables.
+Quants bytes ocupa `suma` en total? I quants en té una línia?
+</Explicacio>
+
+<Explicacio valor="16">
+16 són els `int` que caben en una línia. Però `suma` només en té 8: quantes línies necessita?
+</Explicacio>
+
+<Explicacio>
+Calcula quants bytes ocupa `suma` (8 `int` de 4 bytes) i compara-ho amb la mida d'una línia.
+</Explicacio>
+
+<Justificacio>
+`suma` ocupa $8 \times 4 = 32$ bytes, i una línia en té 64. Cap tot en **1** línia.
+
+Això vol dir que els 8 threads, tot i escriure cadascun la seva variable, es barallen per la mateixa línia: cada escriptura invalida la còpia dels altres 7. És false sharing amb 8 threads alhora.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Quina va més de pressa?">
+8 threads sumen cadascun un tros de `v`. Línies de 64 bytes, `int` de 4 bytes.
+A la versió 1, el thread `id` acumula a `suma[id]`:
+
+```c
+suma[id] += v[i];       // dins del bucle
+```
+
+A la versió 2, el vector `suma` és 16 vegades més gran, i el thread `id` acumula a `suma[16*id]`:
+
+```c
+suma[16*id] += v[i];    // dins del bucle
+```
+
+Quina va més de pressa?
+
+<Opcio bona>
+La versió 2, perquè la variable de cada thread és en una línia diferent.
+</Opcio>
+
+<Opcio>
+Van igual, perquè a totes dues cada thread escriu una variable diferent.
+
+<Explicacio>
+Per al programa, sí, són variables diferents.
+Però el hardware, què vigila: variables o línies?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La versió 1, perquè les dades estan més juntes i aprofiten millor la cache.
+
+<Explicacio>
+Tenir les dades juntes va bé quan les fa servir **el mateix** thread.
+Aquí cada variable l'escriu un thread diferent: què passa amb la línia cada vegada que un d'ells hi escriu?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cap de les dues: totes dues tenen true sharing, perquè comparteixen el vector `suma`.
+
+<Explicacio>
+Que sigui el mateix vector no vol dir que sigui la mateixa dada.
+Hi ha cap posició de `suma` que escriguin dos threads?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A la versió 1, les 8 variables són a la **mateixa línia** (32 bytes en caben en 64). Cada `suma[id] += …` invalida la línia als altres 7 cores i la línia fa ping-pong d'una cache a l'altra: false sharing.
+
+A la versió 2, entre `suma[16*id]` i `suma[16*(id+1)]` hi ha $16 \times 4 = 64$ bytes: cada thread escriu en una **línia seva**. Ja no hi ha invalidacions, i cada escriptura és un hit a la pròpia cache.
+
+<Figura peu="Versió 1: A escriu la seva variable i invalida la còpia de B (corall), tot i que B no la fa servir. Quan B escrigui, passarà el mateix al revés.">
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: '[s0, s1, …]' }, { nom: 'Core B', estat: 'invalidada', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'suma[0] +=', tipus: 'clau' }]} difusio accio="A escriu" />
+</Figura>
+
+Al tema 5 veuràs aquesta idea amb el seu nom: el *padding*.
+</Justificacio>
+</Tria>
+
+<Tria titol="Un atomic o molts?">
+Diversos threads sumen trossos de `v` a la variable compartida `result`.
+A la versió 1, cada iteració fa:
+
+```c
+#pragma omp atomic
+result += v[i];
+```
+
+A la versió 2, cada thread acumula a la seva variable local `parcial` i, al final, fa un sol `atomic result += parcial`.
+
+Quina genera menys tràfic de coherència?
+
+<Opcio bona>
+La versió 2, perquè `result` només s'escriu una vegada per thread.
+</Opcio>
+
+<Opcio>
+Totes dues igual, perquè totes dues escriuen la mateixa variable compartida.
+
+<Explicacio>
+La variable és la mateixa, sí: és true sharing a totes dues.
+Però quantes vegades l'escriuen? Compta-ho per a cada versió.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La versió 1, perquè l'`atomic` evita el tràfic de coherència.
+
+<Explicacio>
+L'`atomic` fa que la suma sigui correcta, però no impedeix que la línia de `result` hagi de viatjar d'una cache a l'altra.
+Cada escriptura a `result`, què fa a les còpies dels altres?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`result` és true sharing: tots els threads hi han d'escriure, i la comunicació és inevitable. Però sí que es pot **reduir**.
+
+A la versió 1, cada iteració escriu `result`, i cada escriptura fa viatjar la línia. A la versió 2, cada thread treballa amb `parcial`, que és **local** (a la seva pila), i només toca `result` una vegada al final. Amb $N$ iteracions i $P$ threads, passes de $N$ escriptures compartides a $P$.
+</Justificacio>
+</Tria>
+
+<Tria titol="Per què per línies?">
+Per què el hardware gestiona la coherència per línies de cache i no per cada variable?
+
+<Opcio bona>
+Perquè guardar l'estat de cada byte necessitaria massa bits de control.
+</Opcio>
+
+<Opcio>
+Perquè així s'evita el false sharing.
+
+<Explicacio>
+És al revés: el false sharing apareix **perquè** la coherència va per línies.
+Què guanya el hardware, a canvi d'aquest problema?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè el hardware no sap on comença ni on acaba cada variable.
+
+<Explicacio>
+És cert que el hardware no sap quines variables hi ha, però tampoc no li caldria: podria vigilar cada byte.
+Quant costaria vigilar-los tots?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Vigilar cada byte voldria dir guardar informació d'estat per a cadascuna de les milions de posicions que poden estar a les caches: massa hardware. Vigilant línies senceres, el cost és molt més petit.
+
+El preu és el **false sharing**: dues variables independents a la mateixa línia es comporten com si fossin una de sola compartida.
+</Justificacio>
+</Tria>

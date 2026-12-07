@@ -1,0 +1,881 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "586c2e84-1e0d-4aa4-9c64-3b6fbfdf7610",
+  "prevId": "d333da2a-ef0e-4b05-8005-ff074a19efb7",
+  "tables": {
+    "accessos": {
+      "name": "accessos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "correu": {
+          "name": "correu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hash_token": {
+          "name": "hash_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hash_codi": {
+          "name": "hash_codi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorda": {
+          "name": "recorda",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "caduca": {
+          "name": "caduca",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usat": {
+          "name": "usat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "accessos_hash_token_unique": {
+          "name": "accessos_hash_token_unique",
+          "columns": [
+            "hash_token"
+          ],
+          "isUnique": true
+        },
+        "accessos_correu": {
+          "name": "accessos_correu",
+          "columns": [
+            "correu",
+            "creat"
+          ],
+          "isUnique": false
+        },
+        "accessos_ip": {
+          "name": "accessos_ip",
+          "columns": [
+            "ip_hash",
+            "creat"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "adjunts": {
+      "name": "adjunts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "contribucio": {
+          "name": "contribucio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "clau": {
+          "name": "clau",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nom": {
+          "name": "nom",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipus": {
+          "name": "tipus",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mida": {
+          "name": "mida",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "adjunts_clau_unique": {
+          "name": "adjunts_clau_unique",
+          "columns": [
+            "clau"
+          ],
+          "isUnique": true
+        },
+        "adjunts_contribucio": {
+          "name": "adjunts_contribucio",
+          "columns": [
+            "contribucio"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "adjunts_contribucio_contribucions_id_fk": {
+          "name": "adjunts_contribucio_contribucions_id_fk",
+          "tableFrom": "adjunts",
+          "tableTo": "contribucions",
+          "columnsFrom": [
+            "contribucio"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "contribucions": {
+      "name": "contribucions",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "correu": {
+          "name": "correu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tipus": {
+          "name": "tipus",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assumpte": {
+          "name": "assumpte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cos": {
+          "name": "cos",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assignatura": {
+          "name": "assignatura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "capitol": {
+          "name": "capitol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "estat": {
+          "name": "estat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actualitzat": {
+          "name": "actualitzat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "contribucions_estat": {
+          "name": "contribucions_estat",
+          "columns": [
+            "estat",
+            "actualitzat"
+          ],
+          "isUnique": false
+        },
+        "contribucions_usuari": {
+          "name": "contribucions_usuari",
+          "columns": [
+            "usuari",
+            "creat"
+          ],
+          "isUnique": false
+        },
+        "contribucions_correu": {
+          "name": "contribucions_correu",
+          "columns": [
+            "correu"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "contribucions_usuari_usuaris_id_fk": {
+          "name": "contribucions_usuari_usuaris_id_fk",
+          "tableFrom": "contribucions",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "cursant": {
+      "name": "cursant",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assignatura": {
+          "name": "assignatura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "afegit": {
+          "name": "afegit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "cursant_usuari_assignatura": {
+          "name": "cursant_usuari_assignatura",
+          "columns": [
+            "usuari",
+            "assignatura"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "cursant_usuari_usuaris_id_fk": {
+          "name": "cursant_usuari_usuaris_id_fk",
+          "tableFrom": "cursant",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "desats": {
+      "name": "desats",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capitol": {
+          "name": "capitol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "desat_el": {
+          "name": "desat_el",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "desats_usuari_capitol": {
+          "name": "desats_usuari_capitol",
+          "columns": [
+            "usuari",
+            "capitol"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "desats_usuari_usuaris_id_fk": {
+          "name": "desats_usuari_usuaris_id_fk",
+          "tableFrom": "desats",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "intents": {
+      "name": "intents",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "correu": {
+          "name": "correu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "moment": {
+          "name": "moment",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "intents_correu": {
+          "name": "intents_correu",
+          "columns": [
+            "correu",
+            "moment"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "missatges": {
+      "name": "missatges",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "contribucio": {
+          "name": "contribucio",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "de_admin": {
+          "name": "de_admin",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cos": {
+          "name": "cos",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "missatges_contribucio": {
+          "name": "missatges_contribucio",
+          "columns": [
+            "contribucio",
+            "creat"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "missatges_contribucio_contribucions_id_fk": {
+          "name": "missatges_contribucio_contribucions_id_fk",
+          "tableFrom": "missatges",
+          "tableTo": "contribucions",
+          "columnsFrom": [
+            "contribucio"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "progres": {
+      "name": "progres",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assignatura": {
+          "name": "assignatura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tema": {
+          "name": "tema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "capitol": {
+          "name": "capitol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "llegit_el": {
+          "name": "llegit_el",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "progres_usuari_capitol": {
+          "name": "progres_usuari_capitol",
+          "columns": [
+            "usuari",
+            "capitol"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "progres_usuari_usuaris_id_fk": {
+          "name": "progres_usuari_usuaris_id_fk",
+          "tableFrom": "progres",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "propostes": {
+      "name": "propostes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cami": {
+          "name": "cami",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sha_base": {
+          "name": "sha_base",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nota": {
+          "name": "nota",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estat": {
+          "name": "estat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resposta": {
+          "name": "resposta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resolt": {
+          "name": "resolt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "propostes_estat": {
+          "name": "propostes_estat",
+          "columns": [
+            "estat",
+            "creat"
+          ],
+          "isUnique": false
+        },
+        "propostes_usuari": {
+          "name": "propostes_usuari",
+          "columns": [
+            "usuari",
+            "creat"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "propostes_usuari_usuaris_id_fk": {
+          "name": "propostes_usuari_usuaris_id_fk",
+          "tableFrom": "propostes",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sessions": {
+      "name": "sessions",
+      "columns": {
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usuari": {
+          "name": "usuari",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "caduca": {
+          "name": "caduca",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessions_usuari": {
+          "name": "sessions_usuari",
+          "columns": [
+            "usuari"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessions_usuari_usuaris_id_fk": {
+          "name": "sessions_usuari_usuaris_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "usuaris",
+          "columnsFrom": [
+            "usuari"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "usuaris": {
+      "name": "usuaris",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "correu": {
+          "name": "correu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "creat": {
+          "name": "creat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "darrer_acces": {
+          "name": "darrer_acces",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "alies": {
+          "name": "alies",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "avisos_relacionats": {
+          "name": "avisos_relacionats",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "avisos_externs": {
+          "name": "avisos_externs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "benvinguda": {
+          "name": "benvinguda",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "usuaris_correu_unique": {
+          "name": "usuaris_correu_unique",
+          "columns": [
+            "correu"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

@@ -1,0 +1,358 @@
+---
+titol: "De recursiu a iteratiu"
+numero: 3
+resum: "Una funció recursiva final es converteix en un bucle de manera mecànica: els paràmetres passen a ser variables i la precondició de la immersió és l'invariant. Les altres, primer es fan finals amb un acumulador, o es fan iteratives amb una pila."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Al [capítol anterior](/pro2/disseny-recursiu/immersio-i-generalitzacio) has vist que una immersió per reforçament de la precondició s'assembla molt a un bucle. Aquí veuràs que no és només una semblança: **una funció recursiva final és un bucle disfressat**, i passar d'una forma a l'altra és mecànic.
+
+Per què voldries fer-ho?
+
+- Cada crida recursiva ocupa espai a la **pila de crides**. Amb una recursió de profunditat $10^6$ (per exemple, recórrer una llista d'un milió d'elements recursivament), la pila s'omple i el programa peta.
+- Un bucle és, normalment, una mica més ràpid: no ha de crear i destruir marcs de crida.
+- I a l'inrevés: de vegades és més fàcil **pensar** la solució recursivament i després **escriure-la** iterativament.
+
+## Recursiva final → bucle
+
+Agafa la suma amb acumulador:
+
+```cpp
+// Pre: 0 <= i <= v.size(), s = suma de v[0..i-1]. Post: retorna la suma de v.
+int suma_acum(const vector<int>& v, int i, int s) {
+    if (i == int(v.size())) return s;
+    return suma_acum(v, i + 1, s + v[i]);
+}
+// crida inicial: suma_acum(v, 0, 0)
+```
+
+Què fa la crida recursiva? Torna a començar la funció amb uns valors nous dels paràmetres, i el que retorni és el resultat final. És el mateix que **canviar els valors dels paràmetres i tornar a dalt**: un bucle.
+
+La recepta:
+
+| Recursiva final | Iterativa |
+|---|---|
+| Paràmetres de la immersió | Variables locals |
+| Crida inicial | Inicialitzacions |
+| Pre de la immersió (o «el resultat no canvia», si l'acumulador és a la Post) | Invariant del bucle |
+| Condició del cas directe | Negació de la condició del bucle |
+| Paràmetres de la crida recursiva | Assignacions del cos del bucle |
+| Resultat del cas directe | El que es fa després del bucle |
+| Fita de la recursió | Fita del bucle |
+
+```cpp
+int suma_iter(const vector<int>& v) {
+    int i = 0, s = 0;                 // la crida inicial: suma_acum(v, 0, 0)
+    // Inv: 0 <= i <= v.size(), s = suma de v[0..i-1]   (la Pre de la immersió)
+    while (i != int(v.size())) {      // mentre no siguem al cas directe
+        s = s + v[i];                 // els paràmetres de la crida recursiva
+        i = i + 1;
+    }
+    return s;                         // el resultat del cas directe
+}
+```
+
+<Compte titol="L'ordre de les assignacions">
+A la crida `suma_acum(v, i + 1, s + v[i])`, **tots** els paràmetres nous es calculen amb els valors **vells**. En el bucle, si fas primer `i = i + 1` i després `s = s + v[i]`, `s` fa servir la `i` nova. Escriu les assignacions en un ordre que no trepitgi res, o fes servir variables auxiliars.
+</Compte>
+
+Fins i tot la justificació es trasllada: el que era «la crida recursiva compleix la Pre» ara és «el cos manté l'invariant».
+
+### Si té diversos casos
+
+Si la funció té diversos casos directes, el bucle surt quan es compleix qualsevol d'ells; si té diversos casos recursius, el cos del bucle té un `if` que tria quins valors nous prenen les variables. La cerca dicotòmica recursiva:
+
+<Costat>
+
+```cpp
+// Pre: v ordenat, 0 <= esq <= dre + 1 <= v.size().
+// Post: retorna si x és a v[esq..dre].
+bool dico_rec(const vector<int>& v, int x,
+              int esq, int dre) {
+    if (esq > dre) return false;
+    int mig = (esq + dre) / 2;
+    if (v[mig] == x) return true;
+    if (v[mig] < x)
+        return dico_rec(v, x, mig + 1, dre);
+    return dico_rec(v, x, esq, mig - 1);
+}
+```
+
+```cpp
+// Pre: v ordenat. Post: retorna si x és a v.
+bool dico_iter(const vector<int>& v, int x) {
+    int esq = 0, dre = int(v.size()) - 1;
+    bool trobat = false;
+    while (esq <= dre and not trobat) {
+        int mig = (esq + dre) / 2;
+        if (v[mig] == x) trobat = true;
+        else if (v[mig] < x) esq = mig + 1;
+        else dre = mig - 1;
+    }
+    return trobat;
+}
+```
+
+</Costat>
+
+Hi ha dos casos directes amb resultats diferents (`false` quan el tros és buit, `true` quan es troba), i per això cal la variable `trobat`, que recorda per quin dels dos s'ha sortit. És exactament l'[esquema de cerca](/pro2/disseny-iteratiu/esquemes-de-recorregut-i-de-cerca).
+
+## Bucle → recursiva final
+
+La recepta també funciona a l'inrevés. Qualsevol bucle
+
+```cpp
+init;
+// Inv
+while (B) S;
+return resultat;
+```
+
+es pot escriure com una funció recursiva final amb les variables del bucle com a paràmetres: si no es compleix $B$, retorna el resultat; si es compleix, fa el que faria $S$ i es crida amb els valors nous. La Pre de la funció és l'invariant.
+
+## I si no és final?
+
+Moltes funcions recursives no són finals: després de la crida encara fan feina. Hi ha dues maneres de convertir-les.
+
+### 1. Fer-la final amb un acumulador
+
+Si la feina que es fa després de la crida es pot «avançar», es passa a un acumulador. Funciona quan la feina pendent és una operació **associativa** com la suma o el producte: $(r \cdot b) \cdot \text{resta} = r \cdot (b \cdot \text{resta})$. L'acumulador comença amb l'element neutre: 0 per a la suma, 1 per al producte. La potència ràpida del [capítol de correctesa](/pro2/disseny-recursiu/correctesa-de-programes-recursius) multiplicava **després** de la crida. Generalitzem-la: en lloc de calcular $b^e$, calculem $r \cdot b^e$, amb un paràmetre $r$ que porta el que ja hem multiplicat.
+
+```cpp
+// Pre: e >= 0. Post: retorna r * b^e.
+long long pot_acum(long long r, long long b, int e) {
+    if (e == 0) return r;
+    if (e % 2 == 1) return pot_acum(r * b, b * b, e / 2);
+    return pot_acum(r, b * b, e / 2);
+}
+// x^n = pot_acum(1, x, n)
+```
+
+**Justificació.** Cas directe: $e = 0$ i $r \cdot b^0 = r$. ✓ Cas recursiu: $e/2 \ge 0$ compleix la Pre. Si $e = 2k + 1$, $r \cdot b^e = (r \cdot b) \cdot (b^2)^k$, que és el que retorna la crida per HI. Si $e = 2k$, $r \cdot b^e = r \cdot (b^2)^k$. ✓ Fita: $e$. Amb $e > 0$, $e/2 < e$. ✓
+
+Ara és final. I si apliques la recepta, surt exactament el bucle de la [potència ràpida iterativa](/pro2/disseny-iteratiu/correctesa-de-programes-iteratius), amb l'invariant $r \cdot b^e = x^n$. Les dues versions eren la mateixa idea.
+
+<Nota titol="L'acumulador a la Post o a la Pre">
+A `suma_acum`, l'acumulador anava a la Pre («$s$ és la suma de $v[0..i-1]$»). Aquí va a la Post: «retorna $r \cdot b^e$», sense cap condició sobre $r$. Totes dues formes funcionen, però amb aquesta l'invariant no és la Pre (`e >= 0` no diu res de `r`). L'invariant és que **el que retornaria la crida amb els valors actuals no canvia**: $r \cdot b^e = x^n$, que és el que retorna la crida inicial `pot_acum(1, x, n)`. Si ho vols en l'estil del capítol anterior, l'especificació seria `// Pre: e >= 0, r * b^e = X^N. Post: retorna X^N.`, i aleshores la recepta dona l'invariant directament.
+</Nota>
+
+### 2. Simular la recursió amb una pila
+
+Quan la funció fa dues crides sobre **parts diferents** de l'entrada (com les d'arbres), no es pot fer final de manera senzilla. Però sempre es pot fer iterativa guardant tu mateix, en una [pila](/pro2/estructures-de-dades-lineals/piles), el que la recursió guardaria a la pila de crides: la feina pendent.
+
+Per comptar els nodes d'un arbre, la pila guarda els subarbres que encara s'han de comptar:
+
+```cpp
+// Pre: cert. Post: retorna el nombre de nodes de a.
+int mida_iter(const BinTree<int>& a) {
+    int n = 0;
+    stack<BinTree<int>> p;
+    p.push(a);
+    while (not p.empty()) {
+        BinTree<int> t = p.top();
+        p.pop();
+        if (not t.empty()) {
+            ++n;
+            p.push(t.left());
+            p.push(t.right());
+        }
+    }
+    return n;
+}
+```
+
+Invariant: $n$ més la mida de tots els arbres de la pila és la mida de `a`. Fita: $2N + |p|$, on $N$ és el nombre de nodes dels arbres de la pila i $|p|$, quants arbres hi ha a la pila (buits inclosos). Si es treu un arbre buit, $|p|$ baixa 1. Si es treu un arbre no buit, $N$ baixa 1 i $|p|$ puja 1 (en surt un i n'entren dos): en total, la fita baixa 1. (De fet, és exactament el nombre de voltes que queden: un arbre de $k$ nodes en fa $2k + 1$.)
+
+Quan l'**ordre** de la feina importa, cal pensar més què es guarda. L'inordre iteratiu, per exemple, baixa per l'esquerra apilant els nodes que encara no ha visitat, i quan no pot baixar més, visita el de dalt de la pila i passa al seu fill dret:
+
+```cpp
+// Pre: cert. Post: retorna els valors de a en inordre.
+list<int> inordre_iter(BinTree<int> a) {
+    list<int> l;
+    stack<BinTree<int>> p;  // nodes per on hem passat que encara no hem visitat
+    while (not a.empty() or not p.empty()) {
+        if (not a.empty()) {  // baixem per l'esquerra apilant els nodes
+            p.push(a);
+            a = a.left();
+        }
+        else {                // ja no hi ha esquerre: visitem el de dalt de la pila i anem a la dreta
+            BinTree<int> t = p.top();
+            p.pop();
+            l.push_back(t.value());
+            a = t.right();
+        }
+    }
+    return l;
+}
+```
+
+<DibuixArbre miniatura arbre="(5 (3 1 4) (8 . 9))" ordre={[1, 3, 4, 5, 8, 9]} peu="L'inordre iteratiu visita els nodes en el mateix ordre que el recursiu: 1, 3, 4, 5, 8, 9. La pila arriba a tenir el 5, el 3 i l'1 alhora, el camí des de l'arrel." />
+
+<DibuixPila
+	cim={false}
+	piles={[
+		{ nom: 'baixa', elements: [5, 3, 1] },
+		{ nom: 'visita 1', elements: [5, 3] },
+		{ nom: 'visita 3', elements: [5] },
+		{ nom: 'baixa al 4', elements: [5, 4] },
+		{ nom: 'visita 4', elements: [5] },
+		{ nom: 'visita 5', elements: [] },
+		{ nom: 'baixa al 8', elements: [8] },
+		{ nom: 'visita 8, baixa al 9', elements: [9] },
+	]}
+	peu="La pila de l'inordre iteratiu amb l'arbre de la figura. Sempre conté els nodes del camí per on hem baixat per l'esquerra i que encara no hem visitat."
+/>
+
+Invariant: `l` conté, en inordre, tots els nodes ja visitats. Els que falten són els de `a` en inordre, seguits de cada node de la pila (del cim cap avall) amb el seu fill dret.
+
+<Nota titol="Quan no val la pena">
+Les funcions sobre arbres són molt més clares recursives, i la profunditat de la recursió és l'alçada de l'arbre, que normalment no és enorme. La versió amb pila és útil per entendre què fa la recursió per dins, però no és millor per defecte. On sí que convé passar a iteratiu és en recursions **lineals** molt profundes, com recórrer una seqüència llarguíssima.
+</Nota>
+
+## Errors habituals
+
+<Compte titol="Assignar els paràmetres en l'ordre equivocat">
+Ja ho has vist a dalt: a la crida recursiva tots els paràmetres nous es calculen amb els valors vells. Al bucle, compte amb les dependències entre assignacions.
+</Compte>
+
+<Compte titol="Oblidar la crida inicial">
+Les inicialitzacions del bucle són els valors de la crida inicial. Si la immersió es cridava amb `(v, 0, 0)`, el bucle comença amb `i = 0` i `s = 0`.
+</Compte>
+
+<Compte titol="Voler fer final una recursió doble sense pila">
+Una funció que fa dues crides recursives (com `mida` d'un arbre) no es converteix en un bucle simple amb la recepta. Necessita una pila (o una cua) per guardar la feina pendent. (Algunes recursions dobles, com Fibonacci, sí que es poden fer iteratives sense pila reformulant-les: ho veuràs a [millores d'eficiència](/pro2/eficiencia/millores-d-eficiencia).)
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Del bucle a la recursió">
+Converteix aquest bucle en una funció recursiva final, amb la seva especificació i la crida inicial.
+
+```cpp
+// Pre: cert. Post: retorna quants elements de v són positius.
+int positius(const vector<int>& v) {
+    int n = 0;
+    int i = 0;
+    // Inv: 0 <= i <= v.size(), n = nombre de positius de v[0..i-1]
+    while (i < int(v.size())) {
+        if (v[i] > 0) ++n;
+        ++i;
+    }
+    return n;
+}
+```
+
+<Solucio>
+Les variables `i` i `n` passen a ser paràmetres; l'invariant, la Pre; la condició de sortida, el cas directe; i el cos, la crida recursiva (amb un `if` per als dos casos).
+
+```cpp
+// Pre: 0 <= i <= v.size(), n = nombre de positius de v[0..i-1].
+// Post: retorna el nombre de positius de v.
+int positius_rec(const vector<int>& v, int i, int n) {
+    if (i == int(v.size())) return n;
+    if (v[i] > 0) return positius_rec(v, i + 1, n + 1);
+    return positius_rec(v, i + 1, n);
+}
+```
+
+Crida inicial: `positius_rec(v, 0, 0)`, els valors de les inicialitzacions.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Xifres, de tres maneres">
+La funció `xifres` del [capítol de correctesa](/pro2/disseny-recursiu/correctesa-de-programes-recursius) no és final (`return 1 + xifres(n / 10);`). Fes-ne una versió final amb un acumulador, i després passa-la a iterativa.
+
+<Solucio>
+**Final.** L'acumulador `c` porta les xifres que ja hem comptat. Generalitzem la Post: retorna $c$ més les xifres de $n$.
+
+```cpp
+// Pre: n >= 0, c >= 0. Post: retorna c + (nombre de xifres de n).
+int xifres_acum(int n, int c) {
+    if (n < 10) return c + 1;
+    return xifres_acum(n / 10, c + 1);
+}
+// xifres(n) = xifres_acum(n, 0)
+```
+
+**Iterativa**, aplicant la recepta:
+
+```cpp
+int xifres_iter(int n) {
+    int c = 0;
+    // Inv: n >= 0, c + xifres(n) = xifres(N), on N és el valor inicial de n
+    while (n >= 10) {
+        n = n / 10;
+        c = c + 1;
+    }
+    return c + 1;
+}
+```
+
+Aquí l'ordre de les assignacions no importa, perquè cap fa servir el valor de l'altra.
+</Solucio>
+</Exercici>
+
+<Exercici titol="És un prefix, iteratiu">
+Passa a iterativa la funció `es_prefix` de l'[exercici d'immersions](/pro2/disseny-recursiu/immersio-i-generalitzacio):
+
+```cpp
+// Pre: 0 <= i <= p.size(), i <= s.size(), p[0..i-1] = s[0..i-1].
+// Post: retorna si p és un prefix de s.
+bool es_prefix(const string& p, const string& s, int i) {
+    if (i == int(p.size())) return true;
+    if (i == int(s.size()) or p[i] != s[i]) return false;
+    return es_prefix(p, s, i + 1);
+}
+```
+
+<Solucio>
+Dos casos directes amb resultats diferents: cal una variable per saber com hem sortit. Una manera neta és fer el bucle mentre no siguem a cap cas directe, i decidir el resultat després:
+
+```cpp
+// Pre: cert. Post: retorna si p és un prefix de s.
+bool es_prefix(const string& p, const string& s) {
+    int i = 0;
+    // Inv: 0 <= i <= p.size(), i <= s.size(), p[0..i-1] = s[0..i-1]
+    while (i < int(p.size()) and i < int(s.size()) and p[i] == s[i]) ++i;
+    return i == int(p.size());
+}
+```
+
+En sortir: si $i = |p|$, tot `p` coincideix (primer cas directe, `true`). Si no, és perquè `s` s'ha acabat o hi ha un caràcter diferent (segon cas directe, `false`). L'expressió `i == p.size()` distingeix tots dos casos.
+
+(Aquí aprofitem que l'`and` s'atura: si `i == s.size()`, no s'avalua `s[i]`.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Preordre amb una pila">
+Escriu una funció **iterativa** que retorni el preordre d'un arbre binari fent servir una pila. En quin ordre has de posar els fills a la pila?
+
+<Solucio>
+La pila guarda els subarbres pendents. Traiem el de dalt, el visitem i hi posem els fills. Com que una pila treu primer l'últim que entra, i volem recórrer l'**esquerre** abans que el dret, cal posar **primer el dret** i després l'esquerre.
+
+```cpp
+// Pre: cert. Post: retorna els valors de a en preordre.
+list<int> preordre_iteratiu(const BinTree<int>& a) {
+    list<int> l;
+    stack<BinTree<int>> p;
+    p.push(a);
+    while (not p.empty()) {
+        BinTree<int> t = p.top();
+        p.pop();
+        if (not t.empty()) {
+            l.push_back(t.value());
+            p.push(t.right());  // el dret primer: així surt després de l'esquerre
+            p.push(t.left());
+        }
+    }
+    return l;
+}
+```
+
+Si canvies la pila per una cua (i poses primer l'esquerre), obtens el [recorregut per nivells](/pro2/arbres/recorreguts-d-arbres). Només canvia l'estructura que guarda la feina pendent.
+</Solucio>
+</Exercici>

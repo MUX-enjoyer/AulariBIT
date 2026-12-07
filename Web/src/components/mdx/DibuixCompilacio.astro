@@ -1,0 +1,112 @@
+---
+// <DibuixCompilacio pas="compilar" peu="…" />   (amb `miniatura`, fa de miniatura del capítol)
+// El camí de prog.cc a resultat (compilar, enllaçar, executar), amb el pas on som ressaltat
+// en corall. Es repeteix al capítol a mesura que s'avança: pas = compilar | enllacar |
+// executable | resultat. Amb `ordres`, cada fletxa porta també l'ordre del terminal que fa
+// aquell pas (i el pas és opcional).
+import Figura from './Figura.astro';
+
+type Pas = 'compilar' | 'enllacar' | 'executable' | 'resultat';
+interface Props {
+	pas?: Pas;
+	ordres?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+}
+const { pas, ordres = false, peu, miniatura } = Astro.props;
+
+/** Classes d'una caixa i del seu text, ressaltades si toca */
+const caixa = (actiu: boolean) => (actiu ? 'f-ressalt' : 'f-caixa');
+const text = (actiu: boolean) => (actiu ? 'f-text-ressalt' : 'f-text');
+const linia = (actiu: boolean) => (actiu ? 'f-linia-corall' : 'f-linia');
+const etiqueta = (actiu: boolean) => (actiu ? 'f-etiqueta-forta' : 'f-etiqueta');
+const id = `compilacio-${pas ?? 'cap'}${ordres ? '-ordres' : ''}`;
+const punta = (actiu: boolean) => `url(#${id}-${actiu ? 'corall' : 'tinta'})`;
+
+const compilar = pas === 'compilar';
+const enllacar = pas === 'enllacar';
+const executable = pas === 'executable';
+const resultat = pas === 'resultat';
+
+// Posicions: quatre caixes i tres fletxes. Amb les ordres, les fletxes s'allarguen perquè hi
+// càpiguen, i tot baixa una mica per fer lloc a la línia de l'ordre.
+const amples = [84, 84, 94, 90];
+const fletxes = ordres ? [140, 190, 100] : [60, 60, 60];
+const caixes: number[] = [5];
+for (let i = 1; i < 4; i++) caixes.push(caixes[i - 1] + amples[i - 1] + fletxes[i - 1] + 2);
+const inici = (i: number) => caixes[i] + amples[i];
+const mig = (i: number) => inici(i) + fletxes[i] / 2;
+const ample = caixes[3] + amples[3] + 5;
+const dy = ordres ? 18 : 0;
+const fila = 47 + dy;
+
+const passos = [
+	{ nom: 'compilar', ordre: 'g++ -c prog.cc', actiu: compilar },
+	{ nom: 'enllaçar', ordre: 'g++ -o prog.exe prog.o', actiu: enllacar },
+	{ nom: 'executar', ordre: './prog.exe', actiu: resultat },
+];
+const fitxers = [
+	{ nom: 'prog.cc', actiu: compilar },
+	{ nom: 'prog.o', actiu: enllacar },
+	{ nom: 'prog.exe', actiu: executable },
+	{ nom: 'resultat', actiu: resultat },
+];
+
+const descripcio = pas
+	? {
+			compilar: 'Ara som a compilar: prog.cc es tradueix a prog.o, i els #include hi copien les capçaleres, com iostream.',
+			enllacar: "Ara som a enllaçar: prog.o s'ajunta amb la biblioteca estàndard i els altres fitxers .o.",
+			executable: "Ara tenim l'executable, prog.exe.",
+			resultat: "Ara executem prog.exe amb ./prog.exe i n'obtenim el resultat.",
+		}[pas]
+	: '';
+const descripcioOrdres = ordres ? 'Comandes: g++ -c prog.cc per compilar, g++ -o prog.exe prog.o per enllaçar i ./prog.exe per executar.' : '';
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${190 + dy}`} width={ample} role="img" aria-label={`prog.cc es compila i en surt prog.o; els #include hi copien les capçaleres, com iostream o Punt.hh. prog.o s'enllaça amb la biblioteca estàndard i els altres fitxers .o i en surt prog.exe, que s'executa i dona el resultat. ${descripcioOrdres} ${descripcio}`}>
+		<defs>
+			<marker id={`${id}-tinta`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+			<marker id={`${id}-corall`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+				<path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+
+		<!-- La fila de dalt: fitxers i passos -->
+		{
+			fitxers.map((f, i) => (
+				<>
+					<rect class={caixa(f.actiu)} x={caixes[i]} y={fila - 17} width={amples[i]} height="34" />
+					<text class={text(f.actiu)} x={caixes[i] + amples[i] / 2} y={fila}>{f.nom}</text>
+				</>
+			))
+		}
+		{
+			passos.map((p, i) => (
+				<>
+					<line class={linia(p.actiu)} x1={inici(i)} y1={fila} x2={inici(i) + fletxes[i]} y2={fila} marker-end={punta(p.actiu)} />
+					<text class={etiqueta(p.actiu)} x={mig(i)} y="20">{p.nom}</text>
+					{ordres && (
+						<text class={etiqueta(p.actiu)} style="font-family: var(--font-codi)" x={mig(i)} y="38">{p.ordre}</text>
+					)}
+				</>
+			))
+		}
+
+		<!-- A sota: el que entra de fora a cada pas -->
+		<rect class={caixa(compilar)} x={mig(0) - 60} y={108 + dy} width="120" height="32" />
+		<text class={text(compilar)} x={mig(0)} y={124 + dy}>#include</text>
+		<text class="f-etiqueta" x={mig(0)} y={155 + dy}>capçaleres:</text>
+		<text class="f-etiqueta" x={mig(0)} y={173 + dy}>iostream, Punt.hh…</text>
+		<line class={linia(compilar)} x1={mig(0)} y1={108 + dy} x2={mig(0)} y2={fila + 5} marker-end={punta(compilar)} />
+
+		<rect class="f-caixa" x={mig(1) - 65} y={108 + dy} width="130" height="32" />
+		<text class="f-etiqueta" x={mig(1)} y={124 + dy}>biblioteca estàndard</text>
+		<line class={linia(enllacar)} x1={mig(1)} y1={148 + dy} x2={mig(1)} y2={140 + dy} />
+		<rect class="f-caixa" x={mig(1) - 65} y={148 + dy} width="130" height="32" />
+		<text class="f-etiqueta" x={mig(1)} y={164 + dy}>fitxers .o</text>
+		<line class={linia(enllacar)} x1={mig(1)} y1={108 + dy} x2={mig(1)} y2={fila + 5} marker-end={punta(enllacar)} />
+	</svg>
+</Figura>

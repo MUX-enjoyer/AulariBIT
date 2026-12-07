@@ -1,0 +1,19 @@
+---
+// /par: la pàgina de l'assignatura amb el primer tema obert
+import PaginaAssignatura from '../../layouts/PaginaAssignatura.astro';
+import { totesLesAssignatures, type AssignaturaAmbTemes } from '../../lib/contingut';
+
+export async function getStaticPaths() {
+	const assignatures = await totesLesAssignatures();
+	return assignatures.map((a) => ({ params: { assignatura: a.slug }, props: { a } }));
+}
+
+interface Props {
+	a: AssignaturaAmbTemes;
+}
+
+const { a } = Astro.props;
+const d = a.entrada.data;
+---
+
+<PaginaAssignatura a={a} actiu={a.temes[0]} titol={`${d.nom} (${d.sigla})`} descripcio={d.descripcio} />

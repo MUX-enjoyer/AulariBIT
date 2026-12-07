@@ -1,0 +1,182 @@
+---
+// El pop-up «Dona diners»: el botó de Stripe (paga amb targeta) i, a sota, la transferència amb
+// l'IBAN. Fa servir l'aspecte dels avisos (lib/avisos/plantilla.ts). L'obre qualsevol element amb
+// data-obre-dona.
+import { CSS_AVIS } from '../lib/avisos/plantilla';
+import { ICONES } from '../lib/icones';
+
+const IBAN = 'ES3815632626363268422890';
+const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
+---
+
+<style is:inline set:html={CSS_AVIS}></style>
+<div class="avis-vel" id="dona-diners" hidden>
+	<section class="avis-quadre avis-sol avis-amb-icona" role="dialog" aria-modal="true" aria-labelledby="dona-titol">
+		<button type="button" class="avis-tanca" data-tanca-avis aria-label="Tanca" title="Tanca">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.creu}></path></svg>
+		</button>
+		<div class="avis-text">
+			<div class="dona-cap">
+				<img class="avis-logo" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56" />
+				<h1 class="avis-titol" id="dona-titol">Fes una <em>aportació</em></h1>
+			</div>
+			<p>Si el projecte t'ha sigut útil, ajuda'ns a seguir!</p>
+			<div class="dona-opcions">
+				<div class="dona-opcio">
+					<div class="dona-dades">
+						<span class="dona-opcio-titol">Mitjançant targeta de crèdit</span>
+					</div>
+					<a class="avis-accio dona-boto" href="https://donate.stripe.com/7sY6oH2pw2fz9eWadX2cg00" target="_blank" rel="noopener">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.targetaBanc}></path></svg>
+						Ves a Stripe
+						<svg class="fletxa-fora" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaFora}></path></svg>
+					</a>
+				</div>
+				<div class="dona-opcio">
+					<div class="dona-dades">
+						<span class="dona-opcio-titol">Per transferència bancària</span>
+						<span class="dona-iban">{ibanLlegible}</span>
+					</div>
+					<button type="button" class="avis-accio dona-boto dona-copia" data-iban={IBAN}>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.banc}></path>
+						</svg>
+						<span class="dona-copia-text">Copia l'IBAN</span>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONES.copia}></path>
+						</svg>
+					</button>
+				</div>
+			</div>
+		</div>
+		<div class="avis-icona" aria-hidden="true">
+			<svg viewBox="0 0 24 24">
+				<path d={ICONES.euro}></path>
+			</svg>
+		</div>
+	</section>
+</div>
+
+<style>
+	/* Les dues maneres de donar, en dues caixes iguals: la targeta (botó corall) i la
+	   transferència (botó indi). Al mòbil, una sota l'altra. */
+	/* El logo i el títol, a la mateixa línia */
+	.dona-cap {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+	/* La icona de l'euro, més petita i alineada a baix amb la caixa de la transferència: així no
+	   toca mai la creu */
+	.avis-quadre.avis-amb-icona {
+		grid-template-columns: minmax(0, 1fr) 13rem;
+	}
+	.avis-amb-icona .avis-icona {
+		align-self: end;
+		margin-top: 0;
+	}
+	@media (max-width: 40rem) {
+		.avis-quadre.avis-amb-icona {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.dona-opcions {
+		display: grid;
+		gap: 0.75rem;
+	}
+	/* Cada manera, una fila: el text a l'esquerra i el botó a la dreta (al mòbil, a sota) */
+	.dona-opcio {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 13rem;
+		align-items: center;
+		gap: 0.25rem 1.25rem;
+		padding: 1rem 1.25rem;
+		background: rgb(46 42 107 / 0.07);
+		clip-path: polygon(0.5rem 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%, 0 0.5rem);
+	}
+	.dona-dades {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		min-width: 0;
+	}
+	@media (max-width: 40rem) {
+		.dona-opcio {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.75rem;
+		}
+	}
+	.dona-opcio-titol {
+		font-family: 'Chakra Petch', sans-serif;
+		font-weight: 700;
+		font-size: var(--mida-h3);
+	}
+	.dona-iban {
+		font-family: var(--font-codi);
+		font-size: var(--mida-m);
+		font-weight: 600;
+	}
+	/* Els dos botons, iguals */
+	.dona-boto {
+		justify-content: center;
+		font-size: var(--mida-m);
+		cursor: pointer;
+	}
+	/* «Ves a Stripe» és el botó principal: per sobre es queda corall, sense canviar de color */
+	.avis-accio.dona-boto:not(.dona-copia):hover,
+	.avis-accio.dona-boto:not(.dona-copia):focus-visible {
+		background: var(--avis-corall);
+		border-color: var(--avis-corall);
+		color: var(--avis-nit);
+	}
+	/* «Copia l'IBAN»: secundari (fons de targeta); per sobre, el fons s'enfosqueix una mica */
+	.avis-accio.dona-copia {
+		background: var(--avis-targeta);
+		border-color: var(--avis-targeta);
+		color: var(--avis-indi);
+	}
+	.avis-accio.dona-copia:hover {
+		background: color-mix(in srgb, var(--avis-indi) 9%, var(--avis-targeta));
+		border-color: transparent;
+	}
+</style>
+
+<script>
+	const vel = document.getElementById('dona-diners');
+	if (vel) {
+		// Penja del body: així no l'estrenyen les regles de la pàgina on és (com l'amplada de lectura)
+		document.body.appendChild(vel);
+		let abans: HTMLElement | null = null;
+		const tanca = () => {
+			vel.hidden = true;
+			document.documentElement.style.overflow = '';
+			abans?.focus?.();
+		};
+		document.querySelectorAll<HTMLElement>('[data-obre-dona]').forEach((boto) =>
+			boto.addEventListener('click', () => {
+				abans = boto;
+				vel.hidden = false;
+				document.documentElement.style.overflow = 'hidden';
+				vel.querySelector<HTMLButtonElement>('[data-tanca-avis]')?.focus();
+			}),
+		);
+		vel.querySelector('[data-tanca-avis]')?.addEventListener('click', tanca);
+		vel.addEventListener('keydown', (e) => e.key === 'Escape' && tanca());
+		// Clicar fora del quadre també el tanca
+		vel.addEventListener('click', (e) => e.target === vel && tanca());
+
+		// Copia l'IBAN sense espais i ho diu al mateix botó una estona
+		const copia = vel.querySelector<HTMLButtonElement>('.dona-copia');
+		const text = copia?.querySelector('.dona-copia-text');
+		copia?.addEventListener('click', async () => {
+			if (!text) return;
+			try {
+				await navigator.clipboard.writeText(copia.dataset.iban ?? '');
+				text.textContent = 'Copiat!';
+			} catch {
+				text.textContent = "No s'ha pogut copiar";
+			}
+			setTimeout(() => (text.textContent = "Copia l'IBAN"), 2000);
+		});
+	}
+</script>

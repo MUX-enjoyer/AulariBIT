@@ -1,0 +1,20 @@
+---
+// <Omple titol="Completa el pop" codi={`Node* aux = ___;`}> enunciat · <Peca va="1">…</Peca> · <Peca>…<Explicacio>…</Explicacio></Peca> · <Justificacio>…</Justificacio> </Omple>
+// Cada «___» del codi és un forat (1, 2, 3… en ordre). Cada <Peca va="N"> va al forat N; les que no
+// porten «va» són de trampa. Una <Explicacio si="N"> dins d'una peça és la de posar-la al forat N.
+import { Code } from 'astro:components';
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+	codi: string;
+	llenguatge?: string;
+}
+const { titol, codi, llenguatge = 'cpp' } = Astro.props;
+---
+
+<Exint mecanica="Omple" titol={titol}>
+	<slot />
+	<div class="codi-exint" data-codi-forats slot="zona">
+		<Code code={codi.replace(/^\n+|\s+$/g, '')} lang={llenguatge as any} themes={{ clar: 'github-light', fosc: 'github-dark' }} defaultColor={false} />
+	</div>
+</Exint>

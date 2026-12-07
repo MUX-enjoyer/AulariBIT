@@ -1,0 +1,246 @@
+---
+titol: "Privacitat de variables"
+numero: 6
+resum: "Comprova que saps quin àmbit té cada variable per defecte a un `parallel` i a una `task`, què hi ha en una còpia `private` o `firstprivate` i quan cal `shared` perquè un resultat no es perdi."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Què és cada variable?">
+Sense cap clàusula de privacitat:
+
+```c
+int a = 1;                 // fora del parallel
+#pragma omp parallel
+{
+    int b = 2;             // dins del parallel
+    #pragma omp task
+    usa(a, b);
+}
+```
+
+Posa cada variable, en cada lloc, al seu grup.
+
+<Grup nom="shared">`shared`</Grup>
+<Grup nom="private">`private`</Grup>
+<Grup nom="firstprivate">`firstprivate`</Grup>
+
+<Peca va="shared">
+`a`, dins del `parallel`
+
+<Explicacio>
+`a` es declara **fora** del `parallel`. Quantes `a` hi ha a la memòria?
+</Explicacio>
+</Peca>
+
+<Peca va="private">
+`b`, dins del `parallel`
+
+<Explicacio si="shared">
+`b` es declara **dins** del bloc, i el bloc l'executa cada thread. Quantes `b` hi ha, doncs?
+</Explicacio>
+
+<Explicacio si="firstprivate">
+`firstprivate` copia un valor que hi havia abans. Abans del `parallel`, `b` ni existia.
+</Explicacio>
+</Peca>
+
+<Peca va="shared">
+`a`, dins de la `task`
+
+<Explicacio si="firstprivate">
+A la `task`, passa a `firstprivate` el que **no** era compartit.
+`a` ja era compartida on es crea la tasca?
+</Explicacio>
+
+<Explicacio>
+A la `task`, el que ja era compartit continua sent-ho.
+</Explicacio>
+</Peca>
+
+<Peca va="firstprivate">
+`b`, dins de la `task`
+
+<Explicacio si="private">
+Amb `private`, la tasca rebria una `b` sense valor, i `usa(a, b)` llegiria brossa.
+Quina regla aplica OpenMP a la `task` amb el que no era compartit?
+</Explicacio>
+
+<Explicacio si="shared">
+`b` és del thread que crea la tasca, no de tots.
+A la `task`, el que no era compartit passa a una altra cosa.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- Al `parallel`: el que es declara **fora** és `shared`; el que es declara **dins**, `private` (una per thread).
+- A la `task`: el que ja era `shared` continua sent-ho; el que no, passa a `firstprivate`.
+
+Per això `b` arriba a la tasca amb el seu valor: la tasca se n'emporta una còpia.
+</Justificacio>
+</Classifica>
+
+<Tria titol="3 o 10?">
+Aquest codi és dins d'un `single`. `i` s'hi declara a dins.
+
+```c
+int i = 3;
+#pragma omp task
+printf("%d\n", i);
+
+i = 10;
+```
+
+Què escriu la tasca?
+
+<Opcio bona>
+Sempre 3.
+</Opcio>
+
+<Opcio>
+Sempre 10: quan la tasca s'executi, el pare ja haurà fet `i = 10`.
+
+<Explicacio>
+És possible que la tasca s'executi després de `i = 10`, sí.
+Però quina `i` llegeix: la del pare, o una còpia seva?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+3 o 10, segons si la tasca s'executa abans o després de `i = 10`.
+
+<Explicacio>
+Seria així si la tasca i el pare compartissin `i`.
+`i` era compartida on es crea la tasca? Què li passa, llavors, a la `task`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Un valor qualsevol: la còpia de la tasca no s'inicialitza.
+
+<Explicacio>
+Això és `private`. Quina regla aplica OpenMP per defecte a la `task`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`i` es declara dins del `parallel`: no és compartida. A la `task` passa a ser **`firstprivate`**, i la còpia s'inicialitza amb el valor que té `i` **quan es crea la tasca**: 3.
+
+Que el pare la canviï després no toca la còpia de la tasca. S'executi quan s'executi, escriu **3**.
+</Justificacio>
+</Tria>
+
+<Tria titol="Què hi ha a la còpia?">
+```c
+int x = 5;
+#pragma omp parallel private(x) num_threads(2)
+{
+    printf("%d\n", x);
+}
+```
+
+Què escriu cada thread?
+
+<Opcio bona>
+Un valor que no es pot saber.
+</Opcio>
+
+<Opcio>
+5
+
+<Explicacio>
+Seria així amb `firstprivate`.
+La còpia de `private`, amb quin valor comença?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+0
+
+<Explicacio>
+OpenMP no posa la còpia a 0.
+Mira què diu el capítol de la còpia de `private`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `private`, cada thread rep una còpia **sense inicialitzar**: el que escriu és el que hi hagi a la memòria, i no es pot saber.
+
+Si vols que la còpia comenci valent 5, has d'usar `firstprivate(x)`.
+</Justificacio>
+</Tria>
+
+<Escriu titol="I l'original?" resposta="5">
+```c
+int x = 5;
+#pragma omp parallel firstprivate(x) num_threads(4)
+{
+    x++;
+}
+printf("%d\n", x);
+```
+
+Què escriu el `printf`?
+
+<Explicacio valor="9">
+Has sumat els quatre `x++` a la mateixa `x`.
+Però amb `firstprivate`, a quina `x` fa el `++` cada thread?
+</Explicacio>
+
+<Explicacio valor="6">
+És el que val la còpia de cada thread en acabar.
+El `printf` és fora: quina `x` llegeix?
+</Explicacio>
+
+<Explicacio>
+El `printf` llegeix la `x` original. Algú l'ha tocada?
+</Explicacio>
+
+<Justificacio>
+Amb `firstprivate`, cada thread fa el `++` sobre la seva **còpia** (que passa de 5 a 6). La `x` original **no es toca**, i les còpies es perden en sortir.
+
+El `printf` escriu **5**.
+</Justificacio>
+</Escriu>
+
+<Omple
+	titol="Un resultat que es perd"
+	llenguatge="c"
+	codi={`int r;                       // dins del single
+#pragma omp task ___
+r = calcula();
+
+#pragma omp taskwait
+printf("%d\\n", r);`}
+>
+La tasca ha de calcular `r`, i el pare l'ha d'escriure després.
+Quina clàusula falta?
+
+<Peca va="1">
+`shared(r)`
+</Peca>
+
+<Peca>
+`firstprivate(r)`
+
+<Explicacio>
+És el que passaria sense dir res: la tasca escriu en una còpia, i la còpia es perd en acabar.
+El pare, quina `r` llegeix?
+</Explicacio>
+</Peca>
+
+<Peca>
+`private(r)`
+
+<Explicacio>
+Amb `private` la tasca també escriu en una còpia seva, que es perd en acabar.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+`r` es declara dins del `parallel`, i a la `task` seria `firstprivate`: la tasca escriuria `calcula()` en una **còpia** que es perd, i el pare llegiria la seva `r`, sense valor.
+
+Amb **`shared(r)`**, la tasca escriu la `r` del pare. I el `taskwait` fa que el pare no la llegeixi fins que la tasca ha acabat.
+</Justificacio>
+</Omple>

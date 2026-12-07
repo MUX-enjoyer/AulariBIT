@@ -1,0 +1,95 @@
+---
+// L'enllaç del correu. Obrir-lo NO gasta l'accés (hi ha bústies que obren tots els enllaços):
+// ensenya un botó «Entra», i el que gasta l'accés és prémer-lo (POST).
+import Base from '../../layouts/Base.astro';
+import { enllacValid, entraAmbEnllac } from '../../lib/acces';
+import { benvingudaSiCal, desti } from '../../lib/benvinguda';
+import { camiDeTornada, comptesActius, db, desaGaleta } from '../../lib/servidor';
+
+export const prerender = false;
+
+if (!comptesActius()) return Astro.redirect('/login', 303);
+
+let token = Astro.url.searchParams.get('t') ?? '';
+let torna = camiDeTornada(Astro.url.searchParams.get('torna'));
+let caducat = false;
+
+if (Astro.request.method === 'POST') {
+	const dades = await Astro.request.formData();
+	token = String(dades.get('t') ?? '');
+	torna = camiDeTornada(dades.get('torna'));
+	const r = await entraAmbEnllac(db(), token);
+	if (r.estat === 'dins') {
+		desaGaleta(Astro.cookies, r.sessio, Astro.url);
+		const primerCop = await benvingudaSiCal(Astro.cookies, Astro.locals, Astro.url);
+		return Astro.redirect(desti(primerCop, torna), 303);
+	}
+	caducat = true;
+}
+
+const acces = caducat ? null : await enllacValid(db(), token);
+// L'enllaç porta un secret: que el navegador no l'enviï a cap altra web.
+// (Amb «no-referrer», el POST arriba amb Origin: null i Astro el rebutja.)
+Astro.response.headers.set('referrer-policy', 'same-origin');
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex');
+---
+
+<Base titol="Entra" descripcio="Entra a AulariBIT." senseAvisos>
+	<section class="contenidor-text enllac">
+		{
+			acces ? (
+				<>
+					<h1>Ja gairebé hi ets</h1>
+					<p class="entradeta">
+						Prem el botó per entrar com a <strong>{acces.correu}</strong>.
+					</p>
+					<form method="post">
+						<input type="hidden" name="t" value={token} />
+						<input type="hidden" name="torna" value={torna} />
+						<button class="boto gran" type="submit">
+							Entra
+						</button>
+					</form>
+					<p class="suau petit">
+						{acces.recorda
+							? 'Aquest dispositiu es recordarà durant 30 dies.'
+							: 'La sessió s’acabarà quan tanquis el navegador.'}
+					</p>
+				</>
+			) : (
+				<>
+					<h1>Aquest enllaç ja no serveix</h1>
+					<p class="entradeta">
+						Potser ja l'has fet servir (o has entrat amb el codi), o han passat més de 15 minuts. Demana'n un de nou.
+					</p>
+					<p>
+						<a class="boto" href="/login">
+							Torna a entrar
+						</a>
+					</p>
+				</>
+			)
+		}
+	</section>
+</Base>
+
+<style>
+	.enllac {
+		max-width: 30rem;
+		padding-top: 3rem;
+	}
+	h1 {
+		margin: 0 0 1rem;
+	}
+	.entradeta {
+		font-size: var(--mida-text);
+	}
+	.gran {
+		font-size: var(--mida-h3);
+		padding: 0.8rem 2.5rem;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+</style>

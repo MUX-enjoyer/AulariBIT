@@ -1,0 +1,78 @@
+---
+// Pàgina de text llarg (laboratori, contacte, privacitat).
+import Base from './Base.astro';
+import { textAmbMarca } from '../lib/text';
+import type { NomIcona } from '../lib/icones';
+import TitolPagina from '../components/TitolPagina.astro';
+
+interface Props {
+	titol: string;
+	descripcio: string;
+	/** Text curt sobre el títol */
+	avantitol?: string;
+	/** Si és false, la descripció només va a les metadades i no surt sota el títol */
+	entradeta?: boolean;
+	/** Icona al davant del títol (de src/lib/icones.ts) */
+	icona?: NomIcona | 'isotip';
+}
+
+const { titol, descripcio, avantitol, entradeta = true, icona } = Astro.props;
+---
+
+<Base titol={titol} descripcio={descripcio}>
+	<article class="contenidor pagina-text">
+		<header>
+			{avantitol && <p class="avantitol">{avantitol}</p>}
+			{icona ? <TitolPagina icona={icona}><Fragment set:html={textAmbMarca(titol)} /></TitolPagina> : <h1 set:html={textAmbMarca(titol)} />}
+			{entradeta && <p class="entradeta">{descripcio}</p>}
+		</header>
+		<slot />
+	</article>
+</Base>
+
+<style>
+	/* Mateix contenidor que la capçalera: el text comença on comença el logo.
+	   Les línies, però, no passen de l'amplada de lectura. */
+	.pagina-text {
+		padding-top: 3rem;
+	}
+	.pagina-text > :global(*) {
+		max-width: var(--amplada-text);
+	}
+	header {
+		margin-bottom: 2.5rem;
+	}
+	.avantitol {
+		margin: 0;
+		font-size: var(--mida-m);
+		line-height: inherit;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		color: var(--accent-text);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	h1 {
+		margin: 0.25rem 0 1rem;
+	}
+	.entradeta {
+		font-size: var(--mida-h3);
+		margin: 0;
+	}
+	.pagina-text :global(h2) {
+		margin: 2.5rem 0 0.75rem;
+	}
+	.pagina-text :global(li) {
+		margin-bottom: 0.4rem;
+	}
+	.pagina-text :global(li::marker) {
+		color: var(--accent-text);
+	}
+	.pagina-text :global(dt) {
+		font-weight: 600;
+		margin-top: 1rem;
+	}
+	.pagina-text :global(dd) {
+		margin: 0.25rem 0 0;
+	}
+</style>

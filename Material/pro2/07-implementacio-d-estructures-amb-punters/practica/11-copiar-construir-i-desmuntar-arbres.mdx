@@ -1,0 +1,239 @@
+---
+titol: "Arbres: copiar, construir i desmuntar"
+numero: 11
+resum: "Comprova que saps comptar quants nodes crea o allibera cada operació, i per què `plantar` ha de deixar buits els fills."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quants nodes queden?" resposta="5">
+Amb la classe `Arbre`, quants nodes hi ha a la memòria dinàmica just després de l'última línia?
+
+```cpp
+Arbre<int> f1, f2, e, d, a;
+f1.plantar(1, e, d);
+f2.plantar(2, e, d);
+a.plantar(3, f1, f2);
+Arbre<int> b = a;
+Arbre<int> x, y;
+b.fills(x, y);
+```
+
+<Explicacio valor="6">
+Si has comptat tots els `new`, falta mirar l'altra banda.
+Alguna d'aquestes operacions allibera nodes? Quina, i quants?
+</Explicacio>
+
+<Explicacio valor="2">
+Seria així si `Arbre<int> b = a` compartís els nodes, com `BinTree`.
+Mira què diu l'invariant d'`Arbre` dels nodes compartits, i què fa la seva constructora de còpia.
+</Explicacio>
+
+<Explicacio valor="3">
+Seria així si `fills` alliberés tot l'arbre de `b`.
+Què passa amb els dos fills, a `fills`?
+</Explicacio>
+
+<Explicacio valor="7">
+Seria així si `plantar` copiés els fills.
+Mira què fa `plantar` amb `e.primer_node` i `d.primer_node`.
+</Explicacio>
+
+<Explicacio>
+Compta els `new` i els `delete` de cada línia: `plantar` en crea un, la còpia tants com nodes té l'arbre, i `fills` n'allibera un.
+</Explicacio>
+
+<Justificacio>
+- Cada `plantar` fa un `new`: **3**. `f1`, `f2`, `e` i `d` queden buits (els seus nodes han passat a `a`).
+- `Arbre<int> b = a;` copia els 3 nodes: **3** `new` més.
+- `b.fills(x, y)` allibera l'arrel de `b`: **1** `delete`.
+
+$6 - 1 = 5$: els 3 de `a`, el de `x` i el de `y`.
+Quan les variables deixin d'existir, les destructores els alliberaran tots cinc. Cada `new` acaba tenint exactament un `delete`.
+</Justificacio>
+</Escriu>
+
+<Classifica titol="Qui crea i qui allibera?">
+Classifica cada operació de la classe `Arbre` segons el que fa amb la memòria dinàmica.
+
+<Grup nom="new">Fa `new`</Grup>
+<Grup nom="delete">Fa `delete`</Grup>
+<Grup nom="res">Ni `new` ni `delete`</Grup>
+
+<Peca va="new">
+`a.plantar(x, e, d)`
+
+<Explicacio si="res">
+`plantar` no copia els fills, és cert.
+Però el node de l'arrel, d'on surt?
+</Explicacio>
+
+<Explicacio si="delete">
+Els nodes de `e` i `d` no es destrueixen: canvien de mans.
+</Explicacio>
+</Peca>
+
+<Peca va="delete">
+`a.fills(e, d)`
+
+<Explicacio si="res">
+Els fills canvien de mans, és cert.
+Però l'arrel, qui la té després de `fills`?
+</Explicacio>
+
+<Explicacio si="new">
+`fills` dona els fills tal com són: no en fa cap còpia.
+</Explicacio>
+</Peca>
+
+<Peca va="new">
+`Arbre<int> b = a;`
+
+<Explicacio si="res">
+Seria així amb `BinTree`, que comparteix els nodes entre còpies.
+L'invariant d'`Arbre` diu una altra cosa: quina?
+</Explicacio>
+
+<Explicacio si="delete">
+`b` és nou: encara no tenia cap node per alliberar.
+</Explicacio>
+</Peca>
+
+<Peca va="res">
+`mirall(primer_node)`
+
+<Explicacio si="new">
+Seria així amb `BinTree`, que havia de construir un arbre nou.
+Aquí, què canvia dins de cada node?
+</Explicacio>
+
+<Explicacio si="delete">
+`mirall` no treu cap node de l'arbre.
+</Explicacio>
+</Peca>
+
+<Peca va="res">
+`suma(primer_node, k)`
+
+<Explicacio>
+`suma` canvia `p->info`. Cal crear o destruir un node per canviar-ne el valor?
+</Explicacio>
+</Peca>
+
+<Peca va="delete">
+`~Arbre()`, quan l'arbre deixa d'existir
+
+<Explicacio si="res">
+Quan l'arbre deixa d'existir, desapareix `primer_node`.
+I els nodes de la memòria dinàmica, què se'n fa?
+</Explicacio>
+
+<Explicacio si="new">
+L'arbre deixa d'existir: no hi ha res a crear.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Fan `new`**: `plantar` (un node, l'arrel) i la còpia (tants com en té l'arbre).
+- **Fan `delete`**: `fills` (l'arrel) i la destructora (tots els nodes, amb `allibera`, en postordre).
+- **Cap dels dos**: `mirall` i `suma`. Com que l'arbre es pot modificar, es canvien els nodes que ja hi ha, sense reconstruir-lo.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Un plantar que no buida els fills">
+Un company ha escrit `plantar` així:
+
+```cpp
+void plantar(const T& x, Arbre& e, Arbre& d) {
+    primer_node = new node_arbre{x, e.primer_node, d.primer_node};
+}
+```
+
+`e` i `d` són variables locals de qui crida. Què passa quan deixen d'existir?
+
+<Opcio bona>
+El paràmetre implícit es queda apuntant a nodes alliberats.
+</Opcio>
+
+<Opcio>
+Res: tots tres comparteixen els nodes, com amb `BinTree`.
+
+<Explicacio>
+Seria així si `Arbre` comptés quants el fan servir, com `BinTree`.
+Què fa la destructora de `e` amb els nodes que penjen de `e.primer_node`, encara que algú altre també hi apunti?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Els nodes dels fills no s'alliberen mai: fuita.
+
+<Explicacio>
+Una fuita voldria dir que uns nodes no s'alliberen mai.
+Mira què fa la destructora de `e` en acabar la funció.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No compila: `e.primer_node` és un atribut privat d'un altre objecte.
+
+<Explicacio>
+Dins de la classe es poden fer servir els atributs privats de qualsevol objecte de la mateixa classe: compila sense cap avís.
+Si hi ha cap error, es veu quan el programa s'executa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`e` i el paràmetre implícit comparteixen nodes, i això trenca l'invariant.
+Quan `e` es destrueix, allibera el fill esquerre: el paràmetre implícit es queda apuntant a nodes que ja no existeixen. I quan es destrueixi ell, els tornarà a alliberar.
+
+<PasAPas titol="plantar(5, e, d) sense buidar e i d">
+	<Pas text="Després del `plantar` del company: l'arrel nova apunta als fills, però `e` i `d` també hi continuen apuntant. Tres objectes comparteixen nodes.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'r', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'a3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'a8', x: 2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1, y: 0 }, { nom: 'e', x: 0, y: 0 }, { nom: 'd', x: 2, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'r' }, { de: 'r.segE', a: 'a3' }, { de: 'r.segD', a: 'a8' }, { de: 'e', a: 'a3', tipus: 'nova' }, { de: 'd', a: 'a8', tipus: 'nova' }]} />
+	</Pas>
+	<Pas text="En acabar la funció, `e` i `d` es destrueixen, i les seves destructores alliberen el 3 i el 8. L'arrel del paràmetre implícit es queda apuntant a nodes que ja no existeixen.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'r', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'a3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }, { id: 'a8', x: 2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }]} variables={[{ nom: 'primer_node', x: 1, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'r' }, { de: 'r.segE', a: 'a3', tipus: 'nova' }, { de: 'r.segD', a: 'a8', tipus: 'nova' }]} />
+	</Pas>
+</PasAPas>
+
+Per això `plantar` ha de deixar buits els fills:
+
+```cpp
+void plantar(const T& x, Arbre& e, Arbre& d) {
+    primer_node = new node_arbre{x, e.primer_node, d.primer_node};
+    e.primer_node = d.primer_node = nullptr;
+}
+```
+</Justificacio>
+</Tria>
+
+<Obert titol="Podar a una profunditat">
+Afegeix a la classe un mètode `poda(int k)` que esborri tots els nodes de profunditat més gran que $k$ (l'arrel és a profunditat 1), alliberant-ne la memòria. Amb $k = 2$, l'arbre del capítol queda $(5\ 3\ 8)$.
+
+<Justificacio>
+Una funció recursiva sobre nodes que rep la profunditat que queda permesa. Quan arriba a 1, el node es queda però els seus fills s'alliberen sencers.
+
+```cpp
+// Pre: k >= 1. Post: s'han alliberat els nodes que penjaven de p a més de k nivells.
+static void poda(node_arbre* p, int k) {
+    if (p == nullptr) return;
+    if (k == 1) {
+        esborra_node_arbre(p->segE);
+        esborra_node_arbre(p->segD);
+        p->segE = p->segD = nullptr;
+    }
+    else {
+        poda(p->segE, k - 1);
+        poda(p->segD, k - 1);
+    }
+}
+
+// Pre: k >= 1. Post: el p.i. ja no té nodes de profunditat més gran que k.
+void poda(int k) {
+    poda(primer_node, k);
+}
+```
+
+És important posar `p->segE` i `p->segD` a `nullptr` després d'alliberar-los: si no, quedarien apuntant a nodes destruïts, i la destructora de l'arbre els tornaria a alliberar.
+</Justificacio>
+</Obert>

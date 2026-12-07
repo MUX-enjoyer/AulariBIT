@@ -1,0 +1,478 @@
+---
+titol: "Còpia, assignació i destructora"
+numero: 4
+resum: "Quan una classe crea dades amb `new`, la còpia, l'assignació i la destrucció que C++ fa per defecte ja no serveixen. Les hem d'escriure nosaltres totes tres: és la regla dels tres."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Fins ara, quan un objecte es copiava o deixava d'existir, no havíem de fer res: C++ se n'encarregava sol.
+Però quan una classe crea dades amb `new`, el que fa C++ sol **ja no serveix**: les còpies acaben compartint dades, i les dades es queden a la memòria quan l'objecte desapareix.
+En aquest capítol veiem per què passa, i com ho arreglem escrivint nosaltres tres operacions: la destructora, la constructora de còpia i l'assignació.
+
+## L'exemple: una `Caixa`
+
+Ho veurem amb la classe més petita possible que crea una dada amb `new`: una `Caixa` que guarda un enter a la memòria dinàmica.
+
+```cpp
+class Caixa {
+private:
+    int* dada;
+    // Invariant: dada apunta a un enter de la memòria dinàmica
+    //            que no comparteix cap altra Caixa.
+
+public:
+    // Pre: cert. Post: una caixa que guarda x.
+    Caixa(int x) {
+        dada = new int(x);
+    }
+
+    // Pre: cert. Post: retorna l'enter que guarda la caixa.
+    int consulta() const {
+        return *dada;
+    }
+
+    // Pre: cert. Post: la caixa passa a guardar x.
+    void posa(int x) {
+        *dada = x;
+    }
+};
+```
+
+Guardar un sol enter amb `new` no té gaire sentit: és només perquè el problema es vegi sense res més al voltant.
+Als capítols següents, en lloc d'un enter, la classe crearà una cadena de nodes, i passarà exactament el mateix.
+
+Des de fora, una caixa és només un enter guardat, i esperem que es comporti com qualsevol altre tipus: si en fem una còpia, tenim dues caixes, i el que fem amb una no toca l'altra.
+
+<PasAPas
+	titol="El que esperem d'una caixa"
+	codi={`Caixa a(3);
+Caixa b = a;
+b.posa(8);
+cout << a.consulta() << endl;
+cout << b.consulta() << endl;`}
+>
+	<Pas linia="1" text="Una caixa `a` que guarda un 3.">
+		<DibuixCaixes caixes={[{ nom: 'a', valor: 3, ressalta: true }]} />
+	</Pas>
+	<Pas linia="2" text="`b` és una còpia de `a`: una caixa nova, amb el seu propi 3.">
+		<DibuixCaixes caixes={[{ nom: 'a', valor: 3 }, { nom: 'b', valor: 3, ressalta: true }]} />
+	</Pas>
+	<Pas linia="3" text="`b.posa(8)` canvia `b`, i només `b`.">
+		<DibuixCaixes caixes={[{ nom: 'a', valor: 3 }, { nom: 'b', valor: 8, ressalta: true }]} />
+	</Pas>
+	<Pas linia="4" text="`a` continua guardant el 3." surt="3">
+		<DibuixCaixes caixes={[{ nom: 'a', valor: 3, ressalta: true }, { nom: 'b', valor: 8 }]} />
+	</Pas>
+	<Pas linia="5" text="I `b`, el 8." surt="8">
+		<DibuixCaixes caixes={[{ nom: 'a', valor: 3 }, { nom: 'b', valor: 8, ressalta: true }]} />
+	</Pas>
+</PasAPas>
+
+Això és el que volem.
+Ara mirem què passa per dins si no escrivim res més.
+Als dibuixos, de cada caixa només en dibuixem l'atribut `dada`, que és un punter: `a.dada` és el de la caixa `a`.
+
+## Què fa C++ per defecte
+
+Si no les escrivim, C++ genera soles tres operacions per a cada classe.
+Cada una s'executa en un moment diferent:
+
+| Operació | Quan s'executa | Per exemple |
+| --- | --- | --- |
+| Constructora de còpia | Es crea un objecte **nou** a partir d'un altre | `Caixa b = a;`<br />`Caixa b(a);`<br />passar `a` per valor a una funció |
+| Assignació | Un objecte que **ja existia** passa a ser una còpia d'un altre | `b = a;` |
+| Destructora | Un objecte **deixa d'existir** | en acabar el bloc o la funció on és declarat<br />`delete` d'un punter a l'objecte |
+
+**Alerta:** `Caixa b = a;` porta un `=`, però no és una assignació: `b` es crea en aquella línia, i per tant és la constructora de còpia.
+
+Les versions de C++ copien els atributs **un per un**, i la destructora no fa res amb ells.
+Si un atribut és un punter, es copia **l'adreça**, no la dada; i quan l'objecte desapareix, desapareix el punter, però no la dada.
+Ho veiem amb cada una de les tres.
+
+### La còpia per defecte comparteix la dada
+
+<PasAPas
+	titol="Canviem b i canvia a"
+	codi={`Caixa a(3);
+Caixa b = a;
+b.posa(8);
+cout << a.consulta() << endl;
+cout << b.consulta() << endl;`}
+>
+	<Pas linia="1" text="La constructora fa `new int(3)`: un 3 a la memòria dinàmica, i `a.dada` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="2" text="La constructora de còpia per defecte copia `a.dada` a `b.dada`: copia l'adreça, no l'enter. Les dues caixes apunten al **mateix** 3: són àlies.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`b.posa(8)` fa `*dada = 8` amb el punter de `b`, i escriu el 8 a l'única dada que hi ha.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="4" text="Hem canviat `b`, però `a` també ha canviat." surt="8">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="5" text="`b` també guarda el 8: és la mateixa dada." surt="8">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+</PasAPas>
+
+**El problema:** volíem una còpia de la caixa, i en lloc d'això tenim dos punters a la mateixa dada.
+No hi ha dues caixes: el que fem amb una li passa a l'altra, i l'invariant diu que això no pot passar.
+
+### La destructora per defecte deixa fuites
+
+<PasAPas
+	titol="La caixa desapareix, el 5 no"
+	codi={`void prova() {
+    Caixa c(5);
+    cout << c.consulta() << endl;
+}
+
+int main() {
+    prova();
+}`}
+>
+	<Pas linia="2" text="`main` crida `prova`. La constructora crea un 5 a la memòria dinàmica, i `c.dada` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="3" text="`c.consulta()` segueix el punter fins al 5." surt="5">
+		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="4" text="`prova` s'acaba i `c` deixa d'existir. La destructora per defecte no fa res: desapareix el punter `c.dada`, però el 5 es queda a la memòria dinàmica sense ningú que hi arribi.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="8" text="El programa s'acaba amb el 5 encara ocupant memòria.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+**El problema:** la caixa ha desaparegut, però la seva dada no.
+És una **fuita**: cada crida a `prova` deixa un enter a la memòria dinàmica que ja no podrem alliberar mai.
+
+### L'assignació per defecte fa totes dues coses
+
+<PasAPas
+	titol="b = a per defecte"
+	codi={`Caixa a(3);
+Caixa b(7);
+b = a;`}
+>
+	<Pas linia="1" text="Una caixa `a` amb un 3.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="2" text="Una caixa `b` amb un 7.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['y']} />
+	</Pas>
+	<Pas linia="3" text="L'assignació per defecte copia `a.dada` a `b.dada`. Les dues caixes apunten al 3, i al 7 ja no hi arriba ningú.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+**El problema:** volíem que `b` passés a guardar un 3 seu, i tenim els dos errors de cop.
+`b` comparteix la dada de `a`, com amb la còpia, i el 7 s'ha perdut: una fuita, com amb la destructora.
+
+## La regla dels tres
+
+Per això, una classe que crea dades amb `new` ha de definir **totes tres** operacions: la destructora, la constructora de còpia i l'assignació.
+En C++ se'n diu la **regla dels tres** (*rule of three*): si en necessitem una, les necessitem totes tres.
+Les escrivim una per una a la `Caixa`.
+
+### 1. La destructora: `~<Classe>()`
+
+La destructora allibera les dades que ha creat l'objecte.
+Es diu com la classe amb una `~` al davant, i no té paràmetres ni tipus de retorn.
+**No la cridem mai nosaltres**: C++ la crida sola just abans que l'objecte deixi d'existir.
+
+```cpp
+// Destructora: s'executa sola quan la caixa deixa d'existir.
+~Caixa() {
+    delete dada;
+}
+```
+
+<PasAPas
+	titol="La destructora allibera el 5"
+	codi={`void prova() {
+    Caixa c(5);
+    cout << c.consulta() << endl;
+}
+
+int main() {
+    prova();
+}`}
+>
+	<Pas linia="2" text="`main` crida `prova`. La constructora crea un 5, i `c.dada` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="3" text="`c.consulta()` hi arriba." surt="5">
+		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="4" text="`prova` s'acaba: abans que `c` desaparegui, C++ crida `~Caixa()`, que fa `delete dada` i allibera el 5.">
+		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="4" text="Ara sí, `c` desapareix. Ni la caixa ni el seu 5 no són a la memòria.">
+		<DibuixMemoria heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="8" text="El programa s'acaba sense cap dada perduda.">
+		<DibuixMemoria heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+Però la destructora sola no n'hi ha prou.
+Si la còpia continua sent la de C++, ara és pitjor que abans: quan una còpia desapareix, allibera la dada que encara fa servir l'original.
+Passa, per exemple, en passar una caixa per valor a una funció:
+
+<PasAPas
+	titol="Destructora sense constructora de còpia"
+	codi={`void mostra(Caixa c) {
+    cout << c.consulta() << endl;
+}
+
+int main() {
+    Caixa a(3);
+    mostra(a);
+    cout << a.consulta() << endl;
+}`}
+>
+	<Pas linia="6" text="`a.dada` apunta a un 3.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="7" text="`mostra` rep la caixa per valor: `c` es crea amb la constructora de còpia per defecte, i `c.dada` apunta al mateix 3.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="`c.consulta()` arriba al 3." surt="3">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="3" text="`mostra` s'acaba, i la destructora de `c` fa `delete dada`: allibera el 3, que també era el de `a`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="8" text="`a.dada` és un **punter penjant**: `a.consulta()` llegeix memòria que ja no és nostra, i pot escriure 3, un número qualsevol o petar." surt="?">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} ressalta={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="9" text="`main` s'acaba, i la destructora de `a` fa `delete` de la mateixa dada **per segona vegada**: un altre comportament indefinit.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} ressalta={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+**El problema:** només volíem mostrar la caixa, i en sortir de `mostra` ens hem quedat sense la dada de `a`.
+La destructora necessita una constructora de còpia que faci una dada nova per a cada còpia.
+
+### 2. La constructora de còpia: `<Classe>(const <Classe>& <original>)`
+
+La constructora de còpia crea un objecte nou que és una còpia d'un altre, l'original (aquí, `c`).
+Ha de crear **dades noves** amb `new` i copiar-hi els valors de l'original, no les adreces.
+
+```cpp
+// Pre: cert. Post: una caixa nova que guarda el mateix enter que c.
+Caixa(const Caixa& c) {
+    dada = new int(*c.dada);
+}
+```
+
+`c.dada` és l'adreça de l'enter de l'original, i `*c.dada`, l'enter.
+Amb `new int(*c.dada)` en fem un de nou, amb el mateix valor.
+
+L'original es passa **per referència**: passar-lo per valor ja seria fer-ne una còpia, i per fer-la caldria cridar la mateixa constructora de còpia, i així sense parar.
+I és `const` perquè fer una còpia no ha de canviar l'original.
+
+<PasAPas
+	titol="Cada caixa, el seu enter"
+	codi={`Caixa a(3);
+Caixa b = a;
+b.posa(8);
+cout << a.consulta() << endl;
+cout << b.consulta() << endl;`}
+>
+	<Pas linia="1" text="`a.dada` apunta a un 3.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="2" text="La constructora de còpia, amb `c` = `a`: `*c.dada` val 3, i `new int(3)` crea un enter nou per a `b`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['y']} />
+	</Pas>
+	<Pas linia="3" text="`b.posa(8)` escriu a l'enter de `b`. El de `a` no es toca.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['y']} />
+	</Pas>
+	<Pas linia="4" text="`a` continua guardant el 3." surt="3">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="5" text="I `b`, el 8: ara sí que són dues caixes, com esperàvem." surt="8">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['y']} />
+	</Pas>
+</PasAPas>
+
+### 3. L'assignació: `<Classe>& operator=(const <Classe>& <original>)`
+
+L'assignació fa que un objecte que **ja existia** passi a ser una còpia de l'original (aquí, `c`).
+És com la constructora de còpia, amb una diferència: el paràmetre implícit ja tenia dades seves, i cal alliberar-les abans de copiar (si no, fuita).
+
+```cpp
+// Pre: cert. Post: el paràmetre implícit passa a guardar el mateix enter que c;
+//      la dada que tenia abans s'ha alliberat.
+Caixa& operator=(const Caixa& c) {
+    if (this != &c) {
+        delete dada;
+        dada = new int(*c.dada);
+    }
+    return *this;
+}
+```
+
+Fa tres coses:
+
+1. **Comprova que no és una autoassignació** (`a = a;`). `this` és un punter al paràmetre implícit, i `&c`, l'adreça de l'original: si són iguals, és el mateix objecte i no cal fer res (al punt següent veiem per què ho hem de comprovar).
+2. **Allibera la dada vella** amb `delete dada`.
+3. **Copia la dada de l'original**, com la constructora de còpia.
+
+Al final, `return *this` retorna el paràmetre implícit mateix (per referència, sense copiar-lo).
+És el que fa que funcioni `a = b = c;`, com amb els tipus de sempre.
+
+<PasAPas
+	titol="b = a"
+	codi={`Caixa a(3);
+Caixa b(7);
+b = a;
+b.posa(8);
+cout << a.consulta() << endl;`}
+>
+	<Pas linia="1-2" text="Dues caixes, cada una amb el seu enter.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`b = a` crida `operator=`: el paràmetre implícit és `b`, i `c` és `a`. Són caixes diferents (`this != &c`), així que continuem.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`delete dada` allibera el 7 de `b`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: '?' }]} alliberades={['y']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`new int(*c.dada)` crea un 3 nou, i `b.dada` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'z' }]} heap={[{ id: 'x', valor: 3 }, { id: 'z', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['z']} />
+	</Pas>
+	<Pas linia="4" text="`b.posa(8)` només toca l'enter de `b`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'z' }]} heap={[{ id: 'x', valor: 3 }, { id: 'z', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['z']} />
+	</Pas>
+	<Pas linia="5" text="`a` continua guardant el 3, i no s'ha perdut cap dada." surt="3">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'z' }]} heap={[{ id: 'x', valor: 3 }, { id: 'z', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	</Pas>
+</PasAPas>
+
+#### Per què cal comprovar l'autoassignació
+
+Escriure `a = a;` sembla absurd, però passa sense voler: per exemple, `v[i] = v[j];` quan `i` i `j` valen el mateix.
+Sense l'`if`, l'assignació allibera la dada i després la intenta copiar:
+
+<PasAPas
+	titol="a = a sense l'if"
+	codi={`Caixa& operator=(const Caixa& c) {
+    delete dada;
+    dada = new int(*c.dada);
+    return *this;
+}
+
+// ...
+a = a;`}
+>
+	<Pas linia="8" text="`a = a` crida `operator=` amb `a` com a paràmetre implícit i també com a `c`: `dada` i `c.dada` són el mateix punter, `a.dada`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="`delete dada` allibera el 3. Però era també la dada de `c`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`*c.dada` llegeix la dada que acabem d'alliberar: és un punter penjant, i el que hi llegeix és un valor qualsevol (o el programa peta).">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} ressalta={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`new int(…)` crea un enter nou amb aquest valor qualsevol, i `a.dada` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'y' }]} heap={[{ id: 'x', valor: '?' }, { id: 'y', valor: '?' }]} alliberades={['x']} ressalta={['y']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="4" text="`return *this` retorna `a`.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'y' }]} heap={[{ id: 'x', valor: '?' }, { id: 'y', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="8" text="L'assignació s'ha acabat: `a = a` no havia de canviar res, i `a` ha perdut el seu 3.">
+		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'y' }]} heap={[{ id: 'y', valor: '?' }]} ressalta={['y']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+Amb l'`if (this != &c)`, `a = a` no fa res, que és just el que ha de fer.
+
+## Tot junt
+
+La `Caixa` sencera, amb la regla dels tres:
+
+```cpp
+class Caixa {
+private:
+    int* dada;
+    // Invariant: dada apunta a un enter de la memòria dinàmica
+    //            que no comparteix cap altra Caixa.
+
+public:
+    // Pre: cert. Post: una caixa que guarda x.
+    Caixa(int x) {
+        dada = new int(x);
+    }
+
+    // Pre: cert. Post: una caixa nova que guarda el mateix enter que c.
+    Caixa(const Caixa& c) {
+        dada = new int(*c.dada);
+    }
+
+    // Pre: cert. Post: el paràmetre implícit passa a guardar el mateix enter que c;
+    //      la dada que tenia abans s'ha alliberat.
+    Caixa& operator=(const Caixa& c) {
+        if (this != &c) {
+            delete dada;
+            dada = new int(*c.dada);
+        }
+        return *this;
+    }
+
+    // Destructora: s'executa sola quan la caixa deixa d'existir.
+    ~Caixa() {
+        delete dada;
+    }
+
+    // Pre: cert. Post: retorna l'enter que guarda la caixa.
+    int consulta() const {
+        return *dada;
+    }
+
+    // Pre: cert. Post: la caixa passa a guardar x.
+    void posa(int x) {
+        *dada = x;
+    }
+};
+```
+
+Als capítols següents, el que crea la classe no és un sol enter sinó una cadena o un arbre de nodes, però les tres operacions fan el mateix: la constructora de còpia ho copia tot, l'assignació allibera el que tenia i ho copia tot, i la destructora ho allibera tot.
+
+## Errors habituals
+
+<Compte titol="Oblidar la regla dels tres">
+Si una classe fa `new` i no defineix la destructora, la constructora de còpia i l'assignació, té fuites (sense destructora) o comparteix dades entre còpies (sense les altres dues).
+Tot compila i sembla que funciona, fins que un dia peta.
+</Compte>
+
+<Compte titol="Copiar el punter en lloc de la dada">
+A la constructora de còpia i a l'assignació, `dada = c.dada;` és el mateix que fa C++ per defecte: copia l'adreça, i les dues caixes comparteixen la dada.
+
+<Costat>
+
+```cpp
+// ✗ Malament: copia l'adreça
+dada = c.dada;
+```
+
+```cpp
+// ✓ Bé: una dada nova amb el mateix valor
+dada = new int(*c.dada);
+```
+
+</Costat>
+</Compte>
+
+<Compte titol="Assignació sense alliberar ni comprovar l'autoassignació">
+Una assignació que copia sense alliberar abans té fuites.
+Una que allibera sense comprovar `this != &c` destrueix les seves pròpies dades quan es fa `a = a`.
+</Compte>

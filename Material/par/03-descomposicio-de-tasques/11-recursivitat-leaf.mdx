@@ -1,0 +1,89 @@
+---
+titol: "Descomposició recursiva: leaf"
+numero: 11
+resum: "En un algorisme divide-and-conquer, l'estratègia leaf fa que un sol thread recorri l'arbre de crides i creï una tasca a cada fulla. És senzilla, però aquest thread pot acabar sent un coll d'ampolla; el cut-off ho alleuja."
+estat: esborrany
+paginaPdf: 22
+autors:
+  - roger-bitlloch
+---
+
+Quan treballem amb algoritmes *divide-and-conquer*, també podem paral·lelitzar la generació i execució de tasques de forma recursiva. Hi ha dues estratègies principals: **Leaf** (aquest capítol) i **Tree** (el següent).
+
+## Leaf Strategy
+
+En l'estratègia **Leaf**, **un únic thread** (el que executa el `single`) **recorre seqüencialment l'arbre de recursió**. Quan arriba a un cas base (fulla), crea una tasca explícita perquè sigui executada per qualsevol thread lliure del *team*. Per tant, les tasques es creen **només a les fulles**!
+
+<DibuixRecursio miniatura estrategia="leaf" nivells={4} peu="Estratègia leaf: el thread del `single` recorre l'arbre en profunditat (arestes corall discontínues) i, a cada fulla, crea una tasca (caixa). Els cercles són crides que fa ell mateix, sense crear-hi tasques." />
+
+**Passos per paral·lelitzar:**
+
+1. **Regió paral·lela i creació de tasques**: obrim una regió `parallel` amb `single` perquè un sol thread recorri l'arbre.
+2. **Creem tasques** en el cas base de la recursió usant `#pragma omp task`.
+3. **Data race conditions**: la variable global de resultat és compartida i modificada per totes les tasques ⇒ cal protegir-la (amb `atomic`, per exemple).
+4. **Sincronització**: cal assegurar que totes les tasques han acabat abans de consumir el resultat.
+
+```c
+void crida_recursiva(...) {
+    if (cond) {
+        #pragma omp task
+        cas_base();          // actualitza el resultat (protegit)
+    }
+    else {
+        crida_recursiva(...esquerra...);
+        crida_recursiva(...dreta...);
+    }
+}
+
+#pragma omp parallel
+#pragma omp single
+{
+    crida_recursiva(...);
+    #pragma omp taskwait     // (o la barrera implícita del single)
+}
+// Valor de result correcte
+```
+
+<Compte>El `taskwait` ha d'anar **dins** del `single`, just després de la crida. Fora de la regió paral·lela no espera res. En aquest cas, de fet, la barrera implícita del `single` ja espera totes les tasques, i el resultat és correcte en sortir del `parallel`. Recorda que `taskwait` només espera les filles directes: aquí funciona perquè totes les tasques les crea el mateix thread, des de la mateixa tasca (les crides recursives no són tasques).</Compte>
+
+### Problemes de l'estratègia Leaf
+
+- Si baixem fins a molta profunditat podem arribar a tenir **moltes tasques** (una per cada fulla ⇒ $2^\text{profunditat}$ tasques, de mida $N/2^\text{profunditat}$ cadascuna).
+- Un sol thread s'encarrega de crear totes les tasques ⇒ molt ***overhead* de creació** concentrat en un únic thread.
+- Si la granularitat de les tasques és molt petita ⇒ **s'executen les tasques molt més ràpid del que es creen**, provocant que els threads quedin inactius esperant.
+- Si recórrer l'arbre és car, es concentrarà molta càrrega de feina en un únic thread mentre els altres estaran esperant que els arribi la feina ⇒ **load imbalance**.
+
+## Leaf amb cut-off
+
+Per reduir l'*overhead* de creació de tasques i el temps que un únic thread dedica a recórrer l'arbre, introduïm un *cut-off* per profunditat. A partir d'un cert nivell (`CUTOFF`), el thread creador **deixa de baixar seqüencialment** i crea una tasca que **assumeix la continuació de la recursió** de manera independent. Això reparteix el recorregut (i la creació de tasques) entre múltiples threads.
+
+<DibuixRecursio estrategia="leaf" nivells={4} tall={2} peu="Leaf amb cut-off a d = 2: el thread del `single` només recorre els dos primers nivells. A la profunditat de tall crea 4 tasques, i cadascuna fa el seu subarbre sencer de manera seqüencial (triangle ratllat)." />
+
+Quan `depth == CUTOFF`, es crea una tasca que encapsula la recursió del subarbre a partir d'aquell node. Dins d'aquesta tasca, la recursió continua seqüencialment fins arribar al cas base. A partir d'aquest punt, el cas base **s'executa dins la mateixa tasca** (no cal crear cap altra tasca «de continuació» perquè ja som dins del subarbre delegat).
+
+```c
+void crida_recursiva(..., int depth) {
+    if (cond) {                       // cas base
+        if (depth <= CUTOFF) {        // encara no som dins d'una tasca delegada
+            #pragma omp task
+            cas_base();
+        }
+        else cas_base();              // ja som dins d'una tasca delegada
+    }
+    else if (depth == CUTOFF) {
+        #pragma omp task              // una tasca continua tot el subarbre
+        {
+            crida_recursiva(...esquerra..., depth + 1);
+            crida_recursiva(...dreta..., depth + 1);
+        }
+    }
+    else {
+        crida_recursiva(...esquerra..., depth + 1);
+        crida_recursiva(...dreta..., depth + 1);
+    }
+}
+```
+
+Cal tenir en compte que, si s'arriba al cas base amb `depth <= CUTOFF` (abans del tall o just al tall), encara s'ha de crear la tasca explícita del cas base, tal com fèiem en l'estratègia Leaf original: si no, el thread del `single` el faria ell mateix.
+
+<IdeaClau>Leaf és senzilla perquè un sol thread crea totes les tasques, però per això mateix aquest thread pot ser el coll d'ampolla. El cut-off fa que pari abans i deixi que altres threads facin la resta de l'arbre.</IdeaClau>

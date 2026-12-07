@@ -1,0 +1,3184 @@
+{
+  "versio": 1,
+  "idioma": "ca",
+  "estat": "especificacio_pedagogica",
+  "nota": "Catàleg derivat. Els Markdown són la font editable. No inclou correctors executables.",
+  "assignatures": [
+    {
+      "id": "EDA",
+      "fitxer": "eda.md",
+      "elements": [
+        {
+          "id": "EDA-T01",
+          "titol": "Anàlisi d’algorismes",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 31
+        },
+        {
+          "id": "EDA-T01-C01",
+          "titol": "Mida i model de cost",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 39,
+          "tema": "EDA-T01"
+        },
+        {
+          "id": "EDA-T01-C02",
+          "titol": "O, Ω, Θ i o",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 49,
+          "tema": "EDA-T01"
+        },
+        {
+          "id": "EDA-T01-C03",
+          "titol": "Casos i sumatoris",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 59,
+          "tema": "EDA-T01"
+        },
+        {
+          "id": "EDA-T01-E01",
+          "titol": "recompte de passos",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 71,
+          "tema": "EDA-T01",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T01-C01, EDA-T01-C02, EDA-T01-C03.",
+          "enunciat": "Per i=1..n executem un bucle j=1..i. Quantes iteracions hi ha per n=4 i per n general?",
+          "interaccio": "recompte de passos; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "10; n(n+1)/2 i Θ(n²). El factor 1/2 no canvia l’ordre.",
+          "feedback": "Comptar n² exactament: mostra les longituds 1,2,3,4.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T01-C01",
+            "EDA-T01-C02",
+            "EDA-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T01-E02",
+          "titol": "classificació amb justificació",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 88,
+          "tema": "EDA-T01",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T01-C01, EDA-T01-C02, EDA-T01-C03.",
+          "enunciat": "Per f(n)=3n²+7n, tria totes les afirmacions vàlides entre O(n³), Θ(n²), Ω(n²), o(n²).",
+          "interaccio": "classificació amb justificació; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Les tres primeres són certes; o(n²) és falsa perquè f(n)/n² tendeix a 3.",
+          "feedback": "Rebutjar O(n³) perquè no és ajustada: diferencia fita vàlida de fita ajustada.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T01-C01",
+            "EDA-T01-C02",
+            "EDA-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T01-E03",
+          "titol": "comparador de models",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 105,
+          "tema": "EDA-T01",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T01-C01, EDA-T01-C02, EDA-T01-C03.",
+          "enunciat": "Una cerca lineal troba l’objectiu a la primera posició o no el troba. Dona millor i pitjor cas; pots donar el cas mitjà sense hipòtesis?",
+          "interaccio": "comparador de models; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Millor Θ(1), pitjor Θ(n); no hi ha cas mitjà únic sense distribució.",
+          "feedback": "Equiparar Ω a millor cas: aplica les notacions a cada funció de cost per separat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T01-C01",
+            "EDA-T01-C02",
+            "EDA-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T02",
+          "titol": "Recurrències",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 137
+        },
+        {
+          "id": "EDA-T02-C01",
+          "titol": "Recurrències subtractives",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 145,
+          "tema": "EDA-T02"
+        },
+        {
+          "id": "EDA-T02-C02",
+          "titol": "Recurrències divisores",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 155,
+          "tema": "EDA-T02"
+        },
+        {
+          "id": "EDA-T02-C03",
+          "titol": "Espai recursiu",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 165,
+          "tema": "EDA-T02"
+        },
+        {
+          "id": "EDA-T02-E01",
+          "titol": "arbre de recurrència",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 177,
+          "tema": "EDA-T02",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T02-C01, EDA-T02-C02, EDA-T02-C03.",
+          "enunciat": "T(1)=1, T(n)=2T(n/2)+n per n potència de 2. Omple el cost de cada nivell.",
+          "interaccio": "arbre de recurrència; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Cada nivell intern costa n, hi ha log₂n nivells i n fulles; Θ(n log n).",
+          "feedback": "Sumar només el cost d’una branca: visualitza totes les subcrides.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T02-C01",
+            "EDA-T02-C02",
+            "EDA-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T02-E02",
+          "titol": "desplegament simbòlic",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 194,
+          "tema": "EDA-T02",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T02-C01, EDA-T02-C02, EDA-T02-C03.",
+          "enunciat": "T(0)=1 i T(n)=T(n−1)+n. Calcula T(3) i la fórmula general.",
+          "interaccio": "desplegament simbòlic; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "T(3)=7; T(n)=1+n(n+1)/2, Θ(n²).",
+          "feedback": "Aplicar mecànicament el mestre divisor a n−1: demana el tipus de reducció.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T02-C01",
+            "EDA-T02-C02",
+            "EDA-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T02-E03",
+          "titol": "contrast temps/espai",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 211,
+          "tema": "EDA-T02",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T02-C01, EDA-T02-C02, EDA-T02-C03.",
+          "enunciat": "Una funció fa dues crides consecutives de mida n/2 i combina en O(1), sense vectors auxiliars. Dona temps i espai de pila.",
+          "interaccio": "contrast temps/espai; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Temps Θ(n) amb treball constant a cada fulla; pila Θ(log n).",
+          "feedback": "Sumar les dues piles com si estiguessin actives alhora: mostra l’execució en profunditat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T02-C01",
+            "EDA-T02-C02",
+            "EDA-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T03",
+          "titol": "Ordenació i dividir i vèncer",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 243
+        },
+        {
+          "id": "EDA-T03-C01",
+          "titol": "Selecció i inserció",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 251,
+          "tema": "EDA-T03"
+        },
+        {
+          "id": "EDA-T03-C02",
+          "titol": "Cerca binària i fusió",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 261,
+          "tema": "EDA-T03"
+        },
+        {
+          "id": "EDA-T03-C03",
+          "titol": "Partició i altres descomposicions",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 271,
+          "tema": "EDA-T03"
+        },
+        {
+          "id": "EDA-T03-E01",
+          "titol": "traçador d’ordenació",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 283,
+          "tema": "EDA-T03",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T03-C01, EDA-T03-C02, EDA-T03-C03.",
+          "enunciat": "Ordena [3,1,2] per inserció. Escriu el vector després de cada inserció i els intercanvis.",
+          "interaccio": "traçador d’ordenació; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "[1,3,2], [1,2,3]; 1 i 1 intercanvis, 2 en total.",
+          "feedback": "Confondre inserció amb selecció: destaca l’invariant del prefix.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T03-C01",
+            "EDA-T03-C02",
+            "EDA-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T03-E02",
+          "titol": "depuració d’intervals",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 300,
+          "tema": "EDA-T03",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T03-C01, EDA-T03-C02, EDA-T03-C03.",
+          "enunciat": "Cerca 7 a [1,3,5,7,9] amb interval inclusiu [0,4]. Dona les posicions centrals fins a trobar-lo.",
+          "interaccio": "depuració d’intervals; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "2 (valor 5), després 3 (valor 7); cal recórrer [m+1,r] quan el valor és menor que l’objectiu.",
+          "feedback": "Repetir m sense reduir interval: mostra una entrada de dos elements que no acaba.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T03-C01",
+            "EDA-T03-C02",
+            "EDA-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T03-E03",
+          "titol": "reconstrucció interactiva d’arbre",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 317,
+          "tema": "EDA-T03",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T03-C01, EDA-T03-C02, EDA-T03-C03.",
+          "enunciat": "Preordre [2,1,3] i inordre [1,2,3], claus distintes. Reconstrueix i compara cerca lineal de l’arrel amb índex de posicions.",
+          "interaccio": "reconstrucció interactiva d’arbre; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Arrel 2, fills 1 i 3. Cerca repetida pot costar Θ(n²); mapa de posicions amb accés O(1) esperat permet O(n) esperat.",
+          "feedback": "Suposar que cada arbre és equilibrat: inclou una cadena i valida correspondència de recorreguts.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T03-C01",
+            "EDA-T03-C02",
+            "EDA-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T04",
+          "titol": "Diccionaris i arbres de cerca",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 349
+        },
+        {
+          "id": "EDA-T04-C01",
+          "titol": "TAD diccionari",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 357,
+          "tema": "EDA-T04"
+        },
+        {
+          "id": "EDA-T04-C02",
+          "titol": "BST",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 367,
+          "tema": "EDA-T04"
+        },
+        {
+          "id": "EDA-T04-C03",
+          "titol": "Equilibri i dispersió",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 377,
+          "tema": "EDA-T04"
+        },
+        {
+          "id": "EDA-T04-E01",
+          "titol": "simulador de TAD",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 389,
+          "tema": "EDA-T04",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T04-C01, EDA-T04-C02, EDA-T04-C03.",
+          "enunciat": "Assigna (a,2), (b,3), (a,5), elimina b i consulta a. Dona mida i resultat.",
+          "interaccio": "simulador de TAD; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Mida 1, valor de a=5; assignar una clau existent substitueix el valor.",
+          "feedback": "Crear dues entrades amb a: recorda unicitat de claus.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T04-C01",
+            "EDA-T04-C02",
+            "EDA-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T04-E02",
+          "titol": "editor de BST",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 406,
+          "tema": "EDA-T04",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T04-C01, EDA-T04-C02, EDA-T04-C03.",
+          "enunciat": "Insereix 4,2,6,1,3,5,7; elimina 4 usant el successor.",
+          "interaccio": "editor de BST; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Arrel 5; elimina el 5 original del subarbre dret; inordre final [1,2,3,5,6,7].",
+          "feedback": "Copiar successor sense eliminar-lo: verifica unicitat i l’inordre.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T04-C01",
+            "EDA-T04-C02",
+            "EDA-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T04-E03",
+          "titol": "explorador de cost",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 423,
+          "tema": "EDA-T04",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T04-C01, EDA-T04-C02, EDA-T04-C03.",
+          "enunciat": "Insereix 1..8 en un BST sense equilibri. Quants nodes es consulten cercant 8?",
+          "interaccio": "explorador de cost; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "8 nodes; altura en arestes 7. Cercar costa Θ(n) en aquesta família.",
+          "feedback": "Afirmar O(log n) per qualsevol BST: visualitza la cadena.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T04-C01",
+            "EDA-T04-C02",
+            "EDA-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T05",
+          "titol": "Cues de prioritat i heaps",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 455
+        },
+        {
+          "id": "EDA-T05-C01",
+          "titol": "Prioritat i empats",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 463,
+          "tema": "EDA-T05"
+        },
+        {
+          "id": "EDA-T05-C02",
+          "titol": "Heap binari",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 473,
+          "tema": "EDA-T05"
+        },
+        {
+          "id": "EDA-T05-C03",
+          "titol": "Cost i aplicacions",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 483,
+          "tema": "EDA-T05"
+        },
+        {
+          "id": "EDA-T05-E01",
+          "titol": "heap editable",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 495,
+          "tema": "EDA-T05",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T05-C01, EDA-T05-C02, EDA-T05-C03.",
+          "enunciat": "Insereix 4,1,3 a un min-heap vectorial buit. Dona el vector i top.",
+          "interaccio": "heap editable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "[1,4,3], top=1; després d’extreure 1 queda [3,4].",
+          "feedback": "Exigir vector totalment ordenat: mostra que l’ordre entre germans és lliure.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T05-C01",
+            "EDA-T05-C02",
+            "EDA-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T05-E02",
+          "titol": "verificador d’invariant",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 512,
+          "tema": "EDA-T05",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T05-C01, EDA-T05-C02, EDA-T05-C03.",
+          "enunciat": "És un min-heap [1,5,2,4]? Dona el primer pare/fill que el viola.",
+          "interaccio": "verificador d’invariant; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No: pare índex 1 amb valor 5, fill índex 3 amb valor 4.",
+          "feedback": "Comprovar només l’arrel: recorre totes les relacions pare/fill.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T05-C01",
+            "EDA-T05-C02",
+            "EDA-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T05-E03",
+          "titol": "laboratori de fusió",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 529,
+          "tema": "EDA-T05",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T05-C01, EDA-T05-C02, EDA-T05-C03.",
+          "enunciat": "Fusiona [1,4], [2,5], [3,6] mantenint un candidat per llista en una cua de prioritat.",
+          "interaccio": "laboratori de fusió; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Resultat [1,2,3,4,5,6]; sis extraccions i reposicions quan hi ha successor; O(N log k) per k≥2.",
+          "feedback": "Posar tots els N elements al heap: diferencia l’estratègia i l’espai O(k).",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T05-C01",
+            "EDA-T05-C02",
+            "EDA-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T06",
+          "titol": "Grafs: representació, BFS i DFS",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 561
+        },
+        {
+          "id": "EDA-T06-C01",
+          "titol": "Model i representació",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 569,
+          "tema": "EDA-T06"
+        },
+        {
+          "id": "EDA-T06-C02",
+          "titol": "BFS",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 579,
+          "tema": "EDA-T06"
+        },
+        {
+          "id": "EDA-T06-C03",
+          "titol": "DFS i dependències",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 589,
+          "tema": "EDA-T06"
+        },
+        {
+          "id": "EDA-T06-E01",
+          "titol": "BFS pas a pas",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 601,
+          "tema": "EDA-T06",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T06-C01, EDA-T06-C02, EDA-T06-C03.",
+          "enunciat": "Graf no dirigit amb arestes 0–1,0–2,1–3,2–3 i node 4 aïllat. Des de 0, veïns creixents, dona distàncies i predecessor de 3.",
+          "interaccio": "BFS pas a pas; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Distàncies [0,1,1,2,∞]; predecessor de 3=1 amb aquest ordre.",
+          "feedback": "Marcar només en extreure duplica treball: mostra descoberta i cua separades.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T06-C01",
+            "EDA-T06-C02",
+            "EDA-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T06-E02",
+          "titol": "classificació de representacions",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 618,
+          "tema": "EDA-T06",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T06-C01, EDA-T06-C02, EDA-T06-C03.",
+          "enunciat": "Per 1000 nodes i 1500 arestes, compara memòria asimptòtica de matriu i adjacència.",
+          "interaccio": "classificació de representacions; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Matriu Θ(V²), adjacència Θ(V+E); el graf dispers afavoreix adjacència.",
+          "feedback": "Inferir memòria exacta sense tipus: demana bytes per cel·la i estructura.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T06-C01",
+            "EDA-T06-C02",
+            "EDA-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T06-E03",
+          "titol": "ordre topològic editable",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 635,
+          "tema": "EDA-T06",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T06-C01, EDA-T06-C02, EDA-T06-C03.",
+          "enunciat": "Arestes A→C,B→C,C→D. Dona un ordre vàlid; afegeix D→A i decideix si continua existint.",
+          "interaccio": "ordre topològic editable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "A,B,C,D o B,A,C,D; amb D→A hi ha cicle A→C→D→A, cap ordre vàlid.",
+          "feedback": "Acceptar només una ordenació: valida les restriccions de totes les arestes.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T06-C01",
+            "EDA-T06-C02",
+            "EDA-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T07",
+          "titol": "Grafs: camins mínims i arbres generadors",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 667
+        },
+        {
+          "id": "EDA-T07-C01",
+          "titol": "Dijkstra",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 675,
+          "tema": "EDA-T07"
+        },
+        {
+          "id": "EDA-T07-C02",
+          "titol": "Prim",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 685,
+          "tema": "EDA-T07"
+        },
+        {
+          "id": "EDA-T07-C03",
+          "titol": "Correcció i cost",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 695,
+          "tema": "EDA-T07"
+        },
+        {
+          "id": "EDA-T07-E01",
+          "titol": "relaxació de distàncies",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 707,
+          "tema": "EDA-T07",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T07-C01, EDA-T07-C02, EDA-T07-C03.",
+          "enunciat": "Graf dirigit A→B:4,A→C:1,C→B:2. Calcula distàncies des d’A.",
+          "interaccio": "relaxació de distàncies; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "d(A)=0,d(C)=1,d(B)=3; predecessor B=C.",
+          "feedback": "Fixar B en descobrir-lo: permet relaxar 4 a 3 abans de finalitzar-lo.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T07-C01",
+            "EDA-T07-C02",
+            "EDA-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T07-E02",
+          "titol": "constructor de MST",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 724,
+          "tema": "EDA-T07",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T07-C01, EDA-T07-C02, EDA-T07-C03.",
+          "enunciat": "Triangle no dirigit AB=2,AC=3,BC=1. Construeix un arbre mínim i compara’l amb camins mínims des d’A.",
+          "interaccio": "constructor de MST; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "MST AB i BC, cost 3; camí mínim A→C pot ser AC o AB+BC, cost 3.",
+          "feedback": "Sumar distàncies a l’origen per obtenir cost del MST: separa els objectius.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T07-C01",
+            "EDA-T07-C02",
+            "EDA-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T07-E03",
+          "titol": "diagnòstic de prerequisits",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 741,
+          "tema": "EDA-T07",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T07-C01, EDA-T07-C02, EDA-T07-C03.",
+          "enunciat": "A→B=2,A→C=5,C→B=−10. Per què no es pot usar la prova habitual de Dijkstra?",
+          "interaccio": "diagnòstic de prerequisits; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Pot finalitzar B amb 2 abans de descobrir camí de cost −5 via C. Cal un algorisme adequat a pesos negatius.",
+          "feedback": "Pensar que una cua mínima resol sempre: mostra el node finalitzat massa aviat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T07-C01",
+            "EDA-T07-C02",
+            "EDA-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T08",
+          "titol": "Backtracking, poda i límits computacionals",
+          "tipus": "tema",
+          "fitxer": "eda.md",
+          "linia": 773
+        },
+        {
+          "id": "EDA-T08-C01",
+          "titol": "Espai de cerca",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 781,
+          "tema": "EDA-T08"
+        },
+        {
+          "id": "EDA-T08-C02",
+          "titol": "Poda i branch and bound",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 791,
+          "tema": "EDA-T08"
+        },
+        {
+          "id": "EDA-T08-C03",
+          "titol": "P, NP i joc",
+          "tipus": "concepte",
+          "fitxer": "eda.md",
+          "linia": 801,
+          "tema": "EDA-T08"
+        },
+        {
+          "id": "EDA-T08-E01",
+          "titol": "arbre de cerca amb poda",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 813,
+          "tema": "EDA-T08",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "EDA-T08-C01, EDA-T08-C02, EDA-T08-C03.",
+          "enunciat": "Enumera subconjunts de [1,2,3] que sumin 3, incloent/excloent cada element; tots són positius.",
+          "interaccio": "arbre de cerca amb poda; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "{1,2} i {3}; es pot podar suma>3 perquè cap extensió positiva la redueix.",
+          "feedback": "Aplicar la mateixa poda amb negatius: aporta contraexemple [4,−1].",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T08-C01",
+            "EDA-T08-C02",
+            "EDA-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T08-E02",
+          "titol": "traçador de desfer",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 830,
+          "tema": "EDA-T08",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "EDA-T08-C01, EDA-T08-C02, EDA-T08-C03.",
+          "enunciat": "Genera permutacions de [1,2,3] amb vector used. Què s’ha de restaurar després de la crida?",
+          "interaccio": "traçador de desfer; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "La marca used de l’element i la longitud del prefix; les sis permutacions han d’aparèixer una vegada.",
+          "feedback": "Deixar used activat: mostra la primera solució i les branques perdudes.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T08-C01",
+            "EDA-T08-C02",
+            "EDA-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "EDA-T08-E03",
+          "titol": "avaluació de garanties",
+          "tipus": "exercici",
+          "fitxer": "eda.md",
+          "linia": 847,
+          "tema": "EDA-T08",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "EDA-T08-C01, EDA-T08-C02, EDA-T08-C03.",
+          "enunciat": "Un algorisme troba una solució ràpida en 50 casos petits. Demostra això que el problema és en P?",
+          "interaccio": "avaluació de garanties; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No. Cal un algorisme correcte amb fita polinòmica per totes les entrades del model.",
+          "feedback": "Confondre dades experimentals amb prova: compara instàncies i asimptòtica.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "EDA-T08-C01",
+            "EDA-T08-C02",
+            "EDA-T08-C03"
+          ],
+          "corrector_implementat": false
+        }
+      ]
+    },
+    {
+      "id": "PRO2",
+      "fitxer": "pro2.md",
+      "elements": [
+        {
+          "id": "PRO2-T01",
+          "titol": "Contractes, eines i modularitat",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 33
+        },
+        {
+          "id": "PRO2-T01-C01",
+          "titol": "Pre/postcondicions",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 41,
+          "tema": "PRO2-T01"
+        },
+        {
+          "id": "PRO2-T01-C02",
+          "titol": "Classes i encapsulació",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 51,
+          "tema": "PRO2-T01"
+        },
+        {
+          "id": "PRO2-T01-C03",
+          "titol": "Compilació i proves",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 61,
+          "tema": "PRO2-T01"
+        },
+        {
+          "id": "PRO2-T01-E01",
+          "titol": "editor de contractes",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 73,
+          "tema": "PRO2-T01",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T01-C01, PRO2-T01-C02, PRO2-T01-C03.",
+          "enunciat": "Una classe Comptador no negatiu té valor inicial 0 i increment(k). Redacta pre/postcondicions.",
+          "interaccio": "editor de contractes; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Pre k≥0 i absència de desbordament del tipus; post valor_nou=valor_vell+k; invariant valor≥0.",
+          "feedback": "Ometre desbordament: mostra el màxim del tipus abans de sumar.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T01-C01",
+            "PRO2-T01-C02",
+            "PRO2-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T01-E02",
+          "titol": "classificador d’interfície",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 90,
+          "tema": "PRO2-T01",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T01-C01, PRO2-T01-C02, PRO2-T01-C03.",
+          "enunciat": "Tria on van declaració de mètode, implementació i atribut privat en .hh/.cc.",
+          "interaccio": "classificador d’interfície; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Declaració i atribut dins la classe al .hh; implementació ordinària al .cc. Templates necessiten definició visible en instanciar.",
+          "feedback": "Separar templates com mètodes ordinaris sense instanciació explícita: explica visibilitat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T01-C01",
+            "PRO2-T01-C02",
+            "PRO2-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T01-E03",
+          "titol": "graf de compilació",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 107,
+          "tema": "PRO2-T01",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T01-C01, PRO2-T01-C02, PRO2-T01-C03.",
+          "enunciat": "main.cc inclou A.hh, A.cc inclou A.hh. Què recompiles quan canvia A.hh?",
+          "interaccio": "graf de compilació; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "main.o i A.o, després enllaçar; canvi només a A.cc recompila A.o i enllaça.",
+          "feedback": "Recompilar només A.o quan canvia la capçalera: revisa dependències.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T01-C01",
+            "PRO2-T01-C02",
+            "PRO2-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T02",
+          "titol": "Piles i cues",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 139
+        },
+        {
+          "id": "PRO2-T02-C01",
+          "titol": "Pila LIFO",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 147,
+          "tema": "PRO2-T02"
+        },
+        {
+          "id": "PRO2-T02-C02",
+          "titol": "Cua FIFO",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 157,
+          "tema": "PRO2-T02"
+        },
+        {
+          "id": "PRO2-T02-C03",
+          "titol": "Tractament de fluxos",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 167,
+          "tema": "PRO2-T02"
+        },
+        {
+          "id": "PRO2-T02-E01",
+          "titol": "simulador LIFO/FIFO",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 179,
+          "tema": "PRO2-T02",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T02-C01, PRO2-T02-C02, PRO2-T02-C03.",
+          "enunciat": "En pila i cua insereix 1,2,3 i extreu una vegada. Dona l’element extret i el següent.",
+          "interaccio": "simulador LIFO/FIFO; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Pila: extret 3, següent 2; cua: extret 1, següent 2.",
+          "feedback": "Tractar pop com una funció que retorna el valor a STL: cal top/front abans de pop.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T02-C01",
+            "PRO2-T02-C02",
+            "PRO2-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T02-E02",
+          "titol": "validador de parèntesis",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 196,
+          "tema": "PRO2-T02",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T02-C01, PRO2-T02-C02, PRO2-T02-C03.",
+          "enunciat": "Decideix si ([)] i ([]) estan ben parentitzats i indica on falla el primer.",
+          "interaccio": "validador de parèntesis; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "([)] falla al tercer símbol: top és [ i tanca ); ([]) és vàlid.",
+          "feedback": "Comptar obertures/tancaments sense tipus: mostra que balanceig numèric és insuficient.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T02-C01",
+            "PRO2-T02-C02",
+            "PRO2-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T02-E03",
+          "titol": "cua d’atenció",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 213,
+          "tema": "PRO2-T02",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T02-C01, PRO2-T02-C02, PRO2-T02-C03.",
+          "enunciat": "Arriben A i B, atenem un, arriba C, atenem un. Dona atesos i pendents.",
+          "interaccio": "cua d’atenció; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Atesos A,B; pendent C.",
+          "feedback": "Fer saltar C davant B: mantén visible l’ordre FIFO.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T02-C01",
+            "PRO2-T02-C02",
+            "PRO2-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T03",
+          "titol": "Llistes, iteradors, mapes i conjunts",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 245
+        },
+        {
+          "id": "PRO2-T03-C01",
+          "titol": "Llistes i iteradors",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 253,
+          "tema": "PRO2-T03"
+        },
+        {
+          "id": "PRO2-T03-C02",
+          "titol": "Map i set",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 263,
+          "tema": "PRO2-T03"
+        },
+        {
+          "id": "PRO2-T03-C03",
+          "titol": "Selecció de contenidor",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 273,
+          "tema": "PRO2-T03"
+        },
+        {
+          "id": "PRO2-T03-E01",
+          "titol": "editor d’iteradors",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 285,
+          "tema": "PRO2-T03",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T03-C01, PRO2-T03-C02, PRO2-T03-C03.",
+          "enunciat": "En [1,2,2,3] elimina tots els 2 mentre recorres la llista. Quina posició uses després d’erase?",
+          "interaccio": "editor d’iteradors; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "El successor retornat per erase; resultat [1,3]. Si s’elimina, no incrementis de nou el successor.",
+          "feedback": "Incrementar un iterador invalidat o saltar el segon 2: mostra la traça.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T03-C01",
+            "PRO2-T03-C02",
+            "PRO2-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T03-E02",
+          "titol": "observador de map",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 302,
+          "tema": "PRO2-T03",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T03-C01, PRO2-T03-C02, PRO2-T03-C03.",
+          "enunciat": "map<string,int> buit; executa m[\"x\"] i després m.find(\"y\"). Dona mida final.",
+          "interaccio": "observador de map; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Mida 1; x s’insereix amb 0, find(y) retorna end i no insereix.",
+          "feedback": "Suposar que totes les consultes són pures: destaca la modificació de [].",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T03-C01",
+            "PRO2-T03-C02",
+            "PRO2-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T03-E03",
+          "titol": "selecció amb cost",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 319,
+          "tema": "PRO2-T03",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T03-C01, PRO2-T03-C02, PRO2-T03-C03.",
+          "enunciat": "Cal comptar freqüències i llistar claus ordenades. Proposa contenidor i actualització.",
+          "interaccio": "selecció amb cost; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "map<clau,int>; ++freq[clau], recorregut ordenat. Cost O(log k) per actualització amb k claus.",
+          "feedback": "Usar set i perdre freqüències: demana quin valor s’ha de guardar.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T03-C01",
+            "PRO2-T03-C02",
+            "PRO2-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T04",
+          "titol": "Recursivitat i immersió",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 351
+        },
+        {
+          "id": "PRO2-T04-C01",
+          "titol": "Contracte recursiu",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 359,
+          "tema": "PRO2-T04"
+        },
+        {
+          "id": "PRO2-T04-C02",
+          "titol": "Immersió",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 369,
+          "tema": "PRO2-T04"
+        },
+        {
+          "id": "PRO2-T04-C03",
+          "titol": "Cost i efectes",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 379,
+          "tema": "PRO2-T04"
+        },
+        {
+          "id": "PRO2-T04-E01",
+          "titol": "pila de crides",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 391,
+          "tema": "PRO2-T04",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T04-C01, PRO2-T04-C02, PRO2-T04-C03.",
+          "enunciat": "Defineix suma(v,i) per sumar des d’i fins al final. Traça v=[2,4,1], i=0.",
+          "interaccio": "pila de crides; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Base i=size dona 0; retorna 1,5,7 durant el retorn; variant size−i.",
+          "feedback": "Accedir v[i] abans de comprovar i=size: destaca la base.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T04-C01",
+            "PRO2-T04-C02",
+            "PRO2-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T04-E02",
+          "titol": "disseny d’immersió",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 408,
+          "tema": "PRO2-T04",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T04-C01, PRO2-T04-C02, PRO2-T04-C03.",
+          "enunciat": "Cal retornar si un vector està ordenat i el seu màxim en una passada recursiva. Quina informació retorna l’auxiliar?",
+          "interaccio": "disseny d’immersió; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Una auxiliar sobre prefix v[0..k) retorna (ordenat,darrer,màxim). Per k=0, ordenat=true i els altres valors són absents. Per afegir v[k], ordenat_nou=ordenat_vell i (k=0 o darrer≤v[k]); darrer_nou=v[k]; màxim_nou=v[k] si k=0, o max(màxim_vell,v[k]) altrament. També són vàlids altres dissenys amb contracte complet.",
+          "feedback": "Afegir estat sense necessitat ni invariant: accepta dissenys diferents si la combinació és correcta.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T04-C01",
+            "PRO2-T04-C02",
+            "PRO2-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T04-E03",
+          "titol": "detector de còpies",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 425,
+          "tema": "PRO2-T04",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T04-C01, PRO2-T04-C02, PRO2-T04-C03.",
+          "enunciat": "Una funció recursiva rep vector<int> per valor i fa n crides de decrement. Quin cost introdueix la còpia d’un vector de mida n a cada crida?",
+          "interaccio": "detector de còpies; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Θ(n²) total de còpies si cada crida copia el mateix vector de mida n; const& elimina aquest cost.",
+          "feedback": "Analitzar només el nombre de crides: mostra mida de cada còpia.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T04-C01",
+            "PRO2-T04-C02",
+            "PRO2-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T05",
+          "titol": "Arbres binaris i generals",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 457
+        },
+        {
+          "id": "PRO2-T05-C01",
+          "titol": "Representació abstracta",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 465,
+          "tema": "PRO2-T05"
+        },
+        {
+          "id": "PRO2-T05-C02",
+          "titol": "Recorreguts i agregats",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 475,
+          "tema": "PRO2-T05"
+        },
+        {
+          "id": "PRO2-T05-C03",
+          "titol": "Construcció i expressions",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 485,
+          "tema": "PRO2-T05"
+        },
+        {
+          "id": "PRO2-T05-E01",
+          "titol": "traçador de recorreguts",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 497,
+          "tema": "PRO2-T05",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T05-C01, PRO2-T05-C02, PRO2-T05-C03.",
+          "enunciat": "Arrel 2, fills 1 i 3. Dona preordre, inordre i postordre.",
+          "interaccio": "traçador de recorreguts; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "[2,1,3], [1,2,3], [1,3,2].",
+          "feedback": "Aplicar inordre als arbres generals sense convenció: delimita el cas binari.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T05-C01",
+            "PRO2-T05-C02",
+            "PRO2-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T05-E02",
+          "titol": "avaluador d’expressions",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 514,
+          "tema": "PRO2-T05",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T05-C01, PRO2-T05-C02, PRO2-T05-C03.",
+          "enunciat": "Arrel AND amb fills true i OR(false,true). Dona valors en postordre.",
+          "interaccio": "avaluador d’expressions; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "true, false, true, true per OR, true per AND; resultat true.",
+          "feedback": "Llegir value a arbre buit: valida l’estructura i l’aritat abans d’avaluar.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T05-C01",
+            "PRO2-T05-C02",
+            "PRO2-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T05-E03",
+          "titol": "immersió de mida/alçada",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 531,
+          "tema": "PRO2-T05",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T05-C01, PRO2-T05-C02, PRO2-T05-C03.",
+          "enunciat": "Retorna mida i alçada d’un arbre d’una sola arrel; buit té alçada −1 en arestes.",
+          "interaccio": "immersió de mida/alçada; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Buit (0,−1), fulla (1,0); mida=1+Σmida_fills, alçada=1+max alçada_fills.",
+          "feedback": "Barrejar alçada en nodes i arestes: mostra les dues convencions.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T05-C01",
+            "PRO2-T05-C02",
+            "PRO2-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T06",
+          "titol": "Memòria dinàmica i propietat",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 563
+        },
+        {
+          "id": "PRO2-T06-C01",
+          "titol": "Adreça, punter i referència",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 571,
+          "tema": "PRO2-T06"
+        },
+        {
+          "id": "PRO2-T06-C02",
+          "titol": "Reserva i alliberament",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 581,
+          "tema": "PRO2-T06"
+        },
+        {
+          "id": "PRO2-T06-C03",
+          "titol": "Còpia i destrucció",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 591,
+          "tema": "PRO2-T06"
+        },
+        {
+          "id": "PRO2-T06-E01",
+          "titol": "mapa de memòria",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 603,
+          "tema": "PRO2-T06",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T06-C01, PRO2-T06-C02, PRO2-T06-C03.",
+          "enunciat": "p apunta a un node amb valor 7; q=p; q->valor=9. Quin valor veu p?",
+          "interaccio": "mapa de memòria; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "9, perquè p i q són àlies del mateix node, no còpies dels nodes.",
+          "feedback": "Confondre còpia del punter i del node: mostra una sola reserva.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T06-C01",
+            "PRO2-T06-C02",
+            "PRO2-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T06-E02",
+          "titol": "diagnòstic de vida",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 620,
+          "tema": "PRO2-T06",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T06-C01, PRO2-T06-C02, PRO2-T06-C03.",
+          "enunciat": "p=new Node; q=p; delete p; es pot llegir q->valor?",
+          "interaccio": "diagnòstic de vida; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No, q és penjant; posar p=nullptr no arregla q.",
+          "feedback": "Creure que un punter no nul és vàlid: separa adreça i objecte viu.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T06-C01",
+            "PRO2-T06-C02",
+            "PRO2-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T06-E03",
+          "titol": "còpia profunda",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 637,
+          "tema": "PRO2-T06",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T06-C01, PRO2-T06-C02, PRO2-T06-C03.",
+          "enunciat": "Copia una llista [1,2], modifica el primer valor de la còpia a 8. Què han de conservar original i còpia?",
+          "interaccio": "còpia profunda; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Original [1,2], còpia [8,2], nodes diferents; alliberar qualsevol no afecta l’altra.",
+          "feedback": "Còpia superficial: detecta adreces compartides i doble delete.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T06-C01",
+            "PRO2-T06-C02",
+            "PRO2-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T07",
+          "titol": "Implementació de piles, cues i llistes",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 669
+        },
+        {
+          "id": "PRO2-T07-C01",
+          "titol": "Pila enllaçada",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 677,
+          "tema": "PRO2-T07"
+        },
+        {
+          "id": "PRO2-T07-C02",
+          "titol": "Cua enllaçada",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 687,
+          "tema": "PRO2-T07"
+        },
+        {
+          "id": "PRO2-T07-C03",
+          "titol": "Llista doblement enllaçada",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 697,
+          "tema": "PRO2-T07"
+        },
+        {
+          "id": "PRO2-T07-E01",
+          "titol": "editor de punters de pila",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 709,
+          "tema": "PRO2-T07",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T07-C01, PRO2-T07-C02, PRO2-T07-C03.",
+          "enunciat": "Pila top→2→1. Simula pop amb variables temporals i dona estat final.",
+          "interaccio": "editor de punters de pila; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Guardar node 2, moure top a node 1, disminuir mida i alliberar node 2.",
+          "feedback": "Alliberar abans de llegir next: mostra l’ús després de delete.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T07-C01",
+            "PRO2-T07-C02",
+            "PRO2-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T07-E02",
+          "titol": "cas límit de cua",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 726,
+          "tema": "PRO2-T07",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T07-C01, PRO2-T07-C02, PRO2-T07-C03.",
+          "enunciat": "Cua amb un node 5; executa pop. Quins són first,last,mida?",
+          "interaccio": "cas límit de cua; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "nullptr,nullptr,0. Cal actualitzar last quan desapareix l’últim node.",
+          "feedback": "Deixar last penjant: comprova posterior push sobre cua buida.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T07-C01",
+            "PRO2-T07-C02",
+            "PRO2-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T07-E03",
+          "titol": "reconnexió de llista",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 743,
+          "tema": "PRO2-T07",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T07-C01, PRO2-T07-C02, PRO2-T07-C03.",
+          "enunciat": "Llista A↔B↔C sense sentinelles, elimina B. Dona les actualitzacions necessàries.",
+          "interaccio": "reconnexió de llista; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "A.next=C i C.prev=A; després alliberar B i decrementar mida.",
+          "feedback": "Arreglar només next: el recorregut invers exposa la incoherència.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T07-C01",
+            "PRO2-T07-C02",
+            "PRO2-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T08",
+          "titol": "Arbres amb punters i contenidors genèrics",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 775
+        },
+        {
+          "id": "PRO2-T08-C01",
+          "titol": "Nodes i propietat d’arbre",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 783,
+          "tema": "PRO2-T08"
+        },
+        {
+          "id": "PRO2-T08-C02",
+          "titol": "Operacions estructurals",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 793,
+          "tema": "PRO2-T08"
+        },
+        {
+          "id": "PRO2-T08-C03",
+          "titol": "Templates i const",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 803,
+          "tema": "PRO2-T08"
+        },
+        {
+          "id": "PRO2-T08-E01",
+          "titol": "ordre d’alliberament",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 815,
+          "tema": "PRO2-T08",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T08-C01, PRO2-T08-C02, PRO2-T08-C03.",
+          "enunciat": "Arrel A amb fills B i C. Dona un ordre segur de destrucció.",
+          "interaccio": "ordre d’alliberament; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "B,C,A o C,B,A: fills abans del pare; usar només els enllaços mentre el pare és viu.",
+          "feedback": "Esborrar A primer i després consultar A->left: assenyala la lectura invàlida.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T08-C01",
+            "PRO2-T08-C02",
+            "PRO2-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T08-E02",
+          "titol": "còpia d’arbre",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 832,
+          "tema": "PRO2-T08",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T08-C01, PRO2-T08-C02, PRO2-T08-C03.",
+          "enunciat": "Copia arbre 2(1,3). Quantes reserves noves fan falta i quins casos base?",
+          "interaccio": "còpia d’arbre; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Tres nodes nous; copiar nullptr retorna nullptr; copiar node crea nou valor i còpies dels dos fills.",
+          "feedback": "Compartir fills entre dues còpies propietàries: comprova mutació i destrucció independents.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T08-C01",
+            "PRO2-T08-C02",
+            "PRO2-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T08-E03",
+          "titol": "contracte de consulta",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 849,
+          "tema": "PRO2-T08",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T08-C01, PRO2-T08-C02, PRO2-T08-C03.",
+          "enunciat": "Un finder retorna punters a objectes interns. Què ha de documentar si s’esborra un objecte després de consultar?",
+          "interaccio": "contracte de consulta; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Els punters de consulta afectats queden invalidats; alternatives: identificadors estables o còpies segons necessitats.",
+          "feedback": "Treure const per evitar errors: conserva contracte de modificació i propietat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T08-C01",
+            "PRO2-T08-C02",
+            "PRO2-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T09",
+          "titol": "Projecte visual i consulta espacial",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 881
+        },
+        {
+          "id": "PRO2-T09-C01",
+          "titol": "Model d’objectes i animació",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 889,
+          "tema": "PRO2-T09"
+        },
+        {
+          "id": "PRO2-T09-C02",
+          "titol": "Col·lisions i rectangle",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 899,
+          "tema": "PRO2-T09"
+        },
+        {
+          "id": "PRO2-T09-C03",
+          "titol": "Finder i eficiència",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 909,
+          "tema": "PRO2-T09"
+        },
+        {
+          "id": "PRO2-T09-E01",
+          "titol": "col·lisió manipulable",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 921,
+          "tema": "PRO2-T09",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "PRO2-T09-C01, PRO2-T09-C02, PRO2-T09-C03.",
+          "enunciat": "Rectangles semioberts A=[0,10)×[0,10), B=[2,3)×[2,3), C=[10,12)×[0,2). Quins intersecten A?",
+          "interaccio": "col·lisió manipulable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "B sí (contenció), C no (només toca el límit). Condició max(esquerres)<min(dretes) en ambdós eixos.",
+          "feedback": "Comprovar només si una aresta està dins: mostra contenció i contacte.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T09-C01",
+            "PRO2-T09-C02",
+            "PRO2-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T09-E02",
+          "titol": "màquina d’estat d’objecte",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 938,
+          "tema": "PRO2-T09",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "PRO2-T09-C01, PRO2-T09-C02, PRO2-T09-C03.",
+          "enunciat": "Un personatge toca dos frames seguits una moneda amb collected=false. Quants increments cal fer?",
+          "interaccio": "màquina d’estat d’objecte; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Un; la primera col·lisió canvia collected a true i les següents no puntuen ni pinten.",
+          "feedback": "Incrementar cada frame: condiciona l’acció a la transició de l’estat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T09-C01",
+            "PRO2-T09-C02",
+            "PRO2-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T09-E03",
+          "titol": "comparador oracle/índex",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 955,
+          "tema": "PRO2-T09",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "PRO2-T09-C01, PRO2-T09-C02, PRO2-T09-C03.",
+          "enunciat": "Finestra x=[5,6); objecte x=[0,10). Un índex que només retorna esquerres dins [5,6) el troba?",
+          "interaccio": "comparador oracle/índex; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No. La consulta ha de comprovar solapament, també intervals que comencen abans i cobreixen la finestra.",
+          "feedback": "Acceptar un índex ràpid però incomplet: genera casos de contenció, absència i duplicats.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "PRO2-T09-C01",
+            "PRO2-T09-C02",
+            "PRO2-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10",
+          "titol": "Correctesa iterativa i millores d’eficiència",
+          "tipus": "tema",
+          "fitxer": "pro2.md",
+          "linia": 1079
+        },
+        {
+          "id": "PRO2-T10-C01",
+          "titol": "Invariant i contracte",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 1083,
+          "tema": "PRO2-T10"
+        },
+        {
+          "id": "PRO2-T10-C02",
+          "titol": "Cerca, partició i cost de recorregut",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 1089,
+          "tema": "PRO2-T10"
+        },
+        {
+          "id": "PRO2-T10-C03",
+          "titol": "Estat auxiliar que elimina treball repetit",
+          "tipus": "concepte",
+          "fitxer": "pro2.md",
+          "linia": 1095,
+          "tema": "PRO2-T10"
+        },
+        {
+          "id": "PRO2-T10-E01",
+          "titol": "Invariant del sumatori",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1101,
+          "tema": "PRO2-T10",
+          "enunciat": "v=[2,−1,4], i=2 i s=1 abans de la següent iteració. És coherent amb `s=Σv[0..i)`? Què valdran i,s després del pas i de la sortida?",
+          "interaccio": "taula abans/després amb comprovador de prefix.",
+          "solucio": "sí; després del pas i=3,s=5 i ja s’ha processat tot.",
+          "feedback": "sumar v[2] dues vegades o interpretar prefix inclusiu.",
+          "variants_proposades": "vector buit, singleton, negatius i zero, sempre amb política de desbordament definida.",
+          "pista_1": "quins índexs pertanyen a [0,2)?",
+          "pista_2": "2+(−1)=1.",
+          "conceptes": [],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10-E02",
+          "titol": "Inicialització i terminació",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1107,
+          "tema": "PRO2-T10",
+          "enunciat": "bucle `i=0; while(i<n){...; i+=1;}` amb n≥0. Per què n−i és una variant? Seria vàlida amb i sense actualitzar?",
+          "interaccio": "seleccionar propietats i traçar n=0,1,3.",
+          "solucio": "és natural als punts d’entrada i decreix en una unitat per iteració; sense actualització no decreix i la terminació no queda demostrada.",
+          "feedback": "afirmar que el resultat correcte prova que el bucle acaba.",
+          "conceptes": [],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10-E03",
+          "titol": "Primera posició trobada",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1113,
+          "tema": "PRO2-T10",
+          "enunciat": "cerca x=4 a [1,4,4]. Proposa invariant per retornar la primera posició i traça el final.",
+          "interaccio": "marcar prefix descartat i posició actual.",
+          "solucio": "prefix [0,i) sense x; s’atura a i=1, retorn1. Si i=n, x no hi és.",
+          "feedback": "retornar2 perquè també és vàlid com a coincidència, però no com a primera.",
+          "conceptes": [],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10-E04",
+          "titol": "Intersecció lineal amb dos iteradors",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1119,
+          "tema": "PRO2-T10",
+          "enunciat": "calcula intersecció de [1,3,5,7] i [2,3,7], com a conjunts ordenats sense duplicats. Què avances quan un valor és més petit? Quants avanços totals com a màxim?",
+          "interaccio": "dues files i cursors.",
+          "solucio": "[3,7]; avança el menor; en igualtat emet i avança tots dos. Com a màxim n+m avanços; O(n+m) amb iteradors d’avanç O(1).",
+          "feedback": "reiniciar la cerca per cada element.",
+          "conceptes": [],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10-E05",
+          "titol": "Finestres de suma",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1125,
+          "tema": "PRO2-T10",
+          "enunciat": "v=[2,1,4,3], k=2. Calcula sumes de finestres i defineix actualització que evita recalcular.",
+          "interaccio": "finestra desplaçable amb total i nombres de lectures.",
+          "solucio": "[3,5,7]; nova_suma=suma_anterior−element_que_surt+element_que_entra. Cost O(n), incloent inicialització O(k), versus O((n−k+1)k).",
+          "feedback": "sumar el nou element sense treure l’anterior.",
+          "pista_1": "quins dos elements canvien?",
+          "pista_2": "de [2,1] a [1,4], resta2 i suma4.",
+          "conceptes": [],
+          "corrector_implementat": false
+        },
+        {
+          "id": "PRO2-T10-E06",
+          "titol": "Màxim de finestra: contraexemple",
+          "tipus": "exercici",
+          "fitxer": "pro2.md",
+          "linia": 1131,
+          "tema": "PRO2-T10",
+          "enunciat": "la finestra [5,1] té màxim5. En desplaçar a [1,2], pots actualitzar el màxim només amb `max(màxim_anterior,element_entrant)`?",
+          "interaccio": "construir un contraexemple i justificar-lo.",
+          "solucio": "no: donaria5 i el màxim és2; ha sortit l’element que sostenia la informació.",
+          "feedback": "reutilitzar fórmula de suma per a qualsevol agregat.",
+          "conceptes": [],
+          "corrector_implementat": false
+        }
+      ]
+    },
+    {
+      "id": "IC",
+      "fitxer": "ic.md",
+      "elements": [
+        {
+          "id": "IC-T01",
+          "titol": "Introducció als computadors",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 33
+        },
+        {
+          "id": "IC-T01-C01",
+          "titol": "Informació i codificació",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 41,
+          "tema": "IC-T01"
+        },
+        {
+          "id": "IC-T01-C02",
+          "titol": "Algorisme, programa i llenguatges",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 51,
+          "tema": "IC-T01"
+        },
+        {
+          "id": "IC-T01-C03",
+          "titol": "Subsistemes",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 61,
+          "tema": "IC-T01"
+        },
+        {
+          "id": "IC-T01-E01",
+          "titol": "classificador de conceptes",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 73,
+          "tema": "IC-T01",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T01-C01, IC-T01-C02, IC-T01-C03.",
+          "enunciat": "Classifica ratolí, RAM i ALU per funció principal.",
+          "interaccio": "classificador de conceptes; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Entrada, memòria i processament respectivament.",
+          "feedback": "Classificar per aspecte físic: relaciona funció i flux de dades.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T01-C01",
+            "IC-T01-C02",
+            "IC-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T01-E02",
+          "titol": "interpretacions de bits",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 90,
+          "tema": "IC-T01",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T01-C01, IC-T01-C02, IC-T01-C03.",
+          "enunciat": "La paraula 1111 de 4 bits sempre val 15?",
+          "interaccio": "interpretacions de bits; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No; unsigned=15, Ca2=−1; altres codificacions tenen altres significats.",
+          "feedback": "Assignar valor sense representació: demana context.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T01-C01",
+            "IC-T01-C02",
+            "IC-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T01-E03",
+          "titol": "mapa de flux",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 107,
+          "tema": "IC-T01",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T01-C01, IC-T01-C02, IC-T01-C03.",
+          "enunciat": "Ordena conceptualment lectura d’instrucció, descodificació i execució.",
+          "interaccio": "mapa de flux; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Lectura → descodificació → execució; és un esquema conceptual, no el cicle exacte de totes les arquitectures.",
+          "feedback": "Confondre etapes amb cicles obligatoris: indica el nivell d’abstracció.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T01-C01",
+            "IC-T01-C02",
+            "IC-T01-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T02",
+          "titol": "Representació de naturals",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 139
+        },
+        {
+          "id": "IC-T02-C01",
+          "titol": "Sistema posicional",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 147,
+          "tema": "IC-T02"
+        },
+        {
+          "id": "IC-T02-C02",
+          "titol": "Rang i amplada",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 157,
+          "tema": "IC-T02"
+        },
+        {
+          "id": "IC-T02-C03",
+          "titol": "Conversió i extensió",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 167,
+          "tema": "IC-T02"
+        },
+        {
+          "id": "IC-T02-E01",
+          "titol": "conversor pas a pas",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 179,
+          "tema": "IC-T02",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T02-C01, IC-T02-C02, IC-T02-C03.",
+          "enunciat": "Converteix 183 decimal a binari i hexadecimal.",
+          "interaccio": "conversor pas a pas; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "10110111₂ i B7₁₆; 128+32+16+4+2+1.",
+          "feedback": "Llegir els residus en ordre de càlcul: mostra potències.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T02-C01",
+            "IC-T02-C02",
+            "IC-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T02-E02",
+          "titol": "selector d’amplada",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 196,
+          "tema": "IC-T02",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T02-C01, IC-T02-C02, IC-T02-C03.",
+          "enunciat": "Quin rang tenen 4 dígits hexadecimals i quants bits corresponen?",
+          "interaccio": "selector d’amplada; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "0..65535, 16 bits; 16⁴ patrons.",
+          "feedback": "Usar 16² com als apunts: diferencia quatre dígits de dos.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T02-C01",
+            "IC-T02-C02",
+            "IC-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T02-E03",
+          "titol": "extensió de rang",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 213,
+          "tema": "IC-T02",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T02-C01, IC-T02-C02, IC-T02-C03.",
+          "enunciat": "Estén 1011 unsigned de 4 a 8 bits.",
+          "interaccio": "extensió de rang; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "00001011, continua valent 11.",
+          "feedback": "Replicar el signe en unsigned: reserva extensió de signe per Ca2.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T02-C01",
+            "IC-T02-C02",
+            "IC-T02-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T03",
+          "titol": "Circuits lògics combinacionals",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 245
+        },
+        {
+          "id": "IC-T03-C01",
+          "titol": "Portes i funcions",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 253,
+          "tema": "IC-T03"
+        },
+        {
+          "id": "IC-T03-C02",
+          "titol": "Síntesi i blocs",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 263,
+          "tema": "IC-T03"
+        },
+        {
+          "id": "IC-T03-C03",
+          "titol": "Retards i camí crític",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 273,
+          "tema": "IC-T03"
+        },
+        {
+          "id": "IC-T03-E01",
+          "titol": "taula de veritat editable",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 285,
+          "tema": "IC-T03",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T03-C01, IC-T03-C02, IC-T03-C03.",
+          "enunciat": "F(A,B)=A XOR B. Omple 00,01,10,11 i dona minterms amb ordre A més significatiu.",
+          "interaccio": "taula de veritat editable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "0,1,1,0; ¬A·B+A·¬B, m1+m2.",
+          "feedback": "Confondre XOR amb OR: usa el cas 11 com a contraexemple.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T03-C01",
+            "IC-T03-C02",
+            "IC-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T03-E02",
+          "titol": "programador de ROM",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 302,
+          "tema": "IC-T03",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T03-C01, IC-T03-C02, IC-T03-C03.",
+          "enunciat": "Implementa dues sortides a partir de tres entrades. Quina ROM directa mínima cal?",
+          "interaccio": "programador de ROM; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "8 paraules de 2 bits, 16 bits de dades; contingut per fila segons les dues funcions.",
+          "feedback": "Confondre adreces i dades: visualitza 3 fils d’adreça i 2 de sortida.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T03-C01",
+            "IC-T03-C02",
+            "IC-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T03-E03",
+          "titol": "cronograma i retard",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 319,
+          "tema": "IC-T03",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T03-C01, IC-T03-C02, IC-T03-C03.",
+          "enunciat": "Camí entrada→NOT(1 ns)→AND(2 ns)→OR(3 ns); altre camí entrada→OR(3 ns). Retard crític?",
+          "interaccio": "cronograma i retard; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "6 ns al primer camí en aquest model; sumar només els elements del mateix camí.",
+          "feedback": "Sumar totes les portes del circuit: destaca camins separats.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T03-C01",
+            "IC-T03-C02",
+            "IC-T03-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T04",
+          "titol": "Blocs aritmètics per a naturals",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 351
+        },
+        {
+          "id": "IC-T04-C01",
+          "titol": "HA, FA, INC, ADD i SUB",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 359,
+          "tema": "IC-T04"
+        },
+        {
+          "id": "IC-T04-C02",
+          "titol": "Desplaçaments i operacions bit a bit",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 369,
+          "tema": "IC-T04"
+        },
+        {
+          "id": "IC-T04-C03",
+          "titol": "Comparadors i disseny per blocs",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 379,
+          "tema": "IC-T04"
+        },
+        {
+          "id": "IC-T04-E01",
+          "titol": "full adder interactiu",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 391,
+          "tema": "IC-T04",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T04-C01, IC-T04-C02, IC-T04-C03.",
+          "enunciat": "FA amb a=1,b=1,cin=1. Dona s i cout.",
+          "interaccio": "full adder interactiu; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "s=1,cout=1: valor total 3=11₂.",
+          "feedback": "Retornar només el bit de suma: diferencia dues sortides.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T04-C01",
+            "IC-T04-C02",
+            "IC-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T04-E02",
+          "titol": "aritmètica d’amplada fixa",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 408,
+          "tema": "IC-T04",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T04-C01, IC-T04-C02, IC-T04-C03.",
+          "enunciat": "Unsigned 4 bits: 1111+0001. Dona resultat i carry.",
+          "interaccio": "aritmètica d’amplada fixa; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "0000, carry=1; 16 no és representable en quatre bits.",
+          "feedback": "Ignorar bits descartats: mostra valor matemàtic i patró guardat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T04-C01",
+            "IC-T04-C02",
+            "IC-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T04-E03",
+          "titol": "desplaçador editable",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 425,
+          "tema": "IC-T04",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T04-C01, IC-T04-C02, IC-T04-C03.",
+          "enunciat": "Unsigned 4 bits 1011: SRL1 i SL1.",
+          "interaccio": "desplaçador editable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "SRL1=0101 (5); SL1=0110 (6), es perd el bit alt i no es conserva 22.",
+          "feedback": "Prometre multiplicació exacta sense representabilitat: comprova rang.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T04-C01",
+            "IC-T04-C02",
+            "IC-T04-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T05",
+          "titol": "Enters, complement a dos i aritmètica",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 457
+        },
+        {
+          "id": "IC-T05-C01",
+          "titol": "Signe i magnitud vs Ca2",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 465,
+          "tema": "IC-T05"
+        },
+        {
+          "id": "IC-T05-C02",
+          "titol": "Extensió, negació i overflow",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 475,
+          "tema": "IC-T05"
+        },
+        {
+          "id": "IC-T05-C03",
+          "titol": "Comparació i shift aritmètic",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 485,
+          "tema": "IC-T05"
+        },
+        {
+          "id": "IC-T05-E01",
+          "titol": "interpretador signed/unsigned",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 497,
+          "tema": "IC-T05",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T05-C01, IC-T05-C02, IC-T05-C03.",
+          "enunciat": "Interpreta 1110 de 4 bits en unsigned i Ca2, i estén Ca2 a 8 bits.",
+          "interaccio": "interpretador signed/unsigned; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "14,−2; 11111110.",
+          "feedback": "Afegir zeros al negatiu: compara els valors abans/després.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T05-C01",
+            "IC-T05-C02",
+            "IC-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T05-E02",
+          "titol": "detector d’overflow",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 514,
+          "tema": "IC-T05",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T05-C01, IC-T05-C02, IC-T05-C03.",
+          "enunciat": "Ca2 de 4 bits: 0111+0001. Resultat, valor esperat i overflow?",
+          "interaccio": "detector d’overflow; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "1000=−8; suma matemàtica 8; overflow perquè dos positius donen patró negatiu.",
+          "feedback": "Usar carry com a overflow: contrasta amb una suma unsigned.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T05-C01",
+            "IC-T05-C02",
+            "IC-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T05-E03",
+          "titol": "shift i arrodoniment",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 531,
+          "tema": "IC-T05",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T05-C01, IC-T05-C02, IC-T05-C03.",
+          "enunciat": "Ca2 4 bits: SRA1 de 1101 (−3). És igual a dividir −3 entre 2 truncant cap a zero?",
+          "interaccio": "shift i arrodoniment; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "1110=−2; no, truncar cap a zero dona −1.",
+          "feedback": "Anomenar tota divisió entera equivalent al shift: explicita arrodoniment.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T05-C01",
+            "IC-T05-C02",
+            "IC-T05-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T06",
+          "titol": "Circuits lògics seqüencials",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 563
+        },
+        {
+          "id": "IC-T06-C01",
+          "titol": "Estat, rellotge i registres",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 571,
+          "tema": "IC-T06"
+        },
+        {
+          "id": "IC-T06-C02",
+          "titol": "Moore i Mealy",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 581,
+          "tema": "IC-T06"
+        },
+        {
+          "id": "IC-T06-C03",
+          "titol": "Cronogrames i període",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 591,
+          "tema": "IC-T06"
+        },
+        {
+          "id": "IC-T06-E01",
+          "titol": "cronograma de registre",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 603,
+          "tema": "IC-T06",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T06-C01, IC-T06-C02, IC-T06-C03.",
+          "enunciat": "Registre inicial 0, flancs en t=2 i 4; D val 1 en [1,3) i 0 després. Dona Q després dels flancs.",
+          "interaccio": "cronograma de registre; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Q=1 després de t=2 i Q=0 després de t=4; canviar D a t=3 no captura immediatament.",
+          "feedback": "Fer Q seguir D contínuament: diferencia registre i cable.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T06-C01",
+            "IC-T06-C02",
+            "IC-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T06-E02",
+          "titol": "màquina d’estats editable",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 620,
+          "tema": "IC-T06",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T06-C01, IC-T06-C02, IC-T06-C03.",
+          "enunciat": "Moore de paritat: estat E sortida 0, estat O sortida 1; entrada 1 alterna, 0 conserva. Des d’E, processa 1,0,1.",
+          "interaccio": "màquina d’estats editable; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Estats després de cada captura O,O,E; sortides 1,1,0.",
+          "feedback": "Desplaçar sortides un cicle: fixa convenció inicial i després del flanc.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T06-C01",
+            "IC-T06-C02",
+            "IC-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T06-E03",
+          "titol": "calculador de període",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 637,
+          "tema": "IC-T06",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T06-C01, IC-T06-C02, IC-T06-C03.",
+          "enunciat": "tCQ=1 ns, lògica crítica=6 ns, setup=1 ns, skew=0. Quin període mínim?",
+          "interaccio": "calculador de període; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "8 ns; freqüència màxima ideal 125 MHz en aquest model.",
+          "feedback": "Usar només retard combinacional: mostra captura i estabilització.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T06-C01",
+            "IC-T06-C02",
+            "IC-T06-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T07",
+          "titol": "Processadors de propòsit específic",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 669
+        },
+        {
+          "id": "IC-T07-C01",
+          "titol": "Camí de dades",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 677,
+          "tema": "IC-T07"
+        },
+        {
+          "id": "IC-T07-C02",
+          "titol": "Unitat de control",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 687,
+          "tema": "IC-T07"
+        },
+        {
+          "id": "IC-T07-C03",
+          "titol": "Anàlisi i disseny",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 697,
+          "tema": "IC-T07"
+        },
+        {
+          "id": "IC-T07-E01",
+          "titol": "registre amb load",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 709,
+          "tema": "IC-T07",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T07-C01, IC-T07-C02, IC-T07-C03.",
+          "enunciat": "Registre Q=3: primer cicle D=5,load=0; segon D=7,load=1. Dona Q.",
+          "interaccio": "registre amb load; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "3 després del primer,7 després del segon.",
+          "feedback": "Capturar amb load=0: mostra habilitació.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T07-C01",
+            "IC-T07-C02",
+            "IC-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T07-E02",
+          "titol": "programació de control",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 726,
+          "tema": "IC-T07",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T07-C01, IC-T07-C02, IC-T07-C03.",
+          "enunciat": "PPE calcula suma de naturals 1..3 amb i inicial 1,s inicial 0. Estat ADD actualitza s←s+i,i←i+1; test següent comprova i≤3. Dona traça.",
+          "interaccio": "programació de control; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Després d’ADD: (i,s)=(2,1),(3,3),(4,6); el test final surt.",
+          "feedback": "Usar i ja incrementat a la mateixa suma: totes dues assignacions usen estat anterior.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T07-C01",
+            "IC-T07-C02",
+            "IC-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T07-E03",
+          "titol": "comprovació de graf",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 743,
+          "tema": "IC-T07",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T07-C01, IC-T07-C02, IC-T07-C03.",
+          "enunciat": "Un estat espera start i un altre carrega dades. Per què no s’ha de carregar mentre start=0?",
+          "interaccio": "comprovació de graf; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "La fase d’espera conserva dades; load només s’activa a l’estat/condició especificats.",
+          "feedback": "Càrrega incondicional: valida espera durant diversos cicles.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T07-C01",
+            "IC-T07-C02",
+            "IC-T07-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T08",
+          "titol": "Unitat de procés general",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 775
+        },
+        {
+          "id": "IC-T08-C01",
+          "titol": "AL, CMP i ALUupg",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 783,
+          "tema": "IC-T08"
+        },
+        {
+          "id": "IC-T08-C02",
+          "titol": "Banc de registres",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 793,
+          "tema": "IC-T08"
+        },
+        {
+          "id": "IC-T08-C03",
+          "titol": "Paraula de control",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 803,
+          "tema": "IC-T08"
+        },
+        {
+          "id": "IC-T08-E01",
+          "titol": "execució de microoperació",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 815,
+          "tema": "IC-T08",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T08-C01, IC-T08-C02, IC-T08-C03.",
+          "enunciat": "R1=4,R2=6; executa R3←R1+R2, amb enable d’escriptura. Dona canvis.",
+          "interaccio": "execució de microoperació; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "R3=10, R1/R2 no canvien; lectures dels dos registres i escriptura a R3.",
+          "feedback": "Modificar registres font: separa lectures de destinació.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T08-C01",
+            "IC-T08-C02",
+            "IC-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T08-E02",
+          "titol": "conflicte de recursos",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 832,
+          "tema": "IC-T08",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T08-C01, IC-T08-C02, IC-T08-C03.",
+          "enunciat": "Es poden fer R1←R2+R3 i R4←R5+R6 alhora en UPG amb una ALU i un port d’escriptura?",
+          "interaccio": "conflicte de recursos; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No en aquest model; calen dues operacions/cicles o canviar els recursos.",
+          "feedback": "Pensar que registres diferents eliminen conflicte: identifica ALU i port.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T08-C01",
+            "IC-T08-C02",
+            "IC-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T08-E03",
+          "titol": "paraula de control simbòlica",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 849,
+          "tema": "IC-T08",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T08-C01, IC-T08-C02, IC-T08-C03.",
+          "enunciat": "Per R3←R1+R2 tria lectura A,B, destí, funció i write-enable. No es dona codificació binària.",
+          "interaccio": "paraula de control simbòlica; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "A=1,B=2,destí=3,funció=ADD,write=1; no es pot donar hexadecimal sense taula de camps.",
+          "feedback": "Inventar codis: el corrector només compara camps simbòlics fins a disposar de la taula.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T08-C01",
+            "IC-T08-C02",
+            "IC-T08-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T09",
+          "titol": "Entrada/sortida i handshaking",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 881
+        },
+        {
+          "id": "IC-T09-C01",
+          "titol": "Ports d’entrada i sortida",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 889,
+          "tema": "IC-T09"
+        },
+        {
+          "id": "IC-T09-C02",
+          "titol": "Handshake de quatre fases",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 899,
+          "tema": "IC-T09"
+        },
+        {
+          "id": "IC-T09-C03",
+          "titol": "Control amb espera",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 909,
+          "tema": "IC-T09"
+        },
+        {
+          "id": "IC-T09-E01",
+          "titol": "ordenador de protocol",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 921,
+          "tema": "IC-T09",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T09-C01, IC-T09-C02, IC-T09-C03.",
+          "enunciat": "Ordena req↑, ack↑, req↓, ack↓ en handshake de quatre fases que parteix de req=ack=0.",
+          "interaccio": "ordenador de protocol; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "req↑ → ack↑ → req↓ → ack↓; dades vàlides abans de la captura acordada.",
+          "feedback": "Baixar req abans de l’ack: descriu pèrdua de la petició.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T09-C01",
+            "IC-T09-C02",
+            "IC-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T09-E02",
+          "titol": "cronograma d’espera",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 938,
+          "tema": "IC-T09",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T09-C01, IC-T09-C02, IC-T09-C03.",
+          "enunciat": "El receptor respon tres cicles després de req. Què ha de fer l’emissor amb dades i req durant l’espera?",
+          "interaccio": "cronograma d’espera; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Mantenir dades estables i req activa fins a ack segons el protocol donat.",
+          "feedback": "Canviar dada mentre espera: detecta transferència amb valor ambigu.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T09-C01",
+            "IC-T09-C02",
+            "IC-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T09-E03",
+          "titol": "consum únic",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 955,
+          "tema": "IC-T09",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T09-C01, IC-T09-C02, IC-T09-C03.",
+          "enunciat": "ready roman 1 quatre cicles per al mateix element. Cal sumar l’element quatre vegades?",
+          "interaccio": "consum únic; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No; el control consumeix una vegada i espera la fase següent del protocol.",
+          "feedback": "Confondre nivell alt amb quatre esdeveniments: representa l’estat de transacció.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T09-C01",
+            "IC-T09-C02",
+            "IC-T09-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T10",
+          "titol": "Unitat de control general i inici de SISA",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 987
+        },
+        {
+          "id": "IC-T10-C01",
+          "titol": "Programa i seqüenciació",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 995,
+          "tema": "IC-T10"
+        },
+        {
+          "id": "IC-T10-C02",
+          "titol": "Formats i semàntica",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1005,
+          "tema": "IC-T10"
+        },
+        {
+          "id": "IC-T10-C03",
+          "titol": "Lògica de control",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1015,
+          "tema": "IC-T10"
+        },
+        {
+          "id": "IC-T10-E01",
+          "titol": "descodificador de camps",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1027,
+          "tema": "IC-T10",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T10-C01, IC-T10-C02, IC-T10-C03.",
+          "enunciat": "Format didàctic de 8 bits: op[7:6], dest[5:3], src[2:0]. Descodifica 10 011 101. No és SISA real.",
+          "interaccio": "descodificador de camps; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "op=2,dest=3,src=5; exemple de lectura de camps, no d’assemblatge SISA.",
+          "feedback": "Confondre format didàctic i ISA docent: etiqueta visible a tota l’activitat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T10-C01",
+            "IC-T10-C02",
+            "IC-T10-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T10-E02",
+          "titol": "simulador de semàntica",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1044,
+          "tema": "IC-T10",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T10-C01, IC-T10-C02, IC-T10-C03.",
+          "enunciat": "Microsemàntica donada: R2←R1+3, R1=5. Dona R2 i registres no afectats.",
+          "interaccio": "simulador de semàntica; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "R2=8, altres es conserven segons la semàntica donada; bytes SISA pendents de taula.",
+          "feedback": "Suposar efectes addicionals: només aplicar els especificats.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T10-C01",
+            "IC-T10-C02",
+            "IC-T10-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T10-E03",
+          "titol": "control de senyals",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1061,
+          "tema": "IC-T10",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T10-C01, IC-T10-C02, IC-T10-C03.",
+          "enunciat": "Una instrucció només compara i no desa resultat. Què val write-enable del banc?",
+          "interaccio": "control de senyals; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "0; camps de destí poden ser irrellevants si cap altre efecte els usa.",
+          "feedback": "Posar x en qualsevol camp: x només quan canviar-lo no altera comportament.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T10-C01",
+            "IC-T10-C02",
+            "IC-T10-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T11",
+          "titol": "Memòria i instruccions de càrrega/emmagatzematge",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 1093
+        },
+        {
+          "id": "IC-T11-C01",
+          "titol": "RAM i adreçament",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1101,
+          "tema": "IC-T11"
+        },
+        {
+          "id": "IC-T11-C02",
+          "titol": "LD, ST, LDB i STB",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1111,
+          "tema": "IC-T11"
+        },
+        {
+          "id": "IC-T11-C03",
+          "titol": "Control i programes",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1121,
+          "tema": "IC-T11"
+        },
+        {
+          "id": "IC-T11-E01",
+          "titol": "dimensionador de RAM",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1133,
+          "tema": "IC-T11",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T11-C01, IC-T11-C02, IC-T11-C03.",
+          "enunciat": "Memòria de 64 KiB adreçada per bytes. Quants bits d’adreça i quin interval?",
+          "interaccio": "dimensionador de RAM; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "16 bits; 0..65535, un byte per adreça.",
+          "feedback": "Dir 64 Kbits: separa bits i bytes.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T11-C01",
+            "IC-T11-C02",
+            "IC-T11-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T11-E02",
+          "titol": "traça de càrrega i store",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1150,
+          "tema": "IC-T11",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T11-C01, IC-T11-C02, IC-T11-C03.",
+          "enunciat": "Model explícit: load copia M[a] a registre i store copia registre a M[a], unitat una paraula. M[10]=7; R1←M[10], M[11]←R1.",
+          "interaccio": "traça de càrrega i store; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "R1=7,M[11]=7,M[10] es conserva; és semàntica abstracta, no codificació SISA.",
+          "feedback": "Modificar la font en llegir: mostra còpia, no trasllat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T11-C01",
+            "IC-T11-C02",
+            "IC-T11-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T11-E03",
+          "titol": "endianness declarat",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1167,
+          "tema": "IC-T11",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T11-C01, IC-T11-C02, IC-T11-C03.",
+          "enunciat": "Una paraula de 16 bits 0x1234 s’emmagatzema a adreça 100 en un model little-endian. Dona bytes 100 i 101.",
+          "interaccio": "endianness declarat; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "0x34 i 0x12; no traslladar aquesta resposta a SISA sense confirmar la seva convenció.",
+          "feedback": "Inferir convenció universal: el model s’ha de mostrar a l’enunciat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T11-C01",
+            "IC-T11-C02",
+            "IC-T11-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T12",
+          "titol": "SISC Harvard unicicle i multicicle",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 1199
+        },
+        {
+          "id": "IC-T12-C01",
+          "titol": "Harvard unicicle",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1207,
+          "tema": "IC-T12"
+        },
+        {
+          "id": "IC-T12-C02",
+          "titol": "Harvard multicicle",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1217,
+          "tema": "IC-T12"
+        },
+        {
+          "id": "IC-T12-C03",
+          "titol": "Rendiment",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1227,
+          "tema": "IC-T12"
+        },
+        {
+          "id": "IC-T12-E01",
+          "titol": "comparador de rendiment",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1239,
+          "tema": "IC-T12",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T12-C01, IC-T12-C02, IC-T12-C03.",
+          "enunciat": "Programa de 10 instruccions: unicicle 8 ns/cicle; multicicle 2 ns/cicle, 6 instruccions de 3 cicles i 4 de 4. Quin triga menys?",
+          "interaccio": "comparador de rendiment; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Unicicle 80 ns; multicicle (18+16)×2=68 ns. Speedup 80/68≈1,176.",
+          "feedback": "Comparar només CPI: integra període i nombre de cicles.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T12-C01",
+            "IC-T12-C02",
+            "IC-T12-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T12-E02",
+          "titol": "mapa de recursos",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1256,
+          "tema": "IC-T12",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T12-C01, IC-T12-C02, IC-T12-C03.",
+          "enunciat": "Per què Harvard pot llegir instrucció i accedir a dada al mateix cicle?",
+          "interaccio": "mapa de recursos; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Hi ha memòries/ports separats segons model; no competeixen pel mateix port únic.",
+          "feedback": "Generalitzar a qualsevol memòria: dibuixa recursos exactes.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T12-C01",
+            "IC-T12-C02",
+            "IC-T12-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T12-E03",
+          "titol": "fases amb estat",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1273,
+          "tema": "IC-T12",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T12-C01, IC-T12-C02, IC-T12-C03.",
+          "enunciat": "Una instrucció multicicle ha fet fetch però encara no writeback. El registre destí ja ha de contenir el resultat final?",
+          "interaccio": "fases amb estat; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No, només quan el model activa l’escriptura; temporals retenen resultats intermedis.",
+          "feedback": "Actualitzar destí abans de la fase prevista: mostra enables per cicle.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T12-C01",
+            "IC-T12-C02",
+            "IC-T12-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T13",
+          "titol": "SISC von Neumann",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 1305
+        },
+        {
+          "id": "IC-T13-C01",
+          "titol": "Memòria compartida",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1313,
+          "tema": "IC-T13"
+        },
+        {
+          "id": "IC-T13-C02",
+          "titol": "Unitat de control i fases",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1323,
+          "tema": "IC-T13"
+        },
+        {
+          "id": "IC-T13-C03",
+          "titol": "Modificacions i cronogrames",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1333,
+          "tema": "IC-T13"
+        },
+        {
+          "id": "IC-T13-E01",
+          "titol": "planificador de recursos",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1345,
+          "tema": "IC-T13",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T13-C01, IC-T13-C02, IC-T13-C03.",
+          "enunciat": "Memòria amb un únic port; una fase vol llegir instrucció i escriure dada alhora. És vàlida?",
+          "interaccio": "planificador de recursos; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No; cal separar accessos o afegir recursos.",
+          "feedback": "Confondre memòria compartida amb ports il·limitats: explicita el port únic.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T13-C01",
+            "IC-T13-C02",
+            "IC-T13-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T13-E02",
+          "titol": "registre d’instrucció",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1362,
+          "tema": "IC-T13",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T13-C01, IC-T13-C02, IC-T13-C03.",
+          "enunciat": "Després del fetch, la memòria s’usa per una dada. Per què cal retenir la instrucció en IR?",
+          "interaccio": "registre d’instrucció; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Perquè la seva codificació continuï disponible mentre el port retorna dades diferents.",
+          "feedback": "Fer dependre l’opcode del bus de memòria variable: visualitza l’IR.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T13-C01",
+            "IC-T13-C02",
+            "IC-T13-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T13-E03",
+          "titol": "extensió d’arquitectura",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1379,
+          "tema": "IC-T13",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T13-C01, IC-T13-C02, IC-T13-C03.",
+          "enunciat": "Proposes una instrucció que escriu dos registres alhora en un banc d’un port. És suficient afegir una fila a la ROM?",
+          "interaccio": "extensió d’arquitectura; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "No; calen més cicles o canvi del banc/camí de dades, a més del control.",
+          "feedback": "Modificar només opcode: comprova recursos i efectes simultanis.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T13-C01",
+            "IC-T13-C02",
+            "IC-T13-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T14",
+          "titol": "Llenguatge màquina i assemblador SISA",
+          "tipus": "tema",
+          "fitxer": "ic.md",
+          "linia": 1411
+        },
+        {
+          "id": "IC-T14-C01",
+          "titol": "Etiquetes i directives",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1419,
+          "tema": "IC-T14"
+        },
+        {
+          "id": "IC-T14-C02",
+          "titol": "Control de flux i JALR",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1429,
+          "tema": "IC-T14"
+        },
+        {
+          "id": "IC-T14-C03",
+          "titol": "Assemblatge i verificació",
+          "tipus": "concepte",
+          "fitxer": "ic.md",
+          "linia": 1439,
+          "tema": "IC-T14"
+        },
+        {
+          "id": "IC-T14-E01",
+          "titol": "taula de símbols",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1451,
+          "tema": "IC-T14",
+          "nivell": "C — comprensió (5–10 min).",
+          "conceptes_declarats": "IC-T14-C01, IC-T14-C02, IC-T14-C03.",
+          "enunciat": "Model didàctic: .data comença a 100; cada word ocupa 2 bytes, x i y tenen una word cadascun. Adreces?",
+          "interaccio": "taula de símbols; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "x=100,y=102; no confondre valor inicial amb adreça ni aplicar directives sense mida donada.",
+          "feedback": "Incrementar una adreça per paraula en memòria byte-addressed: explicita unitat.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T14-C01",
+            "IC-T14-C02",
+            "IC-T14-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T14-E02",
+          "titol": "simulador de bucle abstracte",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1468,
+          "tema": "IC-T14",
+          "nivell": "A — aplicació (10–20 min).",
+          "conceptes_declarats": "IC-T14-C01, IC-T14-C02, IC-T14-C03.",
+          "enunciat": "s=0,i=1; mentre i≤3 executa s←s+i;i←i+1. Dona s,i al final i quines proves han d’acompanyar traducció SISA.",
+          "interaccio": "simulador de bucle abstracte; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "s=6,i=4; provar límit 0,1,3 i comprovar salts/actualitzacions amb semàntica real.",
+          "feedback": "Salt amb condició invertida: compara traça pseudocodi i assemblador.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T14-C01",
+            "IC-T14-C02",
+            "IC-T14-C03"
+          ],
+          "corrector_implementat": false
+        },
+        {
+          "id": "IC-T14-E03",
+          "titol": "assemblador pendent de font",
+          "tipus": "exercici",
+          "fitxer": "ic.md",
+          "linia": 1485,
+          "tema": "IC-T14",
+          "nivell": "T — transferència/diagnòstic (15–30 min).",
+          "conceptes_declarats": "IC-T14-C01, IC-T14-C02, IC-T14-C03.",
+          "enunciat": "Especifica proves per assemblar/desassemblar una instrucció SISA amb immediat negatiu, sense inventar-ne els bytes.",
+          "interaccio": "assemblador pendent de font; entrada estructurada dels valors i passos quan pertoqui, amb explicació breu obligatòria per a les justificacions. El corrector valida el resultat estructurat; la justificació oberta s’avalua amb rúbrica i solució comentada, no per coincidència de paraules.",
+          "solucio": "Cal taula d’opcode/camps, amplada i signe d’immediat, ordre de bytes i política d’errors; roundtrip i extrems representables.",
+          "feedback": "Inventar una codificació plausible: bloqueja aquest corrector fins a obtenir taula validada.",
+          "pistes_pendents": "condició indicada al feedback → primer pas → desenvolupament parcial, segons el contracte comú.",
+          "variants_proposades": "un cas mínim, un d’ordinari, un de límit i un contraexemple de l’error anterior; conservar les hipòtesis. Equivalència i generació segons el contracte comú.",
+          "conceptes": [
+            "IC-T14-C01",
+            "IC-T14-C02",
+            "IC-T14-C03"
+          ],
+          "corrector_implementat": false
+        }
+      ]
+    }
+  ],
+  "complements": [
+    {
+      "fitxer": "ic-von-neumann.md",
+      "tipus": "esquemes_i_activitats"
+    },
+    {
+      "fitxer": "desenvolupament/pro2-llicons.md",
+      "activitats": [
+        "PRO2-A01",
+        "PRO2-A02",
+        "PRO2-A03",
+        "PRO2-A04",
+        "PRO2-A05",
+        "PRO2-A06",
+        "PRO2-A07"
+      ]
+    },
+    {
+      "fitxer": "desenvolupament/ic-llicons.md",
+      "activitats": [
+        "IC-A01",
+        "IC-A02",
+        "IC-A03",
+        "IC-A04",
+        "IC-A05",
+        "IC-A06",
+        "IC-A07",
+        "IC-A08"
+      ]
+    }
+  ]
+}

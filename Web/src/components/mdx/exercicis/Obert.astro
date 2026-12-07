@@ -1,0 +1,11 @@
+---
+// <Obert titol="…"> enunciat · <Justificacio>la solució detallada</Justificacio> </Obert>
+// No es corregeix: el fas pel teu compte i després mires la solució.
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+}
+const { titol } = Astro.props;
+---
+
+<Exint mecanica="Obert" titol={titol}><slot /></Exint>

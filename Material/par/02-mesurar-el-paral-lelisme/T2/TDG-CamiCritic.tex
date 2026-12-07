@@ -1,0 +1,29 @@
+% Figures/TDG-CamiCritic.tex
+\begin{tikzpicture}[
+  font=\small,
+  task/.style={circle,draw,minimum size=10mm,align=center,inner sep=1pt},
+  taskdim/.style={task, draw=black!30, fill=black!5, text=black!45},
+  taskcrit/.style={task, draw=red!70!black, fill=red!25, text=black},
+  depdim/.style={->,>=Stealth,thick,draw=black!25},
+  depcrit/.style={->,>=Stealth,very thick,draw=red!70!black},
+]
+
+% Nodes
+\node[taskcrit] (A) at (0,  0)    {A\\\scriptsize 4};
+
+\node[taskdim]  (B) at (-1.4,-1.6){B\\\scriptsize 3};
+\node[taskdim]  (C) at ( 0.0,-1.6){C\\\scriptsize 3};
+\node[taskcrit] (D) at ( 1.4,-1.6){D\\\scriptsize 6};
+
+\node[taskcrit] (E) at (0, -3.2)  {E\\\scriptsize 1};
+
+% Arestes (només el camí crític en color)
+\draw[depdim]  (A) -- (B);
+\draw[depdim]  (A) -- (C);
+\draw[depcrit] (A) -- (D);
+
+\draw[depdim]  (B) -- (E);
+\draw[depdim]  (C) -- (E);
+\draw[depcrit] (D) -- (E);
+
+\end{tikzpicture}

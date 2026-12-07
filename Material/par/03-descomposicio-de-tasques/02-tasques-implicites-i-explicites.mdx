@@ -1,0 +1,86 @@
+---
+titol: "Tasques implícites i explícites"
+numero: 2
+resum: "Un cop tens el team, OpenMP et dona dues maneres de repartir la feina: que cada thread faci la seva part del bloc (tasques implícites) o crear tasques a mà i deixar-les en una pool d'on els threads les agafen (tasques explícites)."
+estat: esborrany
+paginaPdf: 15
+autors:
+  - roger-bitlloch
+---
+
+Un cop creat el team, OpenMP ofereix dos enfocaments per explotar el paral·lelisme: **paral·lelisme per threads** (tasques implícites) i **paral·lelisme per tasques** (tasques explícites).
+
+## Tasques implícites: paral·lelisme per threads
+
+En crear el team, OpenMP assigna a **cada thread una tasca implícita** corresponent al cos del bloc `parallel`: tots els threads executen el mateix fragment de codi simultàniament. Per repartir la feina, podem consultar el nombre total de threads i l'identificador de cadascun, i així fer que cada thread processi una part diferent de les dades:
+
+```c
+#pragma omp parallel num_threads(N)
+{
+  // cada thread executa aquest bloc com a tasca implícita
+  int nt = omp_get_num_threads(); // nombre total de threads del team
+  int id = omp_get_thread_num();  // id del thread actual (0 .. nt-1)
+  ...
+}
+```
+
+<Compte>Aquestes dues funcions s'han de cridar **dins** de la regió paral·lela. Fora, el team només té un thread: `omp_get_num_threads()` torna 1 i `omp_get_thread_num()` torna 0.</Compte>
+
+## Tasques explícites: paral·lelisme per tasques
+
+Les tasques explícites es creen **manualment** amb la directiva `#pragma omp task`. En lloc d'assignar feina directament a cada thread, un thread s'encarrega de **crear les tasques** i dipositar-les en una **pool de tasques**, d'on els threads les agafen i executen de forma dinàmica.
+
+Per evitar que **tots els threads creïn les mateixes tasques**, s'utilitza la directiva `#pragma omp single`, que garanteix que només **un thread** executa el bloc de creació. La resta s'esperen a la barrera implícita del `single` i, mentrestant, van executant les tasques que apareixen a la pool:
+
+```c
+#pragma omp parallel
+#pragma omp single
+{
+    #pragma omp task
+    {
+      // codi de la tasca
+    }
+}
+```
+
+<Figura miniatura peu="A l'esquerra, tasques implícites: cada thread fa el bloc sencer, i es reparteixen la feina amb el seu id. A la dreta, tasques explícites: el thread del `single` crea tasques i les deixa a la pool (en corall, la que acaba de crear); qualsevol thread lliure n'agafa una, i el creador també, quan acaba de crear.">
+	<svg viewBox="0 0 560 250" width="560" role="img" aria-label="Comparació. Tasques implícites: els quatre threads executen el cos del parallel, cadascun amb el seu id. Tasques explícites: el thread 0 executa el single i crea tasques que van a una pool; els threads 1, 2 i 3 agafen tasques de la pool.">
+		<defs>
+			<marker id="pool-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="pool-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-titol" x="115" y="12">Implícites</text>
+		<rect class="f-t0" x="10" y="36" width="210" height="34" /><text class="f-tt0" x="115" y="53">T0: cos del parallel (id 0)</text>
+		<rect class="f-t1" x="10" y="80" width="210" height="34" /><text class="f-tt1" x="115" y="97">T1: cos del parallel (id 1)</text>
+		<rect class="f-t2" x="10" y="124" width="210" height="34" /><text class="f-tt2" x="115" y="141">T2: cos del parallel (id 2)</text>
+		<rect class="f-t3" x="10" y="168" width="210" height="34" /><text class="f-tt3" x="115" y="185">T3: cos del parallel (id 3)</text>
+		<text class="f-etiqueta" x="115" y="224" style="font-size: 12px">cada thread tria la seva part amb l'id</text>
+		<line class="f-graella" x1="250" y1="20" x2="250" y2="236" />
+		<text class="f-titol" x="410" y="12">Explícites</text>
+		<rect class="f-t0" x="270" y="36" width="104" height="44" />
+		<text class="f-tt0" x="322" y="50">T0</text>
+		<text class="f-tt0" x="322" y="66" style="font-weight: 400">single: crea</text>
+		<rect class="f-buit" x="400" y="30" width="150" height="70" />
+		<text class="f-etiqueta f-inici" x="406" y="44" style="font-size: 12px">pool de tasques</text>
+		<rect class="f-ressalt" x="410" y="58" width="36" height="28" /><text class="f-tt-corall" x="428" y="72">t4</text>
+		<rect class="f-caixa" x="454" y="58" width="36" height="28" /><text class="f-text" x="472" y="72" style="font-size: 12px">t5</text>
+		<rect class="f-caixa" x="498" y="58" width="36" height="28" /><text class="f-text" x="516" y="72" style="font-size: 12px">t6</text>
+		<line class="f-linia-corall" x1="376" y1="58" x2="406" y2="66" marker-end="url(#pool-corall)" />
+		<text class="f-etiqueta" x="388" y="28" style="font-size: 11px">crea</text>
+		<rect class="f-t1" x="300" y="160" width="74" height="34" /><text class="f-tt1" x="337" y="177">T1: t1</text>
+		<rect class="f-t2" x="390" y="160" width="74" height="34" /><text class="f-tt2" x="427" y="177">T2: t2</text>
+		<rect class="f-t3" x="480" y="160" width="74" height="34" /><text class="f-tt3" x="517" y="177">T3: t3</text>
+		<line class="f-linia" x1="460" y1="102" x2="345" y2="156" marker-end="url(#pool-punta)" />
+		<line class="f-linia" x1="472" y1="102" x2="430" y2="156" marker-end="url(#pool-punta)" />
+		<line class="f-linia" x1="490" y1="102" x2="512" y2="156" marker-end="url(#pool-punta)" />
+		<text class="f-etiqueta" x="420" y="224" style="font-size: 12px">qui estigui lliure agafa la següent</text>
+		<rect class="f-buit" x="270" y="100" width="104" height="30" />
+		<text class="f-etiqueta" x="322" y="115" style="font-size: 11px">després: T0 fa t7</text>
+	</svg>
+</Figura>
+
+La clau d'aquest model és la separació entre *creació* i *execució*: una tasca pot executar-se **més tard** i per un **thread diferent** del que l'ha creada. Això permet una distribució de càrrega molt més flexible que el model de tasques implícites.
+
+Hi ha una directiva semblant, `#pragma omp master`: el bloc també el fa un sol thread, però amb dues diferències. El fa **sempre el master** (id 0), no el primer que hi arriba. I **no té barrera** al final: els altres threads se'l salten i continuen sense esperar-lo. Si després necessiten el que calcula el bloc, fes servir `single`.
+
+<IdeaClau>Amb tasques implícites, tu decideixes què fa cada thread a partir del seu id. Amb tasques explícites, només dius quines tasques hi ha, i el runtime les reparteix entre els threads que van quedant lliures.</IdeaClau>

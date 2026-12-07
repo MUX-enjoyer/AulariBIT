@@ -1,0 +1,154 @@
+---
+titol: "Consolidació"
+numero: 4
+resum: "Tota la introducció en una pàgina per tenir a mà: l'esquelet d'un programa, les comandes per compilar, executar i provar, i un `Makefile` d'exemple."
+estat: revisat
+autors:
+  - roger-bitlloch
+---
+
+## El resum d'una pàgina
+
+<Figura miniatura peu="El cicle de cada exercici: edites, compiles amb `make`, executes amb les dades de prova i compares amb `diff`.">
+	<svg viewBox="0 0 632 146" width="632" role="img" aria-label="Un cicle de quatre passos: editar els fitxers .cc i .hh, compilar amb make, executar ./main.exe amb les dades d'entrada redirigides i la sortida a un fitxer, i comparar amb diff la sortida amb l'esperada. Si no surt igual, es torna a editar.">
+		<defs>
+			<marker id="cicle-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+			<marker id="cicle-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+				<path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<text class="f-etiqueta-forta" x="316" y="12">la feina de cada dia</text>
+		<rect class="f-caixa" x="10" y="34" width="120" height="40" />
+		<text class="f-text" x="70" y="54">editar</text>
+		<text class="f-etiqueta" x="70" y="92">els .cc i .hh</text>
+		<line class="f-linia" x1="130" y1="54" x2="172" y2="54" marker-end="url(#cicle-punta)" />
+		<rect class="f-ressalt" x="174" y="34" width="120" height="40" />
+		<text class="f-text-ressalt" x="234" y="54">make</text>
+		<text class="f-etiqueta" x="234" y="92">compila el que cal</text>
+		<line class="f-linia" x1="294" y1="54" x2="336" y2="54" marker-end="url(#cicle-punta)" />
+		<rect class="f-caixa" x="338" y="34" width="120" height="40" />
+		<text class="f-text" x="398" y="54">./main.exe</text>
+		<text class="f-etiqueta" x="398" y="92">&lt; entrada &gt; sortida</text>
+		<line class="f-linia" x1="458" y1="54" x2="500" y2="54" marker-end="url(#cicle-punta)" />
+		<rect class="f-caixa" x="502" y="34" width="120" height="40" />
+		<text class="f-text" x="562" y="54">diff</text>
+		<text class="f-etiqueta" x="562" y="92">sortida i esperada</text>
+		<path class="f-linia-corall" d="M562,104 V124 H70 V106" marker-end="url(#cicle-corall)" />
+		<text class="f-etiqueta" x="316" y="136">si no surt igual, torna a editar</text>
+	</svg>
+</Figura>
+
+| Capítol | La idea clau |
+|---|---|
+| [Estructura d'un programa](/pro2/introduccio/estructura-d-un-programa) | Includes, funcions i `main`. El `main` llegeix les dades, crida les funcions i escriu el resultat. Els paràmetres van per valor (còpia), per `&` (l'original) o per `const&` (l'original, sense poder-lo canviar). |
+| [Compilar i executar](/pro2/introduccio/compilar-i-executar) | Cada `.cc` es compila a un `.o` i el *linker* els ajunta en l'executable. Les dades entren amb `<` i surten amb `>`, i `diff` et diu si la sortida és la bona. |
+| [Makefile](/pro2/introduccio/makefile) | Cada regla diu què es fa, a partir de què i amb quina comanda. `make` només refà el que ha quedat més antic que les seves dependències. |
+
+## L'esquelet
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+// Funcions: abans del main
+<tipus> <nom>(<paràmetres>) {
+    <instruccions>
+}
+
+int main() {
+    // Llegir dades
+    // Crides a funcions
+    // Imprimir dades
+}
+```
+
+## Comandes
+
+### Compilar
+
+| Què vols | Comanda |
+|---|---|
+| Compilar un fitxer font | `g++ [opcions] -c <fitxer.cc>` |
+| Enllaçar | `g++ [opcions] -o <executable> <fitxers.o>` |
+| Compilar i enllaçar de cop | `g++ [opcions] -o <executable> <fitxers.cc>` |
+
+Les opcions del Jutge:
+
+```
+-g3 -D_GLIBCXX_DEBUG -Wall -Wextra -Werror -Wno-sign-compare -std=c++17 -fno-extended-identifiers
+```
+
+### Executar i provar
+
+| Què vols | Comanda |
+|---|---|
+| Executar | `./<executable>` |
+| Llegir les dades d'un fitxer | `./<executable> < <entrada>` |
+| Escriure la sortida a un fitxer | `./<executable> > <sortida>` |
+| Afegir la sortida al final d'un fitxer | `./<executable> >> <sortida>` |
+| Les dues coses alhora | `./<executable> < <entrada> > <sortida>` |
+| Els errors (`cerr`) a un fitxer | `./<executable> 2> <fitxer>` |
+| Passar la sortida d'un programa a un altre | `<programa> \| <programa>` |
+| Comparar dues sortides | `diff <sortida> <esperada>` (si no escriu res, són iguals) |
+| La segona comanda només si la primera va bé | `<comanda> && <comanda>` |
+
+### Empaquetar
+
+| Què vols | Comanda |
+|---|---|
+| Fer un `.tar` amb uns fitxers | `tar cf <paquet.tar> <fitxers>` |
+| Fer un `.tar` amb tota la carpeta | `tar cf <paquet.tar> *` |
+| Extreure un `.tar` | `tar xf <paquet.tar>` |
+
+## Makefile
+
+Per a un programa amb `main.cc` i una classe (`classe.hh` i `classe.cc`), on tots dos `.cc` inclouen `classe.hh`:
+
+```makefile
+# Variables
+CXX = g++
+OPCIONS = -g3 -D_GLIBCXX_DEBUG -Wall -Wextra -Werror -Wno-sign-compare -std=c++17 -fno-extended-identifiers
+
+# Primera regla: el que fa «make» sol
+all: main.exe
+
+# L'executable: enllaça tots els .o
+main.exe: main.o classe.o
+	$(CXX) $(OPCIONS) -o main.exe main.o classe.o
+
+# Un .o per a cada .cc, que depèn del .cc i dels .hh que inclou
+main.o: main.cc classe.hh
+	$(CXX) $(OPCIONS) -c main.cc
+
+classe.o: classe.cc classe.hh
+	$(CXX) $(OPCIONS) -c classe.cc
+
+# Esborra el que s'ha generat
+clean:
+	rm -f *.o *.exe
+
+.PHONY: all clean
+```
+
+**Alerta:** les comandes de cada regla comencen amb un **tabulador**, no amb espais.
+
+| Comanda | Què fa |
+|---|---|
+| `make` | Fa el primer objectiu (`all`). |
+| `make <objectiu>` | Fa només aquest objectiu (i el que en depèn). |
+| `make clean` | Esborra el que s'ha generat. |
+| `make -n` | Escriu les comandes que faria, sense executar-les. |
+
+## Errors habituals
+
+- **Provar un executable vell.** Has canviat el `.cc` i no has recompilat: estàs provant el programa d'abans. Compila i prova amb `&&`, o fes servir `make`.
+- **`>` cap al fitxer d'entrada.** `./prog.exe > prog.in` buida les dades abans de llegir-les.
+- **Falta l'`#include`.** `'cout' was not declared in this scope`: posa l'`#include` i el `using namespace std;`.
+- **Vector per valor.** Si la funció l'havia de modificar, passa'l per `&`. Per valor, canvies una còpia.
+- **`getline` just després de `cin >>`.** Hi queda el salt de línia: llença'l amb `cin.ignore(1000, '\n');`.
+- **Espais en lloc del tabulador al `Makefile`.** `missing separator`.
+- **Un `.hh` que falta a les dependències.** `make` no refà el `.o` quan canvies la classe, i el programa fa coses estranyes.

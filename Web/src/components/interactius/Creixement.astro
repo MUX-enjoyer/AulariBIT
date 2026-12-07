@@ -1,0 +1,138 @@
+---
+// Creixement de funcions (EDA): com creixen log n, n, n log n, n², n³ i 2ⁿ, i quant trigaria
+// un algorisme de cada cost amb una màquina que fa mil milions d'operacions per segon.
+---
+
+<figure class="interactiu creixement tallat" data-creixement>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Com creix el cost</strong>
+	</figcaption>
+	<label class="control-n">
+		<span>Mida de l'entrada <var>n</var> = <output data-sortida="n">1.000</output></span>
+		<input type="range" min="0" max="27" value="9" data-control="n" />
+	</label>
+	<table class="taula-creixement">
+		<thead>
+			<tr><th>Cost</th><th>Operacions</th><th>Temps (10<sup>9</sup> op/s)</th><th class="col-barra" aria-hidden="true"></th></tr>
+		</thead>
+		<tbody data-files></tbody>
+	</table>
+	<p class="formula" data-explicacio></p>
+</figure>
+
+<script>
+	const VALORS = [1, 2, 5, 10, 20, 30, 50, 100, 500, 1e3, 2e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9, 1e10, 1e11, 1e12, 1e15, 1e18];
+	const FUNCIONS: { nom: string; f: (n: number) => number; exemple: string }[] = [
+		{ nom: 'Θ(1)', f: () => 1, exemple: 'accedir a v[i]' },
+		{ nom: 'Θ(log n)', f: (n) => Math.max(1, Math.log2(n)), exemple: 'cerca binària' },
+		{ nom: 'Θ(n)', f: (n) => n, exemple: 'recórrer un vector' },
+		{ nom: 'Θ(n log n)', f: (n) => n * Math.max(1, Math.log2(n)), exemple: 'mergesort, sort' },
+		{ nom: 'Θ(n²)', f: (n) => n * n, exemple: 'ordenació per selecció' },
+		{ nom: 'Θ(n³)', f: (n) => n ** 3, exemple: 'producte de matrius' },
+		{ nom: 'Θ(2ⁿ)', f: (n) => 2 ** n, exemple: 'tots els subconjunts' },
+	];
+	const UNIVERS = 4.35e17; // edat de l'univers en segons
+
+	const nombre = (x: number) => {
+		if (!Number.isFinite(x) || x > 1e300) return 'més que àtoms a l’univers';
+		if (x < 1e6) return Math.round(x).toLocaleString('ca');
+		const e = Math.floor(Math.log10(x));
+		return `${(x / 10 ** e).toLocaleString('ca', { maximumFractionDigits: 1 })}·10${String(e).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])}`;
+	};
+	const temps = (ops: number) => {
+		const s = ops / 1e9;
+		if (!Number.isFinite(s)) return '∞';
+		if (s < 1e-6) return `${nombre(s * 1e9)} ns`;
+		if (s < 1e-3) return `${(s * 1e6).toLocaleString('ca', { maximumFractionDigits: 1 })} µs`;
+		if (s < 1) return `${(s * 1e3).toLocaleString('ca', { maximumFractionDigits: 1 })} ms`;
+		if (s < 60) return `${s.toLocaleString('ca', { maximumFractionDigits: 1 })} s`;
+		if (s < 3600) return `${(s / 60).toLocaleString('ca', { maximumFractionDigits: 1 })} min`;
+		if (s < 86400) return `${(s / 3600).toLocaleString('ca', { maximumFractionDigits: 1 })} h`;
+		if (s < 3.15e7) return `${(s / 86400).toLocaleString('ca', { maximumFractionDigits: 1 })} dies`;
+		if (s < UNIVERS) return `${nombre(s / 3.15e7)} anys`;
+		return `${nombre(s / UNIVERS)} × l’edat de l’univers`;
+	};
+
+	document.querySelectorAll<HTMLElement>('[data-creixement]').forEach((arrel) => {
+		const control = arrel.querySelector<HTMLInputElement>('[data-control=n]')!;
+		function pinta() {
+			const n = VALORS[Number(control.value)];
+			arrel.querySelector('[data-sortida=n]')!.textContent = nombre(n);
+			const files = FUNCIONS.map((fn) => ({ ...fn, ops: fn.f(n) }));
+			const maxLog = Math.log10(Math.max(...files.map((x) => (Number.isFinite(x.ops) ? x.ops : 1e300))));
+			arrel.querySelector('[data-files]')!.innerHTML = files
+				.map((x) => {
+					const s = x.ops / 1e9;
+					const classe = s > 3600 ? 'massa' : s > 1 ? 'lent' : '';
+					const amplada = Number.isFinite(x.ops) ? (100 * Math.log10(Math.max(1, x.ops))) / Math.max(1, Math.min(maxLog, 300)) : 100;
+					return `<tr class="${classe}"><td><strong>${x.nom}</strong><br /><small class="suau">${x.exemple}</small></td><td>${nombre(x.ops)}</td><td>${temps(x.ops)}</td><td class="col-barra" aria-hidden="true"><span style="width: ${Math.min(100, amplada)}%"></span></td></tr>`;
+				})
+				.join('');
+			const lent = files.find((x) => x.ops / 1e9 > 1);
+			arrel.querySelector('[data-explicacio]')!.textContent = lent
+				? `Amb n = ${nombre(n)}, a partir de ${lent.nom} ja triga més d'un segon. La barra és en escala logarítmica: cada tros és multiplicar per 10. Per això importa tant el cost asimptòtic: una màquina 10 vegades més ràpida no salva un algorisme exponencial.`
+				: `Amb n = ${nombre(n)}, tot va de pressa. Puja n i mira quan deixa de ser així.`;
+		}
+		control.addEventListener('input', pinta);
+		pinta();
+	});
+</script>
+
+<style>
+	.control-n {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.taula-creixement {
+		width: 100%;
+		margin-top: 1rem;
+		border-collapse: collapse;
+		font-size: var(--mida-s);
+	}
+	.taula-creixement th,
+	.taula-creixement :global(td) {
+		padding: 0.4rem 0.5rem;
+		border-bottom: 1px solid var(--vora);
+		text-align: left;
+		vertical-align: middle;
+	}
+	.taula-creixement th {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.taula-creixement :global(td:nth-child(2)),
+	.taula-creixement :global(td:nth-child(3)) {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+	}
+	.col-barra {
+		width: 25%;
+	}
+	.taula-creixement :global(.col-barra span) {
+		display: block;
+		height: 0.6rem;
+		background: var(--tinta-suau);
+	}
+	.taula-creixement :global(tr.lent .col-barra span) {
+		background: var(--corall);
+	}
+	.taula-creixement :global(tr.massa td:nth-child(3)) {
+		color: var(--accent-text);
+		font-weight: 700;
+	}
+	.taula-creixement :global(tr.massa .col-barra span) {
+		background: var(--corall);
+	}
+	@media (max-width: 34rem) {
+		.col-barra {
+			display: none;
+		}
+		.taula-creixement :global(.col-barra) {
+			display: none;
+		}
+	}
+</style>

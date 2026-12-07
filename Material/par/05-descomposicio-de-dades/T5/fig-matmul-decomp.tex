@@ -1,0 +1,74 @@
+% fig-matmul-decomp.tex — Descomposició block per files de la multiplicació de matrius
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  x=0.55cm, y=0.55cm,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+\def\N{8}
+
+% === Matrix A (partitioned by rows) ===
+\begin{scope}[shift={(0,0)}]
+\node[font=\bfseries, anchor=south] at (\N/2, \N+0.3) {A (input)};
+\fill[P0col] (0,6) rectangle (\N,8);
+\fill[P1col] (0,4) rectangle (\N,6);
+\fill[P2col] (0,2) rectangle (\N,4);
+\fill[P3col] (0,0) rectangle (\N,2);
+\draw[step=1] (0,0) grid (\N,\N);
+\draw[very thick, red] (0,6) -- (\N,6);
+\draw[very thick, red] (0,4) -- (\N,4);
+\draw[very thick, red] (0,2) -- (\N,2);
+\end{scope}
+
+% Times symbol
+\node[font=\LARGE] at (\N+1.2, \N/2) {$\times$};
+
+% === Matrix B (shared, read by all) ===
+\begin{scope}[shift={(\N+2.5,0)}]
+\node[font=\bfseries, anchor=south] at (\N/2, \N+0.3) {B (input compartit)};
+\fill[black!8] (0,0) rectangle (\N,\N);
+\draw[step=1] (0,0) grid (\N,\N);
+% Diagonal pattern to indicate "read by all"
+\foreach \i in {0,...,7} {
+  \draw[black!20, thin] (\i,0) -- (\i,\N);
+}
+\node[font=\scriptsize, black!60] at (\N/2, \N/2) {tots llegeixen};
+\end{scope}
+
+% Equals symbol
+\node[font=\LARGE] at (2*\N+3.7, \N/2) {$=$};
+
+% === Matrix C (partitioned by rows, output) ===
+\begin{scope}[shift={(2*\N+5,0)}]
+\node[font=\bfseries, anchor=south] at (\N/2, \N+0.3) {C (output)};
+\fill[P0col] (0,6) rectangle (\N,8);
+\fill[P1col] (0,4) rectangle (\N,6);
+\fill[P2col] (0,2) rectangle (\N,4);
+\fill[P3col] (0,0) rectangle (\N,2);
+\draw[step=1] (0,0) grid (\N,\N);
+\draw[very thick, red] (0,6) -- (\N,6);
+\draw[very thick, red] (0,4) -- (\N,4);
+\draw[very thick, red] (0,2) -- (\N,2);
+% Labels
+\node[font=\scriptsize] at (\N+0.6, 7) {P0};
+\node[font=\scriptsize] at (\N+0.6, 5) {P1};
+\node[font=\scriptsize] at (\N+0.6, 3) {P2};
+\node[font=\scriptsize] at (\N+0.6, 1) {P3};
+\end{scope}
+
+% Annotation
+\node[anchor=north, font=\footnotesize, text width=14cm, align=center] at (13, -1) {
+  Descomposició block per files: A i C es parteixen per files (owner computes),
+  B és compartit (només lectura, sense coherència d'escriptura).
+};
+
+\end{tikzpicture}
+\caption{Multiplicació de matrius: descomposició block per files aplicada a A (input) i C (output).}
+\label{fig:matmul-decomp}
+\end{figure}

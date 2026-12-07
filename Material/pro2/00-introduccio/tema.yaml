@@ -1,0 +1,3 @@
+numero: 0
+titol: "Introducció"
+resum: "El que necessites tenir a mà abans de començar: l'estructura d'un programa en C++ i com llegeix i escriu dades, com es compila i s'executa, i com es fa un Makefile."

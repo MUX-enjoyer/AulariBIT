@@ -1,0 +1,235 @@
+% fig-padding-matriu.tex — Padding per matrius: sense i amb padding
+% Amb totes les línies de caché assenyalades
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.75cm, y=0.75cm,
+  font=\small,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{padcol}{HTML}{E0E0E0}
+\definecolor{dangerzone}{HTML}{F44336}
+\definecolor{safecl}{HTML}{1565C0}
+
+\def\COLS{6}
+\def\ROWS{4}
+
+% =============================================
+% LEFT: Sense padding — M[4][6], CL=4 ints
+% =============================================
+\begin{scope}[shift={(0,0)}]
+\node[font=\bfseries\footnotesize, anchor=south] at (\COLS/2, \ROWS+0.4) {Sense padding (6 cols, CL=4)};
+
+% Fills: 1 fila per thread
+\fill[P0col] (0,3) rectangle (\COLS,4);
+\fill[P1col] (0,2) rectangle (\COLS,3);
+\fill[P2col] (0,1) rectangle (\COLS,2);
+\fill[P3col] (0,0) rectangle (\COLS,1);
+
+% Grid
+\draw[step=1, black!30] (0,0) grid (\COLS,\ROWS);
+\draw[black!70, semithick] (0,0) rectangle (\COLS,\ROWS);
+
+% Row separators (thread boundaries)
+\draw[very thick, red] (0,3) -- (\COLS,3);
+\draw[very thick, red] (0,2) -- (\COLS,2);
+\draw[very thick, red] (0,1) -- (\COLS,1);
+
+% ---- CL boundaries in 2D matrix ----
+% Memory layout (row-major, CL=4):
+%   CL0: row0[0:3]              → safe (only P0)
+%   CL1: row0[4:5] + row1[0:1] → FALSE SHARING (P0+P1)
+%   CL2: row1[2:5]              → safe (only P1)
+%   CL3: row2[0:3]              → safe (only P2)
+%   CL4: row2[4:5] + row3[0:1] → FALSE SHARING (P2+P3)
+%   CL5: row3[2:5]              → safe (only P3)
+
+% CL0: row0[0:3] - safe
+\draw[safecl, very thick, rounded corners=2pt]
+  (0.06, 3.06) rectangle (3.94, 3.94);
+\node[font=\tiny\bfseries, safecl] at (2, 3.5) {CL\textsubscript{0}};
+
+% CL1: row0[4:5] + row1[0:1] - FALSE SHARING
+\draw[dangerzone, very thick, rounded corners=2pt]
+  (4.06, 3.06) rectangle (5.94, 3.94);
+\draw[dangerzone, very thick, rounded corners=2pt]
+  (0.06, 2.06) rectangle (1.94, 2.94);
+\node[font=\tiny\bfseries, dangerzone] at (5, 3.5) {CL\textsubscript{1}};
+\node[font=\tiny\bfseries, dangerzone] at (1, 2.5) {CL\textsubscript{1}};
+
+% CL2: row1[2:5] - safe
+\draw[safecl, very thick, rounded corners=2pt]
+  (2.06, 2.06) rectangle (5.94, 2.94);
+\node[font=\tiny\bfseries, safecl] at (4, 2.5) {CL\textsubscript{2}};
+
+% CL3: row2[0:3] - safe
+\draw[safecl, very thick, rounded corners=2pt]
+  (0.06, 1.06) rectangle (3.94, 1.94);
+\node[font=\tiny\bfseries, safecl] at (2, 1.5) {CL\textsubscript{3}};
+
+% CL4: row2[4:5] + row3[0:1] - FALSE SHARING
+\draw[dangerzone, very thick, rounded corners=2pt]
+  (4.06, 1.06) rectangle (5.94, 1.94);
+\draw[dangerzone, very thick, rounded corners=2pt]
+  (0.06, 0.06) rectangle (1.94, 0.94);
+\node[font=\tiny\bfseries, dangerzone] at (5, 1.5) {CL\textsubscript{4}};
+\node[font=\tiny\bfseries, dangerzone] at (1, 0.5) {CL\textsubscript{4}};
+
+% CL5: row3[2:5] - safe
+\draw[safecl, very thick, rounded corners=2pt]
+  (2.06, 0.06) rectangle (5.94, 0.94);
+\node[font=\tiny\bfseries, safecl] at (4, 0.5) {CL\textsubscript{5}};
+
+% False sharing annotation
+\node[font=\tiny, dangerzone, anchor=west, align=left] at (\COLS+0.3, 3.5)
+  {false sharing};
+  
+% False sharing annotation
+\node[font=\tiny, dangerzone, anchor=west, align=left] at (\COLS+0.3, 1.5)
+  {false sharing};
+
+% Labels
+\node[font=\scriptsize] at (-0.5, 3.5) {P0};
+\node[font=\scriptsize] at (-0.5, 2.5) {P1};
+\node[font=\scriptsize] at (-0.5, 1.5) {P2};
+\node[font=\scriptsize] at (-0.5, 0.5) {P3};
+
+% === Linear memory view ===
+\begin{scope}[shift={(-0.75,0)}]
+\def\ylin{-2}
+
+% Alternating CL background tints in linear view
+\fill[safecl!10]    (0*0.6, \ylin-0.4) rectangle (4*0.6, \ylin+0.4);   % CL0
+\fill[dangerzone!15](4*0.6, \ylin-0.4) rectangle (8*0.6, \ylin+0.4);   % CL1
+\fill[safecl!10]    (8*0.6, \ylin-0.4) rectangle (12*0.6, \ylin+0.4);  % CL2
+
+% Thread colors on top
+\foreach \i in {0,...,5}   { \fill[P0col, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+\foreach \i in {6,...,11}  { \fill[P1col, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+
+% Grid
+\foreach \x in {0,...,12} {
+  \draw[black!50, thin] (\x*0.6, \ylin-0.4) -- (\x*0.6, \ylin+0.4);
+}
+\draw[black!70, semithick] (0,\ylin-0.4) -- (12*0.6,\ylin-0.4);
+\draw[black!70, semithick] (0,\ylin+0.4) -- (12*0.6,\ylin+0.4);
+
+% CL boundaries every 4 elements
+\foreach \cl in {0,4,8,12} {
+  \draw[blue!60!black, thick] (\cl*0.6, \ylin-0.5) -- (\cl*0.6, \ylin+0.5);
+}
+
+% CL braces with labels
+\foreach \cl [count=\idx from 0] in {0,4,8} {
+  \pgfmathsetmacro{\clstart}{\cl*0.6}
+  \pgfmathsetmacro{\clend}{(\cl+4)*0.6}
+  \draw[decorate, decoration={brace, amplitude=2pt, mirror}, blue!60!black, thick]
+    (\clstart, \ylin-0.55) -- (\clend, \ylin-0.55)
+    node[midway, below, yshift=-2pt, font=\tiny, blue!60!black] {CL\textsubscript{\idx}};
+}
+
+% Highlight false sharing CL: elements 4-7 = {P0[4], P0[5], P1[0], P1[1]}
+\draw[dangerzone, very thick, rounded corners=2pt]
+  (4*0.6-0.04, \ylin-0.44) rectangle (8*0.6+0.04, \ylin+0.44);
+
+% Row labels above linear
+\node[font=\tiny] at (3*0.6, \ylin+0.6) {fila 0 (P0)};
+\node[font=\tiny] at (9*0.6, \ylin+0.6) {fila 1 (P1)};
+
+\node[font=\tiny, dangerzone, anchor=north] at (6*0.6, \ylin-1.1) {P0 i P1 comparteixen CL\textsubscript{1}!};
+\end{scope}
+
+\end{scope}
+
+% =============================================
+% RIGHT: Amb padding — M[4][8], CL=4 ints
+% =============================================
+\begin{scope}[shift={(11,0)}]
+\def\PCOLS{8}
+
+\node[font=\bfseries\footnotesize, anchor=south] at (\PCOLS/2, \ROWS+0.4) {Amb padding (6 cols + 2 pad)};
+
+% Fills: 1 fila per thread + padding columns
+\fill[P0col] (0,3) rectangle (6,4);
+\fill[padcol] (6,3) rectangle (8,4);
+\fill[P1col] (0,2) rectangle (6,3);
+\fill[padcol] (6,2) rectangle (8,3);
+\fill[P2col] (0,1) rectangle (6,2);
+\fill[padcol] (6,1) rectangle (8,2);
+\fill[P3col] (0,0) rectangle (6,1);
+\fill[padcol] (6,0) rectangle (8,1);
+
+% Grid
+\draw[step=1, black!30] (0,0) grid (\PCOLS,\ROWS);
+\draw[black!70, semithick] (0,0) rectangle (\PCOLS,\ROWS);
+\draw[very thick, red] (0,3) -- (\PCOLS,3);
+\draw[very thick, red] (0,2) -- (\PCOLS,2);
+\draw[very thick, red] (0,1) -- (\PCOLS,1);
+
+% Labels
+\node[font=\scriptsize] at (-0.5, 3.5) {P0};
+\node[font=\scriptsize] at (-0.5, 2.5) {P1};
+\node[font=\scriptsize] at (-0.5, 1.5) {P2};
+\node[font=\scriptsize] at (-0.5, 0.5) {P3};
+
+\node[font=\scriptsize] at (7, 3.5) {pad};
+\node[font=\scriptsize] at (7, 2.5) {pad};
+\node[font=\scriptsize] at (7, 1.5) {pad};
+\node[font=\scriptsize] at (7, 0.5) {pad};
+
+% === Linear memory view (shifted left to center under matrix) ===
+\begin{scope}[shift={(-0.75,0)}]
+\def\ylin{-2}
+
+% Alternating CL background tints
+\fill[safecl!10]  (0*0.6, \ylin-0.4) rectangle (4*0.6, \ylin+0.4);   % CL0
+\fill[safecl!5]   (4*0.6, \ylin-0.4) rectangle (8*0.6, \ylin+0.4);   % CL1
+\fill[safecl!10]  (8*0.6, \ylin-0.4) rectangle (12*0.6, \ylin+0.4);  % CL2
+\fill[safecl!5]   (12*0.6, \ylin-0.4) rectangle (16*0.6, \ylin+0.4); % CL3
+
+% Thread colors on top
+\foreach \i in {0,...,5}   { \fill[P0col, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+\foreach \i in {6,7}       { \fill[padcol, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+\foreach \i in {8,...,13}  { \fill[P1col, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+\foreach \i in {14,15}     { \fill[padcol, opacity=0.7] (\i*0.6, \ylin-0.4) rectangle (\i*0.6+0.6, \ylin+0.4); }
+
+% Grid
+\foreach \x in {0,...,16} {
+  \draw[black!50, thin] (\x*0.6, \ylin-0.4) -- (\x*0.6, \ylin+0.4);
+}
+\draw[black!70, semithick] (0,\ylin-0.4) -- (16*0.6,\ylin-0.4);
+\draw[black!70, semithick] (0,\ylin+0.4) -- (16*0.6,\ylin+0.4);
+
+% CL boundaries every 4 elements
+\foreach \cl in {0,4,8,12,16} {
+  \draw[blue!60!black, thick] (\cl*0.6, \ylin-0.5) -- (\cl*0.6, \ylin+0.5);
+}
+
+% CL braces with labels
+\foreach \cl [count=\idx from 0] in {0,4,8,12} {
+  \pgfmathsetmacro{\clstart}{\cl*0.6}
+  \pgfmathsetmacro{\clend}{(\cl+4)*0.6}
+  \draw[decorate, decoration={brace, amplitude=2pt, mirror}, blue!60!black, thick]
+    (\clstart, \ylin-0.55) -- (\clend, \ylin-0.55)
+    node[midway, below, yshift=-2pt, font=\tiny, blue!60!black] {CL\textsubscript{\idx}};
+}
+
+% Row labels above linear
+\node[font=\tiny] at (3*0.6, \ylin+0.6) {fila 0};
+\node[font=\tiny, padcol!30!black] at (7*0.6, \ylin+0.6) {pad};
+\node[font=\tiny] at (11*0.6, \ylin+0.6) {fila 1};
+\node[font=\tiny, padcol!30!black] at (15*0.6, \ylin+0.6) {pad};
+
+\node[font=\tiny, accentgreen, anchor=north] at (8*0.6, \ylin-0.9) {cada fila comença alineada amb una nova CL};
+\end{scope}
+
+\end{scope}
+
+\end{tikzpicture}
+\caption*{Matriu: si el nombre de columnes no és múltiple de CL, el final d'una fila i l'inici de la següent comparteixen línia (esquerra). Afegint columnes de padding, cada fila comença alineada (dreta).}
+\label{fig:padding-matriu}
+\end{figure}

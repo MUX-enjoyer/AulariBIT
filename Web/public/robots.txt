@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /entra
+Disallow: /compte
+
+Sitemap: https://aularibit.cat/sitemap-index.xml

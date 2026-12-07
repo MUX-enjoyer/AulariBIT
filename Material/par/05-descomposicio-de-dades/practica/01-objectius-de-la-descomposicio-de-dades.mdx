@@ -1,0 +1,245 @@
+---
+titol: "Objectius de la descomposició de dades"
+numero: 1
+resum: "Comprova que saps per què no n'hi ha prou amb repartir la feina a parts iguals, què busca cadascun dels sis objectius i per què sovint es contradiuen."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="La mateixa feina, més lent">
+Tens dues versions d'un programa.
+Totes dues reparteixen les mateixes iteracions a parts iguals entre 4 threads.
+Una va molt més lenta que l'altra.
+
+Què ho pot explicar?
+
+<Opcio bona>
+Quines dades toca cada thread: en la lenta, els threads es trepitgen les línies de cache o han d'anar a buscar les dades lluny.
+</Opcio>
+
+<Opcio>
+La lenta deu tenir més feina total.
+
+<Explicacio>
+Totes dues fan les mateixes iteracions, repartides igual.
+La feina és la mateixa. Què pot canviar, doncs, si no és la quantitat de feina?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No pot ser: si la feina està ben repartida, tarden el mateix.
+
+<Explicacio>
+Això seria cert si accedir a qualsevol dada costés sempre el mateix.
+Recorda el tema 4: on pot ser una dada, i quant costa portar-la?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+La lenta fa servir menys threads.
+
+<Explicacio>
+Totes dues fan servir 4 threads.
+La diferència no és en qui treballa, sinó en sobre què treballa cadascun.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb caches, coherència i NUMA, una dada pot ser a la cache del core, a la memòria local del node o en un altre node.
+Si dos threads escriuen a la mateixa línia de cache, s'invaliden l'un a l'altre i hi ha missatges de coherència.
+Si un thread treballa sobre dades d'un altre node, cada accés és remot.
+
+Per això no n'hi ha prou amb repartir la feina: cal decidir **quines dades** fa cada thread.
+</Justificacio>
+</Tria>
+
+<Relaciona titol="Quin objectiu és?">
+Relaciona cada objectiu de la descomposició de dades amb el que vol dir.
+
+<Grup nom="balance">
+Load balance
+</Grup>
+
+<Grup nom="localitat">
+Maximitzar la localitat
+</Grup>
+
+<Grup nom="compartides">
+Minimitzar dades compartides
+</Grup>
+
+<Grup nom="missatges">
+Pocs missatges i grans
+</Grup>
+
+<Grup nom="solapar">
+Solapar les transmissions
+</Grup>
+
+<Grup nom="hotspots">
+Evitar hot spots
+</Grup>
+
+<Peca va="balance">
+Cap thread no ha d'acabar molt més tard que els altres, encara que hi hagi iteracions més cares.
+
+<Explicacio si="localitat">
+La localitat va de **on** són les dades de cada thread.
+Aquí es parla de **quanta** feina té cadascun.
+</Explicacio>
+
+<Explicacio>
+Es parla de quan acaba cada thread. De què depèn?
+</Explicacio>
+</Peca>
+
+<Peca va="localitat">
+Cada thread treballa sobre el seu tros de memòria, i les dades ja són a la seva cache o a la memòria local del seu node.
+
+<Explicacio si="compartides">
+Minimitzar dades compartides va d'escriure dades que els altres no fan servir.
+Aquí la idea és que les dades siguin **a prop** del thread.
+</Explicacio>
+
+<Explicacio>
+Dades a la cache del thread i a la seva memòria local: què s'aprofita així?
+</Explicacio>
+</Peca>
+
+<Peca va="compartides">
+Cada thread escriu sobretot dades que els altres no fan servir, per no invalidar còpies d'altres caches.
+
+<Explicacio si="hotspots">
+Un hot spot és **una** variable que fan servir molts threads alhora, com una suma global.
+Aquí es parla de totes les dades en general.
+</Explicacio>
+
+<Explicacio>
+El que es vol evitar són les invalidacions. Quan n'hi ha?
+</Explicacio>
+</Peca>
+
+<Peca va="missatges">
+Si cal portar dades d'un altre node, es porten d'un sol cop en un bloc gran, i no a trossets.
+
+<Explicacio si="solapar">
+Solapar és fer-ho **mentre** es calcula.
+Aquí es parla de **com** es porten: tot junt o a trossets.
+</Explicacio>
+
+<Explicacio>
+Recorda el $t_s$ del tema 2: quantes vegades es paga?
+</Explicacio>
+</Peca>
+
+<Peca va="solapar">
+Mentre arriben les dades que falten, el thread continua calculant amb les que ja té.
+
+<Explicacio si="missatges">
+Pocs missatges i grans va de com s'envien les dades.
+Aquí la idea és no quedar-se aturat mentre arriben.
+</Explicacio>
+
+<Explicacio>
+Calcular i rebre dades alhora: com se'n diu, de fer dues coses al mateix temps?
+</Explicacio>
+</Peca>
+
+<Peca va="hotspots">
+Els threads no sumen directament a la mateixa variable global: cadascun acumula la seva part i al final es combinen.
+
+<Explicacio si="compartides">
+És una dada compartida, sí, però molt concreta: **una** variable que fan servir tots alhora.
+L'objectiu en té un nom propi.
+</Explicacio>
+
+<Explicacio>
+Una variable que fan servir tots els threads alhora és una zona molt concurrent. Com se'n diu?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Els sis objectius es resumeixen en tres coses:
+
+- **Feina semblant**: load balance.
+- **Dades seves i a prop**: localitat, i portar les dades en pocs missatges grans i solapats amb el càlcul.
+- **Compartir el mínim**: poques dades compartides i cap hot spot (amb una reducció: cadascun acumula la seva part).
+</Justificacio>
+</Relaciona>
+
+<Escriu titol="A trossets o d'un sol cop" resposta="1000">
+Amb $t_s = 100$ i $t_w = 1$, un thread ha de portar 500 bytes d'un altre node.
+Els porta en 5 missatges de 100 bytes.
+
+Quant li costa?
+
+<Explicacio valor="600">
+Això és el que costaria en **un sol** missatge: un $t_s$ i 500 bytes.
+Aquí n'hi ha 5. Quants $t_s$ pagues?
+</Explicacio>
+
+<Explicacio valor="500">
+T'has deixat el $t_s$: cada missatge paga un cost fix abans d'enviar res.
+</Explicacio>
+
+<Explicacio>
+Cada missatge costa $t_s + m \cdot t_w$. Calcula'n un i multiplica per 5.
+</Explicacio>
+
+<Justificacio>
+Cada missatge de 100 bytes costa $100 + 100 \cdot 1 = 200$. Amb 5 missatges:
+
+$$
+5 \cdot (100 + 100) = 1000
+$$
+
+D'un sol cop, en canvi, costaria $100 + 500 = 600$.
+La diferència són els quatre $t_s$ de més: per això volem **pocs missatges i grans**.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Guanyes un objectiu, en perds un altre">
+Reparteixes un vector en trossos contigus, un per thread.
+Així cada thread treballa sobre dades seves i a prop.
+
+Però les últimes iteracions costen molt més que les primeres.
+Quin objectiu pots estar sacrificant?
+
+<Opcio bona>
+El load balance.
+</Opcio>
+
+<Opcio>
+La localitat de dades.
+
+<Explicacio>
+La localitat és justament el que guanyes amb trossos contigus.
+Pensa en el thread que s'emporta l'últim tros: quanta feina té?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Minimitzar les dades compartides.
+
+<Explicacio>
+Amb trossos contigus, cada thread escriu sobretot dades seves: això ajuda a compartir menys.
+El problema és un altre: quan acaba cada thread?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Evitar hot spots.
+
+<Explicacio>
+Un hot spot és una variable que fan servir molts threads alhora. Aquí no n'hi ha cap.
+Fixa't en el cost de les iteracions.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cada thread té el mateix **nombre** d'iteracions, però no la mateixa **feina**: el de l'últim tros fa les iteracions cares i els altres l'esperen.
+
+Els objectius sovint es contradiuen. Als capítols següents veuràs estratègies que en prioritzen uns o altres.
+</Justificacio>
+</Tria>

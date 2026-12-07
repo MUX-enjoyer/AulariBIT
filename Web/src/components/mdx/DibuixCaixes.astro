@@ -1,0 +1,71 @@
+---
+// <DibuixCaixes caixes={[{ nom: 'a', valor: 3 }, { nom: 'b', valor: 8, ressalta: true }]} />
+// Caixes de cartró obertes, vistes des de fora: el nom a sota i, a l'etiqueta del davant, el que guarden.
+// Serveix per dibuixar un objecte de manera abstracta, sense els punters de dins.
+//   ressalta = la caixa que acaba de canviar (etiqueta en corall)
+import Figura from './Figura.astro';
+import { ampladaText, text, type Valor } from './dibuix';
+
+interface Caixa {
+	nom: string;
+	valor: Valor;
+	ressalta?: boolean;
+}
+interface Props {
+	caixes: Caixa[];
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { caixes, peu, alt, miniatura } = Astro.props;
+
+// Mides d'una caixa: el davant (W × H), la fondària (D) i les solapes (S)
+const W = 96;
+const H = 62;
+const D = 16;
+const S = 18;
+const GAP = 26;
+const PAS = S + W + D + S + GAP;
+const Y0 = D + S + 6; // l'aresta de dalt del davant
+const ample = caixes.length * PAS - GAP;
+const alt_ = Y0 + H + 28;
+
+const punts = (p: [number, number][]) => p.map(([x, y]) => `${x},${y}`).join(' ');
+
+const descripcio = alt ?? caixes.map((c) => `La caixa ${c.nom} guarda ${text(c.valor)}`).join('. ') + '.';
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		{
+			caixes.map((c, i) => {
+				const x = S + i * PAS;
+				const wEtiq = Math.max(34, ampladaText(text(c.valor)) + 16);
+				const yEtiq = Y0 + H / 2 - 13;
+				return (
+					<g>
+						{/* La solapa del darrere, enlaire */}
+						<polygon class="f-t0" points={punts([[x + D, Y0 - D], [x + W + D, Y0 - D], [x + W + D + 4, Y0 - D - S + 2], [x + D + 4, Y0 - D - S + 2]])} />
+						{/* L'interior, fosc */}
+						<polygon class="f-t1" points={punts([[x, Y0], [x + D, Y0 - D], [x + W + D, Y0 - D], [x + W, Y0]])} />
+						{/* El costat */}
+						<polygon class="f-t0" points={punts([[x + W, Y0], [x + W + D, Y0 - D], [x + W + D, Y0 - D + H], [x + W, Y0 + H]])} />
+						{/* El davant */}
+						<rect class="f-caixa" x={x} y={Y0} width={W} height={H} />
+						{/* Les solapes dels costats, obertes cap enfora */}
+						<polygon class="f-t0" points={punts([[x, Y0], [x + D, Y0 - D], [x + D - S, Y0 - D - S + 6], [x - S, Y0 - S + 6]])} />
+						<polygon class="f-t0" points={punts([[x + W, Y0], [x + W + D, Y0 - D], [x + W + D + S, Y0 - D - S + 6], [x + W + S, Y0 - S + 6]])} />
+						{/* L'etiqueta amb el que guarda */}
+						<rect class={c.ressalta ? 'f-ressalt' : 'f-caixa'} x={x + W / 2 - wEtiq / 2} y={yEtiq} width={wEtiq} height={26} rx="3" />
+						<text class={c.ressalta ? 'f-text-ressalt' : 'f-text'} x={x + W / 2} y={yEtiq + 13}>
+							{text(c.valor)}
+						</text>
+						<text class="f-etiqueta-forta" x={x + W / 2} y={Y0 + H + 16}>
+							{c.nom}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

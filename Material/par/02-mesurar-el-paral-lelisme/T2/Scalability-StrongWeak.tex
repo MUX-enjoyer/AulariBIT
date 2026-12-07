@@ -1,0 +1,80 @@
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=3cm},
+  width=0.47\linewidth,
+  height=6.0cm,
+  grid=both,
+  grid style={black!10},
+  tick align=outside,
+  tick style={black},
+  xmin=1, xmax=64,
+  xtick={1,8,16,24,32,40,48,56,64},
+  xlabel={Processadors},
+  every axis title/.style={font=\small},
+  every axis label/.style={font=\small},
+]
+
+% -----------------------
+% (a) Strong scalability
+% -----------------------
+\nextgroupplot[
+  title={(a) Strong scalability},
+  title style={at={(0.5,1.05)}, anchor=south, align=center},
+  ylabel={Speedup},
+  ymin=0, ymax=70,
+  ytick={0,10,20,30,40,50,60,70},
+]
+
+% Ideal: S_P = P (blau)
+\addplot[blue, densely dashed, thick, domain=1:64, samples=2] {x};
+
+% Programa A (vermell)
+\addplot[red!80!black, thick, mark=square*, mark size=1.8pt,
+  domain=1:64, samples at={1,8,16,24,32,40,48,56,64}
+] {1/((1-0.995) + 0.995/x)};
+
+% Programa B (taronja): estancat a partir de 32
+\addplot[orange!85!black, thick, mark=*, mark size=1.8pt,
+  domain=1:32, samples at={1,8,16,24,32,40,48,56,64}
+] {min(1/((1-0.990) + 0.990/x), 1/(0.010 + 0.990/32)) + (x>32) * 0.05*ln(x/32)};
+
+% Etiquetes directes (sense llegenda) amb fons blanc per llegibilitat
+\node[blue, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:46,60) {Ideal $S_P=P$};
+\node[red!80!black, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:54,34) {Programa A};
+\node[orange!85!black, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:46,20) {Programa B};
+
+% -----------------------
+% (b) Weak scalability
+% -----------------------
+\nextgroupplot[
+  title={(b) Weak scalability},
+  title style={at={(0.5,1.05)}, anchor=south, align=center},
+  ylabel={Efficiency},
+  ymin=0, ymax=2,
+  ytick={0,0.5,1,1.5,2},
+]
+
+% Ideal: S_weak = 1 (blau)
+\addplot[blue, densely dashed, thick, domain=1:64, samples=2] {1};
+
+% Programa C (vermell): lleu degradació
+\addplot[teal!80!black, thick, mark=square*, mark size=1.8pt,
+  domain=1:64, samples at={1,8,16,24,32,40,48,56,64}
+] {1 - 0.15*ln(x)/ln(64)};
+% Programa D (taronja): caiguda a partir de 16
+\addplot[violet!85!black, thick, mark=*, mark size=1.8pt, samples at={1,8,16,24,32,40,48,56,64}
+] {1 / (1 + 0.025*x*ln(x) + 0.003*x)};
+
+% Etiquetes directes
+\node[blue, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:36,1.15) {Ideal $=1$};
+\node[teal!80!black, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:36,0.7) {Programa C};
+\node[violet!85!black, font=\scriptsize, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt]
+  at (axis cs:36,0.4) {Programa D};
+
+\end{groupplot}
+\end{tikzpicture}

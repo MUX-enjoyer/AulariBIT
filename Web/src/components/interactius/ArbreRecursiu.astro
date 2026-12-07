@@ -1,0 +1,190 @@
+---
+// Descomposició recursiva: un dividir i vèncer que parteix el problema en dos a cada nivell.
+// Estratègia leaf: només es creen tasques a les fulles (la recursió la fa un sol fil).
+// Estratègia tree: es crea una tasca a cada crida recursiva.
+// Cut-off: a partir d'una profunditat, ja no es creen més tasques (com amb final / omp_in_final).
+---
+
+<figure class="interactiu arbre tallat" data-arbre>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Descomposició recursiva: leaf, tree i cut-off</strong>
+	</figcaption>
+	<div class="estrategies" role="group" aria-label="Estratègia">
+		<button type="button" data-estrategia="leaf" aria-pressed="true">Leaf</button>
+		<button type="button" data-estrategia="tree">Tree</button>
+	</div>
+	<div class="controls">
+		<label><span>Profunditat de la recursió = <output data-sortida="prof">4</output></span><input type="range" min="1" max="6" value="4" data-control="prof" /></label>
+		<label><span>Cut-off a la profunditat = <output data-sortida="cut">sense cut-off</output></span><input type="range" min="0" max="6" value="6" data-control="cut" /></label>
+	</div>
+	<svg class="arbre-svg" data-svg role="img" aria-label="Arbre de crides recursives"></svg>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="tasques"></span><span class="nom">tasques creades</span></div>
+		<div><span class="valor" data-sortida="fulles"></span><span class="nom">fulles (casos base)</span></div>
+		<div><span class="valor" data-sortida="maxpar"></span><span class="nom">tasques que poden anar alhora</span></div>
+	</div>
+	<p class="formula" data-explicacio></p>
+	<p class="llegenda suau"><span class="m tasca"></span> crida que és una tasca <span class="m seq"></span> crida dins d'una tasca (seqüencial) <span class="m fil"></span> crida que fa el fil que crea les tasques</p>
+	<pre class="codi-arbre" data-codi></pre>
+</figure>
+
+<script>
+	type Estrategia = 'leaf' | 'tree';
+	type Tipus = 'tasca' | 'seq' | 'fil';
+
+	document.querySelectorAll<HTMLElement>('[data-arbre]').forEach((arrel) => {
+		const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+		const control = (n: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${n}]`)!;
+		const sortida = (n: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${n}]`)!;
+		const botons = [...arrel.querySelectorAll<HTMLButtonElement>('[data-estrategia]')];
+		let estrategia: Estrategia = 'leaf';
+
+		/**
+		 * Què és cada crida, segons la profunditat d i si ja som dins d'una tasca.
+		 * Leaf: el fil fa la recursió fins al nivell base (les fulles o el cut-off), on crea una tasca.
+		 * Tree: cada crida crea una tasca per a cada fill fins al cut-off; més avall, tot és seqüencial.
+		 */
+		function tipus(d: number, base: number, dinsTasca: boolean): Tipus {
+			if (dinsTasca) return 'seq';
+			if (estrategia === 'leaf') return d === base ? 'tasca' : 'fil';
+			if (d === 0) return 'fil';
+			return d <= base ? 'tasca' : 'seq';
+		}
+
+		function pinta() {
+			const prof = Number(control('prof').value);
+			let cut = Number(control('cut').value);
+			if (cut > prof) cut = prof;
+			const ambCut = Number(control('cut').value) < prof;
+			sortida('prof').textContent = String(prof);
+			sortida('cut').textContent = ambCut ? String(cut) : 'sense cut-off';
+
+			const W = 640;
+			const H = (prof + 1) * 56 + 10;
+			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			let html = '';
+			let tasques = 0;
+			const perNivell: number[] = Array(prof + 1).fill(0);
+			const nodes: { x: number; y: number; t: Tipus; d: number }[] = [];
+			const recorre = (d: number, i: number, dinsTasca: boolean) => {
+				const n = 2 ** d;
+				const x = ((i + 0.5) * W) / n;
+				const y = 24 + d * 56;
+				const t = tipus(d, cut, dinsTasca);
+				if (t === 'tasca') ((tasques += 1), (perNivell[d] += 1));
+				nodes.push({ x, y, t, d });
+				if (d < prof) {
+					// Els fills d'una tasca leaf, o els d'una tasca tree que ja és al cut-off, van dins de la tasca
+					const fillsDins = dinsTasca || (t === 'tasca' && (estrategia === 'leaf' || d === cut));
+					for (const k of [0, 1]) {
+						const xf = ((2 * i + k + 0.5) * W) / (2 * n);
+						html += `<line x1="${x}" y1="${y}" x2="${xf}" y2="${y + 56}" class="branca"></line>`;
+						recorre(d + 1, 2 * i + k, fillsDins);
+					}
+				}
+			};
+			recorre(0, 0, false);
+			const r = Math.max(3, Math.min(14, 260 / 2 ** prof));
+			html += nodes.map((n) => `<circle cx="${n.x}" cy="${n.y}" r="${r}" class="node-${n.t}"></circle>`).join('');
+			svg.innerHTML = html;
+
+			const fulles = 2 ** prof;
+			sortida('tasques').textContent = String(tasques);
+			sortida('fulles').textContent = String(fulles);
+			// Tasques que poden anar alhora: les del nivell amb més tasques (en tree, les fulles o el nivell del cut-off)
+			sortida('maxpar').textContent = String(Math.max(...perNivell));
+
+			const expl =
+				estrategia === 'leaf'
+					? `Leaf: un sol fil fa tota la recursió i crea una tasca a cada ${ambCut ? `crida del nivell ${cut} (el cut-off), que fa la resta de la recursió seqüencialment` : 'fulla'}. Poques tasques i barates de crear, però la recursió és seqüencial.`
+					: `Tree: cada crida crea tasques per als seus dos fills, així que la creació de tasques també va en paral·lel. ${ambCut ? `Amb el cut-off a ${cut}, a partir d'aquí les crides es fan seqüencialment dins de la tasca: menys tasques i menys overhead.` : 'Sense cut-off es creen moltíssimes tasques petites: molt overhead.'}`;
+			arrel.querySelector('[data-explicacio]')!.textContent = expl;
+
+			arrel.querySelector('[data-codi]')!.textContent =
+				estrategia === 'leaf'
+					? `void rec(int n, int d) {\n  if (${ambCut ? `d == ${cut}` : 'n == 1'}) {          // ${ambCut ? 'cut-off' : 'fulla'}\n    #pragma omp task\n    ${ambCut ? "rec_seq(n);   // la resta, seqüencial" : "resol(n);"}\n    return;\n  }\n  rec(n / 2, d + 1);\n  rec(n / 2, d + 1);\n}`
+					: ambCut
+						? `void rec(int n, int d) {\n  if (n == 1) { resol(n); return; }\n  if (d < ${cut}) {                  // abans del cut-off: tasques\n    #pragma omp task\n    rec(n / 2, d + 1);\n    #pragma omp task\n    rec(n / 2, d + 1);\n    #pragma omp taskwait\n  } else {                          // després: seqüencial\n    rec(n / 2, d + 1);\n    rec(n / 2, d + 1);\n  }\n}\n// També es pot fer amb #pragma omp task final(d + 1 >= ${cut})\n// i omp_in_final() per no tornar a comprovar-ho a dins.`
+						: `void rec(int n, int d) {\n  if (n == 1) { resol(n); return; }\n  #pragma omp task\n  rec(n / 2, d + 1);\n  #pragma omp task\n  rec(n / 2, d + 1);\n  #pragma omp taskwait\n}`;
+		}
+
+		botons.forEach((b) =>
+			b.addEventListener('click', () => {
+				botons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				estrategia = b.dataset.estrategia as Estrategia;
+				pinta();
+			}),
+		);
+		arrel.querySelectorAll('input').forEach((i) => i.addEventListener('input', pinta));
+		pinta();
+	});
+</script>
+
+<style>
+	.estrategies {
+		display: flex;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+	}
+	.arbre .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		gap: 0.75rem 2rem;
+	}
+	.arbre label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.arbre-svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		margin-top: 1rem;
+	}
+	.arbre-svg :global(.branca) {
+		stroke: var(--vora);
+		stroke-width: 1.5;
+	}
+	.arbre-svg :global(.node-tasca) {
+		fill: var(--corall);
+	}
+	.arbre-svg :global(.node-seq) {
+		fill: var(--tinta-suau);
+	}
+	.arbre-svg :global(.node-fil) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.m {
+		display: inline-block;
+		width: 0.8rem;
+		height: 0.8rem;
+		margin: 0 0.25rem 0 0.75rem;
+		border-radius: 50%;
+		vertical-align: middle;
+	}
+	.m:first-child {
+		margin-left: 0;
+	}
+	.m.tasca {
+		background: var(--corall);
+	}
+	.m.seq {
+		background: var(--tinta-suau);
+	}
+	.m.fil {
+		border: 2px solid var(--tinta);
+	}
+	.codi-arbre {
+		margin: 0.75rem 0 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+</style>

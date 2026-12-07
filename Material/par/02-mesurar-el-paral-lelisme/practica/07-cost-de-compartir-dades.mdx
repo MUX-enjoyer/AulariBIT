@@ -1,0 +1,186 @@
+---
+titol: "Memòria distribuïda i cost de compartir dades"
+numero: 7
+resum: "Comprova que saps quan un accés costa temps, calcular-lo amb $t_s + m \\cdot t_w$, per què surt a compte enviar pocs missatges grans i què permet el model en un mateix instant."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Costa o no costa?">
+Al model del capítol, cada processador té la seva memòria.
+Posa cada accés al seu grup.
+
+<Grup nom="local">Cost 0</Grup>
+<Grup nom="remot">Paga $t_s + m \cdot t_w$</Grup>
+
+<Peca va="local">
+P0 llegeix una dada de la seva pròpia memòria.
+
+<Explicacio si="remot">
+La dada és a la memòria de P0. Cal demanar-la a algú?
+</Explicacio>
+</Peca>
+
+<Peca va="local">
+P1 escriu un resultat a la seva pròpia memòria.
+
+<Explicacio si="remot">
+Escriure a la pròpia memòria és un *store* normal. En aquest model, quant costa un accés local?
+</Explicacio>
+</Peca>
+
+<Peca va="remot">
+P0 necessita un vector que és a la memòria de P2.
+
+<Explicacio si="local">
+Totes les dades són del mateix procés, però el vector és a la memòria d'**un altre** processador: cal demanar-lo i que l'altre el serveixi.
+</Explicacio>
+</Peca>
+
+<Peca va="remot">
+P3 llegeix un sol enter que és a la memòria de P1.
+
+<Explicacio si="local">
+És poca cosa, però és a la memòria d'un altre processador.
+Encara que $m$ sigui petit, hi ha una part del cost que no depèn de la mida: quina?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Un accés és **local** si la dada és a la memòria del mateix processador: en aquest model idealitzat, cost 0.
+
+Si és a la memòria d'un altre, és **remot**: un processador la demana i l'altre la serveix, i costa $t_s + m \cdot t_w$.
+Fins i tot un sol enter paga sencer el $t_s$.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Un missatge" resposta="250">
+P0 porta 100 bytes de la memòria de P1, d'un sol cop.
+El cost fix és $t_s = 50$, i el de cada byte, $t_w = 2$.
+
+Quant costa l'accés?
+
+<Explicacio valor="200">
+Has comptat la transferència, $m \cdot t_w$, però t'has deixat el cost fix de preparar la comunicació.
+</Explicacio>
+
+<Explicacio valor="150">
+Has sumat el cost fix i els 100 bytes, però cada byte costa $t_w = 2$, no 1.
+</Explicacio>
+
+<Explicacio valor="5200">
+Has multiplicat el $t_s$ pels bytes. El $t_s$ es paga un cop per missatge, no per byte.
+</Explicacio>
+
+<Explicacio>
+Parteix de $t_{acces} = t_s + m \cdot t_w$.
+</Explicacio>
+
+<Justificacio>
+$$
+t_{acces} = t_s + m \cdot t_w = 50 + 100 \cdot 2 = 250
+$$
+
+50 per preparar la comunicació, i 200 per transferir els 100 bytes.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Cinc missatges" resposta="450">
+Les mateixes dades (100 bytes, $t_s = 50$, $t_w = 2$), però ara les portes en 5 missatges de 20 bytes.
+
+Quant costa en total?
+
+<Explicacio valor="250">
+És el que costava d'un sol cop. Però ara hi ha 5 missatges: quantes vegades pagues el $t_s$?
+</Explicacio>
+
+<Explicacio valor="1250">
+Has multiplicat per 5 el cost d'enviar-ho tot. Però cada missatge només porta 20 bytes, no 100.
+</Explicacio>
+
+<Explicacio valor="90">
+Això és el cost d'**un** missatge de 20 bytes. N'hi ha 5.
+</Explicacio>
+
+<Explicacio>
+Calcula el cost d'un missatge de 20 bytes i multiplica'l pel nombre de missatges.
+</Explicacio>
+
+<Justificacio>
+$$
+5 \cdot (t_s + 20 \cdot t_w) = 5 \cdot (50 + 40) = 450
+$$
+
+Els bytes que passen són els mateixos (200 de transferència), però el $t_s$ es paga **5 vegades**: 250 en lloc de 50.
+Per això surt més a compte enviar pocs missatges grans que molts de petits.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Què es pot fer alhora?" diverses>
+Al model del capítol, cada fletxa és un accés remot (qui demana → a qui).
+Quines d'aquestes situacions es poden donar en un mateix instant?
+
+<Opcio bona>
+P1 → P2 i, alhora, P2 → P3.
+</Opcio>
+
+<Opcio bona>
+P1 → P2 i, alhora, P3 → P1.
+</Opcio>
+
+<Opcio>
+P1 → P2 i, alhora, P1 → P3.
+
+<Explicacio>
+Aquí P1 fa **dos** accessos remots alhora. Quants en pot fer, un processador, en un instant?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+P2 → P1 i, alhora, P3 → P1.
+
+<Explicacio>
+Aquí P1 ha de **servir** dues peticions alhora. Quantes en pot servir en un instant?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+En un instant, cada processador pot fer **un** accés remot i servir-ne **un** altre, les dues coses alhora:
+
+- P1 → P2 i P2 → P3: P2 serveix P1 i, alhora, demana a P3. Es pot.
+- P1 → P2 i P3 → P1: P1 demana a P2 i, alhora, serveix P3. Es pot.
+- P1 → P2 i P1 → P3: P1 faria dos accessos. No es pot.
+- P2 → P1 i P3 → P1: P1 serviria dues peticions. No es pot.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Dos que demanen al mateix" resposta="300">
+P1 i P2 necessiten, cadascun, 100 bytes que són a la memòria de P0.
+Amb $t_s = 50$ i $t_w = 1$, cada accés costa $50 + 100 = 150$.
+
+Comencen tots dos a l'instant 0.
+Com a molt aviat, en quin instant té P2 les seves dades (si P0 serveix primer P1)?
+
+<Explicacio valor="150">
+Seria així si P0 pogués servir P1 i P2 alhora.
+Quantes peticions pot servir P0 en un instant?
+</Explicacio>
+
+<Explicacio valor="200">
+Mentre P0 serveix P1, P2 no pot començar el seu accés, ni tan sols el $t_s$.
+</Explicacio>
+
+<Explicacio>
+P0 només pot servir una petició a la vegada: P2 ha d'esperar que acabi la de P1.
+</Explicacio>
+
+<Justificacio>
+P0 només pot servir **un** accés remot a la vegada.
+Primer serveix P1, de 0 a 150; P2 espera, i el seu accés va de 150 a **300**.
+
+<DibuixCronograma files={['P1', 'P2']} fins={300} pas={50} escala={1.4} trams={[{ f: 0, de: 0, a: 50, text: 'ts', tipus: 'ressalt' }, { f: 0, de: 50, a: 150, text: '100 B', tipus: 't1' }, { f: 1, de: 0, a: 150, text: 'P0 serveix P1', tipus: 'espera' }, { f: 1, de: 150, a: 200, text: 'ts', tipus: 'ressalt' }, { f: 1, de: 200, a: 300, text: '100 B', tipus: 't1' }]} marques={[{ t: 150, text: '150' }, { t: 300, text: '300' }]} noms={{ espera: 'espera que P0 quedi lliure' }} peu="Cada fila és l'accés remot d'un processador a P0. El tram corall és el ts; l'indi, la transferència." />
+
+Quan molts processadors necessiten dades d'un mateix lloc, s'han d'esperar: és una de les coses que limiten l'escalabilitat.
+</Justificacio>
+</Escriu>

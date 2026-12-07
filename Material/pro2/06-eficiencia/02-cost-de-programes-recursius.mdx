@@ -1,0 +1,253 @@
+---
+titol: "Cost de programes recursius"
+numero: 2
+resum: "El cost d'una funció recursiva es planteja com una recurrència: el que costa una crida en funció del que costen les crides de dins. Amb dos patrons, la reducció per substracció i la reducció per divisió, resols gairebé totes les de PRO2."
+estat: esborrany
+interactius:
+  - crides
+  - mestre
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Amb un bucle, el cost és «voltes × cost d'una volta». Amb una funció recursiva no hi ha voltes: hi ha crides, que en fan d'altres, que en fan d'altres… Al [capítol de correctesa recursiva](/pro2/disseny-recursiu/correctesa-de-programes-recursius) vas veure que `potencia(x, n/2) * potencia(x, n/2)` és correcte però molt més lent que guardar el resultat en una variable. Quant més lent? I la funció de les escales, per què triga tant amb $n = 50$?
+
+Per respondre-ho, cal saber calcular el cost d'una funció recursiva.
+
+## La idea: una recurrència
+
+Sigui $T(n)$ el cost de la funció amb una entrada de mida $n$. Una crida fa:
+
+- una feina **no recursiva** (comparacions, sumes, potser un bucle…), que costa alguna cosa en funció de $n$;
+- **crides recursives** amb mides més petites, que costen $T$ d'aquelles mides.
+
+Escrivim-ho com una equació. Per exemple, la [potència ràpida](/pro2/disseny-recursiu/correctesa-de-programes-recursius):
+
+```cpp
+long long potencia(long long x, int n) {
+    if (n == 0) return 1;
+    long long p = potencia(x, n / 2);
+    if (n % 2 == 0) return p * p;
+    return p * p * x;
+}
+```
+
+fa una feina constant i **una** crida amb $n/2$:
+
+$$
+T(n) = T(n/2) + \Theta(1), \qquad T(0) = \Theta(1)
+$$
+
+És una **recurrència**. Desplegant-la: $T(n) = T(n/2) + c = T(n/4) + 2c = T(n/8) + 3c = \dots$ Després de $k$ passos, $T(n/2^k) + kc$, i s'arriba al cas base quan $2^k \approx n$, és a dir, $k \approx \log_2 n$. Per tant, $T(n) = \Theta(\log n)$.
+
+## L'arbre de crides
+
+Una altra manera de veure-ho: dibuixa totes les crides que es fan. Cada crida és un node, i els seus fills són les crides que fa. El cost total és la suma de la feina no recursiva de tots els nodes.
+
+Amb la versió que **repeteix** les crides:
+
+```cpp
+long long potencia(long long x, int n) {
+    if (n == 0) return 1;
+    if (n % 2 == 0) return potencia(x, n / 2) * potencia(x, n / 2);
+    return potencia(x, n / 2) * potencia(x, n / 2) * x;
+}
+```
+
+cada crida en fa dues amb $n/2$: $T(n) = 2T(n/2) + \Theta(1)$. L'arbre de crides és un arbre binari complet: de $n$ es baixa a $1$ en uns $\log_2 n$ nivells, i encara n'hi ha un més per al cas $n = 0$. Al nivell $k$ hi ha $2^k$ crides, i en total n'hi ha unes $4n$. Cost $\Theta(n)$: **de logarítmic a lineal** només per haver repetit una crida. Amb $n = 1024$, la primera versió fa 12 crides i la segona, 4.095.
+
+<DibuixArbre arbre="(8 (4 (2 1 1) (2 1 1)) (4 (2 1 1) (2 1 1)))" peu="Arbre de crides de la potència amb la crida repetida, amb n = 8 (sense els casos n = 0). Cada nivell té el doble de crides que l'anterior: 1, 2, 4, 8. Sumen unes 2n, i amb els casos n = 0, unes 4n." />
+
+Amb la funció de Fibonacci (la de les [escales](/pro2/disseny-recursiu/correctesa-de-programes-recursius) és la mateixa idea), l'arbre de crides de `fib(4)` és:
+
+<DibuixArbre miniatura arbre="(4 (3 (2 1 0) 1) (2 1 0))" ressalta={[2]} peu="L'arbre de crides de fib(4). Cada node és una crida amb aquest valor de n. La crida amb n = 2 (en corall) es fa dues vegades; amb n més grans, les repeticions es multipliquen." />
+
+La recurrència és $T(n) = T(n-1) + T(n-2) + \Theta(1)$, i el nombre de crides creix com els mateixos nombres de Fibonacci, que són aproximadament $1{,}618^n$. Exponencial. Comptant crides de debò: `fib(10)` en fa 177, `fib(20)` 21.891 i `fib(30)` 2.692.537.
+
+Pots veure com creix l'arbre de crides a l'eina «La pila de crides» de dalt de tot.
+
+## Els patrons
+
+No cal desplegar cada recurrència. Gairebé totes les de PRO2 encaixen en un d'aquests dos patrons.
+
+### Reducció per substracció
+
+La crida recursiva és amb $n - c$ (per exemple, $n - 1$):
+
+$$
+T(n) = a\,T(n - c) + \Theta(n^k)
+$$
+
+| Cas | Cost | Exemple |
+|---|---|---|
+| $a = 1$ | $\Theta(n^{k+1})$ | `xifres`, `suma_fins` (amb $k = 0$): $\Theta(n)$. Una recursió que a cada pas recorre el que queda ($k = 1$): $\Theta(n^2)$. |
+| $a > 1$ | $\Theta(a^{n/c})$ | `k` de l'exercici 1 d), dues crides amb $n - 1$: $\Theta(2^n)$. |
+
+A la substracció cal $c \ge 1$. `fib` no encaixa exactament en el patró de substracció, perquè les crides són amb $n-1$ i $n-2$. Queda entre $2T(n-2)$ i $2T(n-1)$, és a dir, entre $\Theta(\sqrt2^{\,n})$ i $\Theta(2^n)$: exponencial (de fet, $\Theta(1{,}618^n)$).
+
+### Reducció per divisió
+
+La crida recursiva és amb $n / b$:
+
+$$
+T(n) = a\,T(n / b) + \Theta(n^k)
+$$
+
+Es compara $k$ amb $\log_b a$ (que diu com creix el nombre de crides):
+
+| Cas | Cost | Exemple |
+|---|---|---|
+| $k > \log_b a$ | $\Theta(n^k)$ | la «dicotòmica» sobre una llista de l'exercici 2 ($a = 1$, $b = 2$, $k = 1$): $\Theta(n)$. La feina de l'arrel domina. |
+| $k = \log_b a$ | $\Theta(n^k \log n)$ | dicotòmica ($a = 1$, $b = 2$, $k = 0$): $\Theta(\log n)$. Mergesort ($a = 2$, $b = 2$, $k = 1$): $\Theta(n \log n)$. |
+| $k < \log_b a$ | $\Theta(n^{\log_b a})$ | potència amb la crida repetida ($a = 2$, $b = 2$, $k = 0$): $\Theta(n)$. |
+
+La intuïció: l'arbre de crides té $\log_b n$ nivells, i al nivell de baix hi ha $a^{\log_b n} = n^{\log_b a}$ crides. La feina de l'arrel és $n^k$. Si $n^k$ és més gran, guanya l'arrel. Si és més petit, guanyen les fulles. Si són iguals, tots els nivells costen el mateix, i com que n'hi ha $\log n$, surt el factor $\log n$.
+
+Recorda que el teorema demana $a \ge 1$ i $b > 1$.
+
+És el **teorema mestre** (a EDA el veuràs amb més detall i demostrat). Pots provar-lo a l'eina «Teorema mestre» de dalt de tot.
+
+<Nota titol="Com fer-lo servir">
+1. Escriu la recurrència: quantes crides ($a$), amb quina mida ($n - c$ o $n/b$), i quant costa la feina de fora de les crides ($\Theta(n^k)$).
+2. Mira si és de substracció o de divisió.
+3. Aplica la taula.
+</Nota>
+
+## Funcions sobre arbres
+
+Amb arbres, la mida dels fills depèn de la forma de l'arbre, i la recurrència és més incòmoda. Però sovint hi ha una manera més fàcil: **comptar per nodes**. Si la funció fa una crida per node i a cada crida fa una feina constant (sense comptar les crides de dins), el cost és $\Theta(n)$. Així són `mida`, `alcada`, `suma` i tots els [recorreguts](/pro2/arbres/recorreguts-d-arbres).
+
+El problema ve quan a cada node es fa una feina que **no** és constant. Per exemple, per saber si un arbre és **equilibrat** (a cada node, les alçades dels dos fills difereixen com a molt en 1):
+
+```cpp
+bool equilibrat(const BinTree<int>& a) {
+    if (a.empty()) return true;
+    bool ee = equilibrat(a.left());
+    bool ed = equilibrat(a.right());
+    int dif = alcada(a.left()) - alcada(a.right());
+    return ee and ed and dif >= -1 and dif <= 1;
+}
+```
+
+A cada node es crida `alcada` sobre els dos fills, i `alcada` recorre tot el subarbre. Per tant, cada node és recorregut per `alcada` una vegada per cada avantpassat que té. En un arbre que és una línia (el cas pitjor), el node de profunditat $p$ té $p$ avantpassats: en total $0 + 1 + \dots + (n-1) = \Theta(n^2)$. (En un arbre equilibrat, cada node té $\Theta(\log n)$ avantpassats, i el cost és $\Theta(n \log n)$.)
+
+<Nota>
+Si escrius `dif >= -1 and dif <= 1 and equilibrat(...) and ...`, el curtcircuit fa que s'aturi en el primer node desequilibrat. En una línia s'atura a l'arrel, però hi ha arbres on igualment fa molta feina de més. Aquí fem sempre les dues crides perquè el cost sigui fàcil de veure.
+</Nota>
+
+Es pot fer en $\Theta(n)$: ho veuràs al [capítol següent](/pro2/eficiencia/millores-d-eficiencia).
+
+## Errors habituals
+
+<Compte titol="Repetir crides amb els mateixos paràmetres">
+`f(n/2) + f(n/2)` costa el doble a **cada nivell**, i això canvia l'ordre del cost, no només una constant. Si necessites el resultat dues vegades, guarda'l.
+</Compte>
+
+<Compte titol="Oblidar la feina de fora de les crides">
+Si cada crida copia un vector, recorre una llista o crida una altra funció lineal, aquesta feina és la $\Theta(n^k)$ de la recurrència. Una funció recursiva amb una sola crida i $n - 1$ pot ser $\Theta(n^2)$ si a cada crida es fa una còpia.
+</Compte>
+
+<Compte titol="Confondre profunditat amb nombre de crides">
+La profunditat de la recursió de `fib(n)` és només $n$, però el nombre de crides és exponencial. El cost és el **nombre total de crides** (per la feina de cadascuna), no la profunditat.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Escriu la recurrència">
+Escriu la recurrència i digues el cost de cada funció ($n$ és el paràmetre o la mida del tros):
+
+```cpp
+// a)
+int f(int n) { if (n <= 1) return 1; return f(n - 1) + 1; }
+
+// b)
+int g(int n) { if (n <= 1) return 1; return g(n / 2) + g(n / 2); }
+
+// c) (v té n elements entre esq i dre)
+int h(const vector<int>& v, int esq, int dre) {
+    if (esq > dre) return 0;
+    int s = 0;
+    for (int i = esq; i <= dre; ++i) s += v[i];
+    return s + h(v, esq + 1, dre);
+}
+
+// d)
+int k(int n) { if (n <= 1) return 1; return k(n - 1) + k(n - 1); }
+```
+
+<Solucio>
+- **a)** $T(n) = T(n-1) + \Theta(1)$. Substracció, $a = 1$, $k = 0$: $\Theta(n)$.
+- **b)** $T(n) = 2T(n/2) + \Theta(1)$. Divisió, $a = 2$, $b = 2$, $k = 0 < \log_2 2 = 1$: $\Theta(n)$. (Escriure `2 * g(n / 2)` ho deixaria en $\Theta(\log n)$.)
+- **c)** $T(n) = T(n-1) + \Theta(n)$ (el bucle recorre el tros). Substracció, $a = 1$, $k = 1$: $\Theta(n^2)$.
+- **d)** $T(n) = 2T(n-1) + \Theta(1)$. Substracció, $a = 2$: $\Theta(2^n)$. Un altre cas on guardar el resultat (`return 2 * k(n - 1);`) ho canvia tot: passaria a $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Una dicotòmica sobre una llista">
+Un company fa una «cerca dicotòmica» sobre una `list` ordenada: a cada pas, avança un iterador fins a l'element del mig del tros (amb `++it`) i continua per la meitat que toca. Escriu-ne la recurrència. És millor que una cerca seqüencial?
+
+<Solucio>
+A cada crida, arribar al mig costa $\Theta(n)$ (cal avançar $n/2$ posicions), i després es fa una crida amb la meitat:
+
+$$
+T(n) = T(n/2) + \Theta(n)
+$$
+
+Divisió amb $a = 1$, $b = 2$, $k = 1 > \log_2 1 = 0$: $\Theta(n)$.
+
+**No és millor** que una cerca seqüencial, que també és $\Theta(n)$ i molt més senzilla. La cerca dicotòmica només val la pena quan es pot anar al mig en temps constant, com en un `vector`. A una llista no hi ha accés directe.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Ordenació per fusió">
+L'**ordenació per fusió** (*mergesort*) ordena un vector així: si té 0 o 1 elements, ja està ordenat; si no, ordena recursivament cada meitat i després les **fusiona** (com a la [fusió de cues](/pro2/estructures-de-dades-lineals/cues)). Escriu-ne la recurrència i el cost. Implementa-la per a un tros `v[e..d-1]`.
+
+<Solucio>
+Dues crides amb la meitat i una fusió lineal:
+
+$$
+T(n) = 2T(n/2) + \Theta(n)
+$$
+
+Divisió amb $a = 2$, $b = 2$, $k = 1 = \log_2 2$: $\Theta(n \log n)$. Intuïtivament: hi ha $\log_2 n$ nivells de crides, i a cada nivell, entre totes les crides, es fusionen $n$ elements.
+
+```cpp
+// Pre: 0 <= e <= d <= v.size(). Post: v[e..d-1] està ordenat (amb els mateixos elements).
+void ordena(vector<int>& v, int e, int d) {
+    if (d - e <= 1) return;
+    int m = (e + d) / 2;
+    ordena(v, e, m);
+    ordena(v, m, d);
+    vector<int> aux;
+    int i = e, j = m;
+    while (i < m and j < d) {
+        if (v[i] <= v[j]) aux.push_back(v[i++]);
+        else aux.push_back(v[j++]);
+    }
+    while (i < m) aux.push_back(v[i++]);
+    while (j < d) aux.push_back(v[j++]);
+    for (int k = 0; k < int(aux.size()); ++k) v[e + k] = aux[k];
+}
+```
+
+Crida inicial: `ordena(v, 0, v.size())`.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Arbres: comptar o recurrència?">
+Digues el cost, en el cas pitjor, de cada funció sobre un arbre binari de $n$ nodes:
+
+1. `mida(a)`.
+2. Una funció que, a cada node, crida `mida` del fill esquerre.
+3. Una funció que només baixa pel fill esquerre fins al final (per trobar el node de més a l'esquerra).
+4. El `preordre` del [capítol de recorreguts](/pro2/arbres/recorreguts-d-arbres), però retornant una llista i concatenant-les amb un bucle que copia la llista del fill esquerre i la del dret.
+
+<Solucio>
+1. $\Theta(n)$: una crida per node, cadascuna amb feina constant.
+2. $\Theta(n^2)$: en un arbre que és una línia cap a l'esquerra, cada node recorre tot el que té a sota. $\Theta(n \log n)$ si l'arbre és equilibrat.
+3. $\Theta(h)$, on $h$ és l'alçada: només es visita un camí. En el cas pitjor (una línia), $\Theta(n)$; en un arbre equilibrat, $\Theta(\log n)$.
+4. $\Theta(n^2)$ en el cas pitjor: cada element es copia una vegada per cada avantpassat. Per això la versió del capítol de recorreguts afegeix a una sola llista passada per referència, i és $\Theta(n)$.
+</Solucio>
+</Exercici>

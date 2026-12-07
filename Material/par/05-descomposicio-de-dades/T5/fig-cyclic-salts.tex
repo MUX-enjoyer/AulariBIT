@@ -1,0 +1,68 @@
+% fig-cyclic-salts.tex — Cyclic: cada thread salta de nt en nt
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.672cm, y=1.26cm,
+  font=\small,
+]
+
+\def\N{14}
+\def\elh{0.55}
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+% Fills (cyclic: 4 threads, 14 elements)
+\foreach \i in {0,...,13} {
+  \pgfmathtruncatemacro{\proc}{mod(\i,4)}
+  \ifnum\proc=0 \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=1 \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=2 \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=3 \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+}
+
+% Grid
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+
+% Index labels a dins
+\foreach \i in {0,...,13} {
+  \pgfmathtruncatemacro{\proc}{mod(\i,4)}
+  \ifnum\proc=0 \node[font=\tiny] at (\i+0.5, 0) {P0};\fi
+  \ifnum\proc=1 \node[font=\tiny] at (\i+0.5, 0) {P1};\fi
+  \ifnum\proc=2 \node[font=\tiny] at (\i+0.5, 0) {P2};\fi
+  \ifnum\proc=3 \node[font=\tiny] at (\i+0.5, 0) {P3};\fi
+}
+
+% Curved arrows showing P0 jumps: 0 -> 4 -> 8 -> 12 -> 16 (fora!)
+\draw[->, >=stealth, thick, P0col!50!black]
+  (2.5, \elh/2+0.05) to[out=60, in=120] (6.5, \elh/2+0.05);
+\draw[->, >=stealth, thick, P0col!50!black]
+  (6.5, \elh/2+0.05) to[out=60, in=120] (10.5, \elh/2+0.05);
+\draw[->, >=stealth, thick, P0col!50!black, dashed]
+  (10.5, \elh/2+0.05) to[out=60, in=120] (14.5, \elh/2+0.05);
+
+% "i >= N" label
+\node[font=\tiny, accentred, anchor=south, overlay] at (14.7, \elh/2+0.25) {$i \geq N$ \textrightarrow{} stop};
+
+% salt = nt label
+\node[font=\footnotesize, anchor=south] at (4.5, \elh/2+0.55) {salt = nt};
+
+% Element indices a sota
+\foreach \i in {0,...,13} {
+  \node[font=\tiny, anchor=north] at (\i+0.5, -\elh/2-0.15) {\i};
+}
+
+% Info
+\node[font=\small, anchor=north] at (\N/2, \elh/2+1.5)
+  {$\text{nt} = 4$: cada thread executa \texttt{i = id, id+4, id+2·4, \ldots}};
+
+\end{tikzpicture}
+\caption*{Cada thread salta de \texttt{nt} en \texttt{nt} elements, fins a sobrepassar N.}
+\label{fig:cyclic-salts}
+\end{figure}

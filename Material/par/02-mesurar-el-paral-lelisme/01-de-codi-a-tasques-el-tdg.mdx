@@ -1,0 +1,54 @@
+---
+titol: "De codi a tasques: el TDG"
+numero: 1
+resum: "Per paral·lelitzar, primer parteixes el programa en tasques. Si les dibuixes com a nodes i les dependències com a arestes, obtens un TDG, i amb ell calcules $T_1$, $T_\\infty$ i el camí crític."
+estat: esborrany
+paginaPdf: 7
+autors:
+  - roger-bitlloch
+---
+
+## Abstracció del codi en tasques
+
+Per evitar els problemes del tema 1 a l'hora de paral·lelitzar, és clau entendre el codi i identificar quines parts es poden executar en paral·lel i quines han d'executar-se abans que d'altres.
+
+Per fer-ho, abstraurem el programa en tasques:
+
+<Definicio terme="Tasca">Una unitat lògica de treball dins del programa. Pot correspondre a una funció, un bucle o un fragment de codi que es pugui executar de manera independent sense modificar dades que no li pertanyen.</Definicio>
+
+Aquesta abstracció en tasques **definirà l'estratègia de paral·lelització** i ens permetrà separar la lògica global del programa en parts manejables per analitzar:
+
+- el temps d'execució de cada tasca,
+- les dependències,
+- i els possibles conflictes (accés concurrent a dades compartides).
+
+## Construcció d'un Task Dependence Graph (TDG)
+
+Quan representem les tasques del nostre programa com a **nodes** i les dependències de dades entre tasques com a **arestes**, obtenim un **Task Dependence Graph (TDG)**.
+
+- Cada **node** representa una tasca.
+- Les tasques indiquen el **temps d'execució**. El temps de cada node ens ajudarà a detectar **colls d'ampolla** i a fer una millor repartició de la càrrega de treball.
+- Les **arestes** indiquen **dependències de dades**. Una tasca no pot començar fins que les tasques predecessores han acabat.
+- Cada CPU només pot executar **una tasca** alhora.
+
+<DibuixTdg nodes={[['A', 4, 1, 0], ['B', 3, 0, 1], ['C', 3, 1, 1], ['D', 6, 2, 1], ['E', 1, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} peu="Exemple d'un TDG. El número de sota és el temps de cada tasca: A (4) ha d'acabar abans que B, C i D, i E (1) espera que acabin totes tres." />
+
+## T₁, T∞ i el camí crític
+
+Un cop construït el TDG, el podem utilitzar per analitzar fàcilment l'estratègia de paral·lelització:
+
+- $T_P$: temps d'execució si usem $P$ processadors (respectant dependències).
+- $T_1$: temps d'execució seqüencial. Per calcular-lo sumem els temps d'execució de **totes** les tasques.
+- $T_\infty$: temps d'execució *mínim* que podem aconseguir amb aquesta estratègia (com si tinguéssim tants processadors com volguéssim). Per calcular-lo mirarem la durada del **camí crític** del TDG: el camí més llarg des d'una tasca inicial fins a una de final.
+
+<DibuixTdg miniatura nodes={[['A', 4, 1, 0], ['B', 3, 0, 1], ['C', 3, 1, 1], ['D', 6, 2, 1], ['E', 1, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} critic={['A', 'D', 'E']} apaga peu="El camí crític de l'exemple és A → D → E: 4 + 6 + 1 = 11. Encara que tinguis infinits processadors, no acabaràs abans de 11." />
+
+A l'exemple:
+
+$$
+T_1 = 4 + 3 + 3 + 6 + 1 = 17 \qquad\qquad T_\infty = 4 + 6 + 1 = 11
+$$
+
+<Compte>$T_\infty$ és el camí **més llarg** (sumant els temps), no el que té més nodes. Si escurces una tasca que no és al camí crític, $T_\infty$ no canvia.</Compte>
+
+<IdeaClau>El TDG et diu què pot anar alhora i què no. $T_1$ és tota la feina; $T_\infty$, el camí crític, és el temps mínim que pots aconseguir amb aquesta descomposició.</IdeaClau>

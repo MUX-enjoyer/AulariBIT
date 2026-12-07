@@ -1,0 +1,5 @@
+numero: 1
+titol: "Introducció al paral·lelisme"
+resum: "Per què els ordinadors d'avui tenen molts nuclis i què vol dir fer-los treballar alhora. Veuràs els models d'execució, els elements que hi intervenen i els dos grans problemes: les dependències i la concurrència."
+pdf: par-teoria.pdf
+pagines: 7

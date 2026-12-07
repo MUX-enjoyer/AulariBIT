@@ -1,0 +1,247 @@
+---
+titol: "Còpia, assignació i destructora"
+numero: 4
+resum: "Comprova que saps quina de les tres operacions s'executa a cada línia, què fa la còpia per defecte quan un atribut és un punter, i com s'escriu l'assignació d'una classe que crea dades amb `new`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Quina s'executa?">
+Dins d'un bloc hi ha aquestes línies de la classe `Caixa`.
+Relaciona cada una amb l'operació que s'executa.
+
+<Grup nom="constructora">
+`Caixa a(3);`
+</Grup>
+
+<Grup nom="copia">
+`Caixa b = a;`
+</Grup>
+
+<Grup nom="assignacio">
+`b = a;`
+</Grup>
+
+<Grup nom="destructora">
+El final del bloc (`}`)
+</Grup>
+
+<Peca va="constructora">
+La constructora `Caixa(int x)`
+
+<Explicacio si="copia">
+Totes dues línies creen una caixa nova. Quina de les dues la fa a partir d'un enter, i quina a partir d'una altra caixa?
+</Explicacio>
+
+<Explicacio>
+Busca la línia que crea una caixa nova a partir d'un enter.
+</Explicacio>
+</Peca>
+
+<Peca va="copia">
+La constructora de còpia
+
+<Explicacio si="assignacio">
+A `b = a;`, `b` ja existia d'abans. Una constructora, quan s'executa?
+</Explicacio>
+
+<Explicacio si="constructora">
+`Caixa a(3)` crea una caixa a partir d'un enter, no d'una altra caixa.
+</Explicacio>
+
+<Explicacio>
+Busca la línia que crea una caixa nova a partir d'una altra caixa.
+</Explicacio>
+</Peca>
+
+<Peca va="assignacio">
+L'assignació, `operator=`
+
+<Explicacio si="copia">
+Porta un `=`, però també el tipus al davant: `b` no existia fins a aquesta línia.
+Es pot assignar a un objecte que encara no existeix?
+</Explicacio>
+
+<Explicacio>
+Una assignació canvia el contingut d'un objecte que **ja existia**.
+</Explicacio>
+</Peca>
+
+<Peca va="destructora">
+La destructora `~Caixa()`
+
+<Explicacio>
+La destructora no la crides mai tu: C++ la crida sola. En quin moment?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+| Línia | Què s'executa |
+|---|---|
+| `Caixa a(3);` | La constructora: una caixa nova a partir d'un enter |
+| `Caixa b = a;` | La constructora de còpia: una caixa **nova**, còpia de `a`. Porta `=`, però `b` es crea aquí |
+| `b = a;` | L'assignació: `b` ja existia, i passa a ser una còpia de `a` |
+| `}` | La destructora de cada caixa del bloc, que deixa d'existir |
+
+La pista és el tipus del davant: si hi és, s'està creant un objecte nou.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="La còpia per defecte">
+Si la classe `Caixa` **no** definís la constructora de còpia, com quedaria la memòria després d'aquestes dues línies?
+
+```cpp
+Caixa a(3);
+Caixa b = a;
+```
+
+<Opcio bona>
+<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['caixes', 'dades']} alt="Els punters dada de a i de b apunten al mateix enter, que val 3." />
+</Opcio>
+
+<Opcio>
+<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'y' }]} heap={[{ id: 'x', valor: 3 }, { id: 'y', valor: 3 }]} titols={['caixes', 'dades']} alt="Cada caixa apunta al seu enter; tots dos valen 3." />
+
+<Explicacio>
+Això és el que fa la constructora de còpia de la regla dels tres, amb un `new`.
+La còpia per defecte copia cada atribut tal com és. Què és `dada`: l'enter o un punter?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: null }]} heap={[{ id: 'x', valor: 3 }]} titols={['caixes', 'dades']} alt="a.dada apunta a un 3; b.dada val nullptr." />
+
+<Explicacio>
+La còpia per defecte no deixa cap atribut buit: en copia el valor.
+Quin valor té `a.dada`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La còpia per defecte copia els atributs un per un. `dada` és un punter: es copia **l'adreça**, no l'enter, i les dues caixes es queden compartint la mateixa dada.
+
+El problema arriba quan una de les dues es destrueix. Si la classe té destructora però no constructora de còpia:
+
+<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['caixes', 'dades']} peu="Després de Caixa b = a; una sola dada per a dues caixes." />
+
+<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['caixes', 'dades']} peu="b deixa d'existir i la seva destructora fa delete b.dada: a.dada es queda apuntant a una dada alliberada." />
+
+`a` es queda amb un punter penjant, i quan `a` deixi d'existir, la seva destructora alliberarà la mateixa dada per segona vegada.
+Per això cal la constructora de còpia, que fa un enter nou per a `b`.
+</Justificacio>
+</Tria>
+
+<Omple
+	titol="L'assignació de la Caixa"
+	codi={`Caixa& operator=(const Caixa& c) {
+    if (___) {
+        delete ___;
+        dada = new int(___);
+    }
+    return ___;
+}`}
+>
+Completa l'assignació de la `Caixa`.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`this != &c`
+
+<Explicacio>
+Aquesta condició diu si el paràmetre implícit i `c` són objectes diferents. On cal saber-ho?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`dada`
+
+<Explicacio si="3">
+Vols copiar el valor de `c`. `dada` és el punter del paràmetre implícit, i la seva dada l'acabes d'alliberar.
+</Explicacio>
+
+<Explicacio>
+`dada` és el punter del paràmetre implícit. Quina dada seva cal treure abans de copiar?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`*c.dada`
+
+<Explicacio si="2">
+`delete` necessita un punter, i `*c.dada` és un enter.
+</Explicacio>
+
+<Explicacio>
+`*c.dada` és el valor que guarda `c`. On es fa servir per crear la dada nova?
+</Explicacio>
+</Peca>
+
+<Peca va="4">
+`*this`
+
+<Explicacio>
+`*this` és el paràmetre implícit sencer. Què retorna l'assignació?
+</Explicacio>
+</Peca>
+
+<Peca>
+`this == &c`
+
+<Explicacio si="1">
+Amb `==`, el bloc només s'executaria quan es fa `a = a`.
+Quan cal alliberar i copiar, de fet?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició és certa quan el paràmetre implícit i `c` són el mateix objecte. On es fa servir una condició, en aquesta funció?
+</Explicacio>
+</Peca>
+
+<Peca>
+`c.dada`
+
+<Explicacio si="2">
+Alliberar la dada de `c` deixaria `c` amb un punter penjant, i la dada vella del paràmetre implícit es quedaria sense alliberar.
+De qui és la dada que cal treure?
+</Explicacio>
+
+<Explicacio si="3">
+`c.dada` és una adreça. Per fer un enter nou, què vols copiar: l'adreça o el valor que hi ha a l'altra banda?
+</Explicacio>
+
+<Explicacio>
+`c.dada` és el punter de `c`, no el del paràmetre implícit.
+</Explicacio>
+</Peca>
+
+<Peca>
+`this`
+
+<Explicacio si="4">
+`this` és un **punter** al paràmetre implícit, i la funció retorna una `Caixa&`, no un `Caixa*`.
+Com arribes a l'objecte a partir del punter?
+</Explicacio>
+
+<Explicacio>
+`this` és un punter al paràmetre implícit. Mira on la funció necessita l'objecte i no el punter.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+```cpp
+Caixa& operator=(const Caixa& c) {
+    if (this != &c) {
+        delete dada;
+        dada = new int(*c.dada);
+    }
+    return *this;
+}
+```
+
+- `this != &c`: només es copia si són objectes diferents. Amb `a = a`, alliberar primer i copiar després llegiria una dada ja alliberada.
+- `delete dada`: la dada vella del paràmetre implícit s'allibera abans de perdre'n el punter (si no, fuita).
+- `new int(*c.dada)`: un enter nou amb el **valor** de `c`. Cada caixa té el seu.
+- `return *this`: la funció retorna el paràmetre implícit (l'objecte, no el punter `this`).
+</Justificacio>
+</Omple>

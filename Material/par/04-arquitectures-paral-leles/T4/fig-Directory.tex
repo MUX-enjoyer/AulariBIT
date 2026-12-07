@@ -1,0 +1,43 @@
+% fig-Directory.tex — Figura de Directory (punt-a-punt)
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth, scale=0.9, every node/.style={transform shape},
+    core/.style={draw, thick, rounded corners=4pt, fill=lightblue,
+      minimum width=1.6cm, minimum height=0.7cm,
+      font=\small\bfseries, text=codeblue},
+    cache/.style={draw, fill=lightblue!25, rounded corners=2pt,
+      minimum width=1.6cm, minimum height=0.45cm,
+      font=\scriptsize\bfseries, text=codeblue},
+    dir/.style={draw, thick, rounded corners=4pt, fill=lightyellow,
+      minimum width=2.2cm, minimum height=0.7cm,
+      font=\small\bfseries, text=codeblue},
+    mem/.style={draw, thick, rounded corners=4pt, fill=lightgreen,
+      minimum width=2.8cm, minimum height=0.8cm,
+      font=\small\bfseries, text=accentgreen!80!black},
+    p2p/.style={->, thick, color=accentgreen, line width=1pt},
+    conn/.style={thick, color=codeblue!60},
+  ]
+  \node[core] (dA) at (-3.2, 2.4) {Core A};
+  \node[core] (dB) at (0, 2.4) {Core B};
+  \node[core] (dC) at (3.2, 2.4) {Core C};
+  \node[cache, below=0.15cm of dA] (dcA) {Caché A};
+  \node[cache, below=0.15cm of dB] (dcB) {Caché B};
+  \node[cache, below=0.15cm of dC] (dcC) {Caché C};
+  \node[dir] (dirN) at (0, 0.3) {Directori};
+  \node[mem] (memD) at (0, -1.1) {Memòria principal};
+  \draw[conn, ->] ([xshift=-2pt]dirN.south) -- ([xshift=-2pt]memD.north);
+  \draw[conn, <-] ([xshift=2pt]dirN.south) -- ([xshift=2pt]memD.north);
+  % A
+  \draw[p2p] ([xshift=-3pt]dcA.south) -- ([xshift=-3pt,yshift=-3pt]dcA.south |- dirN.west) -- ([yshift=-3pt]dirN.west);
+  \draw[p2p,<-] ([xshift=3pt]dcA.south) -- ([xshift=3pt,yshift=3pt]dcA.south |- dirN.west) -- ([yshift=3pt]dirN.west);
+  % B
+  \draw[p2p] ([xshift=-2pt]dcB.south) -- ([xshift=-2pt]dcB.south |- dirN.north);
+  \draw[p2p,<-] ([xshift=2pt]dcB.south) -- ([xshift=2pt]dcB.south |- dirN.north);
+  % C
+  \draw[p2p] ([xshift=3pt]dcC.south) -- ([xshift=3pt,yshift=-3pt]dcC.south |- dirN.east) -- ([yshift=-3pt]dirN.east);
+  \draw[p2p,<-] ([xshift=-3pt]dcC.south) -- ([xshift=-3pt,yshift=3pt]dcC.south |- dirN.east) -- ([yshift=3pt]dirN.east);
+  \node[font=\footnotesize\itshape, color=accentgreen] at (0, -2.1) {Només els nodes implicats reben missatges};
+\end{tikzpicture}
+\label{fig:directory}
+\end{figure}

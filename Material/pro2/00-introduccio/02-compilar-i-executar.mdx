@@ -1,0 +1,362 @@
+---
+titol: "Compilar i executar"
+numero: 2
+resum: "Del codi C++ a l'executable: compilar, enllaçar i executar. També aprendràs a provar-lo amb fitxers, redireccions i `diff`."
+estat: revisat
+autors:
+  - roger-bitlloch
+---
+
+## En què consisteix compilar
+
+El processador només entén **codi màquina**: instruccions binàries molt simples (copia aquest valor a un registre, suma dos registres, salta a aquesta adreça) i diferents per a cada arquitectura (x86-64, ARM…).
+En canvi, nosaltres escrivim el codi en C++, un llenguatge pensat perquè l'entenguin les persones.
+
+Per poder executar el programa, primer cal traduir-lo a codi màquina. Aquesta traducció la fa un programa: el **compilador**.
+
+C++ és un llenguatge **compilat**: la traducció es fa una vegada, abans d'executar, i en surt un fitxer **executable**: el programa en codi màquina.
+
+<Nota titol="Compilat o interpretat">
+Altres llenguatges, com Python, són **interpretats**: el programa es va traduint a mesura que s'executa.
+</Nota>
+
+El compilador que farem servir, `g++`, llegeix el teu codi i, per arribar a l'executable, fa dues feines diferents: **compilar** i **enllaçar**.
+*Sovint es diu «compilar» a tot el procés, però en sentit estricte és només la primera feina.*
+
+### 1. Compilar
+
+<DibuixCompilacio pas="compilar" peu="Primer pas: compilar. De `prog.cc` en surt `prog.o`, i els `#include` hi copien les capçaleres." />
+
+**Compilar** consisteix en agafar un **fitxer font** `.cc` i traduir-lo a codi màquina.
+Per fer-ho cal executar aquesta comanda, que crea un `.o` amb el mateix nom que el `.cc`:
+
+```bash
+g++ -c <fitxer.cc>
+```
+
+El compilador per dins ho fa en tres fases: **preprocessar**, **comprovar** i **traduir**.
+
+#### 1.1. Preprocessar
+
+Les línies `#include` del principi del programa indiquen quines biblioteques i fitxers externs fas servir.
+Per saber **com són** les funcions i els objectes que en fas servir (com es diuen, quins paràmetres reben, què retornen), el compilador consulta les seves **capçaleres** o *headers*: fitxers que descriuen les funcions, però que no en porten el codi.
+
+- *`cout`, per exemple, el descriu la capçalera `<iostream>`, que forma part de la **biblioteca estàndard**, el conjunt de codi que ve amb el compilador.*
+
+En preprocessar, el compilador busca cada línia `#include` i la substitueix pel contingut sencer de la capçalera.
+Així, en la fase següent, el compilador ja sabrà com és cada funció i objecte que fa servir el codi, i podrà comprovar que s'utilitzen correctament.
+
+#### 1.2. Comprovar
+
+Amb les capçaleres ja copiades, el compilador llegeix el codi de dalt a baix i revisa que es compleixin les regles del llenguatge: que la sintaxi és correcta, que els tipus encaixen i que tot el que fas servir està ben declarat.
+- *Com que ja sap com és `cout`, pot comprovar que l'estàs fent servir bé.*
+
+Aquí és quan salten els **errors de compilació**: si alguna cosa no compleix les regles, el compilador s'atura i t'avisa amb un error.
+
+#### 1.3. Traduir
+
+Un cop comprovat que el codi està ben escrit, el compilador el tradueix a instruccions de codi màquina.
+
+En surt un **fitxer objecte**, `.o`, amb les funcions del `.cc` ja traduïdes.
+
+**Alerta:** aquest `.o` encara no es pot executar. El codi de les funcions i objectes que vénen de fora és en altres fitxers. Les capçaleres només deien com s'utilitzen, perquè el compilador pogués fer la comprovació.
+
+- *El codi de `cout` no hi és. Al seu lloc, el compilador hi deixa un forat: una **referència indefinida** (*undefined reference*), que vol dir «aquí va `cout`; ja em diran on és el codi».*
+
+Els forats només es poden omplir quan se sap on són tots els trossos. D'això se n'encarrega el pas següent: **enllaçar**.
+
+### 2. Enllaçar
+
+<DibuixCompilacio pas="enllacar" peu="Segon pas: enllaçar. `prog.o` s'ajunta amb la biblioteca estàndard i amb els altres fitxers `.o` del programa." />
+
+**Enllaçar** és ajuntar el teu `.o` amb la biblioteca estàndard (on hi ha el codi ja compilat de `cout`, `string`, `vector`…) i amb els altres fitxers `.o` que necessiti, per fer-ne l'**executable**: un sol fitxer amb tot el codi.
+
+Ho fa el ***linker***, que `g++` crida automàticament quan li dones fitxers `.o`:
+
+```bash
+g++ -o <executable> <fitxers.o>
+```
+
+La seva feina és omplir les referències indefinides que han deixat els `.o` amb l'adreça del codi que els correspon.
+
+Per saber com omplir-les, cada `.o` porta una **taula de símbols** amb dues llistes:
+
+- els noms que **defineix**: les seves funcions i variables globals;
+- els noms que **necessita** d'altres fitxers: les seves referències indefinides.
+
+Per a cada nom que necessita un `.o`, el *linker* busca quin altre fitxer el defineix, i omple el forat amb l'adreça on es troba el codi.
+
+Si un nom que es necessita no es defineix enlloc, el *linker* no pot omplir el forat i dona l'error `undefined reference`. El fitxer s'havia compilat bé, però en ajuntar-ho tot hi falta una peça.
+
+<DibuixCompilacio pas="executable" miniatura peu="Ja tenim l'executable, `prog.exe`. Compiles cada cop que canvies el codi; executes tantes vegades com vulguis." />
+
+## Compilació a la pràctica amb `g++`
+
+Ja hem vist una comanda per a cada pas:
+
+```bash
+g++ -c <fitxer.cc>                # compilar: crea fitxer.o
+g++ -o <executable> <fitxers.o>   # enllaçar: crea l'executable
+```
+
+Però a la comanda d’enllaçar també li pots donar fitxers `.cc` directament.
+Llavors `g++` fa els dos passos seguits: primer compila cada `.cc` en un `.o` temporal (que no queda a la carpeta) i després ho enllaça tot.
+
+Per això la forma general és aquesta:
+```bash
+g++ [opcions] -o <executable> <fitxers>
+```
+
+| Part | Què és |
+|---|---|
+| `g++` | La comanda de GCC per compilar i enllaçar programes C++. |
+| `[opcions]` | Com ha de compilar: quina versió del llenguatge, quins avisos, si ha d'afegir informació per depurar…<br />Cada opció comença amb `-` i l'ordre entre elles no importa. |
+| `-o <executable>` | El nom del fitxer executable que es crearà. <br /> Compte: si ja existeix se sobreescriu. |
+| `<fitxers>` | Els fitxers font `.cc` que cal compilar i els `.o` que cal enllaçar. Es poden barrejar. |
+
+<DibuixCompilacio ordres peu="La comanda de cada pas. Amb una de sola, `g++ -o prog.exe prog.cc`, fas els dos primers de cop." />
+
+Amb molts fitxers, convé fer els dos passos per separat, perquè així només recompiles el que has canviat. Ho veuràs al capítol següent amb el Makefile.
+
+- *Si `g++` no diu res, ha anat bé. Si falla, surten errors i no tens un executable nou. Per tant si ja n'hi havia un de vell, encara hi serà.*
+
+<Nota titol="Les opcions de compilació">
+Les més habituals són aquestes:
+
+| Opció | Què fa |
+|---|---|
+| `-c` | Només compila: fa el `.o` i no enllaça. |
+| `-o <nom>` | Posa nom al fitxer que es crea. |
+| `-std=c++17` | Tria la versió 17 del llenguatge. |
+| `-Wall -Wextra` | Activen gairebé tots els avisos (*warnings*): <br />variables sense usar o no inicialitzades, funcions que no retornen res, assignacions dins d'un `if`… |
+| `-g` | Hi afegeix informació per depurar (amb `gdb`, per exemple). |
+| `-O2` | Optimitza: el programa va més ràpid, però tarda més a compilar i costa més de depurar. |
+
+
+Per exemple el conegut [jutge.org](https://jutge.org/documentation/compilers/PRO2) compila amb aquestes:
+
+```
+-g3 -D_GLIBCXX_DEBUG -Wall -Wextra -Werror -Wno-sign-compare
+-std=c++17 -fno-extended-identifiers
+```
+
+| Opció | Què fa |
+|---|---|
+| `-g3` | Informació de depuració completa, macros incloses. |
+| `-D_GLIBCXX_DEBUG` | Defineix la macro `_GLIBCXX_DEBUG`, que activa la versió vigilada de la biblioteca estàndard. Si accedeixes a un vector fora de rang o fas servir un iterador que ja no és vàlid, el programa s'atura amb un missatge en lloc de fer coses rares. |
+| `-Wall -Wextra` | Activen gairebé tots els avisos |
+| `-Werror` | Converteix els avisos en errors: si el teu codi té un *warning*, al Jutge no compila. |
+| `-Wno-sign-compare` | Treu l'avís de comparar un enter amb signe i un sense (el típic `i < v.size()`). |
+| `-std=c++17` | C++17. |
+| `-fno-extended-identifiers` | No deixa posar caràcters de fora de l'ASCII <br /> (accents, `ç`…) als noms de variables i funcions. |
+
+</Nota>
+
+<Compte titol="Tots els .o amb les mateixes opcions">
+Algunes opcions, com `-D_GLIBCXX_DEBUG`, canvien com és per dins la biblioteca estàndard.
+Si enllaces un `.o` compilat amb aquesta opció i un altre sense, cadascun creu que un vector és d'una manera diferent, i el programa pot petar sense cap motiu aparent.
+Per evitar-ho compila-ho tot amb les mateixes opcions.
+</Compte>
+
+## Executar
+
+**Executar** és activar el fitxer executable perquè l'ordinador en segueixi les instruccions i en surti el resultat.
+
+<DibuixCompilacio pas="resultat" peu="Últim pas: executar `prog.exe` i obtenir-ne el resultat." />
+
+Per tal d'executar un fitxer cal escriure:
+```bash
+./<executable>
+```
+
+El `./` és el **camí** fins al fitxer: el `.` vol dir «la carpeta on ets» i la `/` separa la carpeta del nom.
+
+- Així, `./prog.exe` vol dir «el fitxer `prog.exe` d'aquesta carpeta». <br /> Si en canvi escrius `prog.exe` sol, el terminal el busca només a les carpetes del sistema, no el trobarà i respondrà amb `command not found`.
+
+Si l'executable és en una altra carpeta, el pots executar posant-hi el seu camí:
+
+```bash
+sessio1/prog.exe   # el prog.exe de la subcarpeta sessio1
+```
+
+<Nota titol="A cada sistema">
+A macOS s'escriu igual: `./prog.exe`.
+En canvi a la PowerShell de Windows, la barra va al revés: `.\prog.exe`.
+</Nota>
+
+Si escrius les dades a mà, pots acabar l'entrada amb `Ctrl+D` (a Windows, `Ctrl+Z` i Retorn) així el programa rep «final de fitxer» i el `while (cin >> x)` s'acaba.
+
+Si el programa s'ha penjat, per exemple en un bucle infinit, el pots aturar amb `Ctrl+C`.
+
+## Redireccions
+
+Fins ara, cada vegada que proves el programa has d'escriure les dades a mà. Amb les redireccions pots fer que les llegeixi d'un fitxer i que escrigui el resultat en un altre, i així no cal que hagis d'escriure les dades d'entrada cada vegada.
+
+### Els tres canals
+
+Tot programa que engegues des del terminal té tres canals oberts des del primer moment:
+
+| Canal | Número | En C++ | Per defecte va a… |
+|---|---|---|---|
+| Entrada estàndard (*stdin*) | 0 | `cin` | el teclat |
+| Sortida estàndard (*stdout*) | 1 | `cout` | la pantalla |
+| Sortida d'errors (*stderr*) | 2 | `cerr` | la pantalla |
+
+El programa no sap què hi ha a l'altra banda de cada canal: `cin >> x` llegeix del canal 0, i prou. Qui decideix on va connectat cada canal és el terminal, **abans** d'engegar el programa. 
+Una **redirecció** és demanar-li que connecti un canal a un fitxer en lloc del teclat o la pantalla. El codi no canvia gens.
+
+<Figura peu="`./prog.exe < prog.in > prog.out`: el canal 0 llegeix de `prog.in` i l'1 escriu a `prog.out`. El 2 continua anant a la pantalla.">
+	<svg viewBox="0 0 464 146" width="464" role="img" aria-label="El fitxer prog.in entra a prog.exe pel canal 0, cin. El programa escriu a prog.out pel canal 1, cout. El canal 2, cerr, va a la pantalla.">
+		<defs>
+			<marker id="r0-punta2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="5" y="26" width="90" height="34" />
+		<text class="f-text" x="50" y="43">prog.in</text>
+		<line class="f-linia" x1="95" y1="43" x2="175" y2="43" marker-end="url(#r0-punta2)" />
+		<text class="f-etiqueta" x="135" y="16">0 · cin</text>
+		<rect class="f-ressalt" x="177" y="26" width="100" height="34" />
+		<text class="f-text-ressalt" x="227" y="43">prog.exe</text>
+		<line class="f-linia" x1="277" y1="43" x2="357" y2="43" marker-end="url(#r0-punta2)" />
+		<text class="f-etiqueta" x="317" y="16">1 · cout</text>
+		<rect class="f-caixa" x="359" y="26" width="100" height="34" />
+		<text class="f-text" x="409" y="43">prog.out</text>
+		<line class="f-linia" x1="227" y1="60" x2="227" y2="104" marker-end="url(#r0-punta2)" />
+		<text class="f-etiqueta" x="266" y="86">2 · cerr</text>
+		<rect class="f-caixa" x="177" y="106" width="100" height="34" />
+		<text class="f-text" x="227" y="123">pantalla</text>
+	</svg>
+</Figura>
+
+### Llegir d'un fitxer: `<`
+
+```bash
+./prog.exe < prog.in
+```
+
+Ara `cin` llegeix de `prog.in`. Quan el fitxer s'acaba, `cin` arriba al final igual que quan prems `Ctrl+D`. La sortida continua apareixent a la pantalla.
+
+Un exemple, amb un programa que suma tots els nombres de l'entrada:
+
+```cpp
+#include <iostream>
+using namespace std;
+
+int main() {
+    int x, suma = 0;
+    while (cin >> x) suma += x;
+    cout << "Suma: " << suma << endl;
+}
+```
+
+```bash
+$ cat prog.in
+3 5
+10 2
+$ ./prog.exe < prog.in
+Suma: 20
+```
+
+### Escriure a un fitxer: `>` i `>>`
+
+```bash
+./prog.exe > prog.out
+```
+
+Tot el que el programa escriu amb `cout` va a `prog.out`, i a la pantalla no surt res. Si el fitxer no existeix, es crea. Si existeix, **es buida primer**.
+
+Amb `>>` la sortida s'afegeix al final del fitxer, en lloc de buidar-lo:
+
+```bash
+./prog.exe < prova1.in >  totes.out   # totes.out només té la sortida de la prova 1
+./prog.exe < prova2.in >> totes.out   # ara té la de la 1 i, a sota, la de la 2
+```
+
+### Les dues coses alhora
+
+```bash
+./prog.exe < prog.in > prog.out
+```
+
+Llegeix de `prog.in` i escriu a `prog.out`. L'ordre de les redireccions no importa: `./prog.exe > prog.out < prog.in` fa el mateix.
+
+### Els errors a part: `2>`
+
+`cerr` escriu al canal 2, i `>` no el toca. Per això els missatges que escrius amb `cerr` (i els de `_GLIBCXX_DEBUG` quan el programa peta) continuen sortint per pantalla encara que redirigeixis la sortida, i no embruten el fitxer que després compararàs. Si els vols en un fitxer, `2>`:
+
+```cpp
+cerr << "llegit: " << x << endl;   // una traça per depurar
+```
+
+```bash
+./prog.exe < prog.in > prog.out              # la traça surt per pantalla; prog.out queda net
+./prog.exe < prog.in > prog.out 2> traca.txt # la traça va a traca.txt
+```
+
+El Jutge només mira la sortida estàndard. Si depures amb `cerr`, una traça oblidada no et farà fallar la prova (però alenteix el programa: treu-la quan acabis).
+
+### Connectar dos programes: `|`
+
+La canonada (*pipe*) connecta la sortida d'un programa amb l'entrada del següent, sense cap fitxer entremig:
+
+```bash
+echo "3 5 10 2" | ./prog.exe      # unes dades ràpides sense crear cap fitxer
+./prog.exe < prog.in | less       # una sortida llarga, pàgina a pàgina
+```
+
+<Compte titol="El > esborra el fitxer">
+`> fitxer` buida el fitxer **abans** que el programa comenci. Si t'equivoques i escrius `./prog.exe > prog.in`, has perdut les dades de prova. Fes servir noms diferents per a l'entrada (`.in`) i la sortida (`.out`).
+</Compte>
+
+## Comparar amb el resultat esperat
+
+A tots els exercicis hi haurà jocs de proves amb un fitxer amb la sortida esperada. Pots comparar la teva sortida amb l'esperada fàcilment amb la comanda `diff`:
+
+```bash
+./prog.exe < prog.in > prog.out
+diff prog.out esperat.out
+```
+
+Si `diff` no escriu res, les dues sortides són idèntiques.
+Si escriu línies, són les que difereixen (`<` és la teva, `>` l'esperada).
+
+## Tot en una línia
+
+Pots posar diverses comandes a la mateixa línia amb `&&`: la segona només s'executa si la primera ha anat bé. Així, si hi ha errors de compilació, no proves l'executable vell.
+
+```bash
+# compilar i enllaçar
+g++ -c prog.cc && g++ -o prog.exe prog.o
+
+# executar i comparar
+./prog.exe < prog.in > prog.out && diff prog.out esperat.out
+
+# tot
+g++ -o prog.exe prog.cc && ./prog.exe < prog.in > prog.out && diff prog.out esperat.out
+```
+
+És la línia que repetiràs mil vegades: amb la fletxa amunt del terminal la recuperes.
+
+## Empaquetar fitxers
+
+Per lliurar diversos fitxers junts es fa un `.tar`: un sol fitxer que en conté d'altres.
+No els comprimeix, només els ajunta.
+
+```bash
+# crea el tar amb els fitxers que li diguis (c = create, f = file)
+tar cf <paquet.tar> <fitxers>
+
+# crea el tar amb tot el que hi ha a la carpeta
+tar cf <paquet.tar> *
+
+# extreu els fitxers del tar (x = extract, f = file)
+tar xf <paquet.tar>
+```
+
+## Quan hi ha molts fitxers
+
+Escriure a mà totes aquestes comandes es fa pesat però amb dos o tres fitxers encara es pot fer.
+Amb deu, recordar quins has canviat i quins `.o` cal refer és una liada.
+
+Això ho podem simplificar fent un **`Makefile`**, un fitxer on apuntes com es fa cada cosa i de què depèn, i la comanda `make` només refà el que ha canviat.

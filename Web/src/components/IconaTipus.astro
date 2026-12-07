@@ -1,0 +1,49 @@
+---
+// Icona del tipus de capítol: teoria (document) o amb figures interactives (controls lliscants).
+// Surt a la barra del temari i als quadres de la pàgina de l'assignatura.
+import type { Capitol } from '../lib/contingut';
+
+interface Props {
+	capitol: Capitol;
+}
+
+const { capitol } = Astro.props;
+const interactiu = capitol.entrada.data.interactius.length > 0;
+const text = interactiu ? 'Amb figures interactives' : 'Teoria';
+---
+
+<span class:list={['icona-tipus', { 'amb-interactius': interactiu }]} title={text}>
+	{
+		interactiu ? (
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+				<circle cx="15" cy="7" r="2" />
+				<circle cx="9" cy="17" r="2" />
+			</svg>
+		) : (
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M6 3h8l4 4v14H6z M9 11h6M9 15h6" />
+			</svg>
+		)
+	}
+	<span class="ocult">{text}</span>
+</span>
+
+<style>
+	.icona-tipus {
+		display: inline-flex;
+		color: var(--tinta-suau);
+	}
+	.amb-interactius {
+		color: var(--accent-text);
+	}
+	svg {
+		width: 1.15rem;
+		height: 1.15rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>

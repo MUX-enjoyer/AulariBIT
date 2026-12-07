@@ -1,0 +1,213 @@
+---
+titol: "Models d'execució"
+numero: 1
+resum: "Comprova que saps distingir els models d'execució a partir de situacions reals, que la concurrència no accelera i que paral·lelitzar mai no pot canviar el resultat."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Quin model és?">
+Relaciona cada model d'execució amb la situació que el fa servir.
+
+<Grup nom="multiproces">
+Multiprocés
+</Grup>
+
+<Grup nom="concurrent">
+Concurrent
+</Grup>
+
+<Grup nom="sequencial">
+Seqüencial
+</Grup>
+
+<Grup nom="parallel">
+Paral·lel
+</Grup>
+
+<Grup nom="serie">
+Sèrie
+</Grup>
+
+<Peca va="concurrent">
+Un portàtil d'un sol nucli on escoltes música mentre escrius.
+
+<Explicacio si="parallel">
+Per anar en paral·lel calen diverses CPUs, i aquí només n'hi ha una.
+Com pot ser que la música i l'editor semblin anar alhora?
+</Explicacio>
+
+<Explicacio si="multiproces">
+Hi ha dos programes, sí, però quantes CPUs?
+El multiprocés en necessita més d'una.
+</Explicacio>
+
+<Explicacio>
+Una sola CPU i dos programes que semblen anar alhora. Com s'ho fa?
+</Explicacio>
+</Peca>
+
+<Peca va="serie">
+Un script que compila tres projectes, un rere l'altre.
+
+<Explicacio si="sequencial">
+El seqüencial és **un sol** programa. Aquí n'hi ha tres, encara que vagin seguits.
+</Explicacio>
+
+<Explicacio si="concurrent">
+Al concurrent, els programes s'alternen a trossets.
+Aquí, cada projecte no comença fins que l'anterior ha acabat.
+</Explicacio>
+
+<Explicacio>
+Diversos programes, una CPU, i cap no comença fins que l'altre acaba.
+</Explicacio>
+</Peca>
+
+<Peca va="parallel">
+Un programa de renderitzat que reparteix un sol vídeo entre els 8 nuclis.
+
+<Explicacio si="multiproces">
+Al multiprocés hi ha programes **diferents**, cadascun a la seva CPU.
+Aquí, quants programes hi ha?
+</Explicacio>
+
+<Explicacio si="concurrent">
+El concurrent és una sola CPU que va alternant.
+Aquí hi ha 8 nuclis treballant alhora.
+</Explicacio>
+
+<Explicacio>
+Un sol programa, que es reparteix entre diverses CPUs per acabar abans.
+</Explicacio>
+</Peca>
+
+<Peca va="multiproces">
+Un servidor de 8 nuclis on cada usuari executa el seu programa.
+
+<Explicacio si="parallel">
+Al paral·lel, **un sol** programa es reparteix entre les CPUs.
+Aquí, cada programa és d'un usuari diferent i va sol al seu nucli.
+</Explicacio>
+
+<Explicacio si="concurrent">
+Hi ha 8 nuclis: cada programa en pot tenir un de seu, sense alternar.
+</Explicacio>
+
+<Explicacio>
+Diversos programes independents, cadascun a la seva CPU.
+</Explicacio>
+</Peca>
+
+<Peca va="sequencial">
+Un sol programa que s'executa de principi a fi en una CPU.
+
+<Explicacio si="serie">
+La sèrie és **diversos** programes un rere l'altre. Aquí només n'hi ha un.
+</Explicacio>
+
+<Explicacio>
+Una CPU, un programa, i les instruccions una darrere l'altra.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per distingir-los, fes-te dues preguntes:
+
+- **Quantes CPUs?** Si només n'hi ha una: seqüencial, sèrie o concurrent. Si n'hi ha diverses: paral·lel o multiprocés.
+- **Quants programes?** Amb una CPU: un sol programa és seqüencial; diversos, un rere l'altre, és sèrie; diversos alternant-se, concurrent. Amb diverses CPUs: un sol programa repartit és paral·lel; diversos programes, cadascun al seu nucli, multiprocés.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Alternar va més de pressa?">
+Tens tres programes: A tarda 4 segons; B i C, 2 segons cadascun.
+Només tens una CPU.
+
+Primer els executes un rere l'altre. Després, en concurrent: la CPU va saltant d'un programa a l'altre a trossets molt curts, perquè sembli que van tots alhora.
+
+En concurrent, quan acaba l'últim dels tres?
+
+<Opcio bona>
+Als 8 segons, igual que un rere l'altre.
+</Opcio>
+
+<Opcio>
+Abans dels 8 segons, perquè van alhora.
+
+<Explicacio>
+Semblen anar alhora, però la CPU només en pot executar un en cada instant.
+Suma quanta feina ha de fer la CPU en total.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Als 4 segons, el que tarda el més llarg.
+
+<Explicacio>
+Seria així si cada programa tingués la seva CPU.
+Amb una sola, mentre fa B i C no avança A.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Més tard dels 8 segons, perquè saltar d'un a l'altre fa perdre temps.
+
+<Explicacio>
+Saltar d'un programa a l'altre té un petit cost, és cert, però aquí no el comptem.
+La pregunta és si alternar fa guanyar temps.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb una sola CPU, la feina total és la mateixa: 4 + 2 + 2 = **8 segons**. Alternar només canvia l'ordre dels trossets, no la quantitat de feina.
+
+<Figura peu="Amb el temps cap a la dreta. En sèrie i en concurrent, l'últim programa acaba al mateix moment.">
+<DibuixCronograma nu titol="Un rere l'altre" files={['CPU']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 4, text: 'A', tipus: 't0' }, { f: 0, de: 4, a: 6, text: 'B', tipus: 't1' }, { f: 0, de: 6, a: 8, text: 'C', tipus: 't2' }]} />
+<DibuixCronograma nu titol="Concurrent" files={['CPU']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 1, text: 'A', tipus: 't0' }, { f: 0, de: 1, a: 2, text: 'B', tipus: 't1' }, { f: 0, de: 2, a: 3, text: 'C', tipus: 't2' }, { f: 0, de: 3, a: 4, text: 'A', tipus: 't0' }, { f: 0, de: 4, a: 5, text: 'B', tipus: 't1' }, { f: 0, de: 5, a: 6, text: 'C', tipus: 't2' }, { f: 0, de: 6, a: 8, text: 'A', tipus: 't0' }]} />
+</Figura>
+
+El concurrent dona la **sensació** que tot va alhora, però no va més de pressa. Per guanyar temps de veritat calen més CPUs.
+</Justificacio>
+</Tria>
+
+<Tria titol="Què hem aconseguit?">
+El resultat d'un programa és 42.
+L'hem paral·lelitzat en 4 nuclis i ara tarda 4 vegades menys, però el resultat és 41.
+
+Què hem aconseguit?
+
+<Opcio bona>
+Que el nostre programa no funcioni.
+</Opcio>
+
+<Opcio>
+Millorar l'eficiència del nostre programa.
+
+<Explicacio>
+Tarda menys, sí. Però de què serveix acabar abans si la resposta és una altra?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que s'executi 4 vegades més ràpid.
+
+<Explicacio>
+És veritat que tarda 4 vegades menys. Però abans de mirar el temps, mira el resultat: és el mateix que abans?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Un resultat més precís, perquè hi han treballat 4 nuclis.
+
+<Explicacio>
+Més nuclis no vol dir més precisió: han de fer exactament els mateixos càlculs, repartits.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Paral·lelitzar només pot canviar **quant tarda** un programa, mai **què calcula**. Si el resultat canvia, la paral·lelització està malament, per molt de pressa que vagi.
+
+Als capítols següents veuràs per què passa: dues parts del programa que depenen l'una de l'altra, o que toquen la mateixa dada alhora.
+</Justificacio>
+</Tria>

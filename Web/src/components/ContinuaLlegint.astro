@@ -1,0 +1,133 @@
+---
+// «Continua on ho vas deixar», a dalt de la portada: el capítol que toca després de l'últim que has
+// llegit (el calcula /api/jo, a src/lib/continua.ts) i com vas en aquella assignatura.
+// La portada és estàtica: la franja hi és sempre, amagada, i l'omple el navegador si hi ha sessió.
+import { totesLesAssignatures } from '../lib/contingut';
+import Icona from './Icona.astro';
+
+// Per a la barra de progrés: quants capítols té cada assignatura ({ par: 45, … })
+const totals = Object.fromEntries(
+	(await totesLesAssignatures()).map((a) => [a.slug, a.temes.reduce((n, t) => n + t.capitols.length, 0)]),
+);
+---
+
+<div class="contenidor">
+	<a class="continua-llegint tallat" href="#" data-continua-llegint data-totals={JSON.stringify(totals)} hidden>
+		<span class="text">
+			<span class="on">Continua on ho vas deixar</span>
+			<span class="tema" data-tema></span>
+			<strong><span class="num" data-num></span> <span data-titol></span></strong>
+		</span>
+		<span class="progres" aria-hidden="true">
+			<span class="barra"><span data-barra></span></span>
+			<span class="xifra suau" data-xifra></span>
+		</span>
+		<span class="boto tallat">Continua <Icona nom="fletxaDreta" /></span>
+	</a>
+</div>
+
+<script>
+	import { escolta } from '../lib/jo';
+
+	const franja = document.querySelector<HTMLAnchorElement>('[data-continua-llegint]');
+	if (franja) {
+		const totals = JSON.parse(franja.dataset.totals!) as Record<string, number>;
+		const tros = (nom: string) => franja.querySelector<HTMLElement>(`[data-${nom}]`)!;
+		escolta((jo) => {
+			const c = jo.usuari ? jo.continua : null;
+			franja.hidden = !c;
+			if (!c) return;
+			franja.href = c.ruta;
+			// Si /api/jo encara no porta el tema i el número a part, tot en una línia com abans
+			tros('tema').textContent = c.tema ?? c.on;
+			tros('num').textContent = c.num ?? '';
+			tros('titol').textContent = c.titol;
+			// Com vas en aquesta assignatura: capítols llegits que comencen per «slug/»
+			const slug = c.ruta.split('/')[1];
+			const total = totals[slug] ?? 0;
+			const fets = jo.llegits.filter((id) => id.startsWith(`${slug}/`)).length;
+			tros('barra').style.width = total ? `${Math.round((100 * fets) / total)}%` : '0';
+			tros('xifra').textContent = total ? `${fets}/${total}` : '';
+			franja.setAttribute('aria-label', `Continua on ho vas deixar: ${c.titol} (${c.on})`);
+		});
+	}
+</script>
+
+<style>
+	/* Tota la franja és l'enllaç: el «Continua» de la dreta només ho fa evident */
+	.continua-llegint {
+		--tall: 0.75rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.5rem;
+		max-width: 60rem;
+		margin: 0 auto;
+		padding: 0.6rem 1.25rem;
+		text-align: left;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--corall);
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.continua-llegint[hidden] {
+		display: none;
+	}
+	/* Tres línies: «Continua on ho vas deixar», l'assignatura i el tema, i el capítol */
+	.text {
+		display: grid;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.on {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.tema {
+		font-size: var(--mida-m);
+		font-weight: 600;
+	}
+	strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+	}
+	.num {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		font-weight: 400;
+		color: var(--tinta-suau);
+	}
+	.progres {
+		flex: 1 1 8rem;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.barra {
+		flex: 1;
+		height: 0.35rem;
+		background: var(--vora);
+	}
+	.barra span {
+		display: block;
+		height: 100%;
+		background: var(--corall);
+	}
+	.xifra {
+		font-size: var(--mida-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.boto {
+		margin-left: auto;
+	}
+	/* Per sobre de la franja, només canvia la franja (el fons s'enfosqueix); el botó, quieto */
+	.continua-llegint:hover {
+		background: var(--fons-sobre);
+	}
+	/* Al mòbil: el text a dalt, i la barra i el botó a sota */
+	@media (max-width: 40rem) {
+		.text {
+			flex-basis: 100%;
+		}
+	}
+</style>

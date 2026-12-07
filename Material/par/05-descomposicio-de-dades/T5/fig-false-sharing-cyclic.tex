@@ -1,0 +1,73 @@
+% fig-false-sharing-cyclic.tex — False sharing en descomposició cíclica
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.50cm, y=0.9cm,
+  font=\small,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{dangerzone}{HTML}{F44336}
+
+\def\N{16}
+\def\elh{0.6}
+\def\CL{4}  % cache line = 4 elements
+
+% === CYCLIC (each element different processor) ===
+\node[anchor=south, font=\bfseries] at (\N/2, \elh/2+0.2) {Cyclic — false sharing massiu};
+
+\foreach \i in {0,...,15} {
+  \pgfmathtruncatemacro{\proc}{mod(\i,4)}
+  \ifnum\proc=0 \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=1 \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=2 \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+  \ifnum\proc=3 \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2);\fi
+}
+\draw (0,-\elh/2) grid[step=1] (\N, \elh/2);
+
+% Cache line boundaries
+\foreach \cl in {0,4,8,12,16} {
+  \draw[very thick, blue!50!black] (\cl, -\elh/2-0.05) -- (\cl, \elh/2+0.05);
+}
+
+% ALL cache lines have false sharing
+\foreach \cl in {0,4,8,12} {
+  \pgfmathtruncatemacro{\clEnd}{\cl+4}
+  \draw[dangerzone, very thick, rounded corners=1pt]
+    (\cl+0.05, -\elh/2+0.05) rectangle (\clEnd-0.05, \elh/2-0.05);
+}
+\node[font=\scriptsize, dangerzone, anchor=north] at (\N/2, -\elh/2-0.1)
+  {totes les línies tenen 4 processadors escrivint-hi!};
+
+% Cache line brace
+\draw[decorate, decoration={brace, amplitude=4pt}] (0, \elh/2+0.1) -- (\CL, \elh/2+0.1)
+  node[midway, above, yshift=3pt, font=\scriptsize] {línia de caché};
+
+% === BLOCK-CYCLIC (BS=4 = cache line) ===
+\def\yoff{-2.5}
+\node[anchor=south, font=\bfseries] at (\N/2, \yoff+\elh/2+0.2) {Block-Cyclic (BS = línia caché) — sense false sharing};
+
+% BS=4: 0-3 P0, 4-7 P1, 8-11 P2, 12-15 P3
+\foreach \i in {0,...,3}   { \fill[P0col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\foreach \i in {4,...,7}   { \fill[P1col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\foreach \i in {8,...,11}  { \fill[P2col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\foreach \i in {12,...,15} { \fill[P3col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\draw (0,\yoff-\elh/2) grid[step=1] (\N, \yoff+\elh/2);
+
+% Cache line boundaries
+\foreach \cl in {0,4,8,12,16} {
+  \draw[very thick, blue!50!black] (\cl, \yoff-\elh/2-0.05) -- (\cl, \yoff+\elh/2+0.05);
+}
+
+% Green checks
+\foreach \cl in {4,8,12} {
+  \node[accentgreen, font=\scriptsize] at (\cl, \yoff-\elh/2-0.15) {\checkmark};
+}
+
+\end{tikzpicture}
+\caption{El cyclic provoca false sharing massiu (tots els processadors escriuen dins cada línia de caché). El block-cyclic amb BS alineat a la línia de caché el resol.}
+\label{fig:false-sharing-cyclic}
+\end{figure}

@@ -1,0 +1,160 @@
+---
+// Escalabilitat forta i feble (PAR). Forta: el problema no canvia i hi poses més processadors
+// (llei d'Amdahl). Feble: el problema creix amb els processadors i cada un té la mateixa feina
+// (llei de Gustafson). Es pot veure el speedup o l'eficiència (com al temari, on la feble es mesura
+// amb l'eficiència), i afegir un overhead que creix amb log2(p) (comunicació, sincronització).
+---
+
+<figure class="interactiu escalabilitat tallat" data-escalabilitat>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Escalabilitat forta i feble</strong>
+	</figcaption>
+	<div class="vistes" role="group" aria-label="Què vols veure">
+		<button type="button" data-vista="speedup" aria-pressed="true">Speedup</button>
+		<button type="button" data-vista="eficiencia">Eficiència</button>
+	</div>
+	<label class="control-phi">
+		<span>Fracció paral·lela <var>φ</var> = <output data-sortida="phi">95%</output></span>
+		<input type="range" min="50" max="100" value="95" data-control="phi" />
+	</label>
+	<label class="control-phi">
+		<span>Overhead per cada vegada que dobles <var>p</var> = <output data-sortida="oh">0%</output> del temps seqüencial</span>
+		<input type="range" min="0" max="10" value="0" data-control="oh" />
+	</label>
+	<svg class="grafica-esc" viewBox="0 0 320 180" data-svg role="img" aria-label="Speedup o eficiència amb escalabilitat forta i feble"></svg>
+	<p class="llegenda suau">
+		<span class="m ideal"></span> ideal
+		<span class="m forta"></span> forta (Amdahl): el problema no canvia
+		<span class="m feble"></span> feble (Gustafson): el problema creix amb <var>p</var>
+	</p>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="forta"></span><span class="nom" data-nom="forta">speedup fort amb 256 processadors</span></div>
+		<div><span class="valor" data-sortida="feble"></span><span class="nom" data-nom="feble">speedup feble amb 256 processadors</span></div>
+	</div>
+	<p class="formula">
+		Forta: <var>T<sub>p</sub></var> = (1 − <var>φ</var>) + <var>φ</var>/<var>p</var> + overhead. Feble: cada processador fa la feina del problema original,
+		i <var>T<sub>p</sub></var> = 1 + overhead. Sense overhead, la feble sempre surt perfecta: a la realitat, la comunicació i la sincronització la fan caure.
+		Compte: a Gustafson, <var>φ</var> és la fracció paral·lela mesurada en l'execució amb <var>p</var> processadors.
+	</p>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-escalabilitat]').forEach((arrel) => {
+		const control = (n: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${n}]`)!;
+		const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+		const botons = [...arrel.querySelectorAll<HTMLButtonElement>('[data-vista]')];
+		let vista: 'speedup' | 'eficiencia' = 'speedup';
+		const num = (x: number) => x.toLocaleString('ca', { maximumFractionDigits: 2 });
+		const x = (p: number) => 34 + (Math.log2(p) / 8) * 276;
+
+		function pinta() {
+			const phi = Number(control('phi').value) / 100;
+			const oh = Number(control('oh').value) / 100;
+			arrel.querySelector('[data-sortida=phi]')!.textContent = `${control('phi').value}%`;
+			arrel.querySelector('[data-sortida=oh]')!.textContent = `${control('oh').value}%`;
+			const extra = (p: number) => oh * Math.log2(p);
+			const forta = (p: number) => 1 / (1 - phi + phi / p + extra(p));
+			const feble = (p: number) => (1 - phi + phi * p) / (1 + extra(p));
+			const ef = vista === 'eficiencia';
+			// Speedup en escala logarítmica (1…256); eficiència en escala lineal (0…1,2)
+			const y = ef ? (v: number) => 150 - (Math.min(v, 1.2) / 1.2) * 140 : (v: number) => 150 - (Math.log2(Math.max(1, v)) / 8) * 140;
+			const valor = (f: (p: number) => number) => (p: number) => (ef ? f(p) / p : f(p));
+			const corba = (f: (p: number) => number) =>
+				Array.from({ length: 81 }, (_, k) => 2 ** (k / 10))
+					.map((p) => `${x(p).toFixed(1)},${y(f(p)).toFixed(1)}`)
+					.join(' ');
+			let html = `<line x1="34" y1="150" x2="310" y2="150" class="eix"></line><line x1="34" y1="10" x2="34" y2="150" class="eix"></line>`;
+			for (const p of [1, 4, 16, 64, 256]) html += `<text x="${x(p)}" y="164" text-anchor="middle">${p}</text>`;
+			for (const s of ef ? [0, 0.25, 0.5, 0.75, 1] : [1, 4, 16, 64, 256])
+				html += `<text x="30" y="${y(s) + 3}" text-anchor="end">${num(s)}</text><line x1="34" x2="310" y1="${y(s)}" y2="${y(s)}" class="guia"></line>`;
+			html += `<text x="172" y="178" text-anchor="middle">processadors (escala logarítmica)</text>`;
+			html += `<polyline class="ideal" points="${corba(ef ? () => 1 : (p) => p)}"></polyline>`;
+			html += `<polyline class="feble" points="${corba(valor(feble))}"></polyline><polyline class="forta" points="${corba(valor(forta))}"></polyline>`;
+			svg.innerHTML = html;
+			arrel.querySelector('[data-sortida=forta]')!.textContent = num(valor(forta)(256));
+			arrel.querySelector('[data-sortida=feble]')!.textContent = num(valor(feble)(256));
+			arrel.querySelector('[data-nom=forta]')!.textContent = `${ef ? 'eficiència' : 'speedup'} fort amb 256 processadors`;
+			arrel.querySelector('[data-nom=feble]')!.textContent = `${ef ? 'eficiència' : 'speedup'} feble amb 256 processadors`;
+		}
+		botons.forEach((b) =>
+			b.addEventListener('click', () => {
+				botons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+				vista = b.dataset.vista as typeof vista;
+				pinta();
+			}),
+		);
+		arrel.querySelectorAll('input').forEach((i) => i.addEventListener('input', pinta));
+		pinta();
+	});
+</script>
+
+<style>
+	.control-phi {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.grafica-esc {
+		display: block;
+		width: 100%;
+		max-width: 36rem;
+		height: auto;
+		margin: 1rem auto 0;
+		overflow: visible;
+	}
+	.grafica-esc :global(text) {
+		font-family: var(--font-codi);
+		font-size: 9px;
+		fill: var(--tinta-suau);
+	}
+	.grafica-esc :global(.eix) {
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+	}
+	.grafica-esc :global(.guia) {
+		stroke: var(--vora);
+		stroke-dasharray: 2 3;
+	}
+	.grafica-esc :global(polyline) {
+		fill: none;
+		stroke-width: 2.5;
+	}
+	.grafica-esc :global(.ideal) {
+		stroke: var(--corall);
+		stroke-width: 1.5;
+		stroke-dasharray: 5 4;
+	}
+	.grafica-esc :global(.feble) {
+		stroke: var(--tinta-suau);
+		stroke-dasharray: 2 3;
+	}
+	.vistes {
+		display: flex;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+	}
+	.grafica-esc :global(.forta) {
+		stroke: var(--tinta);
+	}
+	.m {
+		display: inline-block;
+		width: 1.2rem;
+		margin: 0 0.25rem 0 0.75rem;
+		vertical-align: middle;
+		border-top: 2.5px solid var(--corall);
+	}
+	.m:first-child {
+		margin-left: 0;
+	}
+	.m.forta {
+		border-top-color: var(--tinta);
+	}
+	.m.feble {
+		border-top: 2.5px dotted var(--tinta-suau);
+	}
+	.m.ideal {
+		border-top: 2px dashed var(--corall);
+	}
+</style>

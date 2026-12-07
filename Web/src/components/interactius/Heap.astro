@@ -1,0 +1,249 @@
+---
+// Cues de prioritat amb un min-heap (EDA): l'arbre i el vector alhora. Inserir fa surar
+// l'element nou; treure el mínim posa l'últim a l'arrel i l'enfonsa. Tot pas a pas.
+import Icona from '../Icona.astro';
+---
+
+<figure class="interactiu heap tallat" data-heap>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Heaps (cua de prioritat)</strong>
+	</figcaption>
+	<form class="accions-heap" data-form>
+		<label>Clau <input type="number" min="0" max="99" required data-clau /></label>
+		<button type="submit" class="boto"><Icona nom="mes" /> Insereix</button>
+		<button type="button" data-accio="atzar">+1 a l'atzar</button>
+		<button type="button" data-accio="treu">Treu el mínim</button>
+		<button type="button" data-accio="buida">Buida</button>
+	</form>
+	<svg class="arbre-heap" data-svg role="img" aria-label="Heap com a arbre"></svg>
+	<div class="vector-heap" data-vector aria-label="Heap com a vector"></div>
+	<p class="pas-actual" data-missatge aria-live="polite"></p>
+	<p class="llegenda suau">
+		Al vector, els fills de la posició <var>i</var> són a 2<var>i</var>+1 i 2<var>i</var>+2, i el pare a ⌊(<var>i</var>−1)/2⌋.
+		Cada pare és més petit que els seus fills, així que el mínim és sempre a l'arrel.
+	</p>
+</figure>
+
+<script>
+	interface Pas {
+		v: number[];
+		actius: number[];
+		text: string;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-heap]').forEach((arrel) => {
+		const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+		const vectorEl = arrel.querySelector<HTMLElement>('[data-vector]')!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		let v: number[] = [];
+		let cua: Pas[] = [];
+		let temporitzador: number | null = null;
+
+		function pinta(estat: number[], actius: number[] = []) {
+			const n = estat.length;
+			const nivells = Math.max(1, Math.floor(Math.log2(Math.max(1, n))) + 1);
+			const W = 360;
+			const H = nivells * 52 + 10;
+			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			const pos = (i: number) => {
+				const d = Math.floor(Math.log2(i + 1));
+				const k = i + 1 - 2 ** d;
+				return { x: ((k + 0.5) * W) / 2 ** d, y: 24 + d * 52 };
+			};
+			let html = '';
+			for (let i = 1; i < n; i++) {
+				const a = pos(Math.floor((i - 1) / 2));
+				const b = pos(i);
+				html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="branca"></line>`;
+			}
+			estat.forEach((x, i) => {
+				const p = pos(i);
+				html += `<g class="node${actius.includes(i) ? ' actiu' : ''}"><circle cx="${p.x}" cy="${p.y}" r="15"></circle><text x="${p.x}" y="${p.y + 4}">${x}</text></g>`;
+			});
+			if (!n) html = `<text x="${W / 2}" y="34" class="buit">El heap és buit.</text>`;
+			svg.innerHTML = html;
+			vectorEl.innerHTML = estat.map((x, i) => `<span class="${actius.includes(i) ? 'actiu' : ''}"><small>${i}</small>${x}</span>`).join('');
+		}
+
+		function reprodueix(passos: Pas[]) {
+			if (temporitzador !== null) clearInterval(temporitzador);
+			cua = passos;
+			const seguent = () => {
+				const p = cua.shift();
+				if (!p) {
+					clearInterval(temporitzador!);
+					temporitzador = null;
+					return pinta(v);
+				}
+				pinta(p.v, p.actius);
+				missatge.textContent = p.text;
+			};
+			seguent();
+			temporitzador = window.setInterval(seguent, 700);
+		}
+
+		function insereix(x: number) {
+			const passos: Pas[] = [];
+			v.push(x);
+			let i = v.length - 1;
+			passos.push({ v: [...v], actius: [i], text: `Poso ${x} al final del vector (posició ${i}).` });
+			while (i > 0) {
+				const p = Math.floor((i - 1) / 2);
+				if (v[p] <= v[i]) {
+					passos.push({ v: [...v], actius: [i, p], text: `${v[p]} ≤ ${v[i]}: el pare ja és més petit. Fet.` });
+					break;
+				}
+				[v[p], v[i]] = [v[i], v[p]];
+				passos.push({ v: [...v], actius: [p, i], text: `${v[p]} és més petit que el seu pare: el fem surar (intercanvi amb ${v[i]}).` });
+				i = p;
+			}
+			if (i === 0 && v.length > 1) passos.push({ v: [...v], actius: [0], text: `${v[0]} ha arribat a l'arrel: és el nou mínim.` });
+			reprodueix(passos);
+		}
+
+		function treu() {
+			if (!v.length) {
+				missatge.textContent = 'El heap és buit: no hi ha res a treure.';
+				return;
+			}
+			const passos: Pas[] = [];
+			const min = v[0];
+			passos.push({ v: [...v], actius: [0], text: `El mínim és a l'arrel: ${min}.` });
+			const ultim = v.pop()!;
+			if (v.length) {
+				v[0] = ultim;
+				passos.push({ v: [...v], actius: [0], text: `Trec ${min} i poso l'últim (${ultim}) a l'arrel.` });
+				let i = 0;
+				for (;;) {
+					const e = 2 * i + 1;
+					const d = 2 * i + 2;
+					let m = i;
+					if (e < v.length && v[e] < v[m]) m = e;
+					if (d < v.length && v[d] < v[m]) m = d;
+					if (m === i) {
+						passos.push({ v: [...v], actius: [i], text: `${v[i]} ja és més petit que els seus fills. Fet.` });
+						break;
+					}
+					[v[i], v[m]] = [v[m], v[i]];
+					passos.push({ v: [...v], actius: [i, m], text: `L'enfonso: l'intercanvio amb el fill més petit (${v[i]}).` });
+					i = m;
+				}
+			} else passos.push({ v: [], actius: [], text: `Trec ${min}. El heap queda buit.` });
+			reprodueix(passos);
+		}
+
+		arrel.querySelector<HTMLFormElement>('[data-form]')!.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const camp = arrel.querySelector<HTMLInputElement>('[data-clau]')!;
+			if (camp.value === '') return;
+			if (v.length >= 15) return void (missatge.textContent = 'Màxim 15 elements, perquè l’arbre hi càpiga.');
+			insereix(Math.trunc(Number(camp.value)));
+			camp.value = '';
+			camp.focus();
+		});
+		arrel.querySelector('[data-accio=atzar]')!.addEventListener('click', () => {
+			if (v.length >= 15) return void (missatge.textContent = 'Màxim 15 elements, perquè l’arbre hi càpiga.');
+			insereix(Math.floor(Math.random() * 99) + 1);
+		});
+		arrel.querySelector('[data-accio=treu]')!.addEventListener('click', treu);
+		arrel.querySelector('[data-accio=buida]')!.addEventListener('click', () => {
+			v = [];
+			missatge.textContent = '';
+			pinta(v);
+		});
+		v = [3, 8, 5, 12, 10, 7, 9];
+		pinta(v);
+		missatge.textContent = 'Insereix un 1 i mira com sura fins a l’arrel.';
+	});
+</script>
+
+<style>
+	.accions-heap {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.accions-heap label {
+		font-size: var(--mida-s);
+	}
+	.accions-heap input {
+		width: 4.5rem;
+		margin-left: 0.25rem;
+		padding: 0.35rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.arbre-heap {
+		display: block;
+		width: 100%;
+		max-width: 30rem;
+		height: auto;
+		margin: 1rem auto 0;
+	}
+	.arbre-heap :global(.branca) {
+		stroke: var(--tinta-suau);
+		stroke-width: 2;
+	}
+	.arbre-heap :global(.node circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.arbre-heap :global(.node.actiu circle) {
+		fill: var(--corall);
+		stroke: var(--corall);
+	}
+	.arbre-heap :global(text) {
+		text-anchor: middle;
+		font-family: var(--font-codi);
+		font-size: 12px;
+		font-weight: 700;
+		fill: var(--tinta);
+	}
+	.arbre-heap :global(.node.actiu text) {
+		fill: var(--sobre-corall);
+	}
+	.arbre-heap :global(.buit) {
+		fill: var(--tinta-suau);
+		font-weight: 400;
+	}
+	.vector-heap {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px;
+		margin-top: 0.75rem;
+		font-family: var(--font-codi);
+	}
+	.vector-heap :global(span) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-width: 2.2rem;
+		padding: 0.2rem 0.3rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		font-weight: 700;
+	}
+	.vector-heap :global(span small) {
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		color: var(--tinta-suau);
+	}
+	.vector-heap :global(span.actiu) {
+		background: var(--corall);
+		border-color: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.vector-heap :global(span.actiu small) {
+		color: var(--sobre-corall);
+	}
+	.pas-actual {
+		min-height: 1.5em;
+		margin: 0.75rem 0 0.5rem;
+		font-size: var(--mida-m);
+	}
+</style>

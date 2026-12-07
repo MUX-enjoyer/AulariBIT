@@ -1,0 +1,28 @@
+---
+// On arribes després d'esborrar el compte. No cal sessió: just l'has perduda.
+import PaginaText from '../layouts/PaginaText.astro';
+import Icona from '../components/Icona.astro';
+
+export const prerender = false;
+
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<PaginaText
+	avantitol="El teu compte"
+	icona="paperera"
+	titol="Compte esborrat"
+	descripcio="Ja no tenim cap dada teva. Gràcies per haver passat per aquí."
+>
+	<p>
+		S'ha esborrat tot: el correu, el progrés, els capítols que tenies desats, les assignatures que cursaves i les
+		propostes i contribucions que havies enviat, amb els fils i els fitxers. La sessió també s'ha tancat.
+	</p>
+	<p>
+		Si algun dia en vols un altre, te'l pots tornar a fer amb el mateix correu: començaràs de zero, perquè del que hi
+		havia no en queda res.
+	</p>
+	<p>Tota la teoria continua oberta i gratuïta, amb compte o sense.</p>
+	<p><a class="boto" href="/"><Icona nom="fletxaEsq" /> Torna a la portada</a></p>
+</PaginaText>

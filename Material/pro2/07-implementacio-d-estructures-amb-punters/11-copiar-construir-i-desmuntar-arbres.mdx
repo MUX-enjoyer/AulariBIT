@@ -1,0 +1,144 @@
+---
+titol: "Arbres: copiar, construir i desmuntar"
+numero: 11
+resum: "Un arbre es copia i s'allibera amb dues funcions recursives, i sempre s'allibera en postordre. Amb `plantar` i `fills` es construeix i es desmunta sense copiar cap node. I veuràs per què un arbre o és modificable o comparteix nodes."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Còpia i alliberament
+
+Com totes les classes amb nodes, l'arbre necessita la constructora de còpia, l'assignació i la destructora. Les dues operacions auxiliars són recursives:
+
+```cpp
+// Pre: cert.
+// Post: si m és nullptr, retorna nullptr; si no, retorna l'arrel d'una còpia nova
+//       de l'arbre de nodes que penja de m.
+static node_arbre* copia_node_arbre(node_arbre* m) {
+    if (m == nullptr) return nullptr;
+    node_arbre* n = new node_arbre;
+    n->info = m->info;
+    n->segE = copia_node_arbre(m->segE);
+    n->segD = copia_node_arbre(m->segD);
+    return n;
+}
+
+// Pre: cert. Post: s'han alliberat tots els nodes de l'arbre que penja de m.
+static void esborra_node_arbre(node_arbre* m) {
+    if (m != nullptr) {
+        esborra_node_arbre(m->segE);  // primer els fills (postordre)…
+        esborra_node_arbre(m->segD);
+        delete m;                     // …després el node
+    }
+}
+
+// Pre: cert. Post: una còpia d'original (amb nodes nous).
+Arbre(const Arbre& original) {
+    primer_node = copia_node_arbre(original.primer_node);
+}
+
+// Pre: cert. Post: el p.i. passa a ser una còpia d'original; el contingut anterior s'ha alliberat.
+Arbre& operator=(const Arbre& original) {
+    if (this != &original) {
+        esborra_node_arbre(primer_node);
+        primer_node = copia_node_arbre(original.primer_node);
+    }
+    return *this;
+}
+
+~Arbre() {
+    esborra_node_arbre(primer_node);
+}
+
+// Pre: cert. Post: el p.i. és un arbre buit; el contingut anterior s'ha alliberat.
+void a_buit() {
+    esborra_node_arbre(primer_node);
+    primer_node = nullptr;
+}
+```
+
+Són les mateixes de la pila, amb dos fills en lloc d'un sol següent.
+
+`esborra_node_arbre` és un **postordre**: un node s'ha d'alliberar **després** dels seus fills, perquè si el destruïssis primer, ja no podries llegir-ne els punters `segE` i `segD`. Totes dues costen $\Theta(n)$.
+
+## Construir i desmuntar: `plantar` i `fills`
+
+Amb `BinTree`, construir `BinTree(x, e, d)` copiava (barat, compartint) `e` i `d`. Aquí, copiar costa $\Theta(n)$. Per construir un arbre a partir de dos fills **sense copiar res**, l'operació «roba» els nodes dels fills:
+
+```cpp
+// Pre: el p.i. és buit; e i d són objectes diferents entre ells i del p.i.
+// Post: el p.i. té arrel x, fill esquerre l'antic e i fill dret l'antic d;
+//       e i d queden buits. Θ(1): no es copia cap node.
+void plantar(const T& x, Arbre& e, Arbre& d) {
+    node_arbre* aux = new node_arbre;
+    aux->info = x;
+    aux->segE = e.primer_node;
+    aux->segD = d.primer_node;
+    primer_node = aux;
+    e.primer_node = nullptr;
+    d.primer_node = nullptr;
+}
+```
+
+Deixar `e` i `d` buits és imprescindible: si no, `e` i el p.i. compartirien nodes (trencant l'invariant), i quan es destruís `e`, el p.i. es quedaria amb punters penjants.
+
+L'operació inversa, `fills`, desmunta l'arbre: dona els dos fills i allibera l'arrel.
+
+```cpp
+// Pre: el p.i. no és buit; e i d són buits i diferents entre ells i del p.i.
+// Post: e i d són els fills esquerre i dret del p.i. original; el p.i. queda buit. Θ(1).
+void fills(Arbre& e, Arbre& d) {
+    node_arbre* aux = primer_node;
+    e.primer_node = aux->segE;
+    d.primer_node = aux->segD;
+    primer_node = nullptr;
+    delete aux;
+}
+```
+
+Amb aquestes dues, des de fora de la classe es pot recórrer un arbre (desmuntant-lo i tornant-lo a muntar) sense copiar cap node:
+
+```cpp
+// Pre: a = A. Post: escriu A en preordre, amb . per als buits; a queda igual que A.
+void escriu(Arbre<int>& a) {
+    if (a.es_buit()) cout << ". ";
+    else {
+        int x = a.arrel();
+        cout << x << ' ';
+        Arbre<int> e, d;
+        a.fills(e, d);
+        escriu(e);
+        escriu(d);
+        a.plantar(x, e, d);  // el tornem a deixar com era
+    }
+}
+```
+
+<Compte titol="Sense copiar no vol dir sense tocar la memòria">
+Cada `fills` allibera l'arrel i cada `plantar` en crea una de nova. En acabar, l'arbre té els mateixos valors, però tots els nodes són nous. El cost continua sent $\Theta(n)$.
+</Compte>
+
+## Modificable o compartit?
+
+Hi ha dues maneres raonables de dissenyar una classe d'arbres amb punters:
+
+| | `Arbre` (aquest tema) | `BinTree` (tema 3) |
+|---|---|---|
+| Es pot modificar? | Sí, a través dels mètodes | No, mai |
+| Nodes compartits? | Mai (és a l'invariant) | Sí: les còpies comparteixen nodes |
+| Copiar | $\Theta(n)$ | $\Theta(1)$ |
+| Obtenir un fill | `fills` (desmunta l'arbre) | `left()`, $\Theta(1)$, sense tocar l'original |
+| Canviar tots els valors | $\Theta(n)$, sense crear nodes | $\Theta(n)$, creant un arbre nou |
+
+Les dues coses de `BinTree` van lligades: **compartir nodes només és segur si ningú no els pot modificar**. Si es poguessin modificar, canviar un valor d'un arbre canviaria també totes les còpies que comparteixen aquell node. I a l'inrevés: si no es comparteixen, cada còpia ha de duplicar els nodes. (`BinTree` fa servir `shared_ptr`, un punter que compta quants el fan servir i allibera el node quan arriba a zero: així sap quan un node compartit ja no el necessita ningú.)
+
+## Errors habituals
+
+<Compte titol="Alliberar en preordre">
+Si fas `delete p` abans d'alliberar els fills, després `p->segE` i `p->segD` llegeixen memòria alliberada. L'alliberament d'un arbre sempre és un postordre.
+</Compte>
+
+<Compte titol="Construir sense buidar els fills">
+Un `plantar` que posa `e.primer_node` com a fill però no deixa `e` buit fa que dos objectes comparteixin nodes. Quan un dels dos es destrueixi, l'altre tindrà punters penjants (i al final, els nodes s'alliberaran dues vegades).
+</Compte>

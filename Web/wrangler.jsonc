@@ -1,0 +1,58 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["global_fetch_strictly_public"],
+	"name": "aularibit",
+	// El d'Astro amb un pas al davant per als dies de vaga (src/worker.ts)
+	"main": "./src/worker.ts",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		// Les pàgines passen pel Worker (per poder-les tapar quan un avís no es pot tancar); els
+		// fitxers grossos se serveixen directament. Els camins de Vite (@vite, @fs, @id, node_modules,
+		// src) només existeixen en local: si passessin pel Worker, el servidor local no funcionaria.
+		"run_worker_first": [
+			"/*",
+			"!/_astro/*",
+			"!/apunts/*",
+			"!/miniatures/*",
+			"!/persones/*",
+			"!/icones/*",
+			"!/marca/*",
+			"!/pagefind/*",
+			"!/@vite/*",
+			"!/@fs/*",
+			"!/@id/*",
+			"!/node_modules/*",
+			"!/src/*"
+		]
+	},
+	"workers_dev": true,
+	"routes": [
+		{ "pattern": "aularibit.cat", "custom_domain": true }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "aularibit",
+			"database_id": "d3360786-9de4-4207-90f9-596fe6d3c8ba",
+			"migrations_dir": "migracions"
+		}
+	],
+	// Fitxers adjunts de les contribucions (/col-labora). No és contingut públic:
+	// només s'hi arriba amb sessió, i els editors des de /admin.
+	"r2_buckets": [
+		{
+			"binding": "ADJUNTS",
+			"bucket_name": "aularibit-adjunts",
+			"jurisdiction": "eu"
+		}
+	],
+	// Correus que poden fer servir l'editor web (/editor), separats per comes
+	"vars": {
+		"EDITORS": "roger.bitlloch@estudiantat.upc.edu"
+	},
+	"observability": {
+		"enabled": true
+	}
+}

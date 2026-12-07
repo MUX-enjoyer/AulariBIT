@@ -1,0 +1,346 @@
+---
+// Piles i cues (PRO2): les operacions de stack i queue de la STL, i una aplicació clàssica
+// de la pila: comprovar si els parèntesis d'una expressió estan ben aparellats.
+---
+
+<figure class="interactiu pilacua tallat" data-pilacua>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Piles i cues</strong>
+	</figcaption>
+	<div class="estructures" role="group" aria-label="Estructura">
+		<button type="button" data-tipus="pila" aria-pressed="true"><code>stack</code> (pila)</button>
+		<button type="button" data-tipus="cua"><code>queue</code> (cua)</button>
+	</div>
+	<div class="operacions">
+		<button type="button" class="boto" data-op="push">push(<span data-seguent>1</span>)</button>
+		<button type="button" data-op="pop">pop()</button>
+		<button type="button" data-op="mira"></button>
+		<button type="button" data-op="buida">Buida</button>
+	</div>
+	<div class="contenidor-estructura" data-contenidor aria-live="polite"></div>
+	<p class="pas-actual" data-missatge></p>
+
+	<h4>Aplicació: parèntesis aparellats amb una pila</h4>
+	<div class="parentesis">
+		<input type="text" value="{ a[i] * (b + c) }" data-expr spellcheck="false" aria-label="Expressió" />
+		<button type="button" data-accio="comprova">Comprova pas a pas</button>
+	</div>
+	<p class="expr-pas" data-expr-pas></p>
+	<p class="pas-actual" data-expr-missatge aria-live="polite"></p>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-pilacua]').forEach((arrel) => {
+		const cont = arrel.querySelector<HTMLElement>('[data-contenidor]')!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		const mira = arrel.querySelector<HTMLButtonElement>('[data-op=mira]')!;
+		let tipus: 'pila' | 'cua' = 'pila';
+		let elements: number[] = [];
+		let seguent = 1;
+		let ressalta: number | null = null;
+
+		let sortint: number | null = null; // l'element que acaba de sortir (s'anima i desapareix)
+		function pinta() {
+			mira.textContent = tipus === 'pila' ? 'top()' : 'front()';
+			arrel.querySelector('[data-seguent]')!.textContent = String(seguent);
+			cont.className = `contenidor-estructura ${tipus}`;
+			const caixa = (x: number, i: number) => {
+				const marca = tipus === 'pila' ? (i === elements.length - 1 ? 'cim' : '') : [i === 0 ? 'front' : '', i === elements.length - 1 ? 'back' : ''].filter(Boolean).join(' · ');
+				return `<span class="element${i === ressalta ? ' ressaltat' : ''}${i === nou ? ' nou' : ''}">${x}${marca ? `<small>${marca}</small>` : ''}</span>`;
+			};
+			const fora = sortint !== null ? `<span class="element sortint" aria-hidden="true">${sortint}</span>` : '';
+			const cos = elements.map(caixa).join('');
+			if (tipus === 'pila') {
+				cont.innerHTML = `<div class="tub-pila">${elements.length ? cos : '<em class="buida">buida</em>'}${fora}</div><p class="llegenda-est">Només es toca el de dalt: <code>push</code>, <code>pop</code> i <code>top</code> treballen al cim.</p>`;
+			} else {
+				cont.innerHTML = `<div class="fila-cua"><span class="sentit">⟵ surt</span><div class="tub-cua">${fora}${elements.length ? cos : '<em class="buida">buida</em>'}</div><span class="sentit">entra ⟵</span></div><p class="llegenda-est">Entren pel final (<code>back</code>) i surten pel davant (<code>front</code>).</p>`;
+			}
+			sortint = null;
+			nou = null;
+		}
+		let nou: number | null = null;
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-tipus]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-tipus]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				tipus = b.dataset.tipus as typeof tipus;
+				elements = [];
+				seguent = 1;
+				missatge.textContent = tipus === 'pila' ? 'Pila (LIFO): l’últim que entra és el primer que surt.' : 'Cua (FIFO): el primer que entra és el primer que surt.';
+				ressalta = null;
+				pinta();
+			}),
+		);
+		arrel.querySelector('[data-op=push]')!.addEventListener('click', () => {
+			if (elements.length >= 10) return void (missatge.textContent = 'Ja n’hi ha prou per veure-ho!');
+			elements.push(seguent);
+			ressalta = elements.length - 1;
+			nou = elements.length - 1;
+			missatge.textContent = `push(${seguent}): ${tipus === 'pila' ? 'va a dalt de tot' : 'entra pel final'}. Cost Θ(1).`;
+			seguent++;
+			pinta();
+		});
+		arrel.querySelector('[data-op=pop]')!.addEventListener('click', () => {
+			if (!elements.length) return void (missatge.textContent = 'pop() sobre una estructura buida: és un error (la precondició diu que no ha de ser buida).');
+			const x = tipus === 'pila' ? elements.pop() : elements.shift();
+			ressalta = null;
+			sortint = x ?? null;
+			missatge.textContent = `pop(): treu el ${x}, ${tipus === 'pila' ? 'el de dalt de tot (l’últim que ha entrat)' : 'el del davant (el primer que ha entrat)'}. Fixa’t que pop() no retorna res a la STL: per llegir-lo, abans fas ${tipus === 'pila' ? 'top()' : 'front()'}.`;
+			pinta();
+		});
+		mira.addEventListener('click', () => {
+			if (!elements.length) return void (missatge.textContent = `${mira.textContent} sobre una estructura buida: error.`);
+			ressalta = tipus === 'pila' ? elements.length - 1 : 0;
+			missatge.textContent = `${mira.textContent} = ${elements[ressalta]}. Només mira, no treu res.`;
+			pinta();
+		});
+		arrel.querySelector('[data-op=buida]')!.addEventListener('click', () => {
+			elements = [];
+			seguent = 1;
+			ressalta = null;
+			missatge.textContent = '';
+			pinta();
+		});
+
+		// Parèntesis
+		const expr = arrel.querySelector<HTMLInputElement>('[data-expr]')!;
+		const exprPas = arrel.querySelector<HTMLElement>('[data-expr-pas]')!;
+		const exprMissatge = arrel.querySelector<HTMLElement>('[data-expr-missatge]')!;
+		let temporitzador: number | null = null;
+		const PARELLA: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+		const escapa = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+		arrel.querySelector('[data-accio=comprova]')!.addEventListener('click', () => {
+			if (temporitzador !== null) clearInterval(temporitzador);
+			const text = expr.value;
+			const pila: string[] = [];
+			let i = 0;
+			const pas = () => {
+				const pinta = (estat: string) =>
+					(exprPas.innerHTML = `<code>${escapa(text.slice(0, i))}<mark>${escapa(text[i] ?? '')}</mark>${escapa(text.slice(i + 1))}</code><br /><span class="suau">pila:</span> <code>${pila.join(' ') || '(buida)'}</code> ${estat}`);
+				while (i < text.length && !'([{}])'.includes(text[i])) i++;
+				if (i >= text.length) {
+					clearInterval(temporitzador!);
+					temporitzador = null;
+					pinta('');
+					exprMissatge.textContent = pila.length ? `Falten tancar ${pila.length} parèntesi${pila.length > 1 ? 's' : ''}: queden a la pila.` : 'Ben aparellats! La pila ha quedat buida.';
+					return;
+				}
+				const c = text[i];
+				if ('([{'.includes(c)) {
+					pila.push(c);
+					exprMissatge.textContent = `«${c}» obre: l’apilo.`;
+				} else if (pila[pila.length - 1] === PARELLA[c]) {
+					pila.pop();
+					exprMissatge.textContent = `«${c}» tanca el «${PARELLA[c]}» del cim: el desapilo.`;
+				} else {
+					clearInterval(temporitzador!);
+					temporitzador = null;
+					pinta('');
+					exprMissatge.textContent = pila.length ? `«${c}» no tanca el «${pila[pila.length - 1]}» del cim: mal aparellats.` : `«${c}» tanca, però la pila és buida: mal aparellats.`;
+					return;
+				}
+				pinta('');
+				i++;
+			};
+			pas();
+			temporitzador = window.setInterval(pas, 800);
+		});
+
+		pinta();
+	});
+</script>
+
+<style>
+	.estructures,
+	.operacions,
+	.parentesis {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.operacions {
+		margin-top: 0.75rem;
+	}
+	.operacions button {
+		font-family: var(--font-codi);
+	}
+	.contenidor-estructura {
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		min-height: 3.2rem;
+		margin-top: 1rem;
+		padding: 1rem 0.5rem 0.5rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-codi);
+	}
+	/* La pila: un tub obert per dalt, amb els elements de baix a dalt */
+	.contenidor-estructura :global(.tub-pila) {
+		display: flex;
+		flex-direction: column-reverse;
+		align-items: center;
+		gap: 4px;
+		width: 9rem;
+		min-height: 13rem;
+		padding: 5px;
+		border: 3px solid var(--tinta);
+		border-top: none;
+	}
+	.contenidor-estructura :global(.fila-cua) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		max-width: 100%;
+	}
+	.contenidor-estructura :global(.tub-cua) {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-width: 12rem;
+		min-height: 4.2rem;
+		padding: 5px;
+		border-block: 3px solid var(--tinta);
+		overflow-x: auto;
+	}
+	.contenidor-estructura :global(.sentit) {
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		white-space: nowrap;
+	}
+	.contenidor-estructura :global(.element) {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 100%;
+		min-width: 3rem;
+		height: 2.4rem;
+		background: var(--fons-targeta);
+		border: 1.5px solid var(--tinta);
+		font-weight: 700;
+		font-size: var(--mida-text);
+	}
+	.contenidor-estructura :global(.tub-cua .element) {
+		width: 3.6rem;
+		height: 3.4rem;
+		align-content: start;
+		padding-top: 0.45rem;
+	}
+	.contenidor-estructura :global(.element small) {
+		position: absolute;
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		color: var(--accent-text);
+		white-space: nowrap;
+	}
+	.contenidor-estructura :global(.tub-pila .element small) {
+		left: calc(100% + 0.6rem);
+	}
+	/* La fletxa que assenyala el cim, dibuixada com als diagrames (línia i punta plena), no escrita */
+	.contenidor-estructura :global(.tub-pila .element small)::before {
+		content: '';
+		display: inline-block;
+		width: 1.4rem;
+		height: 0.65rem;
+		margin-right: 0.3rem;
+		vertical-align: middle;
+		background: currentColor;
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 10'%3E%3Cpath d='M0 5L8 1v8zM7 4.25h15v1.5H7z'/%3E%3C/svg%3E") center / contain no-repeat;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 10'%3E%3Cpath d='M0 5L8 1v8zM7 4.25h15v1.5H7z'/%3E%3C/svg%3E") center / contain no-repeat;
+	}
+	.contenidor-estructura :global(.tub-cua .element small) {
+		bottom: 0.2rem;
+	}
+	.contenidor-estructura :global(.element.ressaltat) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.contenidor-estructura :global(.tub-pila .element.nou) {
+		animation: entra-pila 0.35s ease-out;
+	}
+	.contenidor-estructura :global(.tub-cua .element.nou) {
+		animation: entra-cua 0.35s ease-out;
+	}
+	.contenidor-estructura :global(.tub-pila .element.sortint) {
+		animation: surt-pila 0.45s ease-in forwards;
+	}
+	.contenidor-estructura :global(.tub-cua .element.sortint) {
+		animation: surt-cua 0.45s ease-in forwards;
+	}
+	@keyframes entra-pila {
+		from {
+			transform: translateY(-3rem);
+			opacity: 0;
+		}
+	}
+	@keyframes entra-cua {
+		from {
+			transform: translateX(3rem);
+			opacity: 0;
+		}
+	}
+	@keyframes surt-pila {
+		to {
+			transform: translateY(-3rem);
+			opacity: 0;
+		}
+	}
+	@keyframes surt-cua {
+		to {
+			transform: translateX(-3rem);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.contenidor-estructura :global(.element) {
+			animation: none !important;
+		}
+		.contenidor-estructura :global(.element.sortint) {
+			display: none;
+		}
+	}
+	.contenidor-estructura :global(.buida) {
+		margin: auto;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.contenidor-estructura :global(.llegenda-est) {
+		margin: 0;
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		text-align: center;
+	}
+	.pas-actual {
+		min-height: 1.5em;
+		margin: 0.75rem 0;
+		font-size: var(--mida-m);
+	}
+	h4 {
+		margin: 1.5rem 0 0.5rem;
+		font-family: var(--font-titol);
+	}
+	.parentesis input {
+		flex: 1;
+		min-width: 12rem;
+		padding: 0.45rem 0.7rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.expr-pas {
+		margin: 0.75rem 0 0;
+		min-height: 2.6em;
+	}
+	.expr-pas :global(mark) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+</style>

@@ -1,0 +1,134 @@
+% fig-padding-struct.tex — Padding per structs: sense i amb padding (single row)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.7cm, y=0.85cm,
+  font=\small,
+]
+\def\elh{0.7}
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{padcol}{HTML}{E0E0E0}
+\definecolor{dangerzone}{HTML}{F44336}
+
+% =============================================
+% TOP: SENSE PADDING — struct telem arr[4]
+% Cada struct ocupa 3 unitats, CL = 4 unitats
+% Structs: |--3--|--3--|--3--|--3--| = 12 unitats
+% CL lines:  |----4----|----4----|----4----|
+% =============================================
+\begin{scope}[shift={(2,0)}]
+\node[anchor=south, font=\bfseries\footnotesize] at (6, \elh/2+0.35) {Sense padding: \texttt{struct telem arr[4]}};
+
+% Struct fills
+\fill[P0col] (0, -\elh/2) rectangle (3, \elh/2);
+\fill[P1col] (3, -\elh/2) rectangle (6, \elh/2);
+\fill[P2col] (6, -\elh/2) rectangle (9, \elh/2);
+\fill[P3col] (9, -\elh/2) rectangle (12, \elh/2);
+
+% Struct borders
+\draw[black!70, semithick] (0, -\elh/2) rectangle (12, \elh/2);
+\foreach \x in {3,6,9} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+
+% Internal field separators (dashed)
+\foreach \x in {1.5, 4.5, 7.5, 10.5} {
+  \draw[black!40, dashed, thin] (\x, -\elh/2) -- (\x, \elh/2);
+}
+
+% Struct labels
+\node[font=\scriptsize] at (1.5, 0) {arr[0]};
+\node[font=\scriptsize] at (4.5, 0) {arr[1]};
+\node[font=\scriptsize] at (7.5, 0) {arr[2]};
+\node[font=\scriptsize] at (10.5, 0) {arr[3]};
+
+% Cache line boundaries (red dashed vertical lines at multiples of 4)
+\foreach \x in {4, 8} {
+  \draw[dangerzone, very thick, densely dashed] (\x, -\elh/2-0.1) -- (\x, \elh/2+0.1);
+}
+
+% Cache line braces
+\foreach \cl in {0, 4, 8} {
+  \pgfmathtruncatemacro{\clEnd}{\cl+4}
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, blue!60!black, thick]
+    (\cl, -\elh/2-0.15) -- (\clEnd, -\elh/2-0.15)
+    node[midway, below, yshift=-3pt, font=\footnotesize, blue!60!black] {CL};
+}
+
+% Annotations
+\draw[dangerzone, thick, ->, >=stealth] (4, \elh/2+0.15) -- (15, \elh/2+0.15)
+  node[below, font=\scriptsize, dangerzone] {T0 i T1 comparteixen línia};
+  
+\draw[dangerzone, thick, ->, >=stealth] (8, \elh/2+0.15) -- (15, \elh/2+0.15);
+
+\end{scope}
+
+% =============================================
+% BOTTOM: AMB PADDING — cada struct padded a CL
+% Cada struct: 3 unitats dades + 1 unitat pad = 4 = CL
+% =============================================
+\def\yoff{-3.2}
+\begin{scope}[shift={(0,\yoff)}]
+\node[anchor=south, font=\bfseries\footnotesize] at (8, \elh/2+0.35) {Amb padding: \texttt{struct telem arr[4]} (amb camp padding)};
+
+% Struct 0
+\fill[P0col] (0, -\elh/2) rectangle (3, \elh/2);
+\fill[padcol] (3, -\elh/2) rectangle (4, \elh/2);
+% Struct 1
+\fill[P1col] (4, -\elh/2) rectangle (7, \elh/2);
+\fill[padcol] (7, -\elh/2) rectangle (8, \elh/2);
+% Struct 2
+\fill[P2col] (8, -\elh/2) rectangle (11, \elh/2);
+\fill[padcol] (11, -\elh/2) rectangle (12, \elh/2);
+% Struct 3
+\fill[P3col] (12, -\elh/2) rectangle (15, \elh/2);
+\fill[padcol] (15, -\elh/2) rectangle (16, \elh/2);
+
+% Outer border
+\draw[black!70, semithick] (0, -\elh/2) rectangle (16, \elh/2);
+
+% Struct separators
+\foreach \x in {4, 8, 12} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+
+% Padding separators
+\foreach \x in {3, 7, 11, 15} {
+  \draw[black!50, semithick, dotted] (\x, -\elh/2) -- (\x, \elh/2);
+}
+
+% Internal field separators (dashed)
+\foreach \x in {1.5, 5.5, 9.5, 13.5} {
+  \draw[black!40, dashed, thin] (\x, -\elh/2) -- (\x, \elh/2);
+}
+
+% Labels
+\node[font=\scriptsize] at (1.5, 0) {arr[0]};
+\node[font=\scriptsize, padcol!30!black] at (3.5, 0) {\textit{pad}};
+\node[font=\scriptsize] at (5.5, 0) {arr[1]};
+\node[font=\scriptsize, padcol!30!black] at (7.5, 0) {\textit{pad}};
+\node[font=\scriptsize] at (9.5, 0) {arr[2]};
+\node[font=\scriptsize, padcol!30!black] at (11.5, 0) {\textit{pad}};
+\node[font=\scriptsize] at (13.5, 0) {arr[3]};
+\node[font=\scriptsize, padcol!30!black] at (15.5, 0) {\textit{pad}};
+
+% Cache line braces (now each struct = 1 CL)
+\foreach \cl in {0, 4, 8, 12} {
+  \pgfmathtruncatemacro{\clEnd}{\cl+4}
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, blue!60!black, thick]
+    (\cl, -\elh/2-0.15) -- (\clEnd, -\elh/2-0.15)
+    node[midway, below, yshift=-3pt, font=\footnotesize, blue!60!black] {CL};
+}
+
+% Green annotation
+\node[font=\footnotesize, accentgreen, anchor=west, overlay] at (16.3, 0) {sense false sharing};
+
+\end{scope}
+
+\end{tikzpicture}
+\caption*{El padding intern alinea cada instància a una línia de caché, eliminant les zones de false sharing.}
+\label{fig:padding-struct}
+\end{figure}

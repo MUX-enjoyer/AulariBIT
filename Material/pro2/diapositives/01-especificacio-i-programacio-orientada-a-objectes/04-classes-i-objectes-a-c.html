@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes i objectes a C++ · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T1 · Classes i objectes a C++" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 1 · Capítol 4</span>
+		<h1><span>Classes i objectes a C++</span></h1>
+		<p class="resum">Com es tradueix un TAD a una classe: atributs privats, mètodes públics, constructores, <code>const</code> i <code>static</code>.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Per què classes?</h2>
+	<p>Volem escriure un TAD en C++ de manera que:</p>
+	<ul data-passos>
+		<li>les <strong>operacions</strong> quedin lligades al tipus;</li>
+		<li>la <strong>representació</strong> quedi amagada, i el compilador no deixi que ningú la toqui des de fora.</li>
+	</ul>
+	<p class="pas">L'eina és la <strong>classe</strong>: l'<strong>orientació a objectes</strong>. A PRO2 en fas servir la part que serveix per implementar TAD.</p>
+</section>
+
+<section class="diapo">
+	<h2>El motlle i les galetes</h2>
+	<div class="costat" style="align-items: center">
+		<div>
+			<p>Una <strong>classe</strong> és un motlle: defineix la forma, però no és cap galeta.</p>
+			<p class="pas">Cada galeta és un <strong>objecte</strong>. Totes tenen la mateixa forma, però si en mossegues una, les altres continuen senceres.</p>
+			<ul class="petit pas">
+				<li><strong>Atributs</strong>: les dades de cada objecte.</li>
+				<li><strong>Mètodes</strong>: les operacions.</li>
+			</ul>
+		</div>
+		<div class="figura">
+			<svg viewBox="0 0 340 170" width="780" role="img" aria-label="La classe Fraccio amb els atributs _num i _den i mètodes com suma i numerador. Dos objectes: a, amb _num 3 i _den 4, i b, amb _num menys 1 i _den 2.">
+				<defs>
+					<marker id="co-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-buit" x="5" y="20" width="140" height="140" />
+				<text class="f-etiqueta" x="75" y="8">classe</text>
+				<text class="f-text" x="75" y="38" style="font-weight: 700">Fraccio</text>
+				<line class="f-linia-suau" x1="5" y1="54" x2="145" y2="54" />
+				<text class="f-text f-inici" x="15" y="70" style="font-size: 13px">_num</text>
+				<text class="f-text f-inici" x="15" y="88" style="font-size: 13px">_den</text>
+				<line class="f-linia-suau" x1="5" y1="102" x2="145" y2="102" />
+				<text class="f-text f-inici" x="15" y="118" style="font-size: 13px">suma(f)</text>
+				<text class="f-text f-inici" x="15" y="136" style="font-size: 13px">numerador()</text>
+				<text class="f-text f-inici" x="15" y="152" style="font-size: 12px">…</text>
+				<text class="f-etiqueta" x="265" y="8">objectes</text>
+				<rect class="f-caixa" x="200" y="20" width="130" height="58" />
+				<text class="f-etiqueta-forta f-inici" x="210" y="34">a</text>
+				<text class="f-text f-inici" x="210" y="54" style="font-size: 13px">_num = 3</text>
+				<text class="f-text f-inici" x="210" y="70" style="font-size: 13px">_den = 4</text>
+				<rect class="f-caixa" x="200" y="100" width="130" height="58" />
+				<text class="f-etiqueta-forta f-inici" x="210" y="114">b</text>
+				<text class="f-text f-inici" x="210" y="134" style="font-size: 13px">_num = -1</text>
+				<text class="f-text f-inici" x="210" y="150" style="font-size: 13px">_den = 2</text>
+				<line class="f-linia-suau" x1="145" y1="70" x2="197" y2="49" marker-end="url(#co-punta)" />
+				<line class="f-linia-suau" x1="145" y1="100" x2="197" y2="129" marker-end="url(#co-punta)" />
+			</svg>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>La classe Fraccio</h2>
+<pre data-nom="Fraccio.hh" class="petit"><code class="cpp">class Fraccio {
+public:
+    Fraccio();                              // constructores
+    Fraccio(int num, int den);
+    void suma(const Fraccio&amp; f);            // modificadores
+    void multiplica(const Fraccio&amp; f);
+    void inverteix();
+    int numerador() const;                  // consultores
+    int denominador() const;
+    bool es_igual(const Fraccio&amp; f) const;
+    static int mcd(int a, int b);           // mètode de classe
+private:
+    int _num, _den;
+    void simplifica();
+};</code></pre>
+	<p class="petit suau">Cada operació porta la seva Pre i la seva Post. Aquí no hi caben: les tens a l'apunt.</p>
+</section>
+
+<section class="diapo">
+	<h2>Les peces</h2>
+	<ul data-passos>
+		<li><code>public:</code> tot el que ve després és la <strong>interfície</strong>. Ho pot fer servir qualsevol.</li>
+		<li><code>private:</code> només ho poden fer servir els mètodes de la mateixa classe. Hi va la representació (<code>_num</code>, <code>_den</code>) i les operacions auxiliars (<code>simplifica</code>).</li>
+		<li>El <code>;</code> final, després de la <code>}</code>. Sense, errors estranys a la línia següent.</li>
+	</ul>
+	<aside class="caixa nota pas">
+		<p class="cap-caixa"><span class="tipus">Nota</span>Per què _num?</p>
+		<p class="petit">Una convenció per distingir els atributs de la resta de variables. També hi ha <code>num_</code> o <code>m_num</code>. L'important és ser coherent.</p>
+	</aside>
+</section>
+
+<section class="diapo">
+	<h2>El paràmetre implícit</h2>
+<pre data-nom="C++"><code class="cpp">Fraccio a(6, 8);         // a val 3/4
+Fraccio b(1, -2);        // b val -1/2
+a.suma(b);               // ara a val 1/4; b no canvia
+cout &lt;&lt; a.numerador();   // escriu 1</code></pre>
+	<p>A <code>a.suma(b)</code>, <code>suma</code> rep dos paràmetres: <code>b</code>, entre parèntesis, i <code>a</code>, davant del punt.</p>
+	<p class="pas">L'objecte de davant del punt és el <strong>paràmetre implícit</strong>. Dins del mètode, <code>_num</code> i <code>_den</code> són els seus atributs.</p>
+</section>
+
+<section class="diapo">
+	<h2>Funció o mètode</h2>
+	<div class="costat">
+<pre data-nom="funció"><code class="cpp">// tots els paràmetres
+// són explícits
+Fraccio r = suma(a, b);</code></pre>
+<pre data-nom="mètode"><code class="cpp">// a és el paràmetre
+// implícit
+a.suma(b);</code></pre>
+	</div>
+	<p class="gran pas">Fan coses diferents: la funció retorna una fracció nova i no toca <code>a</code>. El mètode <strong>modifica</strong> <code>a</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Constructores</h2>
+	<p>Mateix nom que la classe i <strong>sense tipus de retorn</strong>, ni tan sols <code>void</code>. Creen un objecte nou.</p>
+<pre data-nom="C++"><code class="cpp">Fraccio z;              // per defecte: 0/1
+Fraccio a(6, 8);        // amb paràmetres: 3/4
+Fraccio c = a;          // de còpia: c és una còpia de a
+Fraccio d(a);           // el mateix, escrit d'una altra manera
+a.suma(Fraccio(1, 4));  // una fracció temporal, sense nom</code></pre>
+	<ul class="petit" data-passos>
+		<li>La <strong>per defecte</strong> no té paràmetres. També la crida <code>vector&lt;Fraccio&gt; v(10)</code>.</li>
+		<li>La <strong>de còpia</strong> la genera C++ sola: copia tots els atributs.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Dues trampes de les constructores</h2>
+	<div class="costat">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Fraccio f();</p>
+			<p class="petit">Amb parèntesis buits <strong>no és un objecte</strong>: C++ hi llegeix una funció <code>f</code> que retorna una <code>Fraccio</code>. Escriu <code>Fraccio f;</code>.</p>
+		</aside>
+		<aside class="caixa compte pas">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Perds la per defecte</p>
+			<p class="petit">Si no n'escrius cap, C++ en genera una per defecte. Si n'escrius una amb paràmetres i cap sense, <code>Fraccio f;</code> ja no compila.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Modificadores i consultores: el const</h2>
+	<ul data-passos>
+		<li>Les <strong>modificadores</strong> canvien el paràmetre implícit. Normalment són <code>void</code>.</li>
+		<li>Les <strong>consultores</strong> no el canvien, i porten <code>const</code> al final: <code>int numerador() const;</code></li>
+		<li>El compilador <strong>comprova</strong> que un mètode <code>const</code> no modifiqui cap atribut.</li>
+		<li>Sobre un objecte constant <strong>només</strong> es poden cridar mètodes <code>const</code>.</li>
+	</ul>
+<pre data-nom="C++" class="mitja pas"><code class="cpp">void escriu(const Fraccio&amp; f) {
+    cout &lt;&lt; f.numerador() &lt;&lt; '/' &lt;&lt; f.denominador() &lt;&lt; endl;  // bé: són const
+    f.inverteix();  // ERROR: inverteix() no és const i f és constant
+}</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Mètodes de classe: static</h2>
+	<p>El mcd és útil per a les fraccions, però no s'aplica a cap fracció: rep dos enters.</p>
+<pre data-nom="C++" style="font-size: 40px"><code class="cpp">static int mcd(int a, int b);
+
+cout &lt;&lt; Fraccio::mcd(12, 18);  // escriu 6</code></pre>
+	<p class="pas">No té paràmetre implícit. Es crida amb el nom de la classe i <code>::</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Un exemple complet</h2>
+<pre data-nom="main.cc" class="petit"><code class="cpp">void escriu(const Fraccio&amp; f) {
+    cout &lt;&lt; f.numerador() &lt;&lt; '/' &lt;&lt; f.denominador() &lt;&lt; endl;
+}
+
+Fraccio suma_vector(const vector&lt;Fraccio&gt;&amp; v) {
+    Fraccio s;  // 0/1
+    for (const Fraccio&amp; f : v) s.suma(f);
+    return s;
+}
+
+int main() {
+    vector&lt;Fraccio&gt; v = {Fraccio(1, 2), Fraccio(1, 3), Fraccio(1, 6)};
+    escriu(suma_vector(v));        // 1/1
+    Fraccio d(3, 5);
+    d.multiplica(Fraccio(-10, 9));
+    escriu(d);                     // -2/3
+}</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Funcions de fora</h2>
+	<div class="centre">
+		<p class="gran"><code>escriu</code> i <code>suma_vector</code> no són mètodes: no tenen paràmetre implícit i no poden tocar <code>_num</code> ni <code>_den</code>.</p>
+		<p class="gran pas">Només fan servir mètodes <strong>públics</strong>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<div class="costat tres" data-passos>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Atributs des de fora</h3>
+			<p class="petit"><code>f._num</code> no compila: és privat. Fes servir <code>f.numerador()</code>.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>El ; de la classe</h3>
+			<p class="petit">Sense el <code>;</code> després de la <code>}</code>, l'error surt a la línia de <strong>després</strong>.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Mètode o funció</h3>
+			<p class="petit"><code>a.suma(b)</code> modifica <code>a</code>. Per conservar-la: <code>Fraccio r = a; r.suma(b);</code></p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: troba els quatre errors</h2>
+	<div class="costat">
+<pre data-nom="C++" class="mitja"><code class="cpp">void prova(const Fraccio&amp; f) {
+    Fraccio g();
+    g.suma(f);
+    f.inverteix();
+    cout &lt;&lt; f._num &lt;&lt; endl;
+    int m = mcd(4, 6);
+}</code></pre>
+		<ol class="petit" data-passos>
+			<li><code>Fraccio g();</code> declara una funció. Ha de ser <code>Fraccio g;</code>.</li>
+			<li><code>f</code> és constant i <code>inverteix()</code> no és <code>const</code>.</li>
+			<li><code>f._num</code> és privat: <code>f.numerador()</code>.</li>
+			<li><code>mcd</code> és de classe: <code>Fraccio::mcd(4, 6)</code>.</li>
+		</ol>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li>Una <strong>classe</strong> és el motlle; cada <strong>objecte</strong>, una galeta.</li>
+		<li>Atributs a <code>private</code>, mètodes a <code>public</code>.</li>
+		<li>El <strong>paràmetre implícit</strong>: <code>objecte.metode(...)</code>.</li>
+		<li><strong>Constructores</strong>: mateix nom, sense retorn.</li>
+		<li>Consultores amb <code>const</code> al final.</li>
+		<li>Mètodes de classe amb <code>static</code>: <code>Classe::metode(...)</code>.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Fins ara, des de fora. Ara toca escriure la classe per dins.</p>
+	<span class="seguent">Següent: implementació de classes →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+---
+// <Figura peu="…"><svg viewBox="…" role="img" aria-label="…">…</svg></Figura>
+// Una figura amb SVG en línia i un peu. Com que l'SVG és dins de la pàgina, els colors surten
+// de les variables del mode (clar o fosc) a través de les classes f-* d'aquí sota:
+//   f-caixa, f-ressalt, f-buit       rectangles i cercles (fons de targeta, corall, discontinu)
+//   f-text, f-text-ressalt           text de codi dins de les caixes (centrat)
+//   f-etiqueta, f-etiqueta-forta     text petit d'explicació (IBM Plex Sans)
+//   f-linia, f-linia-corall          línies i fletxes
+//   f-punta, f-punta-corall          puntes de fletxa (dins d'un <marker>)
+//   f-t0 … f-t3, f-tt0 … f-tt3       el color de cada thread (P0…P3) i el text que hi va a sobre:
+//                                    quatre intensitats d'indi; el corall queda per al que s'ha de veure
+//   f-overhead                       corall clar (temps de gestió, overhead)
+//   f-suau                           una zona grisa (temps perdut, espai buit)
+//   f-titol, f-petit                 títol d'un panell i text petit (d'eixos, d'índexs)
+// Els ratllats són patrons que defineix <Puntes> (url(#id-ratllat) i url(#id-ratllat-corall)).
+// Els dibuixos parametritzables (DibuixPila, DibuixLlista…) també passen per aquí.
+// Amb `miniatura`, aquesta figura fa de miniatura del capítol (eines/miniatures.mjs).
+// Amb `quadricula`, els dibuixos van de dos en dos, alineats per baix (p. ex. els dibuixos «A», «B»…
+// de l'enunciat d'un <Tria ordreFix>); al mòbil, un per fila.
+interface Props {
+	peu?: string;
+	miniatura?: boolean;
+	quadricula?: boolean;
+}
+const { peu, miniatura = false, quadricula = false } = Astro.props;
+---
+
+<script>
+	// Amplada mínima de cada dibuix: el 72% de la seva amplada natural (l'atribut width de l'SVG)
+	for (const svg of document.querySelectorAll<SVGSVGElement>('.figura .dibuix svg[width]')) {
+		const w = Number(svg.getAttribute('width'));
+		if (w > 0) svg.style.minWidth = `${Math.round(w * 0.72)}px`;
+	}
+</script>
+
+<figure class="figura" data-miniatura={miniatura ? '' : undefined}>
+	<div class:list={['dibuix', { quadricula }]}><slot /></div>
+	{peu && <figcaption set:html={peu.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')} />}
+</figure>
+
+<style>
+	.figura {
+		margin: 1.75rem 0;
+	}
+	.dibuix {
+		display: flex;
+		flex-wrap: wrap;
+		/* safe: si el dibuix no hi cap, s'alinea a l'esquerra i es pot desplaçar (centrat, en perdríem el principi) */
+		justify-content: safe center;
+		gap: 1rem 2rem;
+	}
+	.dibuix :global(svg) {
+		max-width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+	/* Al mòbil, un dibuix ample no s'encongeix més enllà del 72% de la seva mida (si no, la lletra no es llegeix):
+	   el que no hi cap es pot desplaçar dins de la figura. El mínim el posa l'script de sota. */
+	.dibuix {
+		overflow-x: auto;
+		overflow-y: hidden;
+	}
+	.dibuix.quadricula {
+		display: grid;
+		grid-template-columns: repeat(2, auto);
+		justify-content: center;
+		align-items: end;
+	}
+	@media (max-width: 40rem) {
+		.dibuix.quadricula {
+			grid-template-columns: auto;
+		}
+	}
+	figcaption {
+		margin-top: 0.6rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+		text-align: center;
+	}
+	.figura :global(.f-caixa) {
+		fill: var(--fons-targeta);
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.figura :global(.f-ressalt) {
+		fill: var(--corall);
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.figura :global(.f-buit) {
+		fill: none;
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 3;
+	}
+	.figura :global(.f-lliure) {
+		fill: none;
+		stroke: var(--vora);
+		stroke-width: 1;
+	}
+	.figura :global(.f-fuita) {
+		fill: var(--fons-targeta);
+		stroke: var(--corall);
+		stroke-width: 2;
+		stroke-dasharray: 5 3;
+	}
+	.figura :global(.f-text),
+	.figura :global(.f-text-ressalt) {
+		fill: var(--tinta);
+		font-family: var(--font-codi);
+		font-size: 15px;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.figura :global(.f-text-ressalt) {
+		fill: var(--sobre-corall);
+		font-weight: 700;
+	}
+	.figura :global(.f-etiqueta),
+	.figura :global(.f-etiqueta-forta) {
+		fill: var(--tinta-suau);
+		font-family: var(--font-text);
+		font-size: 13px;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.figura :global(.f-etiqueta-forta) {
+		/* Tinta i no corall (ni en mode fosc): el corall de les figures és només per al que s'ha d'aprendre */
+		fill: var(--tinta);
+		font-family: var(--font-codi);
+		font-weight: 700;
+	}
+	.figura :global(.f-linia),
+	.figura :global(.f-linia-corall),
+	.figura :global(.f-linia-suau) {
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.figura :global(.f-linia-corall) {
+		stroke: var(--corall);
+		stroke-width: 2;
+	}
+	.figura :global(.f-linia-suau) {
+		stroke: var(--tinta-suau);
+		stroke-dasharray: 4 3;
+	}
+	.figura :global(.f-punta) {
+		fill: var(--tinta);
+	}
+	.figura :global(.f-punta-corall) {
+		fill: var(--corall);
+	}
+	.figura :global(.f-punt) {
+		fill: var(--tinta);
+	}
+	.figura :global(.f-t0),
+	.figura :global(.f-t1),
+	.figura :global(.f-t2),
+	.figura :global(.f-t3),
+	.figura :global(.f-suau) {
+		stroke: var(--tinta);
+		stroke-width: 1;
+	}
+	.figura :global(.f-t0) {
+		fill: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+	}
+	.figura :global(.f-t1) {
+		fill: color-mix(in srgb, var(--tinta) 32%, var(--fons));
+	}
+	.figura :global(.f-t2) {
+		fill: color-mix(in srgb, var(--tinta) 60%, var(--fons));
+	}
+	.figura :global(.f-t3) {
+		fill: color-mix(in srgb, var(--tinta) 88%, var(--fons));
+	}
+	.figura :global(.f-overhead) {
+		fill: color-mix(in srgb, var(--corall) 40%, var(--fons));
+		stroke: var(--tinta);
+		stroke-width: 1;
+	}
+	:global([data-mode='fosc']) .figura :global(.f-overhead) {
+		fill: color-mix(in srgb, var(--corall) 62%, var(--fons-targeta));
+	}
+	.figura :global(.f-suau) {
+		fill: color-mix(in srgb, var(--tinta) 7%, var(--fons));
+		stroke: var(--tinta-suau);
+		stroke-dasharray: 3 2;
+	}
+	.figura :global(.f-tt0),
+	.figura :global(.f-tt1),
+	.figura :global(.f-tt2),
+	.figura :global(.f-tt3),
+	.figura :global(.f-tt-corall) {
+		font-family: var(--font-codi);
+		font-size: 12px;
+		font-weight: 700;
+		text-anchor: middle;
+		dominant-baseline: central;
+		fill: var(--tinta);
+	}
+	.figura :global(.f-tt2),
+	.figura :global(.f-tt3) {
+		fill: var(--fons);
+	}
+	.figura :global(.f-tt-corall) {
+		fill: var(--sobre-corall);
+	}
+	.figura :global(.f-titol) {
+		fill: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: 15px;
+		font-weight: 600;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.figura :global(.f-petit) {
+		fill: var(--tinta-suau);
+		font-family: var(--font-codi);
+		font-size: 11px;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.figura :global(.f-ratlla) {
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+	}
+	.figura :global(.f-ratlla-corall) {
+		stroke: var(--corall);
+		stroke-width: 2;
+	}
+	.figura :global(.f-graella) {
+		stroke: var(--vora);
+		stroke-width: 1;
+	}
+	/* Al final perquè guanyin a les classes de text (f-petit, f-etiqueta…) */
+	.figura :global(.f-inici) {
+		text-anchor: start;
+	}
+	.figura :global(.f-final) {
+		text-anchor: end;
+	}
+</style>

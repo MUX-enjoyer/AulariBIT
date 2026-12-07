@@ -1,0 +1,92 @@
+---
+titol: "Privacitat de variables"
+numero: 6
+resum: "Cada variable d'una regió paral·lela o d'una tasca és compartida per tothom o té una còpia per a cada thread. Triar-ho bé és el que evita data races i valors inesperats."
+estat: esborrany
+paginaPdf: 17
+autors:
+  - roger-bitlloch
+---
+
+En paral·lelitzar, cal decidir si les variables són **compartides** entre tots els threads o si cada thread té una còpia **privada**. Aquesta decisió és **crítica** per evitar *data races* i comportaments inesperats.
+
+## Les tres clàusules
+
+Aquestes són les clàusules que podem col·locar al costat d'una directiva `#pragma omp parallel`, `task` o `taskloop`, per controlar l'àmbit de cada variable:
+
+- `private(var)`: cada thread/tasca rep una còpia privada **no inicialitzada**.
+- `firstprivate(var)`: cada thread/tasca rep una còpia privada **inicialitzada** amb el valor que tenia la variable en el moment de crear-la.
+- `shared(var)`: la variable és compartida entre tots els threads de l'equip. Caldrà vigilar la concurrència! És l'única manera de fer **persistent** una dada entre tasques sense recórrer a memòria global.
+
+Tant amb `private` com amb `firstprivate`, la variable original **no es toca** des de dins, i el valor de la còpia es **perd** en acabar la tasca.
+
+<Figura miniatura peu="La variable x val 5 abans de la regió. Amb `shared`, tots dos threads treballen sobre la mateixa x. Amb `private`, cadascun té la seva còpia, sense valor inicial (?). Amb `firstprivate`, la còpia comença valent 5 (la fletxa corall és la còpia en entrar).">
+	<svg viewBox="0 0 570 230" width="570" role="img" aria-label="Tres casos amb una variable x que val 5. shared: els threads T0 i T1 apunten a la mateixa x. private: T0 i T1 tenen cadascun una x sense inicialitzar. firstprivate: T0 i T1 tenen cadascun una x que comença valent 5.">
+		<defs>
+			<marker id="priv-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="priv-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-titol" x="90" y="12">shared</text>
+		<rect class="f-caixa" x="45" y="36" width="90" height="32" /><text class="f-text" x="90" y="52" style="font-size: 14px">x = 5</text>
+		<text class="f-petit" x="90" y="80">memòria compartida</text>
+		<rect class="f-t0" x="10" y="150" width="70" height="56" /><text class="f-tt0" x="45" y="178">T0</text>
+		<rect class="f-t1" x="100" y="150" width="70" height="56" /><text class="f-tt1" x="135" y="178">T1</text>
+		<line class="f-linia" x1="45" y1="148" x2="78" y2="92" marker-end="url(#priv-punta)" />
+		<line class="f-linia" x1="135" y1="148" x2="102" y2="92" marker-end="url(#priv-punta)" />
+		<text class="f-titol" x="285" y="12">private</text>
+		<rect class="f-caixa" x="240" y="36" width="90" height="32" /><text class="f-text" x="285" y="52" style="font-size: 14px">x = 5</text>
+		<text class="f-petit" x="285" y="80">no es toca</text>
+		<rect class="f-t0" x="205" y="150" width="70" height="56" /><text class="f-tt0" x="240" y="164">T0</text>
+		<rect class="f-caixa" x="213" y="176" width="54" height="24" /><text class="f-text" x="240" y="188" style="font-size: 13px">x = ?</text>
+		<rect class="f-t1" x="295" y="150" width="70" height="56" /><text class="f-tt1" x="330" y="164">T1</text>
+		<rect class="f-caixa" x="303" y="176" width="54" height="24" /><text class="f-text" x="330" y="188" style="font-size: 13px">x = ?</text>
+		<text class="f-titol" x="480" y="12">firstprivate</text>
+		<rect class="f-caixa" x="435" y="36" width="90" height="32" /><text class="f-text" x="480" y="52" style="font-size: 14px">x = 5</text>
+		<text class="f-petit" x="480" y="80">no es toca</text>
+		<rect class="f-t0" x="400" y="150" width="70" height="56" /><text class="f-tt0 f-inici" x="404" y="162">T0</text>
+		<rect class="f-caixa" x="408" y="176" width="54" height="24" /><text class="f-text" x="435" y="188" style="font-size: 13px">x = 5</text>
+		<rect class="f-t1" x="490" y="150" width="70" height="56" /><text class="f-tt1 f-final" x="556" y="162">T1</text>
+		<rect class="f-caixa" x="498" y="176" width="54" height="24" /><text class="f-text" x="525" y="188" style="font-size: 13px">x = 5</text>
+		<line class="f-linia-corall" x1="466" y1="90" x2="440" y2="172" marker-end="url(#priv-corall)" />
+		<line class="f-linia-corall" x1="494" y1="90" x2="520" y2="172" marker-end="url(#priv-corall)" />
+		<text class="f-etiqueta" x="285" y="222" style="font-size: 12px">còpia de cada thread</text>
+		<text class="f-etiqueta" x="480" y="222" style="font-size: 12px">còpia inicialitzada en entrar</text>
+	</svg>
+</Figura>
+
+## Regles per defecte
+
+Si no dius res, OpenMP aplica aquestes regles:
+
+| Context | Àmbit de la variable | Atribut per defecte |
+|---|---|---|
+| `parallel` | Declarada fora la regió paral·lela | `shared` |
+| `parallel` | Declarada dins la regió paral·lela | `private` |
+| `task` | Ja era `shared` al lloc on es crea la tasca (p. ex. declarada fora del `parallel`, o global) | `shared` |
+| `task` | No era compartida al lloc on es crea la tasca (p. ex. declarada dins del `parallel`) | `firstprivate` |
+
+En tasques explícites, doncs, les variables que no eren compartides passen a ser `firstprivate`. Això vol dir que **capturen el valor en el moment de creació**, no d'execució. Si necessitem que la tasca modifiqui una variable visible fora d'ella, cal marcar-la com a `shared` explícitament.
+
+## Un exemple
+
+```c
+int total = 0;                  // fora del parallel
+#pragma omp parallel
+#pragma omp single
+{
+    int i = 3;                  // dins del parallel: privada del thread
+    #pragma omp task            // total: shared · i: firstprivate (val 3)
+    {
+        total += i;             // compte: total és compartida (data race si hi ha més tasques)
+        i++;                    // només canvia la còpia de la tasca
+    }
+    i = 10;                     // la tasca ja havia capturat i = 3
+}
+```
+
+- `total` es va declarar fora del `parallel`: és `shared` al `parallel` i continua `shared` a la tasca.
+- `i` es va declarar dins del `parallel`: és privada del thread que fa el `single`, i a la tasca passa a ser `firstprivate`. La tasca hi veu un 3, encara que després el pare la canviï a 10.
+
+<Compte>Si una tasca ha d'escriure un resultat que el pare llegirà després, la variable ha de ser `shared` (i el pare ha d'esperar amb un `taskwait`). Si la deixes `firstprivate`, la tasca escriu en una còpia que es perd.</Compte>
+
+<IdeaClau>`shared` vol dir una sola variable per a tothom (vigila les data races); `private` i `firstprivate` donen una còpia a cada thread o tasca. En una `task`, el que no era compartit es captura amb el valor del moment en què es crea.</IdeaClau>

@@ -1,0 +1,89 @@
+% fig-triangular-balance.tex — Espai triangular: block vs cyclic load balance
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  x=0.55cm, y=0.55cm,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+\def\N{8}
+
+% === BLOCK DECOMPOSITION ===
+\begin{scope}[shift={(0,0)}]
+\node[font=\bfseries, anchor=south] at (\N/2, \N+0.5) {Block — desbalancejat};
+% Fill with processor colors (by rows)
+\fill[P0col] (0,6) rectangle (\N,8);
+\fill[P1col] (0,4) rectangle (\N,6);
+\fill[P2col] (0,2) rectangle (\N,4);
+\fill[P3col] (0,0) rectangle (\N,2);
+% Triangular mask: fill upper-right triangle with white
+\fill[white] (0,\N) -- (\N,\N) -- (\N,0) -- cycle;
+% Grid
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+% Diagonal
+\draw[very thick, black] (0,\N) -- (\N,0);
+% Block boundaries
+\draw[very thick, red] (0,6) -- (2,6);
+\draw[very thick, red] (0,4) -- (4,4);
+\draw[very thick, red] (0,2) -- (6,2);
+% Labels
+\node[font=\scriptsize] at (-0.5, 7) {P0};
+\node[font=\scriptsize] at (-0.5, 5) {P1};
+\node[font=\scriptsize] at (-0.5, 3) {P2};
+\node[font=\scriptsize] at (-0.5, 1) {P3};
+% Workload bars (approximate area)
+\begin{scope}[shift={(\N+1.5, 0)}]
+\node[font=\scriptsize, anchor=south] at (0.5, \N) {Feina};
+\fill[P0col] (0, 6) rectangle (0.6, 8);   % P0: small
+\fill[P1col] (0, 4) rectangle (1.6, 6);   % P1: medium
+\fill[P2col] (0, 2) rectangle (2.6, 4);   % P2: large
+\fill[P3col] (0, 0) rectangle (3.5, 2);   % P3: largest
+\draw (0,0) rectangle (4, \N);
+\draw (0,2) -- (4,2);
+\draw (0,4) -- (4,4);
+\draw (0,6) -- (4,6);
+\end{scope}
+\end{scope}
+
+% === CYCLIC DECOMPOSITION ===
+\begin{scope}[shift={(16,0)}]
+\node[font=\bfseries, anchor=south] at (\N/2, \N+0.5) {Cyclic — més balancejat};
+% Fill with processor colors (cyclic rows)
+\foreach \row in {0,...,7} {
+  \pgfmathtruncatemacro{\proc}{mod(\row,4)}
+  \pgfmathtruncatemacro{\ybot}{7-\row}
+  \pgfmathtruncatemacro{\ytop}{\ybot+1}
+  \ifnum\proc=0 \fill[P0col] (0,\ybot) rectangle (\N,\ytop);\fi
+  \ifnum\proc=1 \fill[P1col] (0,\ybot) rectangle (\N,\ytop);\fi
+  \ifnum\proc=2 \fill[P2col] (0,\ybot) rectangle (\N,\ytop);\fi
+  \ifnum\proc=3 \fill[P3col] (0,\ybot) rectangle (\N,\ytop);\fi
+}
+% Triangular mask
+\fill[white] (0,\N) -- (\N,\N) -- (\N,0) -- cycle;
+% Grid
+\draw[step=1, black!30] (0,0) grid (\N,\N);
+% Diagonal
+\draw[very thick, black] (0,\N) -- (\N,0);
+% Workload bars (more balanced)
+\begin{scope}[shift={(\N+1.5, 0)}]
+\node[font=\scriptsize, anchor=south] at (0.5, \N) {Feina};
+\fill[P0col] (0, 6) rectangle (2.1, 8);
+\fill[P1col] (0, 4) rectangle (2.0, 6);
+\fill[P2col] (0, 2) rectangle (1.9, 4);
+\fill[P3col] (0, 0) rectangle (2.0, 2);
+\draw (0,0) rectangle (4, \N);
+\draw (0,2) -- (4,2);
+\draw (0,4) -- (4,4);
+\draw (0,6) -- (4,6);
+\end{scope}
+\end{scope}
+
+\end{tikzpicture}
+\caption{Espai d'iteracions triangular: la descomposició block dona càrregues molt diferents; la cyclic reparteix millor el treball.}
+\label{fig:triangular-balance}
+\end{figure}

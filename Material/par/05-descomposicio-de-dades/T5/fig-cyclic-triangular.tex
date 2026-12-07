@@ -1,0 +1,56 @@
+% fig-cyclic-triangular.tex — Espai triangular: cyclic amb millor balanceig de temps
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  x=0.65cm, y=0.35cm,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+\def\N{14}
+\def\barw{0.9}
+
+% Draw bars: height of element i = i+1 (cost creixent)
+% Cyclic: P0=[0,4,8], P1=[1,5,9], P2=[2,6,10], P3=[3,7,11]
+\foreach \i in {0,...,11} {
+  \pgfmathtruncatemacro{\h}{\i+1}
+  \pgfmathtruncatemacro{\proc}{mod(\i,4)}
+  \ifnum\proc=0 \fill[P0col, draw=black!50, thin] (\i+0.05, 0) rectangle (\i+\barw+0.05, \h);\fi
+  \ifnum\proc=1 \fill[P1col, draw=black!50, thin] (\i+0.05, 0) rectangle (\i+\barw+0.05, \h);\fi
+  \ifnum\proc=2 \fill[P2col, draw=black!50, thin] (\i+0.05, 0) rectangle (\i+\barw+0.05, \h);\fi
+  \ifnum\proc=3 \fill[P3col, draw=black!50, thin] (\i+0.05, 0) rectangle (\i+\barw+0.05, \h);\fi
+}
+
+% Axes
+\draw[->, >=stealth, thick] (0, 0) -- (\N+0.8, 0);
+\draw[->, >=stealth, thick] (0, 0) -- (0, 13.5);
+
+% Axis labels
+\node[font=\footnotesize, anchor=north] at (\N/2, -0.5) {element (i)};
+\node[font=\footnotesize, rotate=90, anchor=south] at (-0.5, 6.5) {temps de còmput};
+
+% Diagonal trend line
+\draw[accentred, thick, dashed] (0.5, 1) -- (11.5, 12);
+
+% Work totals (right side)
+% P0: 1+5+9=15, P1: 2+6+10=18, P2: 3+7+11=21, P3: 4+8+12=24
+\begin{scope}[shift={(\N+2, 0)}]
+\node[font=\footnotesize, anchor=south west] at (0, 11.5) {Feina total:};
+\node[font=\footnotesize, anchor=west] at (0, 10) {%
+  \tikz[baseline=-0.5ex]{\fill[P0col, draw=black!50, thin] (0,0) rectangle (0.4,0.6);}\;P0: 15};
+\node[font=\footnotesize, anchor=west] at (0, 8.5) {%
+  \tikz[baseline=-0.5ex]{\fill[P1col, draw=black!50, thin] (0,0) rectangle (0.4,0.6);}\;P1: 18};
+\node[font=\footnotesize, anchor=west] at (0, 7) {%
+  \tikz[baseline=-0.5ex]{\fill[P2col, draw=black!50, thin] (0,0) rectangle (0.4,0.6);}\;P2: 21};
+\node[font=\footnotesize, anchor=west] at (0, 5.5) {%
+  \tikz[baseline=-0.5ex]{\fill[P3col, draw=black!50, thin] (0,0) rectangle (0.4,0.6);}\;P3: 24};
+\end{scope}
+
+\end{tikzpicture}
+\caption*{Amb cyclic, cada thread rep una barreja d'iteracions barates i cares, equilibrant la càrrega total tot i que el cost per iteració creix.}
+\label{fig:cyclic-triangular}
+\end{figure}

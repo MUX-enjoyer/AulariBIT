@@ -1,0 +1,58 @@
+% Figures/Granularitat-Gruixuda.tex
+\begin{tikzpicture}[
+  font=\small,
+  x=0.55cm, y=0.9cm,
+  lab/.style={anchor=east},
+]
+\def\Tmax{10}
+\def\rowh{0.55}
+\def\yPzero{0.2}
+\def\yPone{-1.0}
+\def\yPtwo{-2.2}
+\def\yPthree{-3.4}
+\def\Cwork{blue!25}
+\def\Cidle{black!12}
+\def\Coh{yellow!35} % overhead (creació/planificació)
+\def\tsetup{0.2}    % cost abans de cada tasca
+
+% Eix temps + graella
+\draw[->] (0,0.65) -- (\Tmax+0.7,0.65) node[right]{temps};
+\foreach \t in {0,1,...,\Tmax} {
+  \draw (\t,0.70) -- (\t,0.80);
+  \node[anchor=south, font=\scriptsize] at (\t,0.83) {\t};
+  \draw[black!12] (\t,0.65) -- (\t,-4.0);
+}
+
+% Etiquetes CPUs
+\node[lab] at (-0.25,\yPzero-\rowh/2)  {P0};
+\node[lab] at (-0.25,\yPone -\rowh/2)  {P1};
+\node[lab] at (-0.25,\yPtwo -\rowh/2)  {P2};
+\node[lab] at (-0.25,\yPthree-\rowh/2) {P3};
+
+% Helpers
+\newcommand{\taskrect}[5]{% y, start, end, label, color
+  \coordinate (s) at (#2,#1);
+  \coordinate (e) at (#3,#1-\rowh);
+  \draw[draw=black, fill=#5] (s) rectangle (e);
+  \node[font=\scriptsize] at ($(s)!0.5!(e)$) {#4};
+}
+% Tasca amb overhead abans
+\newcommand{\smalltask}[5]{% y, start, end, label, color
+  \taskrect{#1}{#2}{#2+\tsetup}{}{\Coh}
+  \taskrect{#1}{#2+\tsetup}{#3}{#4}{#5}
+}
+
+% Tasques grans amb overhead (desbalanceig)
+\smalltask{\yPzero}{0}{10}{T0}{\Cwork}
+\smalltask{\yPone}{0}{6}{T1}{\Cwork}
+\smalltask{\yPtwo}{0}{4}{T2}{\Cwork}
+\smalltask{\yPthree}{0}{8}{T3}{\Cwork}
+
+% Idle al final (espera)
+\taskrect{\yPone}{6}{10}{idle}{\Cidle}
+\taskrect{\yPtwo}{4}{10}{idle}{\Cidle}
+\taskrect{\yPthree}{8}{10}{idle}{\Cidle}
+
+% Contorn
+\draw[black!40] (0,0.65) rectangle (\Tmax,-4.0);
+\end{tikzpicture}

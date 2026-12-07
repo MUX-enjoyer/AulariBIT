@@ -1,0 +1,14 @@
+---
+// <Opcio bona>…</Opcio>, dins d'un <Tria> o d'un <Assenyala>. Les errònies porten la seva <Explicacio>.
+// Les bones no en porten: si en un <Tria diverses> en falta alguna, només es diu que en falta.
+// <Opcio acceptable>: no és la bona, però no és del tot dolenta. Triar-la és un error (amb la seva
+// <Explicacio>), però en encertar o mostrar la solució surt marcada amb un asterisc, i la
+// <Justificacio> hauria de dir per què («\* …»).
+interface Props {
+	bona?: boolean;
+	acceptable?: boolean;
+}
+const { bona = false, acceptable = false } = Astro.props;
+---
+
+<div class="exint-opcio" data-opcio data-bona={bona ? 'si' : undefined} data-acceptable={acceptable ? 'si' : undefined}><slot /></div>

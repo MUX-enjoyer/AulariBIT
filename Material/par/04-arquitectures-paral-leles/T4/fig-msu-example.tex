@@ -1,0 +1,254 @@
+% fig-msu-example.tex — Exemple MSU (directori NUMA) pas a pas  [v2 – compacte]
+% Home node = Node 0 (centre).  Línia X.
+% Passos: (1) N1 llegeix, (2) N2 llegeix, (3) N1 escriu, (4) N0 llegeix.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth, scale=0.80, every node/.style={transform shape},
+    %% --- Node / cache ---
+    nodebox/.style={draw, thick, rounded corners=3pt, fill=lightblue,
+      minimum width=1.5cm, minimum height=0.45cm,
+      font=\small\bfseries, text=codeblue},
+    homebadge/.style={font=\tiny\itshape, text=gray},
+    cachestate/.style={draw, thick, fill=lightblue!15, rounded corners=2pt,
+      minimum width=1.0cm, minimum height=0.45cm,
+      font=\small\bfseries},
+    %% --- Directori (compacte) ---
+    dirlabel/.style={font=\scriptsize\bfseries, text=accentgreen!80!black},
+    msubox/.style={draw, thick, fill=accentblue!12,
+      minimum width=0.7cm, minimum height=0.42cm,
+      font=\small\bfseries, text=accentblue},
+    pbbox/.style={draw, thin, fill=white,
+      minimum width=0.5cm, minimum height=0.42cm,
+      font=\scriptsize\ttfamily},
+    pbhigh/.style={draw, thin, fill=accentgreen!20,
+      minimum width=0.5cm, minimum height=0.42cm,
+      font=\scriptsize\ttfamily\bfseries, text=accentgreen!70!black},
+    pblabel/.style={font=\tiny, text=gray!70},
+    %% --- Fletxes ---
+    reqarrow/.style  ={->, thick, accentblue},
+    dataarrow/.style ={->, thick, accentgreen!70!black},
+    invarrow/.style  ={->, thick, accentred},
+    fetcharrow/.style={->, thick, orange!80!black},
+    ackarrow/.style  ={->, thick, gray!50, densely dashed},
+    %% --- Etiquetes ---
+    steplabel/.style={font=\Large\bfseries, text=codeblue, circle,
+      draw=accentblue, fill=accentblue!10, inner sep=2pt,
+      minimum size=0.55cm},
+    instrbox/.style={font=\small\ttfamily\bfseries, text=codeblue,
+      align=center, rounded corners=3pt, fill=lightblue!30,
+      inner sep=4pt, minimum width=2.0cm},
+    explbox/.style={font=\small, text=black!80, align=left,
+      inner sep=5pt, text width=5.0cm},
+  ]
+
+  %% ---- posicions X ----
+  \def\xstep{-5.8}
+  \def\xnl{-1.5}          % Node 1 (esquerra)
+  \def\xnh{2.5}           % Node 0 – home (centre)
+  \def\xnr{6.5}           % Node 2 (dreta)
+  \def\xexpl{8.8}
+
+  %% ---- posicions Y dins cada pas ----
+  \def\ynode{2.2}
+  \def\ycache{1.4}
+  \def\ydir{0.05}
+
+  %% ---- marge vertical entre passos ----
+  \def\stepgap{-4.2}
+
+  % ====================================================================
+  %  PAS 1 — N1 llegeix X  (U → S)
+  % ====================================================================
+  \begin{scope}[yshift=0cm]
+    % --- Nodes ---
+    \node[nodebox] (n1l) at (\xnl,\ynode) {Node 1};
+    \node[nodebox] (n1h) at (\xnh,\ynode) {Node 0};
+    \node[nodebox] (n1r) at (\xnr,\ynode) {Node 2};
+    \node[homebadge, above=0pt of n1h] {home};
+
+    % --- Cache states ---
+    \node[cachestate, text=gray!40] (c1l) at (\xnl,\ycache) {$\varnothing$};
+    \node[cachestate, text=gray!40] (c1h) at (\xnh,\ycache) {$\varnothing$};
+    \node[cachestate, text=gray!40] (c1r) at (\xnr,\ycache) {$\varnothing$};
+    \draw[thin,gray!30] (n1l)--(c1l)  (n1h)--(c1h)  (n1r)--(c1r);
+
+    % --- Directori (amb etiquetes de columna: només al pas 1) ---
+    \node[dirlabel, anchor=east] at (\xnh-0.85, \ydir) {Dir:};
+    \node[msubox]  (d1m) at (\xnh,       \ydir) {U};
+    \node[pbbox]   (d1a) at (\xnh+0.60,  \ydir) {0};
+    \node[pbbox]   (d1b) at (\xnh+1.10,  \ydir) {0};
+    \node[pbbox]   (d1c) at (\xnh+1.60,  \ydir) {0};
+    % Etiquetes (només pas 1)
+    \node[pblabel] at (\xnh,      \ydir-0.37) {\textit{MSU}};
+    \node[pblabel] at (\xnh+0.60, \ydir-0.37) {N0};
+    \node[pblabel] at (\xnh+1.10, \ydir-0.37) {N1};
+    \node[pblabel] at (\xnh+1.60, \ydir-0.37) {N2};
+
+    % --- Fletxes ---
+    \draw[reqarrow]
+      ([yshift=-3pt]c1l.east) -- ([yshift=-3pt]c1h.west)
+      node[midway, above, font=\scriptsize, text=accentblue] {RdReq};
+    \draw[dataarrow]
+      ([yshift=-10pt]c1h.west) -- ([yshift=-10pt]c1l.east)
+      node[midway, below, font=\scriptsize, text=accentgreen!70!black] {Dreply};
+
+    % --- Pas + instrucció ---
+    \node[steplabel] at (\xstep, 2.1) {1};
+    \node[instrbox]  at (\xstep, 1.1) {N1 llegeix X};
+
+    % --- Explicació ---
+    \node[explbox, anchor=west] at (\xexpl-0.5, 1.1) {
+      N1 envia \textbf{RdReq} al home (N0).\\
+      Dir veu \textbf{U} $\to$ serveix des de MM0.\\[1pt]
+      Dir: U $\to$ \textbf{S},\; PB: [0,\textbf{1},0]\\
+      Caché N1: $\varnothing$ $\to$ \textbf{S}
+    };
+  \end{scope}
+
+  % ---- separador ----
+  \draw[dashed, gray!25] (-7.5,-0.8) -- (14.0,-0.8);
+
+  % ====================================================================
+  %  PAS 2 — N2 llegeix X  (S, PB afegeix N2)
+  % ====================================================================
+  \begin{scope}[yshift=\stepgap cm]
+    \node[nodebox] (n2l) at (\xnl,\ynode) {Node 1};
+    \node[nodebox] (n2h) at (\xnh,\ynode) {Node 0};
+    \node[nodebox] (n2r) at (\xnr,\ynode) {Node 2};
+    \node[homebadge, above=0pt of n2h] {home};
+
+    \node[cachestate, text=accentblue] (c2l) at (\xnl,\ycache) {S};
+    \node[cachestate, text=gray!40]    (c2h) at (\xnh,\ycache) {$\varnothing$};
+    \node[cachestate, text=gray!40]    (c2r) at (\xnr,\ycache) {$\varnothing$};
+    \draw[thin,gray!30] (n2l)--(c2l)  (n2h)--(c2h)  (n2r)--(c2r);
+
+    % Directori: S, PB=[0,1,0]
+    \node[dirlabel, anchor=east] at (\xnh-0.85, \ydir) {Dir:};
+    \node[msubox]  (d2m) at (\xnh,       \ydir) {S};
+    \node[pbbox]   (d2a) at (\xnh+0.60,  \ydir) {0};
+    \node[pbhigh]  (d2b) at (\xnh+1.10,  \ydir) {1};
+    \node[pbbox]   (d2c) at (\xnh+1.60,  \ydir) {0};
+
+    % N2 → N0: RdReq, N0 → N2: Dreply
+    \draw[reqarrow]
+      ([yshift=-3pt]c2r.west) -- ([yshift=-3pt]c2h.east)
+      node[midway, above, font=\scriptsize, text=accentblue] {RdReq};
+    \draw[dataarrow]
+      ([yshift=-10pt]c2h.east) -- ([yshift=-10pt]c2r.west)
+      node[midway, below, font=\scriptsize, text=accentgreen!70!black] {Dreply};
+
+    \node[steplabel] at (\xstep, 2.1) {2};
+    \node[instrbox]  at (\xstep, 1.1) {N2 llegeix X};
+
+    \node[explbox, anchor=west] at (\xexpl-0.5, 1.1) {
+      N2 envia \textbf{RdReq} al home (N0).\\
+      Dir veu \textbf{S} $\to$ serveix des de MM0.\\[1pt]
+      Dir: \textbf{S},\; PB: [0,1,\textbf{1}]\\
+      Caché N2: $\varnothing$ $\to$ \textbf{S}
+    };
+  \end{scope}
+
+  \draw[dashed, gray!25] (-7.5,-5.0) -- (14.0,-5.0);
+
+  % ====================================================================
+  %  PAS 3 — N1 escriu X  (S → M, Invalidate N2)
+  % ====================================================================
+  \begin{scope}[yshift=2*\stepgap cm]
+    \node[nodebox] (n3l) at (\xnl,\ynode) {Node 1};
+    \node[nodebox] (n3h) at (\xnh,\ynode) {Node 0};
+    \node[nodebox] (n3r) at (\xnr,\ynode) {Node 2};
+    \node[homebadge, above=0pt of n3h] {home};
+
+    \node[cachestate, text=accentblue] (c3l) at (\xnl,\ycache) {S};
+    \node[cachestate, text=gray!40]    (c3h) at (\xnh,\ycache) {$\varnothing$};
+    \node[cachestate, text=accentblue] (c3r) at (\xnr,\ycache) {S};
+    \draw[thin,gray!30] (n3l)--(c3l)  (n3h)--(c3h)  (n3r)--(c3r);
+
+    % Directori: S, PB=[0,1,1]
+    \node[dirlabel, anchor=east] at (\xnh-0.85, \ydir) {Dir:};
+    \node[msubox]  (d3m) at (\xnh,       \ydir) {S};
+    \node[pbbox]   (d3a) at (\xnh+0.60,  \ydir) {0};
+    \node[pbhigh]  (d3b) at (\xnh+1.10,  \ydir) {1};
+    \node[pbhigh]  (d3c) at (\xnh+1.60,  \ydir) {1};
+
+    % N1 → N0: UpgrReq
+    \draw[reqarrow]
+      ([yshift=-3pt]c3l.east) -- ([yshift=-3pt]c3h.west)
+      node[midway, above, font=\scriptsize, text=accentblue] {UpgrReq};
+    % N0 → N2: Invalidate
+    \draw[invarrow]
+      ([yshift=-3pt]c3h.east) -- ([yshift=-3pt]c3r.west)
+      node[midway, above, font=\scriptsize, text=accentred] {Invalidate};
+    % N2 → N0: Ack
+    \draw[ackarrow]
+      ([yshift=-10pt]c3r.west) -- ([yshift=-10pt]c3h.east)
+      node[midway, below, font=\scriptsize, text=gray!60] {Ack};
+
+    \node[steplabel] at (\xstep, 2.1) {3};
+    \node[instrbox]  at (\xstep, 1.1) {N1 escriu X};
+
+    \node[explbox, anchor=west] at (\xexpl-0.5, 1.2) {
+      N1 envia \textbf{UpgrReq} al home (N0).\\
+      Dir mira PB: N2 té còpia $\to$ \textbf{Invalidate} \textbf{només} a N2; N2 respon \textbf{Ack}.\\[1pt]
+      Dir: S $\to$ \textbf{M},\; PB: [0,\textbf{1},0]\\
+      N1: S $\to$ \textbf{M}\quad N2: S $\to$ \textbf{I}
+    };
+  \end{scope}
+
+  \draw[dashed, gray!25] (-7.5,-9.2) -- (14.0,-9.2);
+
+  % ====================================================================
+  %  PAS 4 — N0 llegeix X  (M → S, Fetch owner N1)
+  % ====================================================================
+  \begin{scope}[yshift=3*\stepgap cm]
+    \node[nodebox] (n4l) at (\xnl,\ynode) {Node 1};
+    \node[nodebox] (n4h) at (\xnh,\ynode) {Node 0};
+    \node[nodebox] (n4r) at (\xnr,\ynode) {Node 2};
+    \node[homebadge, above=0pt of n4h] {home};
+
+    \node[cachestate, text=accentblue]  (c4l) at (\xnl,\ycache) {M};
+    \node[cachestate, text=gray!40]     (c4h) at (\xnh,\ycache) {$\varnothing$};
+    \node[cachestate, text=accentred]   (c4r) at (\xnr,\ycache) {I};
+    \draw[thin,gray!30] (n4l)--(c4l)  (n4h)--(c4h)  (n4r)--(c4r);
+
+    % Directori: M, PB=[0,1,0]
+    \node[dirlabel, anchor=east] at (\xnh-0.85, \ydir) {Dir:};
+    \node[msubox]  (d4m) at (\xnh,       \ydir) {M};
+    \node[pbbox]   (d4a) at (\xnh+0.60,  \ydir) {0};
+    \node[pbhigh]  (d4b) at (\xnh+1.10,  \ydir) {1};
+    \node[pbbox]   (d4c) at (\xnh+1.60,  \ydir) {0};
+
+    % N0 → N1: Fetch
+    \draw[fetcharrow]
+      ([yshift=-3pt]c4h.west) -- ([yshift=-3pt]c4l.east)
+      node[midway, above, font=\scriptsize, text=orange!80!black] {Fetch};
+    % N1 → N0: Dreply
+    \draw[dataarrow]
+      ([yshift=-10pt]c4l.east) -- ([yshift=-10pt]c4h.west)
+      node[midway, below, font=\scriptsize, text=accentgreen!70!black] {Dreply};
+
+    \node[steplabel] at (\xstep, 2.1) {4};
+    \node[instrbox]  at (\xstep, 1.1) {N0 llegeix X};
+
+    \node[explbox, anchor=west] at (\xexpl-0.5, 1.1) {
+      N0 és \textit{home} i \textit{local} alhora.\\
+      Dir veu \textbf{M}, owner = N1 $\to$ \textbf{Fetch} a N1;
+      N1 respon \textbf{Dreply}.\\[1pt]
+      Dir: M $\to$ \textbf{S},\; PB: [\textbf{1},\textbf{1},0]\\
+      N0: $\varnothing$ $\to$ \textbf{S}\quad N1: M $\to$ \textbf{S}
+    };
+  \end{scope}
+
+\end{tikzpicture}
+
+\caption*{\textbf{Exemple MSU pas a pas} sobre la línia~X.
+Les caixes de caché mostren l'estat \textbf{inicial} de la línia ($\varnothing$ = no present).
+Fletxes:
+{\color{accentblue}$\boldsymbol\to$}~petició,
+{\color{accentgreen!70!black}$\boldsymbol\to$}~dades,
+{\color{accentred}$\boldsymbol\to$}~invalidació,
+{\color{orange!80!black}$\boldsymbol\to$}~fetch,
+{\color{gray!50}\textbf{-\kern-1pt-\kern-1pt>}}~ack.}
+\label{fig:msu-example}
+\end{figure}

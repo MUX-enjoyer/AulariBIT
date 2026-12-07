@@ -1,0 +1,82 @@
+# Dades de la pàgina /RogeR_Bitlloch.
+nom: RogeR Bitlloch Galceran
+nomCurt: RogeR Bitlloch
+pagina: RogeR_Bitlloch
+inicials: RB
+resum: Estudiant d'Enginyeria Informàtica a la FIB i docent. Fa AulariBIT.
+foto: /persones/roger-bitlloch/principal.jpg
+presentacio:
+  - >-
+    Estudio Enginyeria Informàtica a la FIB, a l'especialitat de Computació, i
+    soc al darrer curs.
+  - >-
+    M'encanta ensenyar. Explicar una cosa fins que fa clic és el que més em
+    motiva, i AulariBIT neix d'aquí.
+  - Fora de la pantalla, em trobaràs a la muntanya o davant d'un joc de taula.
+enllacos:
+  - text: roger.bitgal@gmail.com
+    href: mailto:roger.bitgal@gmail.com
+  - text: github.com/MUX-enjoyer
+    href: https://github.com/MUX-enjoyer
+seccions:
+  - titol: Estudis
+    illustracio: estudis
+    # foto: /persones/roger-bitlloch/estudis.jpg
+    blocs:
+      - elements:
+          - "**Grau en Enginyeria Informàtica**, FIB-UPC, especialitat de Computació. 2022 - actualitat, darrer curs."
+          - "**Matrícula d'Honor** a Introducció als Computadors (IC) i a Paral·lelisme (PAR)."
+          - "**Batxillerat Tecnològic**, Institut Badalona VII. 2020-2022."
+      - titol: Cursos
+        elements:
+          - "«Introducció al desenvolupament de videojocs en Unity». 40 h, VGAFIB UPC, juliol 2022."
+          - "«Videojocs i intel·ligència artificial». 20 h, Campus Júnior UPF, juliol 2020."
+          - "«Hackers matemàtics a la xarxa», sobre criptografia. 20 h, Campus Júnior UPF, juliol 2019."
+      - titol: Idiomes
+        elements:
+          - "Català i castellà (llengua materna)."
+          - "Anglès (B2)."
+          - "Francès (nivell mitjà)."
+          - "Xinès (YCT-I)."
+  - titol: Experiència laboral
+    illustracio: feina
+    # foto: /persones/roger-bitlloch/experiencia.jpg
+    blocs:
+      - titol: Docència universitària
+        elements:
+          - "**Docent de Paral·lelisme (PAR)** a l'Assessoria d'Estudis Superiors (Acadèmia ASES), des del curs 2024-25. També hi he fet **Programació 1 (PRO1)**, a la primavera de 2025."
+          - "**Formador acadèmic** al programa Aula Lliure de la UPC: Introducció als Computadors (IC) a la tardor de 2024, Programació 2 (PRO2) a la primavera de 2025 i Estructures de Dades i Algorismes (EDA) a la tardor de 2025."
+      - titol: Desenvolupament
+        elements:
+          - "**Aplicació mòbil en Flutter** per a FlowMind Diaries, per encàrrec. Inclou la cadena de publicació d'iOS i la publicació a l'App Store. Més de 50 usuaris."
+      - titol: Educació i tecnologia
+        elements:
+          - "**Professor de robòtica** a l'Escola Pia Sant Miquel. Curs 2025-26."
+          - "**Monitor de tecnologia** a extraescolars i casals, Eixos Creativa. Febrer 2023 - juliol 2025."
+          - "**Formador** a la Fundació Pere Tarrés. Setembre 2024."
+  - titol: Educació i lleure
+    illustracio: lleure
+    # foto: /persones/roger-bitlloch/lleure.jpg
+    blocs:
+      - elements:
+          - "**Monitor a l'esplai Aspirantat de Sant Josep**, des del 2022. Ara hi faig les pràctiques de director."
+          - "Títol de **monitor** i de **director** d'activitats de lleure."
+      - titol: Formacions
+        elements:
+          - "Educació restaurativa i conflicte."
+          - "Prevenció de l'abús sexual infantil."
+          - "Autoestima amb adolescents."
+          - "Motivar adolescents i joves."
+          - "Prevenció i acompanyament dels TCA."
+  - titol: Altres projectes
+    illustracio: projectes
+    # foto: /persones/roger-bitlloch/projectes.jpg
+    blocs:
+      - elements:
+          - "**AulariBIT**: aquesta web."
+          - "**Portal d'Inscripcions**: portal web en PHP i MySQL, en producció, per a les inscripcions d'una entitat de lleure."
+          - "**Frontend d'un llenguatge de programació**: analitzador lèxic, sintàctic i semàntic."
+      - titol: Eines habituals
+        elements:
+          - "C++, Python, Linux, Git i LaTeX."
+          - "Extrae i Paraver, per analitzar el rendiment de codi paral·lel."

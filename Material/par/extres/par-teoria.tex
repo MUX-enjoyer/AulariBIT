@@ -1,0 +1,35 @@
+% !TeX program = xelatex
+% Tota la teoria de PAR en un sol PDF (par-teoria.pdf, aquí al costat).
+% El text de cada tema (TN.tex i les figures de TN/) és a la carpeta del tema.
+\makeatletter
+\def\input@path{{../01-introduccio-al-paral-lelisme/}{../02-mesurar-el-paral-lelisme/}{../03-descomposicio-de-tasques/}{../04-arquitectures-paral-leles/}{../05-descomposicio-de-dades/}}
+\makeatother
+\input{preambul.tex}
+\hypersetup{pdftitle={PAR · Teoria · AulariBIT}, pdfauthor={\Autor}}
+% L'índex de tots els temes, fins als apartats «x.y», perquè càpiga en una pàgina.
+\setcounter{tocdepth}{2}
+
+\begin{document}
+
+\PortadaAulariBIT{Teoria completa}{%
+  {\fonttitols\fontsize{15}{24}\selectfont
+    T1. \TitolTema{1}\\
+    T2. \TitolTema{2}\\
+    T3. \TitolTema{3}\\
+    T4. \TitolTema{4}\\
+    T5. \TitolTema{5}\par}}
+
+\IndexAulariBIT
+
+\input{T1.tex}
+\newpage
+\input{T2.tex}
+\newpage
+\input{T3.tex}
+\newpage
+\input{T4.tex}
+\newpage
+\input{T5.tex}
+
+\ContraportadaAulariBIT{Teoria completa}
+\end{document}

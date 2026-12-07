@@ -1,0 +1,256 @@
+---
+// Simulador de coherència de cache amb snooping (bus compartit) i invalidació, en MSI o MESI.
+// Tres processadors i una sola línia de memòria (la variable x). Cada lectura o escriptura
+// mostra què passa al bus, com canvia l'estat de cada cache i si la memòria està al dia.
+---
+
+<figure class="interactiu coherencia tallat" data-coherencia>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Coherència de cache amb snooping</strong>
+	</figcaption>
+	<div class="protocols" role="group" aria-label="Protocol">
+		<button type="button" data-protocol="MSI" aria-pressed="true">MSI</button>
+		<button type="button" data-protocol="MESI">MESI</button>
+		<button type="button" data-reinicia>Torna a començar</button>
+	</div>
+	<div class="maquina">
+		<div class="cpus" data-cpus></div>
+		<div class="bus" aria-hidden="true"><span>bus</span></div>
+		<div class="memoria" data-memoria></div>
+	</div>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="bus">0</span><span class="nom">transaccions al bus</span></div>
+		<div><span class="valor" data-sortida="enc">0</span><span class="nom">encerts</span></div>
+		<div><span class="valor" data-sortida="fal">0</span><span class="nom">fallades</span></div>
+		<div><span class="valor" data-sortida="inv">0</span><span class="nom">invalidacions</span></div>
+	</div>
+	<ol class="registre" data-registre aria-live="polite"></ol>
+	<p class="llegenda suau"><strong>M</strong> modificada · <strong>E</strong> exclusiva (només MESI) · <strong>S</strong> compartida · <strong>I</strong> invàlida</p>
+</figure>
+
+<script>
+	import { Coherencia, type Esdeveniment, type Estat, type Protocol } from '../../lib/algorismes/coherencia';
+
+	const NOMS: Record<Estat, string> = { M: 'modificada', E: 'exclusiva', S: 'compartida', I: 'invàlida' };
+
+	/** Explicació d'un pas, en català */
+	function explica(e: Esdeveniment, pas: number): string {
+		const p = `P${e.cpu}`;
+		if (e.tipus === 'lectura') {
+			if (e.encert) return `<b>${pas}.</b> ${p} llegeix x = ${e.valor}: <em>encert</em> (${e.abans}). No surt res al bus.`;
+			const detall = e.degradats
+				.map((d) => (d.cpu === e.flush ? ` P${d.cpu} tenia la línia en M: fa <b>Flush</b> (escriu x = ${e.valor} a memòria) i passa a S.` : ` P${d.cpu} passa de ${d.abans} a S.`))
+				.join('');
+			return `<b>${pas}.</b> ${p} llegeix x: <em>fallada</em> → <b>BusRd</b>.${detall} ${p} rep x = ${e.valor} i queda en ${e.despres}${e.despres === 'E' ? ' (ningú més la té)' : ''}.`;
+		}
+		if (!e.bus) {
+			return `<b>${pas}.</b> ${p} escriu x = ${e.valor}: <em>encert</em> en ${e.abans}${e.abans === 'E' ? ' → passa a M sense dir res al bus (aquest és l’avantatge de MESI)' : ''}. La memòria queda desactualitzada.`;
+		}
+		const detall = e.invalidats
+			.map((d) => (d.cpu === e.flush ? ` P${d.cpu} fa <b>Flush</b> i s’invalida.` : ` P${d.cpu} s’invalida (${d.abans} → I).`))
+			.join('');
+		return `<b>${pas}.</b> ${p} escriu x = ${e.valor}: ${e.abans === 'S' ? 'tenia la línia en S, però cal invalidar les altres còpies' : '<em>fallada</em>'} → <b>${e.bus}</b>.${detall || ' Ningú més la tenia.'} ${p} queda en M.`;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-coherencia]').forEach((arrel) => {
+		const cpus = arrel.querySelector<HTMLElement>('[data-cpus]')!;
+		const memoria = arrel.querySelector<HTMLElement>('[data-memoria]')!;
+		const registre = arrel.querySelector<HTMLOListElement>('[data-registre]')!;
+		const sortida = (n: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${n}]`)!;
+		const botonsProtocol = [...arrel.querySelectorAll<HTMLButtonElement>('[data-protocol]')];
+
+		let protocol: Protocol = 'MSI';
+		let sim = new Coherencia(protocol);
+		let pas = 0;
+
+		function reinicia() {
+			sim = new Coherencia(protocol);
+			pas = 0;
+			registre.innerHTML = '';
+			pinta();
+		}
+
+		function apunta(text: string) {
+			registre.querySelector('li.inicial')?.remove();
+			const li = document.createElement('li');
+			li.innerHTML = text;
+			li.className = 'nou';
+			registre.insertBefore(li, registre.firstChild);
+			while (registre.children.length > 8) registre.lastChild!.remove();
+		}
+
+		function pinta() {
+			cpus.innerHTML = sim.estats
+				.map(
+					(e, i) => `<div class="cpu">
+						<span class="nom-cpu">P${i}</span>
+						<div class="cache estat-${e}" title="Línia ${NOMS[e]}">
+							<span class="estat">${e}</span>
+							<span class="valor-cache">${sim.valors[i] === null ? '—' : `x = ${sim.valors[i]}`}</span>
+						</div>
+						<div class="accions">
+							<button type="button" data-llegeix="${i}">Llegeix</button>
+							<button type="button" data-escriu="${i}">Escriu</button>
+						</div>
+					</div>`,
+				)
+				.join('');
+			memoria.innerHTML = `<span class="nom-cpu">Memòria</span><span class="valor-mem">x = ${sim.memoria}</span><span class="suau ${sim.memoriaAlDia ? '' : 'avis-mem'}">${sim.memoriaAlDia ? 'al dia' : 'desactualitzada'}</span>`;
+			sortida('bus').textContent = String(sim.comptes.bus);
+			sortida('enc').textContent = String(sim.comptes.encerts);
+			sortida('fal').textContent = String(sim.comptes.fallades);
+			sortida('inv').textContent = String(sim.comptes.invalidacions);
+			cpus.querySelectorAll<HTMLButtonElement>('[data-llegeix]').forEach((b) =>
+				b.addEventListener('click', () => {
+					apunta(explica(sim.llegeix(Number(b.dataset.llegeix)), ++pas));
+					pinta();
+				}),
+			);
+			cpus.querySelectorAll<HTMLButtonElement>('[data-escriu]').forEach((b) =>
+				b.addEventListener('click', () => {
+					apunta(explica(sim.escriu(Number(b.dataset.escriu)), ++pas));
+					pinta();
+				}),
+			);
+			if (!registre.children.length) {
+				registre.innerHTML = '<li class="suau inicial">Totes les caches comencen buides (I). Fes llegir o escriure algun processador.</li>';
+			}
+		}
+
+		botonsProtocol.forEach((b) =>
+			b.addEventListener('click', () => {
+				botonsProtocol.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				protocol = b.dataset.protocol as Protocol;
+				reinicia();
+			}),
+		);
+		arrel.querySelector('[data-reinicia]')!.addEventListener('click', reinicia);
+		reinicia();
+	});
+</script>
+
+<style>
+	.protocols {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+	}
+	.maquina {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.cpus {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+	.cpus :global(.cpu) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.coherencia :global(.nom-cpu) {
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	.cpus :global(.cache) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		padding: 0.5rem 0.25rem;
+		border: 2px solid var(--vora);
+		background: var(--fons);
+		transition: background 0.2s;
+	}
+	.cpus :global(.estat) {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 700;
+		line-height: 1;
+	}
+	.cpus :global(.valor-cache) {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+	}
+	.cpus :global(.estat-M) {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.cpus :global(.estat-E) {
+		border-color: var(--corall);
+		color: var(--accent-text);
+	}
+	.cpus :global(.estat-S) {
+		border-color: var(--tinta);
+	}
+	.cpus :global(.estat-I) {
+		color: var(--tinta-suau);
+		border-style: dashed;
+	}
+	.cpus :global(.accions) {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.3rem;
+	}
+	.cpus :global(.accions button) {
+		padding: 0.25rem 0.5rem;
+		font-size: var(--mida-xs);
+	}
+	.bus {
+		position: relative;
+		height: 1.6rem;
+		margin: 0.6rem 0;
+		border-top: 3px solid var(--tinta-suau);
+	}
+	.bus span {
+		position: absolute;
+		top: 0.1rem;
+		right: 0;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.memoria {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: center;
+		gap: 0.75rem;
+		padding: 0.5rem;
+		border: 2px solid var(--tinta);
+		background: var(--fons);
+	}
+	.memoria :global(.valor-mem) {
+		font-family: var(--font-codi);
+		white-space: nowrap;
+	}
+	.memoria :global(.avis-mem) {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	.registre {
+		margin: 1rem 0 0.5rem;
+		padding-left: 0;
+		list-style: none;
+		font-size: var(--mida-s);
+	}
+	.registre :global(li) {
+		padding: 0.35rem 0;
+		border-bottom: 1px solid var(--vora);
+	}
+	.registre :global(li.nou:first-child) {
+		border-left: 3px solid var(--corall);
+		padding-left: 0.5rem;
+	}
+	.registre :global(em) {
+		font-style: normal;
+		font-weight: 600;
+	}
+</style>

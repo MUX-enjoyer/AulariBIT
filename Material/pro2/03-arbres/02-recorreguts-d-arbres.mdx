@@ -1,0 +1,426 @@
+---
+titol: "Recorreguts d'arbres"
+numero: 2
+resum: "Preordre, inordre, postordre i per nivells: quatre maneres de visitar tots els nodes d'un arbre. Els tres primers són recursius i només canvien on es visita l'arrel; el per nivells fa servir una cua."
+estat: esborrany
+interactius:
+  - arbre-binari
+autors:
+  - roger-bitlloch
+---
+
+## Per què recórrer un arbre?
+
+Amb una llista, «visitar-los tots» només es pot fer d'una manera natural: del primer a l'últim. Amb un arbre no hi ha un ordre únic. Quan arribes a un node, què fas primer: el visites a ell, o baixes abans pels fills? I per quin fill comences?
+
+Cada resposta dona un **recorregut** diferent, i cadascun serveix per a coses diferents: escriure un arbre de manera que es pugui tornar a llegir, treure els valors d'un arbre de cerca ordenats, avaluar una expressió, o processar-lo de dalt a baix.
+
+## Els tres recorreguts recursius
+
+Recorda la [definició recursiva](/pro2/arbres/arbres-binaris): un arbre no buit és una arrel amb un fill esquerre i un fill dret. Per recórrer-lo sencer, has de visitar l'arrel, recórrer el fill esquerre sencer i recórrer el fill dret sencer. L'únic que canvia és **quan visites l'arrel**:
+
+| Recorregut | Ordre |
+|---|---|
+| **Preordre** | **arrel**, esquerre, dret |
+| **Inordre** | esquerre, **arrel**, dret |
+| **Postordre** | esquerre, dret, **arrel** |
+
+L'esquerre sempre va abans que el dret. Hi ha un truc per fer-los de cap sense equivocar-te: **ressegueix l'arbre per fora**, començant per l'esquerra de l'arrel, com si passessis el dit pel contorn (la línia discontínua). Passes tres vegades per cada node: per l'esquerra, per sota i per la dreta.
+
+- **Preordre**: escrius el node quan hi passes **per l'esquerra**.
+- **Inordre**: quan hi passes **per sota**.
+- **Postordre**: quan hi passes **per la dreta**.
+
+Als dibuixos, el punt de corall és on s'escriu cada node, i el número, l'ordre de visita:
+
+<DibuixArbre miniatura arbre="(5 (3 1 4) (8 . 9))" contorn="pre" ordre={[5, 3, 1, 4, 8, 9]} peu="Preordre (punt a l'esquerra): 5, 3, 1, 4, 8, 9. L'arrel de cada subarbre surt abans que tots els seus descendents." />
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" contorn="in" ordre={[1, 3, 4, 5, 8, 9]} peu="Inordre (punt a sota): 1, 3, 4, 5, 8, 9. Cada node surt entre el seu subarbre esquerre i el dret." />
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" contorn="post" ordre={[1, 4, 3, 9, 8, 5]} peu="Postordre (punt a la dreta): 1, 4, 3, 9, 8, 5. Cada node surt després de tots els seus descendents: l'arrel, l'última." />
+
+El codi és gairebé idèntic per als tres. Només es mou una línia:
+
+<Costat>
+
+```cpp
+void preordre(const BinTree<int>& a,
+              list<int>& l) {
+    if (not a.empty()) {
+        l.push_back(a.value());
+        preordre(a.left(), l);
+        preordre(a.right(), l);
+    }
+}
+```
+
+```cpp
+void inordre(const BinTree<int>& a,
+             list<int>& l) {
+    if (not a.empty()) {
+        inordre(a.left(), l);
+        l.push_back(a.value());
+        inordre(a.right(), l);
+    }
+}
+```
+
+```cpp
+void postordre(const BinTree<int>& a,
+               list<int>& l) {
+    if (not a.empty()) {
+        postordre(a.left(), l);
+        postordre(a.right(), l);
+        l.push_back(a.value());
+    }
+}
+```
+
+</Costat>
+
+Per veure com ho fa la recursió de debò, segueix el preordre pas a pas. A l'esquerra, l'arbre: en corall, els nodes ja escrits; amb l'anella, la crida que treballa. A la dreta, les crides que estan a mitges (la de dalt és la que s'executa):
+
+<PasAPas
+	titol="preordre(a, l) pas a pas"
+	codi={`void preordre(const BinTree<int>& a, list<int>& l) {
+    if (not a.empty()) {
+        l.push_back(a.value());
+        preordre(a.left(), l);
+        preordre(a.right(), l);
+    }
+}`}
+>
+	<Pas linia="3" text="`preordre(5)`: l'arbre no és buit. **Primer l'arrel**: el 5 va a `l`. Ara `l` = [5].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5]} actual={5} />
+		<DibuixPila elements={['preordre(5)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`preordre(3)`: l'arbre no és buit. **Primer l'arrel**: el 3 va a `l`. Ara `l` = [5, 3].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3]} actual={3} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`preordre(1)`: l'arbre no és buit. **Primer l'arrel**: el 1 va a `l`. Ara `l` = [5, 3, 1].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1]} actual={1} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)', 'preordre(1)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="2" text="Els fills del 1 són buits: aquestes crides no passen l'`if` i tornen de seguida, sense fer res.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1]} actual={1} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)', 'preordre(1)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="`preordre(1)` ha acabat: ha fet l'arrel i els dos fills. Es torna a qui l'havia cridat (3).">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1]} actual={3} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`preordre(4)`: l'arbre no és buit. **Primer l'arrel**: el 4 va a `l`. Ara `l` = [5, 3, 1, 4].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4]} actual={4} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)', 'preordre(4)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="`preordre(4)` ha acabat: ha fet l'arrel i els dos fills. Es torna a qui l'havia cridat (3).">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4]} actual={3} />
+		<DibuixPila elements={['preordre(5)', 'preordre(3)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="`preordre(3)` ha acabat: ha fet l'arrel i els dos fills. Es torna a qui l'havia cridat (5).">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4]} actual={5} />
+		<DibuixPila elements={['preordre(5)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`preordre(8)`: l'arbre no és buit. **Primer l'arrel**: el 8 va a `l`. Ara `l` = [5, 3, 1, 4, 8].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4, 8]} actual={8} />
+		<DibuixPila elements={['preordre(5)', 'preordre(8)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`preordre(9)`: l'arbre no és buit. **Primer l'arrel**: el 9 va a `l`. Ara `l` = [5, 3, 1, 4, 8, 9].">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4, 8, 9]} actual={9} />
+		<DibuixPila elements={['preordre(5)', 'preordre(8)', 'preordre(9)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="`preordre(9)` ha acabat: ha fet l'arrel i els dos fills. Es torna a qui l'havia cridat (8).">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4, 8, 9]} actual={8} />
+		<DibuixPila elements={['preordre(5)', 'preordre(8)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="`preordre(8)` ha acabat: ha fet l'arrel i els dos fills. Es torna a qui l'havia cridat (5).">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4, 8, 9]} actual={5} />
+		<DibuixPila elements={['preordre(5)']} nom="crides pendents" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="Ha acabat la primera crida. `l` = [5, 3, 1, 4, 8, 9]: el preordre. La pila de crides mai no ha tingut més crides que l'alçada de l'arbre.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 1, 4, 8, 9]} />
+		<DibuixPila elements={[]} nom="crides pendents" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+L'especificació de totes tres és del mateix estil: «Pre: cert. Post: s'han afegit al final de `l` els valors de `a` en preordre (inordre, postordre)». Passar la llista per referència i anar afegint al final evita crear i concatenar llistes a cada crida. Cost: $\Theta(n)$, perquè cada node es visita una vegada.
+
+Pots veure els quatre recorreguts a l'eina «Arbres binaris de cerca i recorreguts» de dalt de tot: construeix un arbre i prem cada botó.
+
+### Per a què serveix cadascun?
+
+- **Preordre**: per **copiar o escriure** un arbre de manera que es pugui reconstruir. És el format de lectura que vas veure al [capítol anterior](/pro2/arbres/arbres-binaris): `5 3 1 -1 -1 4 -1 -1 8 -1 9 -1 -1`. Com que l'arrel surt primer, quan llegeixes ja saps on va cada valor.
+- **Inordre**: en un **arbre binari de cerca** (on tots els valors de l'esquerra són més petits que l'arrel i tots els de la dreta, més grans), l'inordre dona els valors **ordenats**. Fixa't que el nostre arbre ho és: 1, 3, 4, 5, 8, 9.
+- **Postordre**: quan per tractar un node necessites **haver tractat abans els fills**. Calcular l'alçada, la mida o avaluar una expressió són, de fet, postordres: primer els resultats dels fills, després es combinen a l'arrel. I també alliberar la memòria d'un arbre: no pots destruir un node abans que els seus fills.
+
+## Arbres d'expressions
+
+Una expressió aritmètica és un arbre: cada operador és un node amb dos fills, els seus operands, i els números són les fulles.
+
+<DibuixArbre arbre="(* (+ 3 4) (- 10 8))" peu="L'arbre de l'expressió (3 + 4) · (10 − 8). No calen parèntesis: la forma de l'arbre ja diu què s'opera primer." />
+
+Els tres recorreguts donen les tres notacions de l'expressió:
+
+- **Preordre**: `* + 3 4 - 10 8` (notació prefixa).
+- **Inordre**: `3 + 4 * 10 - 8` (la notació habitual, però sense parèntesis canvia el sentit: amb la prioritat de sempre es llegiria $3 + 40 - 8 = 35$, i l'arbre val 14).
+- **Postordre**: `3 4 + 10 8 - *` (notació postfixa, la de l'[exercici de piles](/pro2/estructures-de-dades-lineals/piles)).
+
+**Avaluar** l'expressió és un postordre: per saber quant val un operador, abans has de saber quant valen els seus dos operands.
+
+```cpp
+// Pre: a és un arbre d'expressió no buit: les fulles són enters i els altres nodes, + - *.
+// Post: retorna el valor de l'expressió.
+int avalua(const BinTree<string>& a) {
+    const string& v = a.value();
+    if (v != "+" and v != "-" and v != "*") return stoi(v);  // fulla: un número
+    int e = avalua(a.left());
+    int d = avalua(a.right());
+    if (v == "+") return e + d;
+    if (v == "-") return e - d;
+    return e * d;
+}
+```
+
+I **escriure-la** amb parèntesis és un inordre, posant un parèntesi abans de recórrer el fill esquerre i un altre després del dret:
+
+```cpp
+// Pre: com avalua. Post: escriu l'expressió amb parèntesis a cada operació.
+void escriu_infix(const BinTree<string>& a) {
+    if (a.left().empty()) cout << a.value();  // fulla
+    else {
+        cout << '(';
+        escriu_infix(a.left());
+        cout << ' ' << a.value() << ' ';
+        escriu_infix(a.right());
+        cout << ')';
+    }
+}
+```
+
+Amb l'arbre del dibuix escriu `((3 + 4) * (10 - 8))`, i `avalua` retorna 14.
+
+## Per nivells
+
+El quart recorregut no és recursiu: visita els nodes **de dalt a baix, i cada nivell d'esquerra a dreta**. Primer l'arrel, després els seus fills, després els néts…
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ordre={[5, 3, 8, 1, 4, 9]} peu="Per nivells: 5 | 3, 8 | 1, 4, 9." />
+
+Una recursió com les d'abans no serveix: quan acabes el 3, no vols baixar als seus fills, sinó anar al 8, que és en una altra branca. El que cal és una **cua** de subarbres pendents:
+
+1. Posa l'arbre sencer a la cua.
+2. Mentre la cua no sigui buida: treu-ne el primer, visita'n l'arrel i posa a la cua els seus fills no buits (primer l'esquerre, després el dret).
+
+```cpp
+// Pre: cert. Post: retorna els valors de a per nivells, i cada nivell d'esquerra a dreta.
+list<int> per_nivells(const BinTree<int>& a) {
+    list<int> l;
+    queue<BinTree<int>> c;
+    if (not a.empty()) c.push(a);
+    while (not c.empty()) {
+        BinTree<int> t = c.front();
+        c.pop();
+        l.push_back(t.value());
+        if (not t.left().empty()) c.push(t.left());
+        if (not t.right().empty()) c.push(t.right());
+    }
+    return l;
+}
+```
+
+Per què funciona? Quan treus un node del nivell $k$, a la cua hi ha els nodes del nivell $k$ que encara no han sortit i, darrere, els fills dels que ja han sortit, que són del nivell $k + 1$. Els fills del node entren al final, darrere de tots aquests. Així, la cua té com a molt dos nivells seguits, i el de dalt és al davant: tot el nivell $k$ surt abans que cap node del $k + 1$.
+
+Així està la cua a cada pas (de cada subarbre, en dibuixem l'arrel):
+
+<PasAPas
+	titol="per_nivells pas a pas"
+	codi={`if (not a.empty()) c.push(a);
+while (not c.empty()) {
+    BinTree<int> t = c.front();
+    c.pop();
+    l.push_back(t.value());
+    if (not t.left().empty()) c.push(t.left());
+    if (not t.right().empty()) c.push(t.right());
+}`}
+>
+	<Pas linia="1" text="L'arbre sencer entra a la cua.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[]} />
+		<DibuixCua elements={[5]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 5, del davant: s'escriu. Els seus fills (3 i 8) entren **al final** de la cua.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5]} actual={5} />
+		<DibuixCua elements={[3, 8]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 3, del davant: s'escriu. Els seus fills (1 i 4) entren **al final** de la cua.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3]} actual={3} />
+		<DibuixCua elements={[8, 1, 4]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 8, del davant: s'escriu. Els seus fills (9) entren **al final** de la cua.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 8]} actual={8} />
+		<DibuixCua elements={[1, 4, 9]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 1, del davant: s'escriu. No té fills: no entra res.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 8, 1]} actual={1} />
+		<DibuixCua elements={[4, 9]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 4, del davant: s'escriu. No té fills: no entra res.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 8, 1, 4]} actual={4} />
+		<DibuixCua elements={[9]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="3-7" text="Surt el 9, del davant: s'escriu. No té fills: no entra res.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 8, 1, 4, 9]} actual={9} />
+		<DibuixCua elements={[]} nom="c" capacitat={3} />
+	</Pas>
+	<Pas linia="2" text="La cua és buida: fet. `l` = [5, 3, 8, 1, 4, 9], nivell a nivell.">
+		<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[5, 3, 8, 1, 4, 9]} />
+		<DibuixCua elements={[]} nom="c" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+(Cada element de la cua és un subarbre sencer; a la taula només en posem l'arrel.) Copiar un `BinTree` costa $\Theta(1)$, així que posar subarbres a la cua és barat. Cost total: $\Theta(n)$.
+
+<Nota titol="I si canvies la cua per una pila?">
+Si fas exactament el mateix amb una **pila**, posant primer el fill dret i després l'esquerre, obtens el **preordre**, sense recursió. És la idea del capítol [De recursiu a iteratiu](/pro2/disseny-recursiu/de-recursiu-a-iteratiu): la recursió fa servir, per dins, una pila.
+</Nota>
+
+## Errors habituals
+
+<Compte titol="Confondre els recorreguts">
+La pista és el nom: **pre** (abans), **in** (enmig), **post** (després) diu on va l'arrel respecte dels seus fills. L'esquerre sempre va abans que el dret.
+</Compte>
+
+<Compte titol="Posar fills buits a la cua">
+Si poses a la cua els fills sense mirar si són buits, en treure'ls faràs `value()` d'un arbre buit. O no els posis, o comprova-ho en treure'ls.
+</Compte>
+
+<Compte titol="Retornar llistes i concatenar-les">
+Una versió que retorni una llista nova a cada crida i hi copiï les llistes dels fills (`l = pre(e)`, després afegir-hi l'arrel, després copiar-hi `pre(d)`) crea i copia llistes a cada nivell, i pot costar $\Theta(n^2)$ en arbres desequilibrats. Passar una llista per referència i anar-hi afegint (o fer `splice`, que és $\Theta(1)$) manté el cost en $\Theta(n)$.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Escriu els recorreguts">
+Escriu el preordre, l'inordre, el postordre i el recorregut per nivells d'aquest arbre:
+
+<DibuixArbre arbre="(1 (2 4 (5 7 .)) (3 . 6))" />
+
+<Solucio>
+- **Preordre**: 1, 2, 4, 5, 7, 3, 6.
+- **Inordre**: 4, 2, 7, 5, 1, 3, 6.
+- **Postordre**: 4, 7, 5, 2, 6, 3, 1.
+- **Per nivells**: 1, 2, 3, 4, 5, 6, 7.
+
+Per a l'inordre, fixa't en el 5: el 7 és el seu fill **esquerre**, així que surt abans que el 5. I el 3 no té fill esquerre: surt immediatament, abans del 6.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quin arbre és?">
+D'un arbre binari amb tots els valors diferents en coneixes el preordre, $[5, 3, 1, 4, 8, 9]$, i l'inordre, $[1, 3, 4, 5, 8, 9]$. Dibuixa'l. Després, escriu una funció que el reconstrueixi en general.
+
+<Solucio>
+**A mà.** El primer del preordre és l'arrel: el **5**. A l'inordre, tot el que hi ha a l'esquerra del 5 ($[1, 3, 4]$) és el fill esquerre, i tot el de la dreta ($[8, 9]$), el dret. Ara repetim amb cada part:
+
+- Fill esquerre: preordre $[3, 1, 4]$, inordre $[1, 3, 4]$. Arrel 3; a l'esquerra l'1, a la dreta el 4.
+- Fill dret: preordre $[8, 9]$, inordre $[8, 9]$. Arrel 8; a l'esquerra res, a la dreta el 9.
+
+És l'arbre de tot el capítol:
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" />
+
+**En general**, la mateixa idea, recursiva. Treballem amb trossos dels vectors: el preordre comença a `ip`, l'inordre a `ii`, i tots dos tenen `n` elements.
+
+```cpp
+// Pre: pre i in són el preordre i l'inordre d'un arbre sense valors repetits;
+//      considerem pre[ip..ip+n) i in[ii..ii+n).
+// Post: retorna l'arbre que té aquests recorreguts.
+BinTree<int> reconstrueix(const vector<int>& pre, int ip, const vector<int>& in, int ii, int n) {
+    if (n == 0) return BinTree<int>();
+    int arrel = pre[ip];
+    int k = 0;  // posició de l'arrel dins de in[ii..ii+n)
+    while (in[ii + k] != arrel) ++k;
+    // a l'esquerra de l'arrel, a l'inordre, hi ha els k nodes del fill esquerre
+    BinTree<int> e = reconstrueix(pre, ip + 1, in, ii, k);
+    BinTree<int> d = reconstrueix(pre, ip + 1 + k, in, ii + k + 1, n - k - 1);
+    return BinTree<int>(arrel, e, d);
+}
+```
+
+Al preordre, després de l'arrel venen els $k$ nodes de l'esquerre i després els $n - k - 1$ del dret. A l'inordre, els $k$ de l'esquerre, l'arrel, i els del dret. La crida inicial és `reconstrueix(pre, 0, in, 0, pre.size())`.
+
+Cost: la cerca de l'arrel és lineal, i en el cas pitjor (un arbre que és una línia) $\Theta(n^2)$. (Amb un `map` de valor a posició dins de l'inordre, baixa a $\Theta(n)$.)
+
+Amb el preordre i el **postordre** no n'hi ha prou: un arbre amb arrel 1 i un sol fill 2 té els mateixos recorreguts si el 2 és a l'esquerra o a la dreta.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Nivell per nivell">
+Modifica el recorregut per nivells perquè retorni **una llista per a cada nivell**: un `vector<list<int>>` on la posició $i$ té els valors del nivell $i + 1$. Amb l'arbre del capítol: $[[5], [3, 8], [1, 4, 9]]$.
+
+<Solucio>
+Cal saber a quin nivell és cada subarbre de la cua. Una manera senzilla: posar a la cua **parells** (subarbre, nivell). Quan es treu un subarbre d'un nivell que encara no té llista, se n'afegeix una de nova.
+
+```cpp
+// Pre: cert. Post: retorna un vector amb una llista per nivell; la llista i té els valors
+//      del nivell i+1 d'esquerra a dreta.
+vector<list<int>> nivells(const BinTree<int>& a) {
+    vector<list<int>> r;
+    queue<pair<BinTree<int>, int>> c;  // cada arbre amb el seu nivell (0 = arrel)
+    if (not a.empty()) c.push({a, 0});
+    while (not c.empty()) {
+        BinTree<int> t = c.front().first;
+        int niv = c.front().second;
+        c.pop();
+        if (niv == int(r.size())) r.push_back(list<int>());
+        r[niv].push_back(t.value());
+        if (not t.left().empty()) c.push({t.left(), niv + 1});
+        if (not t.right().empty()) c.push({t.right(), niv + 1});
+    }
+    return r;
+}
+```
+
+Per què n'hi ha prou amb `niv == r.size()` per saber que és un nivell nou? Perquè la cua treu els nodes en ordre de nivell: el primer node del nivell $k$ surt quan ja s'han tret tots els dels nivells anteriors, i per tant `r` té exactament $k$ llistes.
+</Solucio>
+</Exercici>
+
+<Exercici titol="El camí més llarg">
+Escriu una funció que retorni, en una llista, els valors del camí més llarg de l'arrel a una fulla. Si n'hi ha diversos de la mateixa llargada, el de més a l'esquerra. Amb l'arbre del capítol, $[5, 3, 1]$.
+
+<Solucio>
+Un postordre: primer calculem el camí més llarg de cada fill, després triem el més llarg i hi posem l'arrel al davant.
+
+```cpp
+// Pre: cert. Post: retorna els valors del camí més llarg de l'arrel a una fulla
+//      (si n'hi ha diversos, el de més a l'esquerra).
+list<int> cami_mes_llarg(const BinTree<int>& a) {
+    if (a.empty()) return list<int>();
+    list<int> e = cami_mes_llarg(a.left());
+    list<int> d = cami_mes_llarg(a.right());
+    list<int>& millor = e.size() >= d.size() ? e : d;
+    millor.push_front(a.value());
+    return millor;
+}
+```
+
+- Amb `>=`, en cas d'empat ens quedem l'esquerre.
+- `millor` és una referència a `e` o a `d`: el `push_front` modifica la llista triada, sense copiar-la. El `return`, però, sí que la copia.
+
+Cost: a cada node, el `return millor;` **copia** la llista triada (`millor` és una referència, i retornar-la en fa una còpia). Aquesta llista té tants elements com l'alçada del subarbre, així que el cost és la suma de les alçades de tots els subarbres: com a molt $n \cdot h$, on $h$ és l'alçada. En un arbre que és una línia, $1 + 2 + \dots + n = \Theta(n^2)$. (Es pot evitar la còpia i baixar a $\Theta(n)$; ho veuràs a [Millores d'eficiència](/pro2/eficiencia/millores-d-eficiencia).)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Quin recorregut?">
+Per a cada problema, digues quin recorregut faries servir i per què:
+
+1. Escriure tots els valors d'un arbre binari de cerca en ordre creixent.
+2. Desar un arbre en un fitxer de manera que després es pugui tornar a carregar igual.
+3. Calcular, per a cada node, la suma de tots els valors del seu subarbre.
+4. Trobar el node més proper a l'arrel que compleix una condició.
+
+<Solucio>
+1. **Inordre**: en un arbre de cerca, dona els valors ordenats.
+2. **Preordre** amb marques per als arbres buits: en llegir-lo, l'arrel surt primer i es pot reconstruir l'arbre tal com era.
+3. **Postordre**: la suma del subarbre d'un node necessita les sumes dels seus fills, que s'han de calcular abans.
+4. **Per nivells**: visita els nodes en ordre de profunditat, així que el primer que compleix la condició és el més proper a l'arrel. Un preordre podria trobar-ne un de molt profund a l'esquerra abans que un de poc profund a la dreta.
+</Solucio>
+</Exercici>

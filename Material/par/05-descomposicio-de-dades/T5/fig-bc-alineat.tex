@@ -1,0 +1,53 @@
+% fig-bc-alineat.tex — Block-Cyclic alineat a línia de caché (CL=2, BS=4)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.672cm, y=1cm,
+  font=\small,
+]
+
+\def\N{16}
+\def\elh{0.55}
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+
+% Fills (block-cyclic: BS=4, nt=2)
+\foreach \i in {0,...,3}   { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {4,...,7}   { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {8,...,11}  { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {12,...,15} { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+
+% Grid
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+
+% Processor braces a SOBRE
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (0, \elh/2+0.08) -- (4, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (4, \elh/2+0.08) -- (8, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P1};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (8, \elh/2+0.08) -- (12, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}]
+  (12, \elh/2+0.08) -- (16, \elh/2+0.08) node[midway, above, yshift=2pt, font=\tiny] {P1};
+
+% Cache line braces a SOTA (blau, mirror)
+\foreach \cl in {0,2,...,14} {
+  \pgfmathtruncatemacro{\clEnd}{\cl+2}
+  \draw[decorate, decoration={brace, amplitude=2pt, mirror}, blue!60!black, thick]
+    (\cl, -\elh/2-0.10) -- (\clEnd, -\elh/2-0.10)
+    node[midway, below, yshift=-2pt, font=\tiny, blue!60!black] {CL};
+}
+
+% Annotation
+\node[font=\small, accentgreen, anchor=west, overlay] at (\N+0.5, 0)
+  {sense false sharing};
+
+\end{tikzpicture}
+\caption*{BS = 4 (múltiple de CL = 2): cada línia de caché pertany a un sol processador.}
+\label{fig:bc-alineat}
+\end{figure}

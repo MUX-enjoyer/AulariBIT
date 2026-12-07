@@ -1,0 +1,78 @@
+% fig-false-sharing-block.tex — False sharing a les fronteres de blocs
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.50cm, y=0.9cm,
+  font=\small,
+]
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{dangerzone}{HTML}{F44336}
+
+\def\N{24}
+\def\elh{0.6}
+\def\CL{4}  % cache line = 4 elements
+
+% === BEFORE (with false sharing at boundaries) ===
+\node[anchor=south, font=\bfseries] at (\N/2, \elh/2+0.2) {Block decomposition — false sharing a les fronteres};
+
+% Draw blocks per processor
+\foreach \i in {0,...,5}   { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {6,...,11}  { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {12,...,17} { \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {18,...,23} { \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\draw (0,-\elh/2) grid[step=1] (\N, \elh/2);
+
+% Cache line boundaries
+\foreach \cl in {0,4,8,12,16,20} {
+  \draw[very thick, blue!50!black] (\cl, -\elh/2-0.05) -- (\cl, \elh/2+0.05);
+}
+\draw[very thick, blue!50!black] (\N, -\elh/2-0.05) -- (\N, \elh/2+0.05);
+
+% Cache line brace
+\draw[decorate, decoration={brace, amplitude=4pt}] (0, \elh/2+0.1) -- (\CL, \elh/2+0.1)
+  node[midway, above, yshift=3pt, font=\scriptsize] {línia de caché};
+
+% Highlight false sharing zones (boundaries between processors that split a cache line)
+\draw[dangerzone, very thick, fill=dangerzone, fill opacity=0.25]
+  (4, -\elh/2) rectangle (8, \elh/2); % CL at boundary P0/P1
+\node[font=\scriptsize, dangerzone, anchor=north] at (6, -\elh/2-0.1) {false sharing!};
+
+% Processor labels
+\node[font=\scriptsize] at (3, -\elh/2-0.5) {P0};
+\node[font=\scriptsize] at (9, -\elh/2-0.5) {P1};
+\node[font=\scriptsize] at (15, -\elh/2-0.5) {P2};
+\node[font=\scriptsize] at (21, -\elh/2-0.5) {P3};
+
+% === AFTER (aligned to cache lines) ===
+\def\yoff{-2.4}
+\node[anchor=south, font=\bfseries] at (\N/2, \yoff+\elh/2+0.2) {Solució: alinear BS a la línia de caché};
+
+% Aligned blocks: 8 elements each (= 2 cache lines), boundary coincides
+\foreach \i in {0,...,7}   { \fill[P0col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\foreach \i in {8,...,15}  { \fill[P1col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\foreach \i in {16,...,23} { \fill[P2col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2); }
+\draw (0,\yoff-\elh/2) grid[step=1] (\N, \yoff+\elh/2);
+
+% Cache line boundaries
+\foreach \cl in {0,4,8,12,16,20} {
+  \draw[very thick, blue!50!black] (\cl, \yoff-\elh/2-0.05) -- (\cl, \yoff+\elh/2+0.05);
+}
+\draw[very thick, blue!50!black] (\N, \yoff-\elh/2-0.05) -- (\N, \yoff+\elh/2+0.05);
+
+% Green check at boundaries (no more false sharing)
+\node[accentgreen, font=\scriptsize] at (8, \yoff-\elh/2-0.15) {\checkmark};
+\node[accentgreen, font=\scriptsize] at (16, \yoff-\elh/2-0.15) {\checkmark};
+
+% Processor labels
+\node[font=\scriptsize] at (4, \yoff-\elh/2-0.5) {P0};
+\node[font=\scriptsize] at (12, \yoff-\elh/2-0.5) {P1};
+\node[font=\scriptsize] at (20, \yoff-\elh/2-0.5) {P2};
+
+\end{tikzpicture}
+\caption{False sharing en descomposició block: apareix quan la frontera entre processadors cau dins d'una línia de caché. La solució és alinear la mida del bloc amb la línia de caché.}
+\label{fig:false-sharing-block}
+\end{figure}

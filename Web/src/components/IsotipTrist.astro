@@ -1,0 +1,42 @@
+---
+// L'isotip trist: les mateixes línies rectes que l'isotip (el marc i l'A, en vectorial) i una cara
+// en píxels: els ulls en X al blanc del quadre, a banda i banda del cim de l'A, la boca avall sobre
+// l'A i una llàgrima. El contorn de l'A queda retallat dins del marc. D'una sola tinta (l'A és la mateixa tinta, esvaïda). Per a les pàgines
+// d'error (404, sense connexió). Segueix el color del text: va bé en clar i en fosc.
+// La geometria del marc i de l'A és la de Docus/marca/ (aularibit-isotip).
+interface Props {
+	/** Amplada (per defecte 9rem) */
+	mida?: string;
+}
+const { mida = '9rem' } = Astro.props;
+---
+
+<svg class="isotip-trist" style={`width:${mida}`} viewBox="54.5 33.6 91 91.4" aria-hidden="true">
+	<clipPath id="dins-marc"><rect x="60.5" y="39.6" width="79" height="79" /></clipPath>
+	<path class="a" clip-path="url(#dins-marc)" fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+	<path class="marc" d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H60.5ZM60.5 39.6H139.5V42.6H60.5Z" />
+	<g class="cara" shape-rendering="crispEdges">
+		<path d="M69.5 49.5h5v5h-5zM69.5 59.5h5v5h-5zM74.5 54.5h5v5h-5zM79.5 49.5h5v5h-5zM79.5 59.5h5v5h-5zM115.5 49.5h5v5h-5zM115.5 59.5h5v5h-5zM120.5 54.5h5v5h-5zM125.5 49.5h5v5h-5zM125.5 59.5h5v5h-5zM94 65h4v4h-4zM98 65h4v4h-4zM102 65h4v4h-4zM90 69h4v4h-4zM106 69h4v4h-4z" />
+		<path class="llagrima" d="M126 66h4v4h-4zM126 71h4v4h-4z" />
+	</g>
+</svg>
+
+<style>
+	.isotip-trist {
+		display: block;
+		height: auto;
+		aspect-ratio: 91 / 91.4;
+		color: var(--tinta);
+		fill: currentColor;
+	}
+	/* L'A: farcida de la tinta esvaïda, amb el contorn ple */
+	.a {
+		fill-opacity: 0.2;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linejoin: miter;
+	}
+	.llagrima {
+		opacity: 0.5;
+	}
+</style>

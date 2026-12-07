@@ -1,0 +1,10 @@
+sigla: EDA
+nom: Estructures de Dades i Algorismes
+quadrimestre: 3
+ordre: 2
+descripcio: >-
+  Com triar l'estructura de dades i l'algorisme adequats i saber quant costen.
+  Anàlisi asimptòtica, dividir i vèncer, diccionaris, cues de prioritat, grafs
+  i cerca exhaustiva, amb la STL de C++.
+autors:
+  - roger-bitlloch

@@ -1,0 +1,440 @@
+---
+// El marc comú de tots els pas a pas: el <PasAPas> dels apunts, els «Prova-ho» i els interactius que avancen pas a pas.
+// Posa el que és igual a tots (la capçalera, on va cada cosa, els botons i el peu) i deixa espais lliures (slots)
+// perquè cada mena de pas a pas hi posi el seu:
+//   opcions   a fora del marc, a dalt: el que es tria abans de començar (algorisme, mida, exemple…)
+//   capcal    a la dreta de la capçalera, abans de la insígnia (p. ex. un selector)
+//   esquerra  la columna de l'esquerra (el codi, el terminal…); si no n'hi ha, el de dins ocupa tota l'amplada
+//   (per defecte)  l'escena: el dibuix i l'explicació del pas
+// Amb columna esquerra, les dues columnes comparteixen dues files: a dalt el codi i el dibuix, a baix el terminal i
+// l'explicació, que així comencen a la mateixa altura i fan la mateixa alçada.
+// Apilat (classe `apilat` a .cos, la posa ajustaDisposicio de src/lib/pas-a-pas/disposicio.ts quan el dibuix no cap
+// al costat del codi): tres files a tota l'amplada. A dalt el dibuix, al mig l'explicació i a baix el codi amb el
+// terminal a la dreta (sense terminal, el codi fa tota l'amplada). L'escena posa el dibuix a la fila 1 i l'explicació a la 2.
+// Si la columna esquerra només té una cosa (el codi sense terminal), ocupa tota l'alçada i, al costat, el dibuix i
+// l'explicació fan un sol bloc.
+//   botons    botons propis al costat dels de sempre (p. ex. «Reinicia»)
+// Tot el que es veu (textos, botons, mides, colors, temps) surt de src/lib/pas-a-pas/definicio.ts: aquí no hi ha cap
+// número propi. Els botons els fa anar controlaPasAPas (src/lib/pas-a-pas/control.ts).
+// Fins que el JavaScript no el posa en marxa (classe `viu`), els botons no surten; en imprimir, tampoc.
+import type { HTMLAttributes } from 'astro/types';
+import Icona from '../Icona.astro';
+import { BOTONS, COMPORTAMENT, TEXTOS, TIPUS, formataCurt, variablesCss, type Tipus } from '../../lib/pas-a-pas/definicio';
+
+interface Props extends HTMLAttributes<'figure'> {
+	titol?: string;
+	/** La mena de pas a pas (la insígnia de la capçalera) */
+	tipus?: Tipus;
+	peu?: string;
+	/** Segons entre passos quan es reprodueix sol */
+	interval?: number;
+	/** El botó de velocitat (1×, 2×…), per als que tenen molts passos */
+	velocitat?: boolean;
+}
+const { titol, tipus = 'pas-a-pas', peu, interval = COMPORTAMENT.interval, velocitat = false, class: classe, style, ...resta } = Astro.props;
+// L'espai esquerra pot venir buit (p. ex. un <PasAPas> sense codi): només hi ha columna si té res
+const esquerra = Astro.slots.has('esquerra') ? (await Astro.slots.render('esquerra')).trim() : '';
+const ambEsquerra = esquerra !== '';
+// Les dues columnes, a partir de l'amplada de la definició (una consulta de contenidor no pot llegir variables CSS)
+// La columna esquerra fa sempre el mateix: N caràcters de codi (JetBrains Mono: cada caràcter fa 0,6 em)
+const columnes = [
+	`@container (min-width: ${COMPORTAMENT.duesColumnes}px) {`,
+	// --marge-explicacio: 0, perquè l'explicació comenci a la mateixa altura que el terminal (la separació ja és la de la fila)
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; --marge-explicacio: 0px; }',
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra > * { grid-row: 1 / span 2; align-self: stretch; display: grid; grid-template-rows: subgrid; }',
+	// El de dalt de la columna esquerra (el codi) fa només el que ocupa, centrat a l'altura del dibuix
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra > .columna-esquerra > :first-child { align-self: center; }',
+	// Si la columna esquerra només té una cosa (el codi, sense terminal), ocupa les dues files: a la dreta, el dibuix i
+	// l'explicació fan un sol bloc
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra > .columna-esquerra > :only-child { grid-row: 1 / span 2; }',
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra > .columna-esquerra { width: calc((var(--pap-columna-esquerra-caracters) + var(--pap-columna-esquerra-caracters-numeros)) * 0.6 * var(--pap-codi-mida)); }',
+	// Apilat: el dibuix (fila 1) i l'explicació (fila 2) a tota l'amplada; a la fila 3, el codi (amplada fixa) i el
+	// terminal al costat, amb el que queda. L'escena ocupa tot el cos (subgrid en files i columnes); la columna
+	// esquerra va per sobre perquè s'hi pugui clicar i desplaçar.
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra.apilat { grid-template-columns: calc((var(--pap-columna-esquerra-caracters) + var(--pap-columna-esquerra-caracters-numeros)) * 0.6 * var(--pap-codi-mida)) minmax(0, 1fr); grid-template-rows: auto auto auto; }',
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra.apilat > .columna-esquerra { width: auto; grid-column: 1 / span 2; grid-row: 3; grid-template-columns: subgrid; grid-template-rows: auto; grid-auto-flow: column; column-gap: var(--pap-marc-separacio); position: relative; z-index: 1; }',
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra.apilat > .columna-esquerra > * { align-self: stretch; }',
+	// Sense terminal, el codi fa tota l'amplada
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra.apilat > .columna-esquerra > :only-child { grid-column: 1 / span 2; grid-row: 1; }',
+	'[data-marc-pas-a-pas] > .cos.amb-esquerra.apilat > .columna-escena { grid-column: 1 / span 2; grid-row: 1 / span 3; grid-template-columns: subgrid; }',
+	'}',
+].join(' ');
+const insignia = COMPORTAMENT.ambInsignia ? TIPUS[tipus] : undefined;
+const ambCapcal = insignia || titol || Astro.slots.has('capcal');
+---
+
+{
+	Astro.slots.has('opcions') && (
+		<div class="opcions-pap" style={variablesCss()}>
+			<slot name="opcions" />
+		</div>
+	)
+}
+<figure
+	class:list={['marc-pas-a-pas', classe, { 'amb-opcions': Astro.slots.has('opcions') }]}
+	data-marc-pas-a-pas
+	data-interval={interval}
+	style={[variablesCss(), style].filter(Boolean).join('; ')}
+	{...resta}
+>
+	<style is:inline set:html={columnes} />
+	{
+		ambCapcal && (
+			<div class="capcal">
+				{titol && <strong data-titol set:html={formataCurt(titol)} />}
+				{/* A la dreta del tot: l'espai lliure i la insígnia del tipus */}
+				<div class="capcal-dreta">
+					{Astro.slots.has('capcal') && <div class="capcal-lliure"><slot name="capcal" /></div>}
+					{
+						insignia && (
+							<span class:list={['insignia', `insignia-${insignia.estil}`]} title={insignia.que}>
+								<Icona nom={insignia.icona} class="icona-insignia" />
+								{insignia.nom}
+							</span>
+						)
+					}
+				</div>
+			</div>
+		)
+	}
+	<div class:list={['cos', { 'amb-esquerra': ambEsquerra }]}>
+		{ambEsquerra && <div class="columna-esquerra" set:html={esquerra} />}
+		<div class="columna-escena"><slot /></div>
+	</div>
+	<div class="controls" data-controls hidden>
+		<div class="botons">
+			{
+				BOTONS.map((b) => (
+					<button type="button" data-accio={b.accio} aria-label={b.nom} title={`${b.nom} (${b.nomTecla})`}>
+						{b.icona}
+					</button>
+				))
+			}
+			<slot name="botons" />
+		</div>
+		<div class="avanc">
+			<div class="punts" data-punts></div>
+			<div class="progres" data-progres hidden><div class="omple" data-omple></div></div>
+		</div>
+		<!-- A la dreta, junts: si no hi caben, baixen tots tres a la línia de sota -->
+		<div class="dreta">
+			{
+				velocitat && (
+					<button type="button" class="velocitat" data-accio="velocitat" aria-label={TEXTOS.velocitatNom} title={TEXTOS.velocitatNom}>
+						{TEXTOS.velocitat(COMPORTAMENT.velocitats[0])}
+					</button>
+				)
+			}
+			<!-- Els dos textos ocupen el mateix lloc: el botó fa sempre l'amplada del més llarg -->
+			<button type="button" class="reprodueix" data-accio="reprodueix" aria-pressed="false">
+				<span class="text-reprodueix">{TEXTOS.reprodueix}</span>
+				<span class="text-atura" aria-hidden="true">{TEXTOS.atura}</span>
+			</button>
+			<span class="comptador" data-comptador aria-live="polite"></span>
+		</div>
+	</div>
+	{peu && <figcaption set:html={formataCurt(peu)} />}
+</figure>
+
+<style>
+	.marc-pas-a-pas {
+		margin: var(--pap-marc-marge);
+		padding: var(--pap-marc-farciment);
+		background: var(--pap-marc-fons);
+		border-left: var(--pap-marc-vora);
+		container-type: inline-size;
+	}
+	.marc-pas-a-pas:focus-visible {
+		outline: var(--pap-marc-linia) solid var(--corall);
+		outline-offset: 2px;
+	}
+	.capcal {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--pap-capcal-separacio);
+		margin-bottom: var(--pap-capcal-marge-sota);
+		font-family: var(--font-titol);
+		font-size: var(--pap-capcal-mida);
+	}
+	/* La insígnia del tipus: icona i nom */
+	.insignia {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--pap-insignia-separacio);
+		flex-shrink: 0;
+		padding: var(--pap-insignia-farciment);
+		border: var(--pap-marc-linia) solid transparent;
+		font-size: var(--pap-insignia-mida);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+	.insignia :global(.icona-insignia) {
+		width: var(--pap-insignia-icona);
+		height: var(--pap-insignia-icona);
+	}
+	.insignia-indi {
+		background: var(--indi);
+		color: var(--fons);
+	}
+	:global(:root[data-mode='fosc']) .insignia-indi {
+		background: var(--tinta);
+	}
+	.insignia-corall {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.insignia-contorn {
+		border-color: currentColor;
+		color: var(--tinta);
+	}
+	.capcal-dreta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--pap-capcal-separacio);
+		margin-left: auto;
+	}
+	.capcal-lliure {
+		font-family: var(--font-text);
+		font-size: var(--pap-controls-mida);
+	}
+	.cos {
+		display: grid;
+		gap: var(--pap-marc-separacio);
+		align-items: start;
+	}
+	/* Les dues columnes: la regla la posa el marc (a dalt), amb l'amplada de la definició */
+	.columna-esquerra {
+		display: flex;
+		flex-direction: column;
+		gap: var(--pap-columna-esquerra-separacio);
+		min-width: 0;
+	}
+	.columna-escena {
+		min-width: 0;
+	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--pap-controls-separacio) var(--pap-controls-separacio-grups);
+		margin-top: var(--pap-controls-marge-dalt);
+	}
+	.controls[hidden] {
+		display: none;
+	}
+	.botons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--pap-controls-separacio);
+	}
+	/* A l'esquerra, els botons de moure's i, al costat, els punts (o la barra); a la dreta, «Reprodueix» i el comptador */
+	.botons > :global(button),
+	.velocitat,
+	.reprodueix {
+		min-width: var(--pap-controls-boto-ample);
+		height: var(--pap-controls-boto);
+		padding: var(--pap-controls-boto-farciment);
+		border: var(--pap-marc-linia) solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--pap-controls-mida);
+		cursor: pointer;
+	}
+	/* Els controls naveguen pels passos: per sobre, el fons s'enfosqueix (sense corall). Els que no fan
+	   res, desactivats (apagats). «Reprodueix» premut (Atura) és triat: invertit. */
+	.botons > :global(button:hover:not(:disabled)),
+	.velocitat:hover,
+	.reprodueix:hover {
+		background: var(--fons-sobre);
+	}
+	/* Desactivat (p. ex. «Següent» a l'últim pas): el fons de la pàgina enfosquit, com tots */
+	.botons > :global(button:disabled) {
+		background: color-mix(in srgb, var(--tinta) 10%, var(--fons));
+		border-color: transparent;
+		color: var(--tinta-suau);
+		cursor: default;
+	}
+	/* Premut (està reproduint): invertit, com tot el que tries */
+	.reprodueix[aria-pressed='true'],
+	.reprodueix[aria-pressed='true']:hover {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	/* L'avanç ocupa l'espai del mig: els punts, enganxats a les fletxes (la barra, estirada) */
+	.avanc {
+		flex: 1 1 0;
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		gap: var(--pap-controls-separacio-grups);
+		min-width: var(--pap-controls-barra-min);
+	}
+	/* «Reprodueix» i «Atura» al mateix lloc; només se'n veu un */
+	.reprodueix {
+		display: inline-grid;
+		place-items: center;
+	}
+	.reprodueix > span {
+		grid-area: 1 / 1;
+	}
+	.reprodueix[aria-pressed='true'] .text-reprodueix,
+	.reprodueix[aria-pressed='false'] .text-atura {
+		visibility: hidden;
+	}
+	.dreta {
+		display: flex;
+		align-items: center;
+		gap: var(--pap-controls-separacio-grups);
+		margin-left: auto;
+	}
+	/* Els punts no es parteixen mai: si no hi caben, el control posa la barra */
+	.punts {
+		display: flex;
+		flex-wrap: nowrap;
+		gap: var(--pap-controls-punt-separacio);
+	}
+	.punts[hidden],
+	.progres[hidden] {
+		display: none;
+	}
+	.punts :global(.punt) {
+		width: var(--pap-controls-punt);
+		height: var(--pap-controls-punt);
+		padding: 0;
+		border-radius: 50%;
+		border: var(--pap-marc-linia) solid var(--tinta-suau);
+		background: transparent;
+		cursor: pointer;
+	}
+	.punts :global(.punt.fet) {
+		background: var(--tinta-suau);
+	}
+	.punts :global(.punt[aria-current='true']) {
+		background: var(--corall);
+		border-color: var(--corall);
+		transform: scale(var(--pap-controls-punt-actual));
+	}
+	/* Amb molts passos, una barra que ocupa l'espai que queda (s'hi pot clicar) */
+	.progres {
+		flex: 1;
+		height: var(--pap-controls-barra);
+		background: var(--fons);
+		border: var(--pap-marc-linia) solid var(--vora);
+		cursor: pointer;
+	}
+	.omple {
+		height: 100%;
+		background: var(--corall);
+		transition: width var(--pap-temps-canvi-pas) ease;
+	}
+	.comptador {
+		text-align: right;
+		font-family: var(--font-codi);
+		font-size: var(--pap-controls-mida);
+		color: var(--tinta-suau);
+		font-variant-numeric: tabular-nums;
+	}
+	.velocitat {
+		font-family: var(--font-codi);
+		font-variant-numeric: tabular-nums;
+	}
+	/* L'explicació del pas: la del <Pas> i la de qualsevol altre pas a pas */
+	.marc-pas-a-pas :global(.explicacio-pas) {
+		margin: var(--marge-explicacio, var(--pap-explicacio-marge-dalt)) 0 0;
+		padding: var(--pap-explicacio-farciment);
+		background: var(--fons);
+		border-left: var(--pap-explicacio-vora);
+		font-size: var(--pap-explicacio-mida);
+		line-height: var(--pap-explicacio-interlineat);
+		text-align: left;
+		hyphens: manual;
+	}
+	.marc-pas-a-pas :global(.explicacio-pas.fixa) {
+		box-sizing: content-box;
+		min-height: calc(var(--pap-explicacio-linies) * var(--pap-explicacio-interlineat) * 1em);
+	}
+	:global(:root[data-mode='fosc']) .marc-pas-a-pas :global(.explicacio-pas) {
+		border-left: var(--pap-explicacio-vora-fosc);
+	}
+	/* Dins dels pas a pas interactius: variables, valors i xifres */
+	.marc-pas-a-pas :global(var),
+	.opcions-pap :global(var) {
+		font-family: var(--font-text);
+		font-style: italic;
+	}
+	.marc-pas-a-pas :global(output),
+	.opcions-pap :global(output) {
+		font-family: var(--font-codi);
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.marc-pas-a-pas :global(.formula) {
+		margin: var(--pap-marc-separacio) 0 0;
+		font-size: var(--pap-explicacio-mida);
+	}
+	/* Les opcions, a fora a dalt: botons per triar (el triat, invertit) i controls lliscants */
+	.opcions-pap {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--pap-controls-separacio) var(--pap-marc-separacio);
+		margin-top: var(--pap-marc-separacio);
+		font-size: var(--pap-controls-mida);
+	}
+	.amb-opcions {
+		margin-top: var(--pap-controls-separacio-grups);
+	}
+	.opcions-pap :global(button) {
+		min-height: var(--pap-controls-boto);
+		padding: var(--pap-controls-boto-farciment);
+		border: var(--pap-marc-linia) solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		cursor: pointer;
+	}
+	/* Les opcions es trien: per sobre, el contorn corall; triades, invertides */
+	.opcions-pap :global(button:hover) {
+		border-color: var(--corall);
+	}
+	.opcions-pap :global(button[aria-pressed='true']) {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.opcions-pap :global([role='group']) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--pap-controls-separacio);
+	}
+	.opcions-pap :global(label) {
+		display: flex;
+		align-items: center;
+		gap: var(--pap-controls-separacio-grups);
+	}
+	.opcions-pap :global(input[type='range']) {
+		width: 8rem;
+		accent-color: var(--corall);
+	}
+	figcaption {
+		margin-top: var(--pap-marc-peu-marge-dalt);
+		color: var(--tinta-suau);
+		font-size: var(--pap-controls-mida);
+		text-align: center;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.omple {
+			transition: none;
+		}
+	}
+	@media print {
+		.controls {
+			display: none !important;
+		}
+	}
+</style>

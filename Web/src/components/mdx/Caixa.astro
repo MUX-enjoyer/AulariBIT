@@ -1,0 +1,88 @@
+---
+// Caixa destacada dins del text d'un capítol. La fan servir Nota, Compte, Definicio, Exemple, IdeaClau i Eina.
+// Com al manual de disseny (03.7): una capçalera invertida (fons de tinta) amb la icona i el tipus, i
+// a sota, sobre el fons de targeta, el títol (en negreta) i el text. Totes iguals, «Compte!» també:
+// sense corall.
+import Icona from '../Icona.astro';
+import type { NomIcona } from '../../lib/icones';
+interface Props {
+	tipus: 'nota' | 'compte' | 'definicio' | 'exemple' | 'idea' | 'conclusio';
+	titol?: string;
+}
+const ETIQUETES = { nota: 'Nota', compte: 'Compte!', definicio: 'Definició', exemple: 'Exemple', idea: 'Idea clau', conclusio: 'Què n’has de treure' };
+const ICONES_CAIXA: Record<Props['tipus'], NomIcona> = {
+	nota: 'info',
+	compte: 'error',
+	definicio: 'definicio',
+	exemple: 'exemple',
+	idea: 'idea',
+	conclusio: 'conclusio',
+};
+const { tipus, titol } = Astro.props;
+---
+
+<aside class:list={['caixa', 'tallat', tipus]}>
+	<p class="cap-caixa">
+		<Icona nom={ICONES_CAIXA[tipus]} class="icona-caixa" />
+		<span class="tipus-caixa">{ETIQUETES[tipus]}</span>
+	</p>
+	<div class="cos-caixa">
+		{titol && <p class="titol-caixa"><strong>{titol}</strong></p>}
+		<slot />
+	</div>
+</aside>
+
+<style>
+	.caixa {
+		--tall: 0.75rem;
+		margin: 1.5rem 0;
+		background: var(--fons-targeta);
+	}
+	/* La capçalera, invertida: la icona i el tipus, centrats verticalment */
+	.cap-caixa {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0.3rem 1.25rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		line-height: 1.3;
+	}
+	.cap-caixa :global(.icona-caixa) {
+		width: 1.05rem;
+		height: 1.05rem;
+	}
+	.tipus-caixa {
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+	.cos-caixa {
+		padding: 0.85rem 1.25rem 1rem;
+	}
+	/* El títol, a la primera línia: en negreta i un graó per sobre del text de la caixa (--mida-text → --mida-h3) */
+	.titol-caixa {
+		margin: 0 0 0.4rem;
+		font-size: var(--mida-h3);
+		line-height: 1.3;
+	}
+	.titol-caixa + :global(*) {
+		margin-top: 0;
+	}
+	.cos-caixa :global(> :first-child) {
+		margin-top: 0;
+	}
+	.cos-caixa :global(> :last-child) {
+		margin-bottom: 0;
+	}
+	@media print {
+		.cap-caixa {
+			background: none;
+			color: inherit;
+			padding-inline: 0;
+		}
+	}
+</style>

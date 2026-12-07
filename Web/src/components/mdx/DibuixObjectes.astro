@@ -1,0 +1,113 @@
+---
+// <DibuixObjectes classe="Fraccio" objectes={[{ nom: 'a', atributs: [['_num', 3], ['_den', 4]], paper: 'p.i.' }]} crida="a.suma(b)" />
+// Objectes a la memòria: cada objecte és una caixa amb el seu nom i una casella per atribut.
+//   classe   = el tipus, que surt a dalt a la dreta de cada objecte
+//   paper    = un text sota l'objecte («paràmetre implícit», «f»…); l'objecte es ressalta
+//   canviats = atributs d'un objecte que s'acaben de modificar (casella en corall)
+//   crida    = una crida escrita a dalt, amb una fletxa cap a cada objecte que té paper
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, nouId, text, type Valor } from './dibuix';
+
+interface Objecte {
+	nom: string;
+	atributs: [string, Valor][];
+	paper?: string;
+	canviats?: string[];
+}
+interface Props {
+	objectes: Objecte[];
+	classe?: string;
+	crida?: string;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { objectes, classe, crida, peu, alt, miniatura } = Astro.props;
+
+const MIDA = 13;
+const H = 28;
+const FILA = 34;
+const GAP = 34;
+const DALT = crida ? 64 : 4;
+const amplades = objectes.map((o) => {
+	const wNom = Math.max(...o.atributs.map(([n]) => ampladaText(n, MIDA)), 20);
+	const wVal = Math.max(44, ...o.atributs.map(([, v]) => ampladaText(text(v)) + 18));
+	const wCap = ampladaText(o.nom, MIDA) + (classe ? ampladaText(classe, MIDA) + 24 : 0);
+	return { wNom, wVal, w: Math.max(wNom + wVal + 34, wCap + 24) };
+});
+const xs: number[] = [];
+objectes.forEach((_, i) => xs.push(i === 0 ? 5 : xs[i - 1] + amplades[i - 1].w + GAP));
+const maxFiles = Math.max(...objectes.map((o) => o.atributs.length));
+const hCaixa = 30 + maxFiles * FILA + 6;
+const tePaper = objectes.some((o) => o.paper);
+const ample = xs[xs.length - 1] + amplades[amplades.length - 1].w + 5;
+const alt_ = DALT + hCaixa + (tePaper ? 30 : 4);
+const id = nouId('objectes');
+
+const descripcio =
+	alt ??
+	(crida ? `La crida ${crida}. ` : '') +
+		objectes
+			.map(
+				(o) =>
+					`L'objecte ${o.nom}${classe ? `, de tipus ${classe},` : ''} té ${o.atributs.map(([n, v]) => `${n} = ${text(v)}`).join(' i ')}` +
+					(o.paper ? ` (${o.paper})` : ''),
+			)
+			.join('. ') +
+		'.';
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			crida && (
+				<text class="f-text" x={ample / 2} y="14" style="font-weight: 700">
+					{crida}
+				</text>
+			)
+		}
+		{
+			objectes.map((o, i) => {
+				const { wNom, wVal, w } = amplades[i];
+				const x = xs[i];
+				const xVal = x + 14 + wNom + 10;
+				return (
+					<g>
+						{crida && o.paper && <line class="f-linia-corall" x1={ample / 2 + (x + w / 2 - ample / 2) * 0.25} y1="26" x2={x + w / 2} y2={DALT - 3} marker-end={`url(#${id}-corall)`} />}
+						<rect class="f-caixa" x={x} y={DALT} width={w} height={hCaixa} style={o.paper ? 'stroke: var(--corall); stroke-width: 2.5' : undefined} />
+						<text class="f-etiqueta-forta f-inici" x={x + 10} y={DALT + 15}>
+							{o.nom}
+						</text>
+						{classe && (
+							<text class="f-etiqueta f-final" x={x + w - 10} y={DALT + 15} style={`font-family: var(--font-codi); font-size: ${MIDA - 1}px`}>
+								{classe}
+							</text>
+						)}
+						{o.atributs.map(([n, v], k) => {
+							const y = DALT + 30 + k * FILA;
+							const canviat = o.canviats?.includes(n);
+							return (
+								<>
+									<text class="f-etiqueta f-final" x={xVal - 8} y={y + H / 2} style={`font-family: var(--font-codi); font-size: ${MIDA}px`}>
+										{n}
+									</text>
+									<rect class={canviat ? 'f-ressalt' : 'f-caixa'} x={xVal} y={y} width={wVal} height={H} />
+									<text class={canviat ? 'f-text-ressalt' : 'f-text'} x={xVal + wVal / 2} y={y + H / 2}>
+										{text(v)}
+									</text>
+								</>
+							);
+						})}
+						{o.paper && (
+							<text class="f-etiqueta" x={x + w / 2} y={DALT + hCaixa + 16}>
+								{o.paper}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

@@ -1,0 +1,218 @@
+---
+// Repartiment d'un vector entre fils: block, cyclic, block-cyclic i block-cyclic alineat a línia de cache.
+// Cada casella és un element i porta el número del fil que l'escriu. Les línies de cache
+// que escriuen dos fils o més (false sharing) queden marcades. Amb un cost per iteració
+// creixent o irregular es veu el desequilibri en temps, no només en elements.
+---
+
+<figure class="interactiu descomposicio tallat" data-descomposicio>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Repartir un vector entre fils</strong>
+	</figcaption>
+	<div class="estrategies" role="group" aria-label="Estratègia">
+		<button type="button" data-estrategia="block" aria-pressed="true">Block</button>
+		<button type="button" data-estrategia="residu">Block amb residu repartit</button>
+		<button type="button" data-estrategia="cyclic">Cyclic</button>
+		<button type="button" data-estrategia="blockcyclic">Block-cyclic</button>
+		<button type="button" data-estrategia="linia">Block-cyclic alineat</button>
+	</div>
+	<div class="estrategies" role="group" aria-label="Cost de cada iteració">
+		<span class="suau">Cost de cada iteració:</span>
+		<button type="button" data-cost="uniforme" aria-pressed="true">Uniforme</button>
+		<button type="button" data-cost="creixent">Creixent (triangular)</button>
+		<button type="button" data-cost="irregular">Irregular</button>
+	</div>
+	<div class="controls">
+		<label><span>Elements <var>n</var> = <output data-sortida="n">30</output></span><input type="range" min="8" max="64" value="30" data-control="n" /></label>
+		<label><span>Fils <var>p</var> = <output data-sortida="p">4</output></span><input type="range" min="2" max="8" value="4" data-control="p" /></label>
+		<label data-nomes="blockcyclic"><span>Mida de bloc <var>b</var> = <output data-sortida="b">2</output></span><input type="range" min="1" max="8" value="2" data-control="b" /></label>
+		<label><span>Elements per línia de cache = <output data-sortida="l">8</output></span><input type="range" min="2" max="16" step="2" value="8" data-control="l" /></label>
+	</div>
+	<div class="vector" data-vector aria-live="polite"></div>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="max"></span><span class="nom">elements del fil més carregat</span></div>
+		<div><span class="valor" data-sortida="des"></span><span class="nom">desequilibri en elements (màx / mitjana)</span></div>
+		<div><span class="valor" data-sortida="dest"></span><span class="nom">desequilibri en temps (màx / mitjana)</span></div>
+		<div><span class="valor" data-sortida="fs"></span><span class="nom">línies amb false sharing</span></div>
+	</div>
+	<p class="formula" data-explicacio></p>
+	<p class="llegenda suau"><span class="mostra-fs"></span> línia de cache escrita per més d'un fil</p>
+</figure>
+
+<script>
+	type Estrategia = 'block' | 'residu' | 'cyclic' | 'blockcyclic' | 'linia';
+	type Cost = 'uniforme' | 'creixent' | 'irregular';
+
+	/** Cost de la iteració i: igual per a totes, creixent (un bucle triangular) o irregular (com el Mandelbrot) */
+	function costDe(cost: Cost, i: number): number {
+		if (cost === 'uniforme') return 1;
+		if (cost === 'creixent') return i + 1;
+		return 1 + ((i * 37 + 11) % 13 === 0 || (i * 17) % 23 < 3 ? 12 : (i * 7) % 4);
+	}
+
+	const EXPLICACIONS: Record<Estrategia, string> = {
+		block: 'Block: cada fil rep BS = ⌊n/p⌋ elements seguits, i l’últim s’emporta tot el residu (n mod p). Bona localitat, però l’últim fil pot fer fins a p − 1 elements de més.',
+		residu: 'Block amb el residu repartit: els primers n mod p fils reben un element de més. La diferència entre fils és com a molt d’un element.',
+		cyclic: 'Cyclic: l’element i és del fil i mod p. Molt equilibrat, però fils diferents escriuen elements veïns: gairebé totes les línies de cache tenen false sharing.',
+		blockcyclic: 'Block-cyclic: blocs de b elements repartits per torns. Equilibra millor que el block i té més localitat que el cyclic.',
+		linia: 'Block-cyclic alineat: blocs d’una línia de cache sencera (BS = elements per línia), repartits per torns. Cap línia la comparteixen dos fils: no hi ha false sharing, i el balanceig és millor que el del block.',
+	};
+
+	function propietari(estrategia: Estrategia, i: number, n: number, p: number, b: number, l: number): number {
+		switch (estrategia) {
+			case 'block':
+				return Math.min(Math.floor(i / Math.max(1, Math.floor(n / p))), p - 1);
+			case 'residu': {
+				const base = Math.floor(n / p);
+				const r = n % p;
+				// els r primers fils tenen base + 1 elements
+				return i < r * (base + 1) ? Math.floor(i / (base + 1)) : r + Math.floor((i - r * (base + 1)) / base);
+			}
+			case 'cyclic':
+				return i % p;
+			case 'blockcyclic':
+				return Math.floor(i / b) % p;
+			case 'linia':
+				return Math.floor(i / l) % p;
+		}
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-descomposicio]').forEach((arrel) => {
+		const control = (n: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${n}]`)!;
+		const sortida = (n: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${n}]`)!;
+		const vector = arrel.querySelector<HTMLElement>('[data-vector]')!;
+		const botons = [...arrel.querySelectorAll<HTMLButtonElement>('[data-estrategia]')];
+		let estrategia: Estrategia = 'block';
+		let cost: Cost = 'uniforme';
+		const botonsCost = [...arrel.querySelectorAll<HTMLButtonElement>('[data-cost]')];
+
+		function pinta() {
+			const n = Number(control('n').value);
+			const p = Number(control('p').value);
+			const b = Number(control('b').value);
+			const l = Number(control('l').value);
+			for (const k of ['n', 'p', 'b', 'l']) sortida(k).textContent = control(k).value;
+			arrel.querySelector<HTMLElement>('[data-nomes=blockcyclic]')!.hidden = estrategia !== 'blockcyclic';
+
+			const fils = Array.from({ length: n }, (_, i) => propietari(estrategia, i, n, p, b, l));
+			const carrega = Array(p).fill(0);
+			fils.forEach((f) => carrega[f]++);
+			const feina = Array(p).fill(0);
+			fils.forEach((f, i) => (feina[f] += costDe(cost, i)));
+			const feinaTotal = feina.reduce((a, x) => a + x, 0);
+
+			let html = '';
+			let falseSharing = 0;
+			for (let inici = 0; inici < n; inici += l) {
+				const tros = fils.slice(inici, inici + l);
+				const compartida = new Set(tros).size > 1;
+				if (compartida) falseSharing++;
+				html += `<div class="linia${compartida ? ' compartida' : ''}" title="Línia de cache ${inici / l}${compartida ? ': false sharing' : ''}">`;
+				html += tros
+					.map((f, j) => {
+						const to = 0.4 + (0.6 * Math.floor(f / 2)) / Math.max(1, Math.ceil(p / 2) - 1);
+						return `<span class="cel f${f % 2}${to >= 0.7 ? ' fort' : ''}" style="--to: ${to}" title="Element ${inici + j}: fil ${f}">${f}</span>`;
+					})
+					.join('');
+				html += '</div>';
+			}
+			vector.innerHTML = html;
+			const max = Math.max(...carrega);
+			sortida('max').textContent = String(max);
+			sortida('des').textContent = (max / (n / p)).toLocaleString('ca', { maximumFractionDigits: 2 });
+			sortida('dest').textContent = (Math.max(...feina) / (feinaTotal / p)).toLocaleString('ca', { maximumFractionDigits: 2 });
+			sortida('fs').textContent = `${falseSharing} de ${Math.ceil(n / l)}`;
+			arrel.querySelector('[data-explicacio]')!.textContent = `${EXPLICACIONS[estrategia]} Elements per fil: ${carrega.join(', ')}.${cost === 'uniforme' ? '' : ` Feina per fil: ${feina.join(', ')}.`}`;
+		}
+
+		botons.forEach((bt) =>
+			bt.addEventListener('click', () => {
+				botons.forEach((x) => x.setAttribute('aria-pressed', String(x === bt)));
+				estrategia = bt.dataset.estrategia as Estrategia;
+				pinta();
+			}),
+		);
+		botonsCost.forEach((bt) =>
+			bt.addEventListener('click', () => {
+				botonsCost.forEach((x) => x.setAttribute('aria-pressed', String(x === bt)));
+				cost = bt.dataset.cost as Cost;
+				pinta();
+			}),
+		);
+		arrel.querySelectorAll('input').forEach((i) => i.addEventListener('input', pinta));
+		pinta();
+	});
+</script>
+
+<style>
+	.estrategies {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+	}
+	.descomposicio .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0.75rem 2rem;
+	}
+	.descomposicio label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.descomposicio label[hidden] {
+		display: none;
+	}
+	.vector {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 1.25rem;
+	}
+	.vector :global(.linia) {
+		display: flex;
+		padding: 2px;
+		border: 2px solid transparent;
+		background: var(--vora);
+	}
+	.vector :global(.linia.compartida) {
+		border-color: var(--corall);
+		border-style: dashed;
+	}
+	.vector :global(.cel) {
+		display: grid;
+		place-items: center;
+		width: 1.45rem;
+		height: 1.8rem;
+		margin-right: 1px;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+	}
+	/* Fils parells en corall i senars en tinta; la intensitat distingeix els fils del mateix color */
+	.vector :global(.cel.f0) {
+		background: color-mix(in srgb, var(--corall) calc(var(--to) * 100%), var(--fons));
+		color: var(--tinta);
+	}
+	.vector :global(.cel.f0.fort) {
+		color: var(--sobre-corall);
+	}
+	.vector :global(.cel.f1) {
+		background: color-mix(in srgb, var(--tinta) calc(var(--to) * 100%), var(--fons));
+		color: var(--tinta);
+	}
+	.vector :global(.cel.f1.fort) {
+		color: var(--fons);
+	}
+	.mostra-fs {
+		display: inline-block;
+		width: 1.25rem;
+		height: 0.8rem;
+		margin-right: 0.25rem;
+		vertical-align: middle;
+		border: 2px dashed var(--corall);
+	}
+</style>

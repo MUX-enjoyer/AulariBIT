@@ -1,0 +1,1440 @@
+---
+// Editor web dels apunts: capítols (capçalera + text MDX), temes i fitxes d'assignatura, amb la
+// vista prèvia al costat. Pensat per a ordinador.
+//
+// Com es treballa:
+//  - El que escrius es guarda sol en aquest navegador (src/lib/editor/esborranys.ts): no hi ha
+//    botó «Desa». Si tanques la pestanya, en tornar-hi hi és.
+//  - Abans de publicar o d'enviar, es comprova contra el mateix esquema que el build
+//    (src/lib/editor/validacio.ts): amb errors, no es pot.
+//  - Els editors (EDITORS) «Publiquen»: un commit a main, que es publica sol (src/lib/editor/github.ts).
+//  - La resta d'usuaris amb sessió «Envien a revisió»: una proposta que un editor revisa a /admin,
+//    on la pot acceptar, rebutjar, retornar amb canvis o retocar aquí mateix (?proposta=<id>).
+// Sense sessió, a /login. La lògica de la pàgina és a src/lib/editor/pagina.ts.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icona from '../../components/Icona.astro';
+import { MAX_NOTA } from '../../lib/contribucions';
+import { CATALEG, NOMS_GRUPS, type GrupComponent } from '../../lib/editor/cataleg';
+import { NOMS_COMPONENTS } from '../../lib/editor/context';
+import { LIMITS_CAPITOL } from '../../lib/esquemes';
+import { INFO, INTERACTIUS } from '../../lib/interactius';
+import { esEditor, usuariActual } from '../../lib/servidor';
+
+export const prerender = false;
+
+const usuari = await usuariActual(Astro.cookies);
+if (!usuari) return Astro.redirect(`/login?torna=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`, 303);
+const editor = esEditor(usuari.correu);
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+// El que l'editor ha de saber i no és al repositori de GitHub: els títols (per a la llista), qui pot
+// ser autor, les eines interactives i els components. Surt del que s'ha compilat.
+const [capitols, practiques, temes, assignatures, persones] = await Promise.all([
+	getCollection('capitols'),
+	getCollection('practiques'),
+	getCollection('temes'),
+	getCollection('assignatures'),
+	getCollection('persones'),
+]);
+const titols: Record<string, { titol: string; estat?: string }> = {};
+for (const c of capitols) titols[`Material/${c.id}.mdx`] = { titol: c.data.titol, estat: c.data.estat };
+for (const p of practiques) titols[`Material/${p.id}.mdx`] = { titol: p.data.titol, estat: p.data.estat };
+for (const t of temes) titols[`Material/${t.id}.yaml`] = { titol: t.data.titol };
+for (const a of assignatures) titols[`Web/src/content/assignatures/${a.id}.yaml`] = { titol: a.data.nom };
+const dades = {
+	editor,
+	titols,
+	persones: persones.map((p) => ({ id: p.id, nom: p.data.nomCurt ?? p.data.nom })),
+	interactius: INTERACTIUS.map((nom) => ({ nom, titol: INFO[nom]?.titol ?? nom })),
+	components: NOMS_COMPONENTS,
+	assignatures: Object.fromEntries(assignatures.map((a) => [a.id, a.data.sigla])),
+	limits: LIMITS_CAPITOL,
+};
+const json = JSON.stringify(dades).replace(/</g, '\\u003c');
+
+const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
+	nom,
+	components: CATALEG.filter((c) => c.grup === (grup as GrupComponent)),
+}));
+---
+
+<Base
+	titol={editor ? 'Editor' : 'Proposa un canvi'}
+	descripcio={editor ? "Editor dels apunts d'AulariBIT." : "Proposa un canvi als apunts d'AulariBIT."}
+	usuari={usuari.correu}
+	editor={editor}
+>
+	<script type="application/json" id="dades-editor" set:html={json} />
+	<div class="editor" data-editor data-proposa={editor ? undefined : 'si'}>
+		<p class="nomes-ordinador">L’editor està pensat per a un ordinador: en una pantalla petita s’hi treballa malament.</p>
+
+		<!-- ---- Barra de dalt: on ets, com està el que escrius i què pots fer ---- -->
+		<header class="barra" aria-label="Fitxer obert">
+			<button type="button" class="boto-icona" data-plega-arbre aria-pressed="true" title="Mostra o amaga la llista de fitxers">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+				<span>Fitxers</span>
+			</button>
+			<div class="on-ets">
+				<p class="ruta suau petit" data-ruta></p>
+				<h1 class="titol-fitxer" data-titol-fitxer>{editor ? 'Editor' : 'Proposa un canvi'}</h1>
+			</div>
+			<p class="desat" data-desat role="status" aria-live="polite"></p>
+			<div class="accions">
+				<div class="vista" role="group" aria-label="Què es veu">
+					<button type="button" data-vista="text" aria-pressed="false">Text</button>
+					<button type="button" data-vista="dues" aria-pressed="true">Les dues</button>
+					<button type="button" data-vista="previ" aria-pressed="false">Vista prèvia</button>
+				</div>
+				<button type="button" class="boto boto-secundari petit" data-obre-ajuda aria-expanded="false">Ajuda</button>
+				<button type="button" class="boto boto-secundari petit" data-descarta hidden>Descarta els canvis</button>
+				<button type="button" class="boto petit" data-publica disabled>{editor ? 'Publica…' : 'Envia a revisió…'}</button>
+			</div>
+		</header>
+
+		<!-- Avisos: sempre a la vista (també sense cap fitxer obert) -->
+		<div class="avisos" data-avisos aria-live="polite"></div>
+
+		<div class="cos-editor">
+			<nav class="arbre" aria-label="Fitxers">
+				<input class="cerca" type="search" placeholder="Busca un capítol…" aria-label="Busca un capítol" data-cerca />
+				<div data-arbre><p class="suau petit">Carregant els fitxers…</p></div>
+			</nav>
+
+			<section class="principal" data-principal>
+				<div class="benvinguda" data-buit>
+					<h2>{editor ? 'Tria què vols editar' : 'Tria què vols millorar'}</h2>
+					<ol>
+						<li>Tria un capítol de la llista de l’esquerra.</li>
+						<li>Escriu: el que fas es guarda sol en aquest navegador.</li>
+						<li>
+							{
+								editor
+									? 'Quan ho tinguis, prem «Publica»: es comprova i es publica a aularibit.cat.'
+									: 'Quan ho tinguis, prem «Envia a revisió»: ho llegirà una persona abans de publicar-ho.'
+							}
+						</li>
+					</ol>
+					<p class="suau petit">Si tens dubtes de com s’escriu alguna cosa, obre l’«Ajuda».</p>
+				</div>
+
+				<div class="fitxer" data-fitxer hidden>
+					<!-- ---- Capçalera del capítol: plegada en una línia ---- -->
+					<details class="capcalera-capitol" data-capcalera hidden>
+						<summary>
+							<span class="resum-capcalera" data-resum-capcalera></span>
+							<span class="obre-capcalera">Edita la capçalera</span>
+						</summary>
+						<form class="camps" data-camps-capitol>
+							<div class="fila">
+								<label class="ample">
+									Títol
+									<input type="text" data-camp="titol" />
+									<span class="error-camp" data-error-camp="titol"></span>
+								</label>
+								<label class="estret">
+									Número
+									<input type="number" min="0" step="1" data-camp="numero" readonly title="Va lligat al nom del fitxer: l’ordre dels capítols es canvia des de l’ordinador" />
+									<span class="error-camp" data-error-camp="numero"></span>
+								</label>
+								<label class="estret">
+									Estat
+									<select data-camp="estat">
+										<option value="en-preparacio">En preparació</option>
+										<option value="esborrany">Esborrany</option>
+										<option value="revisat">Revisat</option>
+									</select>
+								</label>
+							</div>
+							<label>
+								<span class="etiqueta-amb-compte">Resum <span class="suau petit">2 o 3 frases; s’hi pot fer servir **negreta**, `codi` i $fórmula$</span><span class="compte petit" data-compte="resum"></span></span>
+								<textarea rows="3" data-camp="resum"></textarea>
+								<span class="error-camp" data-error-camp="resum"></span>
+							</label>
+							<label>
+								Vídeo de YouTube <span class="suau petit">l’enllaç; si és buit, no en surt cap</span>
+								<input type="url" placeholder="https://youtu.be/…" data-camp="video" />
+								<span class="error-camp" data-error-camp="video"></span>
+							</label>
+							<fieldset class="tria">
+								<legend>Autors</legend>
+								<div class="caselles" data-caselles="autors"></div>
+								<span class="error-camp" data-error-camp="autors"></span>
+							</fieldset>
+							<details class="mes-camps">
+								<summary>Més camps: eines interactives i pàgina del PDF</summary>
+								<fieldset class="tria">
+									<legend>Eines interactives <span class="suau petit">surten a dalt del capítol</span></legend>
+									<div class="caselles columnes" data-caselles="interactius"></div>
+									<span class="error-camp" data-error-camp="interactius"></span>
+								</fieldset>
+								<label class="estret">
+									Pàgina del PDF <span class="suau petit">la posa sola eines/compila-apunts.py</span>
+									<input type="number" min="1" step="1" data-camp="paginaPdf" />
+									<span class="error-camp" data-error-camp="paginaPdf"></span>
+								</label>
+							</details>
+						</form>
+					</details>
+
+					<!-- ---- Fitxa del tema ---- -->
+					<form class="camps camps-tema" data-camps-tema hidden>
+						<div class="fila">
+							<label class="ample">Títol del tema <input type="text" data-tema="titol" /></label>
+							<label class="estret">Número <input type="number" min="0" step="1" data-tema="numero" readonly title="Va lligat al nom de la carpeta: l’ordre dels temes es canvia des de l’ordinador" /></label>
+						</div>
+						<label>Resum del tema <textarea rows="3" data-tema="resum"></textarea></label>
+						<p class="suau petit">El PDF i les pàgines del tema els posa sols eines/compila-apunts.py.</p>
+					</form>
+
+					<!-- ---- Eines del text ---- -->
+					<div class="eines" role="toolbar" aria-label="Format del text" data-eines>
+						<button type="button" data-insereix="negreta" title="Negreta (Ctrl+B)"><b>N</b></button>
+						<button type="button" data-insereix="cursiva" title="Cursiva (Ctrl+I)"><i>C</i></button>
+						<button type="button" data-insereix="codi" title="Codi en línia"><code>codi</code></button>
+						<button type="button" data-insereix="formula" title="Fórmula en línia">$x$</button>
+						<span class="separa" aria-hidden="true"></span>
+						<button type="button" data-insereix="apartat" title="Apartat (##)">Apartat</button>
+						<button type="button" data-insereix="subapartat" title="Subapartat (###)">Subapartat</button>
+						<button type="button" data-insereix="llista" title="Llista">• Llista</button>
+						<button type="button" data-insereix="numerada" title="Llista numerada">1. Llista</button>
+						<button type="button" data-insereix="enllac" title="Enllaç">Enllaç</button>
+						<span class="separa" aria-hidden="true"></span>
+						<button type="button" data-insereix="blocCodi" title="Bloc de codi">Bloc de codi</button>
+						<button type="button" data-insereix="blocFormula" title="Fórmula en bloc">$$ Fórmula</button>
+						<button type="button" data-insereix="taula" title="Taula">Taula</button>
+						<span class="separa" aria-hidden="true"></span>
+						<div class="menu-insereix">
+							<button type="button" class="obre-menu" data-obre-insereix aria-expanded="false" aria-haspopup="true">Insereix ▾</button>
+							<div class="desplegable" data-menu-insereix hidden>
+								<input type="search" placeholder="Busca: nota, exercici, pila…" aria-label="Busca un component" data-cerca-component />
+								<p class="suau petit pista-menu">També els tens escrivint «&lt;» al text.</p>
+								<div class="llista-components">
+									{
+										grups.map((g) =>
+											g.components.length ? (
+												<section>
+													<h3>{g.nom}</h3>
+													<ul>
+														{g.components.map((c) => (
+															<li data-nom-component={c.nom.toLowerCase()} data-desc-component={c.descripcio.toLowerCase()}>
+																<button type="button" data-component={c.nom}>
+																	<span class="nom-component">{c.nom}</span>
+																	<span class="desc-component">
+																		{c.descripcio}
+																		{c.nomesDins && ` Va dins d’un ${c.nomesDins}.`}
+																	</span>
+																</button>
+															</li>
+														))}
+													</ul>
+												</section>
+											) : null,
+										)
+									}
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="dues-columnes">
+						<div class="columna-text">
+							<div class="text" data-text></div>
+						</div>
+						<div class="columna-previ">
+							<p class="nota-previ suau petit" data-nota-previ>Vista prèvia: el text surt com a la web; els dibuixos, com un requadre.</p>
+							<article class="previ" data-previ>
+								<div data-previ-cap></div>
+								<div data-previ-video></div>
+								<div class="pv-text" data-previ-text></div>
+							</article>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- ---- Ajuda: un panell al costat ---- -->
+		<aside class="ajuda" data-ajuda hidden aria-label="Ajuda">
+			<header>
+				<h2>Ajuda</h2>
+				<button type="button" class="boto-icona" data-tanca-ajuda aria-label="Tanca l’ajuda">✕</button>
+			</header>
+			<section>
+				<h3>Com funciona</h3>
+				<ul>
+					<li>El que escrius es guarda sol <strong>en aquest navegador</strong>. Pots tancar i tornar: hi serà.</li>
+					<li>
+						{
+							editor
+								? '«Publica» ho comprova i ho publica a aularibit.cat en uns minuts.'
+								: '«Envia a revisió» ho envia a una persona, que ho llegirà abans de publicar-ho. Ho podràs seguir des de «El meu compte».'
+						}
+					</li>
+					<li>Si hi ha algun error, surt marcat en corall i no es pot publicar fins que l’arreglis.</li>
+				</ul>
+			</section>
+			<section>
+				<h3>Format del text</h3>
+				<table class="xuleta">
+					<tbody>
+						<tr><td><code>**negreta**</code></td><td><strong>negreta</strong> <span class="suau">(Ctrl+B)</span></td></tr>
+						<tr><td><code>*cursiva*</code></td><td><em>cursiva</em> <span class="suau">(Ctrl+I)</span></td></tr>
+						<tr><td><code>`codi`</code></td><td><code>codi</code></td></tr>
+						<tr><td><code>$x^2$</code></td><td>una fórmula dins del text</td></tr>
+						<tr><td><code>$$ … $$</code></td><td>una fórmula sola, centrada</td></tr>
+						<tr><td><code>## Apartat</code></td><td>un apartat (surt a l’índex)</td></tr>
+						<tr><td><code>### Subapartat</code></td><td>un subapartat</td></tr>
+						<tr><td><code>- element</code></td><td>una llista (<code>1.</code> per numerar-la)</td></tr>
+						<tr><td><code>[text](https://…)</code></td><td>un enllaç</td></tr>
+						<tr><td><code>```cpp</code> … <code>```</code></td><td>un bloc de codi (amb el llenguatge)</td></tr>
+					</tbody>
+				</table>
+				<p class="petit">Una línia nova és una línia nova. Una línia en blanc separa paràgrafs.</p>
+			</section>
+			<section>
+				<h3>Dreceres</h3>
+				<ul class="petit">
+					<li><kbd>Ctrl</kbd>+<kbd>S</kbd>: {editor ? 'publica' : 'envia a revisió'}</li>
+					<li><kbd>Ctrl</kbd>+<kbd>F</kbd>: busca (i substitueix) dins del text</li>
+					<li><kbd>Ctrl</kbd>+<kbd>Z</kbd>: desfés · <kbd>Ctrl</kbd>+<kbd>Y</kbd>: refés</li>
+					<li><kbd>Tab</kbd>: sagna · <kbd>Esc</kbd> i després <kbd>Tab</kbd>: surt del text</li>
+					<li><kbd>&lt;</kbd>: la llista dels components</li>
+				</ul>
+			</section>
+			<section>
+				<h3>Els errors més habituals</h3>
+				<ul class="petit">
+					<li>Un <code>&lt;</code> o una <code>&#123;</code> sols al text: posa’ls dins de <code>`codi`</code> o d’una <code>$fórmula$</code>.</li>
+					<li>Un component que no es tanca: cada <code>&lt;Nota&gt;</code> necessita el seu <code>&lt;/Nota&gt;</code>.</li>
+					<li>Els comentaris s’escriuen <code>&#123;/* així */&#125;</code>, no amb <code>&lt;!-- --&gt;</code>.</li>
+				</ul>
+			</section>
+			<section>
+				<h3>Components</h3>
+				<p class="petit suau">Prem «Insereix» per posar-ne un d’exemple on tens el cursor.</p>
+				{
+					grups.map((g) =>
+						g.components.length ? (
+							<>
+								<h4>{g.nom}</h4>
+								<dl class="components">
+									{g.components.map((c) => (
+										<div>
+											<dt>
+												<code>{`<${c.nom}>`}</code>
+												<button type="button" class="petit" data-component={c.nom}>Insereix</button>
+											</dt>
+											<dd>
+												{c.descripcio}
+												{c.nomesDins && ` Va dins d’un ${c.nomesDins}.`}
+											</dd>
+										</div>
+									))}
+								</dl>
+							</>
+						) : null,
+					)
+				}
+			</section>
+		</aside>
+
+		<!-- ---- Publicar o enviar ---- -->
+		<dialog class="dialeg dialeg-publica" data-dialeg-publica>
+			<h2 data-titol-publica>{editor ? 'Publica els canvis' : 'Envia a revisió'}</h2>
+			<p class="suau petit" data-explica-publica>
+				{
+					editor
+						? 'Es publicarà a aularibit.cat d’aquí a uns minuts.'
+						: 'No es publica res ara: ho llegirà una persona i, si està bé, ho publicarà. Ho podràs seguir des de «El meu compte».'
+				}
+			</p>
+			<div class="errors-publica" data-errors-publica hidden>
+				<p><strong>Abans cal arreglar això:</strong></p>
+				<ul data-llista-errors></ul>
+			</div>
+			<details class="canvis-publica" data-canvis-publica>
+				<summary data-resum-canvis></summary>
+				<div class="diff" data-diff></div>
+			</details>
+			<label data-camp-missatge>
+				<span data-etiqueta-missatge>{editor ? 'Què has canviat?' : 'Què has canviat i per què?'}</span>
+				<span class="suau petit" data-pista-missatge>{editor ? 'Opcional: surt a l’historial.' : 'Opcional: si vols, explica per què.'}</span>
+				<textarea rows="3" maxlength={MAX_NOTA} data-missatge></textarea>
+			</label>
+			<p class="avis-dialeg" data-avis-dialeg role="status" hidden></p>
+			<div class="botons-dialeg">
+				<button class="boto boto-secundari" type="button" data-tanca-dialeg>Cancel·la</button>
+				<button class="boto" type="button" data-confirma-publica>{editor ? 'Publica' : 'Envia a revisió'}</button>
+			</div>
+		</dialog>
+
+		<!-- ---- Capítol nou (només editors) ---- -->
+		{
+			editor && (
+				<dialog class="dialeg" data-dialeg-nou>
+					<h2>Capítol nou</h2>
+					<p class="suau petit">No es publica res fins que no premis «Publica». Mentrestant, és un esborrany d’aquest navegador.</p>
+					<label>
+						Títol
+						<input type="text" data-nou-titol required />
+					</label>
+					<label>
+						Tema
+						<select data-nou-tema></select>
+					</label>
+					<p class="petit suau" data-nou-fitxer></p>
+					<p class="avis-dialeg" data-avis-nou role="status" hidden></p>
+					<div class="botons-dialeg">
+						<button class="boto boto-secundari" type="button" data-tanca-dialeg>Cancel·la</button>
+						<button class="boto" type="button" data-crea-nou><Icona nom="mes" />Crea’l</button>
+					</div>
+				</dialog>
+			)
+		}
+
+		<!-- ---- Preguntes (descartar, conflicte…) ---- -->
+		<dialog class="dialeg" data-dialeg-pregunta>
+			<h2 data-pregunta-titol></h2>
+			<div class="petit" data-pregunta-text></div>
+			<div class="diff" data-pregunta-diff hidden></div>
+			<div class="botons-dialeg" data-pregunta-botons></div>
+		</dialog>
+	</div>
+</Base>
+
+<script>
+	import '../../lib/editor/pagina';
+	// Les fitxes (capítol i tema) no s'envien: els canvis es desen des de l'editor
+	document.querySelectorAll<HTMLFormElement>('form.camps').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
+</script>
+
+<style>
+	/* ---- La pàgina: ocupa la pantalla, i cada part es desplaça per dins ---- */
+	.editor {
+		display: flex;
+		flex-direction: column;
+		height: calc(100dvh - 4.1rem);
+		min-height: 32rem;
+		padding: 0 1rem 0.75rem;
+	}
+	.editor [hidden] {
+		display: none !important;
+	}
+	.nomes-ordinador {
+		display: none;
+		margin: 0.75rem 0 0;
+		padding: 0.6rem 0.9rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--tinta);
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+	.boto.petit {
+		padding: 0.45rem 0.95rem;
+		font-size: var(--mida-m);
+	}
+	.boto-icona {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.4rem 0.6rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.boto-icona svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	/* Triat: invertit (el corall és on ets) */
+	.boto-icona[aria-pressed='true'] {
+		background: var(--tinta);
+		color: var(--fons);
+	}
+
+	/* ---- Barra de dalt ---- */
+	.barra {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem 1rem;
+		padding: 0.6rem 0;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.on-ets {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.ruta {
+		margin: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ruta :global(a) {
+		color: inherit;
+	}
+	.titol-fitxer {
+		margin: 0;
+		font-size: var(--mida-h3);
+		line-height: 1.25;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.desat {
+		flex: 0 1 auto;
+		margin: 0;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+		text-align: right;
+	}
+	.desat :global(.punt) {
+		display: inline-block;
+		width: 0.55rem;
+		height: 0.55rem;
+		margin-right: 0.35rem;
+		border-radius: 50%;
+		background: var(--corall);
+		vertical-align: 0.05rem;
+	}
+	.desat :global(.punt.buit) {
+		background: transparent;
+		border: 1.5px solid var(--tinta-suau);
+	}
+	.desat :global(strong) {
+		color: var(--tinta);
+	}
+	.desat :global(.enllac-errors) {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent-text);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.accions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-shrink: 0;
+	}
+	.vista {
+		display: flex;
+	}
+	.vista button {
+		padding: 0.4rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta-suau);
+		font: inherit;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.vista button + button {
+		border-left: 0;
+	}
+	.vista button[aria-pressed='true'] {
+		background: var(--tinta);
+		color: var(--fons);
+		font-weight: 600;
+	}
+	.vista button:hover {
+		color: var(--accent-text);
+	}
+
+	/* ---- Avisos ---- */
+	.avisos:empty {
+		display: none;
+	}
+	.avisos {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		padding-top: 0.6rem;
+	}
+	.avisos :global(.avis) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.9rem;
+		margin: 0;
+		padding: 0.55rem 0.9rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--vora);
+		font-size: var(--mida-m);
+	}
+	.avisos :global(.avis[data-tipus='error']),
+	.avisos :global(.avis[data-tipus='compte']) {
+		border-left-color: var(--corall);
+	}
+	.avisos :global(.avis[data-tipus='ok']) {
+		border-left-color: var(--indi);
+	}
+	.avisos :global(.avis .text-avis) {
+		flex: 1 1 20rem;
+	}
+	.avisos :global(.avis button) {
+		padding: 0.3rem 0.7rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.avisos :global(.avis button:hover) {
+		border-color: var(--tinta);
+	}
+	.avisos :global(.avis .tanca-avis) {
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+	}
+
+	/* ---- Cos: llista de fitxers i el fitxer obert ---- */
+	.cos-editor {
+		flex: 1 1 auto;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: 17rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-top: 0.75rem;
+	}
+	.sense-arbre .cos-editor {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.sense-arbre .arbre {
+		display: none;
+	}
+	.arbre {
+		min-height: 0;
+		overflow: auto;
+		padding-right: 0.25rem;
+		font-size: var(--mida-m);
+	}
+	.cerca,
+	.camps input,
+	.camps select,
+	.camps textarea,
+	.dialeg input,
+	.dialeg select,
+	.dialeg textarea,
+	.desplegable input {
+		width: 100%;
+		padding: 0.45rem 0.6rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-family: var(--font-text);
+		font-weight: 400;
+	}
+	:is(.cerca, .camps :is(input, select, textarea), .dialeg :is(input, select, textarea), .desplegable input):focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+	.cerca {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin-bottom: 0.6rem;
+	}
+	.principal {
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.benvinguda {
+		max-width: 34rem;
+		margin: 3rem auto;
+		padding: 1.5rem 1.75rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--corall);
+	}
+	.benvinguda h2 {
+		margin: 0 0 0.75rem;
+		font-size: var(--mida-h3);
+	}
+	.benvinguda ol {
+		margin: 0 0 0.75rem;
+		padding-left: 1.25rem;
+	}
+	.benvinguda li + li {
+		margin-top: 0.35rem;
+	}
+	.fitxer {
+		flex: 1 1 auto;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* ---- Capçalera del capítol ---- */
+	.capcalera-capitol {
+		flex-shrink: 0;
+		margin-bottom: 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+	}
+	.capcalera-capitol > summary {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.5rem 0.8rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	.capcalera-capitol > summary::-webkit-details-marker {
+		display: none;
+	}
+	.resum-capcalera {
+		flex: 1 1 auto;
+		min-width: 0;
+		font-size: var(--mida-s);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.resum-capcalera :global(.error-resum) {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	.obre-capcalera {
+		flex-shrink: 0;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-s);
+	}
+	.obre-capcalera::after {
+		content: ' ▾';
+	}
+	.capcalera-capitol[open] .obre-capcalera::after {
+		content: ' ▴';
+	}
+	.capcalera-capitol[open] .obre-capcalera {
+		font-size: 0;
+	}
+	.capcalera-capitol[open] .obre-capcalera::before {
+		content: 'Plega la capçalera';
+		font-size: var(--mida-s);
+	}
+	.capcalera-capitol .camps {
+		max-height: 48vh;
+		overflow: auto;
+		padding: 0.25rem 0.8rem 0.9rem;
+		border-top: 1.5px solid var(--vora);
+		background: var(--fons);
+	}
+	.camps {
+		display: flex;
+		flex-direction: column;
+		gap: 0.7rem;
+	}
+	.camps-tema {
+		flex-shrink: 0;
+		margin-bottom: 0.75rem;
+	}
+	.camps label,
+	.camps legend {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-m);
+	}
+	.camps legend {
+		flex-direction: row;
+		gap: 0.5rem;
+		align-items: baseline;
+		padding: 0;
+	}
+	.camps label .petit,
+	.camps legend .petit {
+		font-family: var(--font-text);
+		font-weight: 400;
+	}
+	.etiqueta-amb-compte {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+	}
+	.etiqueta-amb-compte .compte {
+		margin-left: auto;
+		font-family: var(--font-text);
+		font-weight: 400;
+		color: var(--tinta-suau);
+	}
+	.etiqueta-amb-compte .compte[data-mal] {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	/* .error-camp: l'estil comú dels errors dels formularis (Base.astro) */
+	.camps input[readonly] {
+		background: var(--fons-targeta);
+		color: var(--tinta-suau);
+	}
+	.camps :is(input, textarea)[aria-invalid='true'] {
+		border-color: var(--corall);
+	}
+	.fila {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	.fila .ample {
+		flex: 3 1 14rem;
+	}
+	.fila .estret,
+	.camps .estret {
+		flex: 1 1 7rem;
+		max-width: 14rem;
+	}
+	.tria {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.caselles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 1.1rem;
+		margin-top: 0.3rem;
+	}
+	.caselles.columnes {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+	}
+	.caselles :global(label) {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.4rem;
+		font-family: var(--font-text);
+		font-weight: 400;
+		font-size: var(--mida-s);
+	}
+	.caselles :global(input) {
+		width: auto;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	.mes-camps > summary {
+		cursor: pointer;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-size: var(--mida-m);
+		margin-bottom: 0.5rem;
+	}
+	.mes-camps {
+		display: flex;
+		flex-direction: column;
+		gap: 0.7rem;
+	}
+
+	/* ---- Eines del text ---- */
+	.eines {
+		flex-shrink: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.35rem 0;
+	}
+	.eines > button,
+	.obre-menu {
+		padding: 0.3rem 0.55rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.eines > button:hover,
+	.obre-menu:hover,
+	.obre-menu[aria-expanded='true'] {
+		border-color: var(--tinta);
+	}
+	.obre-menu {
+		font-family: var(--font-titol);
+		font-weight: 700;
+		background: var(--fons);
+	}
+	.eines code {
+		font-size: var(--mida-xs);
+	}
+	.separa {
+		width: 1.5px;
+		height: 1.3rem;
+		margin: 0 0.2rem;
+		background: var(--vora);
+	}
+	.pista-menu {
+		margin: 0;
+	}
+	.menu-insereix {
+		position: relative;
+	}
+	.desplegable {
+		position: absolute;
+		z-index: 20;
+		top: calc(100% + 0.35rem);
+		right: 0;
+		width: min(30rem, 80vw);
+		max-height: 60vh;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 0.6rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+	}
+	.llista-components {
+		overflow: auto;
+	}
+	.llista-components h3 {
+		margin: 0.5rem 0 0.2rem;
+		font-size: var(--mida-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--tinta-suau);
+	}
+	.llista-components ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.llista-components button {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: 0.35rem 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	/* Per sobre, el fons s'enfosqueix; amb el teclat, el focus de sempre (2px corall) */
+	.llista-components button:hover {
+		background: var(--fons-sobre);
+	}
+	.llista-components button:focus-visible {
+		background: var(--fons-targeta);
+		outline: 2px solid var(--corall);
+		outline-offset: -2px;
+	}
+	.nom-component {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		font-weight: 600;
+	}
+	.desc-component {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+
+	/* ---- Text i vista prèvia ---- */
+	.dues-columnes {
+		flex: 1 1 auto;
+		min-height: 12rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 1rem;
+	}
+	.columna-text {
+		min-height: 0;
+		border: 1.5px solid var(--vora);
+	}
+	.columna-text:focus-within {
+		border-color: var(--corall);
+	}
+	.text {
+		height: 100%;
+	}
+	.columna-previ {
+		min-height: 0;
+		overflow: auto;
+		padding: 0 1rem 2rem;
+		border-left: 1.5px solid var(--vora);
+	}
+	.nota-previ {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		margin: 0 0 0.25rem;
+		padding: 0.3rem 0;
+		background: var(--fons);
+	}
+	.vista-text .columna-previ,
+	.vista-previ .columna-text,
+	.vista-previ .eines {
+		display: none;
+	}
+	.vista-text .dues-columnes,
+	.vista-previ .dues-columnes,
+	.fitxa-tema .dues-columnes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.vista-previ .columna-previ,
+	.fitxa-tema .columna-previ {
+		border-left: 0;
+	}
+	.vista-previ .previ,
+	.vista-text .columna-text {
+		width: 100%;
+		max-width: var(--amplada-text);
+		margin: 0 auto;
+	}
+
+	/* ---- Ajuda ---- */
+	.ajuda {
+		position: fixed;
+		z-index: 30;
+		top: 4.1rem;
+		right: 0;
+		bottom: 0;
+		width: min(27rem, 92vw);
+		overflow: auto;
+		padding: 0 1.25rem 2rem;
+		background: var(--fons);
+		border-left: 1.5px solid var(--vora);
+	}
+	.ajuda header {
+		position: sticky;
+		top: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.9rem 0 0.5rem;
+		background: var(--fons);
+	}
+	.ajuda h2 {
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.ajuda h3 {
+		margin: 1.1rem 0 0.4rem;
+		font-size: var(--mida-text);
+	}
+	.ajuda h4 {
+		margin: 0.9rem 0 0.3rem;
+		font-size: var(--mida-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--tinta-suau);
+	}
+	.ajuda ul {
+		margin: 0;
+		padding-left: 1.1rem;
+	}
+	.ajuda li + li {
+		margin-top: 0.3rem;
+	}
+	.xuleta {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--mida-s);
+	}
+	.xuleta td {
+		padding: 0.3rem 0.4rem;
+		border-bottom: 1px solid var(--vora);
+		vertical-align: top;
+	}
+	.xuleta td:first-child {
+		white-space: nowrap;
+	}
+	kbd {
+		padding: 0.05rem 0.35rem;
+		border: 1.5px solid var(--vora);
+		border-bottom-width: 3px;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+	}
+	.components {
+		margin: 0;
+	}
+	.components > div {
+		padding: 0.35rem 0;
+		border-bottom: 1px solid var(--vora);
+	}
+	.components dt {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.components dd {
+		margin: 0.15rem 0 0;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.components button {
+		padding: 0.15rem 0.55rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font: inherit;
+		cursor: pointer;
+	}
+	.components button:hover {
+		border-color: var(--tinta);
+	}
+
+	/* ---- Diàlegs ---- */
+	.dialeg {
+		width: min(36rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - 3rem);
+		padding: 1.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	.dialeg-publica {
+		width: min(46rem, calc(100vw - 2rem));
+	}
+	.dialeg::backdrop {
+		background: color-mix(in srgb, var(--indi) 65%, transparent);
+	}
+	.dialeg h2 {
+		margin: 0 0 0.5rem;
+		font-size: var(--mida-h3);
+	}
+	.dialeg label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		margin-top: 1rem;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.dialeg label .petit {
+		font-family: var(--font-text);
+		font-weight: 400;
+	}
+	.errors-publica {
+		margin: 1rem 0 0;
+		padding: 0.6rem 0.9rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--corall);
+	}
+	.errors-publica p {
+		margin: 0 0 0.3rem;
+	}
+	.errors-publica ul {
+		margin: 0;
+		padding-left: 1.1rem;
+	}
+	.errors-publica :global(button) {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		font: inherit;
+		text-align: left;
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		cursor: pointer;
+	}
+	.canvis-publica {
+		margin-top: 1rem;
+	}
+	.canvis-publica > summary {
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.avis-dialeg {
+		margin: 0.75rem 0 0;
+		padding: 0.5rem 0.8rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--tinta);
+		font-weight: 600;
+	}
+	.botons-dialeg {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.6rem;
+		margin-top: 1.25rem;
+	}
+	.diff {
+		max-height: 18rem;
+		overflow: auto;
+		margin-top: 0.5rem;
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+	}
+	.diff :global(.linia) {
+		display: grid;
+		grid-template-columns: 1.5rem minmax(0, 1fr);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.diff :global(.linia.treta) {
+		background: color-mix(in srgb, var(--corall) 16%, transparent);
+	}
+	.diff :global(.linia.posada) {
+		background: color-mix(in srgb, var(--indi) 16%, transparent);
+	}
+	.diff :global(.linia mark) {
+		color: inherit;
+		background: color-mix(in srgb, var(--corall) 35%, transparent);
+	}
+	.diff :global(.linia.posada mark) {
+		background: color-mix(in srgb, var(--indi) 32%, transparent);
+	}
+	.diff :global(.signe) {
+		text-align: center;
+		color: var(--tinta-suau);
+	}
+	.diff :global(.salt) {
+		margin: 0;
+		padding: 0.1rem 0;
+		text-align: center;
+		color: var(--tinta-suau);
+	}
+
+	@media (max-width: 60rem) {
+		.nomes-ordinador {
+			display: block;
+		}
+		.editor {
+			height: auto;
+		}
+		.cos-editor,
+		.dues-columnes {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.dues-columnes {
+			min-height: 70vh;
+		}
+		.barra {
+			flex-wrap: wrap;
+		}
+	}
+</style>
+
+<style is:global>
+	/* Llista de fitxers i vista prèvia: és HTML fet amb JavaScript, per això els estils són globals */
+	[data-arbre] details {
+		margin: 0.1rem 0;
+	}
+	[data-arbre] summary {
+		cursor: pointer;
+		padding: 0.15rem 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	[data-arbre] .tema {
+		margin-left: 0.6rem;
+	}
+	[data-arbre] .tema > summary {
+		font-weight: 600;
+		font-size: var(--mida-s);
+	}
+	[data-arbre] ul {
+		list-style: none;
+		margin: 0.15rem 0 0.4rem;
+		padding-left: 0.6rem;
+		border-left: 1.5px solid var(--vora);
+	}
+	[data-arbre] a,
+	[data-arbre] .nou {
+		display: flex;
+		align-items: baseline;
+		gap: 0.35rem;
+		padding: 0.18rem 0.35rem;
+		color: var(--tinta);
+		text-decoration: none;
+		line-height: 1.3;
+	}
+	[data-arbre] .num {
+		flex-shrink: 0;
+		min-width: 1.2rem;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	[data-arbre] .nom {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	[data-arbre] .etiqueta-estat {
+		flex-shrink: 0;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	[data-arbre] .pendent {
+		flex-shrink: 0;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--corall);
+		align-self: center;
+	}
+	[data-arbre] .fitxa {
+		margin-left: 0.6rem;
+		font-size: var(--mida-s);
+	}
+	[data-arbre] a:hover {
+		color: var(--accent-text);
+		background: var(--fons-sobre);
+	}
+	[data-arbre] a[aria-current] {
+		background: var(--fons-targeta);
+		box-shadow: inset 3px 0 0 var(--corall);
+		font-weight: 600;
+	}
+	[data-arbre] .nou {
+		width: 100%;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	[data-arbre] .nou:hover {
+		color: var(--accent-text);
+	}
+	.publicacio-estat {
+		white-space: nowrap;
+	}
+	.publicacio-estat.error {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	.previ h1 {
+		margin: 0.25rem 0 0.75rem;
+	}
+	.previ .pv-resum {
+		font-size: var(--mida-text);
+	}
+	.previ .pv-video {
+		aspect-ratio: 16 / 9;
+		margin: 1rem 0;
+		background: var(--fons-targeta);
+	}
+	.previ .pv-video iframe {
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+	.previ .pv-avis,
+	.previ .pv-caixa {
+		margin: 1.25rem 0;
+		padding: 0.9rem 1.1rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--vora);
+	}
+	.previ .pv-avis,
+	.previ .pv-caixa:is(.compte, .definicio, .idea) {
+		border-left-color: var(--corall);
+	}
+	.previ .pv-cap {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0 0 0.4rem;
+		font-family: var(--font-titol);
+	}
+	.previ .pv-cap span {
+		font-weight: 700;
+		text-transform: uppercase;
+		font-size: var(--mida-xs);
+		letter-spacing: 0.06em;
+		color: var(--tinta-suau);
+	}
+	.previ .pv-exercici {
+		margin: 1.25rem 0;
+		padding: 0.9rem 1.1rem;
+		border: 2px solid var(--vora);
+	}
+	.previ .pv-solucio summary {
+		cursor: pointer;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.previ .pv-figura {
+		margin: 1.25rem 0;
+		text-align: center;
+	}
+	.previ .pv-figura svg {
+		max-width: 100%;
+		height: auto;
+	}
+	.previ figcaption,
+	.previ .pv-peu {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+		margin-top: 0.4rem;
+	}
+	.previ .pv-costat {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		gap: 1rem;
+	}
+	.previ .pv-component {
+		margin: 1rem 0;
+		padding: 0.6rem 0.9rem;
+		border: 1.5px dashed var(--vora);
+	}
+	.previ .pv-nom {
+		margin: 0 0 0.4rem;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.previ .pv-dibuix {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		margin: 1rem 0;
+		padding: 1rem;
+		border: 1.5px dashed var(--vora);
+		text-align: center;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+	}
+	.previ .pv-dibuix small {
+		color: var(--tinta-suau);
+		font-family: var(--font-text);
+	}
+	.previ pre {
+		overflow: auto;
+		padding: 0.75rem 1rem;
+		background: var(--fons-targeta);
+		font-size: var(--mida-s);
+	}
+	.previ table {
+		border-collapse: collapse;
+	}
+	.previ th,
+	.previ td {
+		border: 1px solid var(--vora);
+		padding: 0.3rem 0.6rem;
+	}
+	.previ .katex-display {
+		overflow-x: auto;
+		overflow-y: hidden;
+	}
+	/* L'apartat on ets (sincronitzat amb l'editor) */
+	.previ .pv-aqui {
+		box-shadow: -0.75rem 0 0 -0.5rem var(--corall);
+	}
+</style>

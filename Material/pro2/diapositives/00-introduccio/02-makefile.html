@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makefile · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T0 · Makefile" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 0 · Capítol 2</span>
+		<h1><span>Makefile</span></h1>
+		<p class="resum">Que <code>make</code> compili per tu i només refaci el que ha canviat.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Per què?</h2>
+	<ul data-passos>
+		<li>Un programa de diversos fitxers es compila en dos passos: cada <code>.cc</code> dona un <code>.o</code>, i l'enllaçador els ajunta.</li>
+		<li>Si canvies un fitxer, n'hi ha prou de refer el seu <code>.o</code> i tornar a enllaçar.</li>
+		<li>Fer-ho a mà vol dir recordar què has tocat i escriure cada vegada l'ordre sencera. Tard o d'hora proves un programa que barreja codi nou i vell.</li>
+	</ul>
+	<p class="gran pas" style="margin-top: 20px">Un <strong>Makefile</strong> diu <strong>què</strong> s'ha de construir, <strong>a partir de què</strong> i <strong>amb quina ordre</strong>. L'ordre <code>make</code> fa la feina.</p>
+</section>
+
+<section class="diapo">
+	<h2>Una regla</h2>
+<pre data-nom="Makefile" style="font-size: 44px"><code class="make">objectiu: dependències
+	ordre</code></pre>
+	<ul data-passos>
+		<li>L'<strong>objectiu</strong>: el fitxer que es vol fer (<code>prog.o</code>).</li>
+		<li>Les <strong>dependències</strong>: els fitxers que calen per fer-lo (<code>prog.cc</code>).</li>
+		<li>L'<strong>ordre</strong>: el que s'executa al terminal. A la línia de sota, i comença amb un <strong>tabulador</strong>, no amb espais.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>El primer Makefile</h2>
+<pre data-nom="Makefile" class="petit"><code class="make">CXX = g++
+CXXFLAGS = -g3 -D_GLIBCXX_DEBUG -Wall -Wextra -Werror -Wno-sign-compare -std=c++17
+
+prog.exe: prog.o
+	$(CXX) $(CXXFLAGS) -o prog.exe prog.o
+
+prog.o: prog.cc
+	$(CXX) $(CXXFLAGS) -c prog.cc
+
+clean:
+	rm -f prog.exe prog.o
+
+.PHONY: clean</code></pre>
+	<p class="petit suau">Per caber a la pantalla hem escurçat <code>CXXFLAGS</code>: al teu, posa-hi també <code>-fno-extended-identifiers</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Llegit de dalt a baix</h2>
+	<ul data-passos>
+		<li><code>CXX</code> i <code>CXXFLAGS</code> són <strong>variables</strong>: <code>$(CXX)</code> es canvia per <code>g++</code>. Si vols canviar una opció, ho fas en un sol lloc.</li>
+		<li><code>prog.exe: prog.o</code>: per fer l'executable cal <code>prog.o</code>, i s'enllaça.</li>
+		<li><code>prog.o: prog.cc</code>: per fer <code>prog.o</code> cal <code>prog.cc</code>, i es compila amb <code>-c</code>.</li>
+		<li><code>clean</code> no és cap fitxer: és una tasca que esborra el que s'ha generat.</li>
+		<li><code>.PHONY: clean</code> diu que <code>clean</code> no és el nom d'un fitxer. Si mai n'hi hagués un que es digués així, <code>make clean</code> no faria res.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Al terminal</h2>
+<pre data-nom="bash"><code class="bash">make          # fa el primer objectiu: prog.exe
+make prog.o   # fa només aquest objectiu
+make clean    # executa la regla clean
+make -n       # escriu les ordres, però no les executa</code></pre>
+	<p><code>make</code> escriu cada ordre abans d'executar-la: veus exactament què compila.</p>
+</section>
+
+<section class="diapo">
+	<h2>Com decideix què ha de refer</h2>
+	<ol data-passos>
+		<li>Primer s'assegura que les <strong>dependències</strong> estan al dia, aplicant-los les seves regles.</li>
+		<li>Després mira les <strong>dates</strong>. Si l'objectiu no existeix, o alguna dependència és <strong>més nova</strong>, executa l'ordre. Si no, res.</li>
+	</ol>
+<pre data-nom="terminal" class="pas"><code class="bash">$ make
+make: 'prog.exe' is up to date.</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Amb diversos fitxers</h2>
+	<p class="petit"><code>main.cc</code> i <code>Punt.cc</code> fan tots dos <code>#include "Punt.hh"</code>:</p>
+<pre data-nom="Makefile" class="mitja" data-destaca="4,7"><code class="make">programa.exe: main.o Punt.o
+	$(CXX) $(CXXFLAGS) -o programa.exe main.o Punt.o
+
+main.o: main.cc Punt.hh
+	$(CXX) $(CXXFLAGS) -c main.cc
+
+Punt.o: Punt.cc Punt.hh
+	$(CXX) $(CXXFLAGS) -c Punt.cc
+
+clean:
+	rm -f *.o programa.exe</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Les dependències són un graf</h2>
+	<div class="costat" style="align-items: center">
+		<div class="figura">
+			<svg viewBox="0 0 380 184" width="800" role="img" aria-label="programa.exe es fa a partir de main.o i Punt.o. main.o es fa a partir de main.cc i Punt.hh. Punt.o es fa a partir de Punt.cc i Punt.hh.">
+				<defs>
+					<marker id="mk-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-ressalt" x="130" y="5" width="120" height="34" />
+				<text class="f-text-ressalt" x="190" y="22">programa.exe</text>
+				<rect class="f-caixa" x="45" y="75" width="90" height="34" />
+				<text class="f-text" x="90" y="92">main.o</text>
+				<rect class="f-caixa" x="245" y="75" width="90" height="34" />
+				<text class="f-text" x="290" y="92">Punt.o</text>
+				<rect class="f-caixa" x="5" y="145" width="80" height="34" />
+				<text class="f-text" x="45" y="162">main.cc</text>
+				<rect class="f-caixa" x="150" y="145" width="80" height="34" />
+				<text class="f-text" x="190" y="162">Punt.hh</text>
+				<rect class="f-caixa" x="295" y="145" width="80" height="34" />
+				<text class="f-text" x="335" y="162">Punt.cc</text>
+				<line class="f-linia" x1="90" y1="75" x2="165" y2="41" marker-end="url(#mk-punta)" />
+				<line class="f-linia" x1="290" y1="75" x2="215" y2="41" marker-end="url(#mk-punta)" />
+				<line class="f-linia" x1="45" y1="145" x2="78" y2="111" marker-end="url(#mk-punta)" />
+				<line class="f-linia" x1="175" y1="145" x2="110" y2="111" marker-end="url(#mk-punta)" />
+				<line class="f-linia" x1="205" y1="145" x2="270" y2="111" marker-end="url(#mk-punta)" />
+				<line class="f-linia" x1="335" y1="145" x2="302" y2="111" marker-end="url(#mk-punta)" />
+			</svg>
+			<p class="peu-figura">Si un fitxer canvia, es refà tot el que en surt, cap amunt.</p>
+		</div>
+		<table data-passos>
+			<tr><th>Has canviat</th><th><code>make</code> refà</th></tr>
+			<tr><td><code>main.cc</code></td><td><code>main.o</code> i l'executable</td></tr>
+			<tr><td><code>Punt.cc</code></td><td><code>Punt.o</code> i l'executable</td></tr>
+			<tr><td><code>Punt.hh</code></td><td><strong>tots dos</strong> <code>.o</code> i l'executable</td></tr>
+			<tr><td>Res</td><td>Res: és al dia</td></tr>
+		</table>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Per què hi ha de ser el .hh?</h2>
+	<div class="centre">
+		<p class="gran">Si canvies la classe <code>Punt</code>, <code>main.o</code> s'ha compilat pensant que un <code>Punt</code> era d'una altra manera. S'ha de refer.</p>
+		<p>Els <code>.hh</code> no tenen regla pròpia: no es compilen sols. Només són <strong>dependències</strong>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Per anar més enllà</h2>
+	<aside class="caixa nota">
+		<p class="cap-caixa"><span class="tipus">Nota</span>Variables automàtiques</p>
+		<p><code>$@</code> és l'objectiu, <code>$&lt;</code> la primera dependència i <code>$^</code> totes.</p>
+<pre data-nom="Makefile"><code class="make">Punt.o: Punt.cc Punt.hh
+	$(CXX) $(CXXFLAGS) -c $&lt;</code></pre>
+		<p>A PRO2 n'hi ha prou amb regles escrites senceres: més llargues, però s'entenen d'un cop d'ull.</p>
+	</aside>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<div class="costat">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Espais</p>
+<pre class="petit"><code>Makefile:5: *** missing separator.  Stop.</code></pre>
+			<p class="petit">La línia 5 comença amb espais. Ha de ser un tabulador.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Un .hh que falta</p>
+			<p class="petit">Si no hi poses <code>Punt.hh</code>, <code>make</code> no refarà <code>main.o</code> quan el canviïs. Compila sense queixar-se i el programa falla de maneres estranyes.</p>
+		</aside>
+	</div>
+	<p class="pas">Cada <code>.o</code> depèn del seu <code>.cc</code> i de <strong>tots els <code>.hh</code> que inclou</strong>, directament o a través d'un altre <code>.hh</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Dues coses més</h2>
+	<div class="costat">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>El nom</p>
+			<p class="petit">El fitxer s'ha de dir exactament <code>Makefile</code> (o <code>makefile</code>). Ni <code>Makefile.txt</code> ni <code>makefile.mk</code>.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Els .o que t'han donat</p>
+			<p class="petit">Al laboratori, algunes classes te les donen com a <code>.o</code>. Un <code>rm -f *.o</code> se les emporta. Posa a <code>clean</code> només els que generes tu.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: què refà?</h2>
+	<p>Ho tens tot compilat. Canvies un comentari de <code>Punt.cc</code> i fas <code>make</code>.</p>
+	<div class="targeta pas">
+		<p><code>Punt.cc</code> és més nou que <code>Punt.o</code>: el refà. Ara <code>Punt.o</code> és més nou que <code>programa.exe</code>: torna a enllaçar.</p>
+		<p class="suau">A <code>make</code> li és igual que el canvi sigui un comentari: només mira les dates.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li>Regla: <code>objectiu: dependències</code> i l'ordre amb un tabulador.</li>
+		<li><code>make</code> compara dates i només refà el que cal.</li>
+		<li>Variables: <code>CXX</code> i <code>CXXFLAGS</code>.</li>
+		<li><code>make clean</code> i <code>.PHONY</code>.</li>
+		<li>Cada <code>.o</code> depèn del seu <code>.cc</code> i de tots els <code>.hh</code> que inclou.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Ja saps compilar. Ara, què hi ha dins d'un programa?</p>
+	<span class="seguent">Següent: estructura d'un programa →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

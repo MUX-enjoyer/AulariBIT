@@ -1,0 +1,630 @@
+% =============================================================================
+% TEMA 4 — Introducció a les Arquitectures Para\lgem{}eles
+% =============================================================================
+
+\setcounter{section}{3}
+\section{\texorpdfstring{Introducció al Hardware del Para\lgem{}elisme}{Introducció al Hardware del Paral·lelisme}}
+\sectionmark{Hardware del Para\lgem{}elisme}
+
+Quan parlem de para\lgem{}elisme a nivell de hardware, el primer que cal entendre és com estan organitzats els processadors i la memòria, perquè això determina com es comparteixen les dades i quin cost té accedir-hi. Els nostres objectius seran descobrir:
+
+\begin{itemize}
+    \item Com es comuniquen els threads quan comparteixen memòria o necessiten una mateixa dada.
+    \item Quin \textit{overhead} introdueix el fet que cada core tingui cachés pròpies (coherència).
+\end{itemize}
+
+% =============================================================================
+\subsection{El problema: coherència de caché}
+% =============================================================================
+
+En arquitectures de \textbf{memòria compartida} (tant UMA com NUMA), tots els cores veuen el mateix espai d'adreces i es comuniquen simplement llegint i escrivint dades compartides amb instruccions \texttt{load}/\texttt{store}.
+
+Per questions de rendiment, \textbf{cada core té la seva pròpia caché}. Això vol dir que una mateixa dada (o, més exactament, una mateixa \textbf{línia de caché}) pot estar \textbf{copiada simultàniament} a diverses cachés.
+
+El problema apareix quan dues (o més) cachés tenen una còpia de la \textbf{mateixa línia} i \textbf{un core hi escriu}: les altres còpies poden quedar \textbf{obsoletes} (amb un valor antic). Per evitar que un core llegeixi dades ``velles'' mentre un altre ja ha escrit el valor nou, el sistema ha de garantir \textbf{coherència}: un conjunt de regles perquè totes les còpies mantinguin una visió consistent del valor.
+
+\begin{tcolorbox}[colback=codegray, colframe=codeblue, title={\textbf{Exemple d'incoherència:}}]
+\small
+\begin{tabularx}{\textwidth}{c p{2.1cm} p{5.0cm} c c c}
+\toprule
+\textbf{Pas} & \textbf{Acció} & \textbf{Conseqüència} & \textbf{Cache A} & \textbf{Cache B} & \textbf{Mem[X]} \\
+\midrule
+0 & \textit{(estat inicial)}         & Cap core té còpia de X       & ---           & ---           & 0 \\
+1 & Core A: \texttt{load x}          & Miss $\rightarrow$ A carrega la línia de memòria   & 0             & ---           & 0 \\
+2 & Core B: \texttt{load x}          & Miss $\rightarrow$ B carrega la línia de memòria   & 0             & 0             & 0 \\
+3 & Core A: \texttt{x = 15}          & A escriu a la seva caché local              & \textbf{15}   & 0             & 0 \\
+4 & Core B: \texttt{load x}          & Hit! $\rightarrow$ B llegeix la seva còpia obsoleta & 15            & \textcolor{accentred}{\textbf{0}} & 0 \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Al pas 4, B llegeix \texttt{x} de la seva caché i obté \textcolor{accentred}{\textbf{0}} en lloc de \textbf{15}: \textbf{incoherència}. B no sap que A ha modificat la línia.
+\end{tcolorbox}
+
+Abans que B pugui llegir una còpia obsoleta (pas~4), hem d'idear un mecanisme perquè quan A modifiqui la línia \textbf{invalidi o actualitzi} la còpia de B. D'aquesta manera podem garantir que tots els cores sempre veuen el valor més recent. Necessitem un \textbf{protocol de coherència}!
+
+% =============================================================================
+\subsection{\texorpdfstring{\textit{True sharing} vs \textit{False sharing}}{\textit{True sharing} vs \textit{False sharing}}}
+% =============================================================================
+
+La coherència \textbf{NO} es gestiona a nivell de variable individual, sinó a nivell de \textbf{línia de caché \textit{(cache line)}}. És a dir, el hardware tracta tota la línia com a unitat: si s'ha de fer invalidació o transferència, \textbf{afecta tota la línia}, no només el camp o element que ha canviat.
+
+Si el hardware hagués de rastrejar l'estat de \textbf{cada byte} de memòria, el nombre de bits de control seria enorme: caldria mantenir informació d'estat i de compartició per cadascuna de les milions de posicions que poden estar a les cachés.\\
+Treballar amb una granularitat de línia de caché simplifica enormement el hardware, però té una conseqüència directa: pot generar tràfic de coherència \textbf{innecessari} quan threads diferents modifiquen variables que, tot i ser independents, comparteixen línia.
+
+Això dona lloc a dos tipus de tràfic de coherència amb causes molt diferents:
+
+\clearpage
+
+\subsubsection*{\textit{True sharing} (compartició real)}
+
+Parlem de \textbf{true sharing} quan diversos threads accedeixen a \textbf{la mateixa adreça} (la mateixa variable o element) i, per tant, \textbf{realment necessiten compartir la mateixa dada}. En aquest cas, és normal i inevitable que hi hagi comunicació de coherència entre processadors, perquè tots han d'estar ``al dia'' del valor correcte.
+
+\begin{tcolorbox}[colback=codegray, colframe=codeblue]
+\begin{lstlisting}[language=C]
+// Thread A i Thread B escriuen AMBDOS sobre result -> true sharing
+#pragma omp atomic
+result += parcial;   // coherencia inevitable (mateixa variable)
+\end{lstlisting}
+\end{tcolorbox}
+
+Tot i que és inevitable, el \textbf{tràfic de coherència} es pot \textbf{minimitzar} mitjançant una reducció: cada thread acumula en una variable \textbf{local} i fa un sol \texttt{atomic} al final, en lloc d'un per iteració.
+
+\subsubsection*{\textit{False sharing} (compartició falsa)}
+
+El \textit{false sharing} passa quan diferents threads treballen amb \textbf{variables diferents}, però aquestes variables estan ubicades tan a prop a memòria que acaben caient dins la \textbf{mateixa línia de caché}. Com que la coherència es manté per línia i no per variable, una escriptura sobre un camp pot provocar invalidacions o transferències sobre \textbf{tota la línia}, afectant l'altre thread \textbf{encara que no hi hagi cap conflicte real de dades}.
+
+\begin{tcolorbox}[colback=codegray, colframe=codeblue]
+\begin{lstlisting}[language=C]
+int v[100];  // elements contigus en memoria
+Thread A: v[0]++;  // (escriu v[0])
+Thread B: v[1]++;  // (escriu v[1])
+// Tot i ser VARIABLES DIFERENTS, escriuen a la MATEIXA LINIA!
+\end{lstlisting}
+\end{tcolorbox}
+
+Si \texttt{v[0]} i \texttt{v[1]} cauen dins la mateixa línia de caché (p.~ex.\ línia de 16 bytes, \texttt{int} de 4 bytes):
+
+\begin{tcolorbox}[colback=codegray, colframe=accentred, title={\textbf{False sharing pas a pas --- \texttt{v[0]} i \texttt{v[1]} a la mateixa línia de caché}}]
+\small
+\begin{tabularx}{\textwidth}{c p{2.0cm} p{5.2cm} c c}
+\toprule
+\textbf{Pas} & \textbf{Acció} & \textbf{Conseqüència} & \textbf{Linea Cache A} & \textbf{Línia Cache B} \\
+\midrule
+0 & \textit{(estat inicial)}           & Cap core té la línia                               & ---                 & ---                 \\
+1 & A: \texttt{v[0]++}                 & Miss $\rightarrow$ A carrega línia \texttt{[v0,v1,...]}       & \texttt{[1,0,...]}  & ---                 \\
+2 & B: \texttt{v[1]++}                 & Miss $\rightarrow$ B carrega línia; \textbf{invalida A}      & \textcolor{accentred}{inv.}  & \texttt{[1,1,...]}  \\
+3 & A: \texttt{v[0]++}                 & Miss! $\rightarrow$ A recàrrega línia; \textbf{invalida B}   & \texttt{[2,1,...]}  & \textcolor{accentred}{inv.}  \\
+4 & B: \texttt{v[1]++}                 & Miss! $\rightarrow$ B recàrrega línia; \textbf{invalida A}   & \textcolor{accentred}{inv.}  & \texttt{[2,2,...]}  \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Cada escriptura provoca un \textbf{miss} i una \textbf{invalidació} a l'altra caché, tot i que A i B \textbf{mai} toquen la mateixa variable. El ping-pong d'invalidacions continua indefinidament, degradant el rendiment.
+\end{tcolorbox}
+
+És a dir: \underline{no s'està compartint ``la mateixa variable'', però el hardware ha d'actuar com si hi hagués} \underline{compartició perquè la línia és comuna,} i això introdueix \textbf{overheads} i pèrdua de rendiment.
+
+Més endavant (secció~\ref{sec:solucions-fs}) veurem com evitar-ho amb \textit{padding} (afegir espai entre camps) i amb alineació/reorganització de dades perquè les variables modificades per threads diferents quedin en línies de caché separades.
+
+\clearpage
+% =============================================================================
+\subsection{Polítiques d'escriptura i mecanismes de coherència}
+% =============================================================================
+
+Un cop identificat el problema, cal definir quina \textbf{política d'escriptura} aplica el hardware quan un processador escriu sobre una línia copiada en altres cachés, i quin \textbf{mecanisme} utilitza per comunicar-ho.
+
+\textbf{Polítiques d'escriptura: \textit{Write-Update} vs \textit{Write-Invalidate}}
+
+La política estableix \textit{què} cal fer amb les còpies d'una línia quan un core hi escriu: actualitzar-les o invalidar-les.
+
+\begin{itemize}[nosep]
+  \item \textbf{Write-Update}: quan un core escriu, fa \textit{broadcast} del nou valor a totes les cachés que tenen la línia, forçant una actualització immediata.\\
+  Evita \textit{misses} de coherència, però genera molt trànsit si hi ha escriptures consecutives que ningú més llegeix.
+  \item \textbf{Write-Invalidate} (estàndard): quan un core escriu, invalida totes les altres còpies; els altres cores hauran de tornar a demanar la línia quan la necessitin.\\
+  Redueix el trànsit (només la primera escriptura genera invalidacions) a costa de més \textit{invalidation misses}.
+\end{itemize}
+
+\textbf{Mecanismes de coherència: Snooping vs Directori}
+
+El mecanisme diu \textbf{com} es comuniquen les cachés per dur a terme la política d'escriptura.
+
+\textbf{\textit{Broadcast-based} (Snooping) --- sistemes UMA/SMP}
+
+S'utilitza un bus de \textit{broadcast} on totes les cachés ``escolten'' (\textit{snoop}) les transaccions i reaccionen. Funciona bé amb pocs cores, però \textbf{no escala}: el bus es converteix en un coll d'ampolla.
+
+\input{T4/fig-Snooping}
+
+\textbf{\textit{Directory-based} (Directori) --- sistemes NUMA}
+
+Un directori centralitzat registra \textbf{qui té còpies de cada línia}, permetent enviar missatges \textbf{punt-a-punt} només als nodes implicats, eliminant el broadcast.\\
+\textbf{Escala molt millor per a sistemes grans.}
+
+\input{T4/fig-Directory}
+
+\clearpage
+% =============================================================================
+\subsection{UMA/SMP amb snooping}
+% =============================================================================
+
+En una UMA (\textit{Uniform Memory Access}) o SMP (\textit{Symmetric MultiProcessor}), tots els cores comparteixen \textbf{un únic espai d'adreces} i accedeixen a una memòria ``central'' amb \textbf{un temps d'accés uniforme} (idealment, la mateixa latència per a tots).
+
+El mecanisme de snooping és el natural per a aquesta arquitectura:
+
+\begin{itemize}[nosep]
+    \item La coherència es manté a granularitat de \textbf{línia de caché}.
+    \item Cada caché guarda localment l'estat de les seves línies (\textbf{estat distribuït}).
+    \item El bus serveix com a medi de \textit{broadcast} que fa visibles totes les transaccions i en defineix \textbf{l'ordre global}.
+    \item Les cachés monitoritzen (\textit{snoop}) el bus i actuen sobre els esdeveniments rellevants mitjançant controladors \textit{snoopy} (SCC: \textit{Snoopy Cache Controllers}).
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\subsubsection{Protocol MSI: estats d'una línia de caché}
+% -----------------------------------------------------------------------------
+
+El protocol \textbf{MSI} és el protocol de snooping de referència. Cada línia present en una caché porta associats uns \textbf{bits d'estat} que indiquen la seva situació respecte a la resta del sistema:
+
+\begin{itemize}
+    \item \textbf{M (\textit{Modified}):} la caché té l'única còpia vàlida i aquesta és \textbf{diferent} del valor a memòria principal (\textit{dirty}). Cap altra caché pot tenir la línia en M o S simultàniament.
+    \item \textbf{S (\textit{Shared}):} la còpia és \textbf{idèntica} a memòria principal (\textit{clean}).\\
+    Pot existir en diverses cachés alhora.
+    \item \textbf{I (\textit{Invalid}):} la línia no és vàlida (o directament no és present a la caché).\\
+    Qualsevol accés a aquesta línia provocarà un \textit{miss}.
+\end{itemize}
+
+% ---
+\subsubsection{Esdeveniments i transicions d'estat}
+% ---
+
+Aquests estats canvien en resposta a dos tipus d'esdeveniments. D'una banda, els \textbf{CPU events} són les operacions que el processador local vol fer sobre la línia. De l'altra, quan el controlador de caché necessita comunicar-se amb la resta del sistema, genera \textbf{accions al bus (bus events)} que totes les altres cachés poden observar.
+
+La clau per entendre el protocol és que els \textbf{CPU events} provoquen \textbf{bus events}, i els bus events observats per les altres cachés (\textit{snooped}) provoquen canvis d'estat en les seves còpies.
+
+\medskip
+\textbf{CPU events (accions del processador local):}
+\begin{itemize}
+    \item \textbf{PrRd} (\textit{Processor Read}): el processador vol llegir la línia.
+    \item \textbf{PrWr} (\textit{Processor Write}): el processador vol escriure a la línia.
+\end{itemize}
+
+\textbf{Bus events (accions generades pel controlador de caché):}
+\begin{itemize}
+    \item \textbf{BusRd:} demana una còpia de la línia \textbf{sense} intenció de modificar-la (lectura).
+    \item \textbf{BusRdX:} demana una còpia de la línia \textbf{amb} intenció de modificar-la (escriptura).\\
+    \textbf{Al fer-ho invalida totes les altres còpies!}
+    \item \textbf{BusUpgr:} Només s'usa si ja es té la línia en S (hit), i la converteix a M. \textbf{No es transfereixen dades}, perquè el so\lgem{}icitant ja té la línia, però si que \textbf{s'invaliden les còpies}.
+    \item \textbf{Flush:} posa la línia al bus per servir dades a altres cachés, o per fer \textit{writeback} a memòria quan s'expulsa una línia \textit{dirty}.
+\end{itemize}
+
+\subsubsection*{Transicions d'estat}
+
+Amb els estats i els esdeveniments definits, podem descriure exactament com reacciona cada línia de caché davant de cada situació. Les transicions es divideixen en dos grups: les provocades per \textbf{accions del processador local} (PrRd, PrWr) i les provocades per \textbf{observar transaccions d'altres processadors} al bus (\textit{snooped events}).
+
+\medskip
+\textbf{Des de l'estat I (\textit{Invalid}):}
+\begin{itemize}[nosep]
+    \item PrRd $\rightarrow$ genera BusRd $\rightarrow$ passa a \textbf{S}
+    \item PrWr $\rightarrow$ genera BusRdX $\rightarrow$ passa a \textbf{M}
+\end{itemize}
+
+\medskip
+\textbf{Des de l'estat S (\textit{Shared}):}
+\begin{itemize}[nosep]
+    \item PrRd $\rightarrow$ hit local, es queda a \textbf{S}
+    \item PrWr $\rightarrow$ genera BusUpgr $\rightarrow$ passa a \textbf{M}
+    \item Snoop BusRd $\rightarrow$ no cal fer res, es queda a \textbf{S}
+    \item Snoop BusRdX o BusUpgr $\rightarrow$ invalida $\rightarrow$ passa a \textbf{I}
+\end{itemize}
+
+\medskip
+\textbf{Des de l'estat M (\textit{Modified}):}
+\begin{itemize}[nosep]
+    \item PrRd $\rightarrow$ hit local, es queda a \textbf{M}
+    \item PrWr $\rightarrow$ hit local, es queda a \textbf{M}
+    \item Snoop BusRd $\rightarrow$ Flush (serveix dades) $\rightarrow$ passa a \textbf{S}
+    \item Snoop BusRdX $\rightarrow$ Flush (serveix dades) $\rightarrow$ passa a \textbf{I}
+\end{itemize}
+
+\input{T4/fig-msi-transitions}
+
+\subsubsection*{Provisió de la línia}
+
+Un aspecte fonamental és \textbf{qui serveix les dades} quan una caché les demana. Si alguna altra caché té la línia en estat \textbf{M}, \textbf{ella} és l'única que té el valor correcte (la memòria principal està desactualitzada), de manera que ha de fer un \textbf{Flush} per posar la línia al bus.\\
+En canvi, si cap caché té la línia en M (totes estan en S o totes en I), la \textbf{memòria principal} la proporciona directament.
+
+L'exemple següent i\lgem{}lustra com interactuen tots aquests elements en un escenari concret amb dos cores que accedeixen a la mateixa línia de caché:
+
+\input{T4/fig-msi-example}
+
+% -----------------------------------------------------------------------------
+\subsubsection{Optimitzacions del MSI: MESI, MOSI, MSIF}
+% -----------------------------------------------------------------------------
+
+MSI és funcional però té casos comuns on fa massa trànsit. Per això apareixen extensions amb estats addicionals:
+
+\begin{itemize}
+    \item \textbf{MESI (+E, \textit{Exclusive}):} una línia neta que \textbf{només existeix en una caché}. Com que ningú més la té, es pot passar de E $\rightarrow$ M \textbf{sense cap transacció de bus} (s'estalvia el BusUpgr). Si un altre core la demana, E passa a S.
+    \item \textbf{MOSI (+O, \textit{Owned}):} una línia \textit{dirty} que es pot compartir \textbf{sense actualitzar memòria}. La caché en estat O actua com a ``propietària'': serveix les dades quan altres les demanen. Memòria principal s'actualitza només quan la línia O s'expulsa.
+    \item \textbf{MSIF (+F, \textit{Forward}):} quan hi ha diverses còpies netes (S), una es designa com a \textit{forwarder} perquè sigui ella (i no la memòria) qui respongui peticions. Típicament, la darrera caché que va demanar la línia pren el rol F (explotant localitat temporal), mentre la resta queden en S.
+\end{itemize}
+
+Aquestes extensions es poden combinar: MESIF, MOESI, MOESIF, segons la implementació.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Cost de la coherència: bits d'estat per línia}
+% -----------------------------------------------------------------------------
+
+Mantenir la coherència no surt gratis: cada línia de caché necessita uns \textbf{bits d'estat addicionals} perquè el hardware pugui saber en quina situació es troba cada línia.
+
+Aquests bits no contenen dades útils per al programa, però són imprescindibles perquè el protocol de coherència funcioni.
+
+El nombre de bits que utilitzarem per línia depèn del protocol: amb \textbf{MSI} (3 estats) calen $\lceil \log_2 3 \rceil = $ \textbf{2 bits} per línia.\\
+Amb MESI o MOSI passa igual. (4 estats, $\lceil \log_2 4 \rceil = 2$).\\
+A partir de 5 estats (MOESI, MOESIF\ldots) ja en calen 3.
+
+\input{T4/fig-UMA-coherence-bits}
+
+\textbf{El cost total de coherència d'una caché es calcula com:}
+
+$\text{Nombre de línies} = \frac{\text{Mida de la caché}}{\text{Mida de la línia}} $
+
+$
+\text{Bits de coherència} = \text{Nombre de línies} \times \text{num bits d'estat per línia}
+$
+
+\begin{tcolorbox}[colback=lightblue, colframe=accentblue, title={\textbf{Exemple de càlcul}}]
+Suposem una caché de \textbf{32 KB} amb línies de \textbf{64 Bytes} i protocol \textbf{MSI} (2 bits/línia):
+
+\[
+\text{Nombre de línies} = \frac{32KB \times 1024}{64\text{ Bytes/línia}} = 512 \text{ línies}
+\]
+\[
+\text{Bits de coherència} = 512 \text{ linies} \times 2 \text{bits/linia} = 1024 \text{ bits} = 128 \text{ bytes}
+\]
+
+Això representa un \textit{overhead} de $\frac{128}{32768} \approx 0.39\%$ respecte a la mida de la caché.\\
+Un cost molt més petit per garantir la coherència, que no pas si dediquessim els 2 bits per cada element (cosa que implicaria un $25\%$ d’espai addicional a la memòria caché per mantenir la coherència).
+\end{tcolorbox}
+
+\clearpage
+% =============================================================================
+\subsection{NUMA amb directoris}
+% =============================================================================
+
+En una arquitectura \textbf{NUMA} (\textit{Non-Uniform Memory Access}), també hi ha \textbf{un sol espai d'adreces compartit} i es programa igualment amb \texttt{load}/\texttt{store}, però la memòria física està repartida en diversos nodes. Cada node té CPUs/cachés i la seva memòria ``local''.
+
+\begin{itemize}
+    \item L'accés no és uniforme: llegir una dada de memòria local és \textbf{més ràpid} que llegir-la de memòria remota (d'un altre node).
+    \item La \textbf{localitat} (on resideixen les dades i qui les usa) passa a ser \textbf{crítica per al rendiment}.
+\end{itemize}
+
+
+% -----------------------------------------------------------------------------
+\subsubsection{Limitacions del snooping en NUMA}
+% -----------------------------------------------------------------------------
+
+Amb el mecanisme de snooping, el processador que inicia un accés envia un missatge a \textbf{tots} els altres processadors per saber l'estat d'una línia, independentment de si en tenen una còpia o no. Tot i que això pot ser viable en sistemes NUMA petits, en arquitectures més grans amb múltiples processadors i cachés, s'acaba generant un \textbf{tràfic de coherència excessiu} que satura el sistema.
+
+Per garantir l'escalabilitat, s'utilitza la coherència basada en directoris (\textbf{\textit{directory-based}}): en lloc de fer un \textit{broadcast} massiu a totes les cachés, utilitzem un \textbf{directori} que registra exactament quins nodes tenen una còpia de cada línia, permetent una comunicació eficient i exclusivament punt a punt.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Protocol MSU - Coherència basada en directori}
+% -----------------------------------------------------------------------------
+
+El protocol \textbf{MSU} s'utilitza en arquitectures NUMA per mantenir la coherència de les dades sense dependre del \textit{snooping}. A diferència del MSI, on la responsabilitat de la coherència està distribuïda entre totes les cachés (que ``escolten'' el bus), en el MSU la responsabilitat recau en el \textbf{directori}.
+
+Tot i que parlem de ``directori'' en singular, en realitat \textbf{no existeix un directori únic centralitzat}. El directori es divideix en porcions (\textit{slices}), de manera que \textbf{cada node només emmagatzema l'estat de les línies de la seva pròpia memòria física} --- és a dir, aquelles on ell actua com a \textit{home node}. Per tant, el directori és una estructura \textbf{distribuïda} entre tots els nodes del sistema.
+
+Els tres estats globals que pot tenir una línia al directori del seu \textit{Home Node} són:
+
+\begin{itemize}
+    \item \textbf{M (\textit{Modified}):} El directori indica que un únic node (l'\textit{owner}) té l'exclusivitat sobre la dada. Aquest node en té una còpia modificada (\textit{dirty}) i, per tant, la memòria principal està desactualitzada.
+    \item \textbf{S (\textit{Shared}):} El directori indica que un o més nodes tenen còpies vàlides de només lectura. En aquest estat, la memòria principal està actualitzada.
+    \item \textbf{U (\textit{Uncached}):} El directori indica que cap caché del sistema té la línia. La memòria principal és l'única que conté la dada vàlida.
+\end{itemize}
+
+\textbf{Diferència clau: Uncached (U) vs. Invalid (I)} \\
+Mentre que l'estat \textbf{I} del protocol MSI és un estat local de la \textbf{caché} (indica que la meva còpia no és vàlida), l'estat \textbf{U} és un estat global del \textbf{directori}. Si una línia està en \texttt{U}, el \textit{home node} té la certesa absoluta que no cal demanar la dada a cap altre node ni invalidar ningú; pot servir la dada directament des de la memòria principal.
+
+\clearpage
+
+% -----------------------------------------------------------------------------
+\subsubsection{Bits de presència (Sharers List)}
+% -----------------------------------------------------------------------------
+
+En una arquitectura UMA, el \textit{snooping} utilitza el \textit{broadcast} perquè tothom vegi totes les peticions. En canvi, en NUMA necessitem els \textbf{bits de presència} (un vector de bits amb un bit per cada node del sistema) perquè el directori sàpiga exactament \textbf{quins nodes concrets} tenen una còpia de la dada.
+
+Aquests es diferencien dels bits d'estat (MSU) per la naturalesa de la informació que guarden:
+\begin{itemize}
+    \item Els \textbf{bits de coherència (MSU)} responen a la pregunta \textit{``En quina situació es troba la dada?''} (el seu estat de validesa global).
+    \item Els \textbf{bits de presència} responen a la pregunta \textit{``On és geogràficament la dada?''} (el mapa de nodes afectats).
+\end{itemize}
+
+D'aquesta manera sabem a quins nodes hem d'enviar els missatges d'invalidació de forma exclusivament punt a punt. Sense els bits de presència, el directori hauria d'enviar missatges a tots els nodes del sistema cada vegada que hi hagués una escriptura, perdent així tot l'avantatge d'escalabilitat de les arquitectures NUMA.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Rols dels nodes}
+% -----------------------------------------------------------------------------
+
+En una transacció de coherència basada en directori, cada node pot exercir un d'aquests rols segons la seva relació amb la línia de memòria:
+
+\begin{itemize}
+    \item \textbf{Home node (Node origen):} node on resideix físicament la línia de memòria. Conté el \textit{slice} del directori encarregat de coordinar la coherència d'aquella línia (emmagatzemant el seu estat MSU i els bits de presència).
+    \item \textbf{Local node (Node so\lgem{}icitant):} node amb el processador que inicia la petició (\texttt{load} o \texttt{store}) que provoca la fallada (\textit{miss}) a la caché.
+    \item \textbf{Remote nodes (Nodes remots):} qualsevol altre node del sistema implicat en la transacció. Poden actuar com a:
+    \begin{itemize}
+        \item \textbf{Owner:} Node remot que té la línia modificada (\textit{dirty}) i ha de proveir la dada.
+        \item \textbf{Readers / Sharers:} Nodes remots que tenen còpies netes i han de rebre una invalidació.
+    \end{itemize}
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\subsubsection{Comandes del protocol de directori (simplificat)}
+% -----------------------------------------------------------------------------
+
+\textbf{Comandes del node local cap al home node:}
+\begin{itemize}
+    \item \textbf{RdReq:} demana còpia de la línia sense intenció de modificar.
+    \item \textbf{WrReq:} demana còpia de la línia amb intenció de modificar.
+    \item \textbf{UpgrReq:} demana permís per modificar una línia ja existent a la seva caché, invalidant les altres còpies.
+\end{itemize}
+
+\textbf{Comandes del home node cap a nodes remots (si cal):}
+\begin{itemize}
+    \item \textbf{Fetch:} demana al node remot (\textit{owner}) una còpia de la línia (resposta: \texttt{Dreply}).
+    \item \textbf{Invalidate:} demana al node remot (\textit{reader}) que invalidi la seva còpia (resposta: \texttt{Ack}).
+\end{itemize}
+
+\clearpage
+Vegem aquest escenari amb \textbf{3 nodes} (N0, N1, N2) i una línia~X amb \textit{home node} = \textbf{N0}.\\
+Inicialment cap caché té la línia (directori en estat~\textbf{U}).
+
+\input{T4/fig-msu-example}
+
+Punts clau de l'exemple:
+
+\begin{itemize}
+    \item \textbf{Cap missatge és \textit{broadcast}.} Al pas~3, el directori consulta els PB i envia Invalidate \textbf{exclusivament} a N2 (l'únic node amb còpia). Amb snooping, el missatge hauria anat a \textbf{tots} els nodes. Aquesta és la raó per la qual els directoris escalen millor.
+    \item \textbf{Els PB determinen a qui cal contactar.} Sense ells, el directori no sabria quins nodes tenen còpies i hauria de fer \textit{broadcast}, perdent tot l'avantatge d'escalabilitat.
+    \item \textbf{Qui serveix les dades depèn de l'estat.} Si la línia és S o U, la memòria principal (MM) serveix directament. Si és M, la memòria està desactualitzada i cal un \textbf{Fetch} a l'\textit{owner} (pas~4).
+    \item \textbf{UpgrReq vs WrReq.} Al pas~3, N1 ja té la línia en S: usa UpgrReq per demanar permís d'escriptura \textbf{sense transferir dades} (ja les té). WrReq s'usaria si la línia fos I.
+\end{itemize}
+
+\clearpage
+% -----------------------------------------------------------------------------
+\subsubsection{Cost de la coherència: bits del directori}
+% -----------------------------------------------------------------------------
+
+A diferència d'UMA (on cada caché manté els seus propis bits d'estat i la memòria principal no necessita informació de coherència), en NUMA \textbf{el directori ha d'emmagatzemar informació per cada línia de memòria}. Per cada entrada del directori cal:
+
+\begin{itemize}[nosep]
+    \item \textbf{Bits d'estat MSU:} $\lceil \log_2 3 \rceil = $ \textbf{2 bits} per indicar si la línia és M, S o U.
+    \item \textbf{Bits de presència (\textit{presence bits}):} \textbf{1 bit per node} ($N$ bits en total), per indicar quins nodes tenen una còpia.
+\end{itemize}
+
+Per tant, cada entrada del directori ocupa $2 + N$ bits, on $N$ és el nombre de nodes del sistema.
+
+\medskip
+\textbf{El cost total del directori d'un node es calcula com:}
+
+$\text{Nombre d'entrades} = \frac{\text{Mida de la memòria local (MM)}}{\text{Mida de la línia de caché}} $
+
+$\text{Bits del directori} = \text{Nombre d'entrades} \times (\underbrace{2}_{\text{MSU}} + \underbrace{N}_{\text{presence bits}})$
+
+\begin{tcolorbox}[colback=lightblue, colframe=accentblue, title={\textbf{Exemple de càlcul}}]
+Suposem un sistema NUMA amb \textbf{4 nodes}. Cada node té una memòria local de \textbf{1~GB} i línies de caché de \textbf{64~Bytes}:
+
+\[
+\text{Nombre d'entrades} = \frac{1\text{ GB}}{64\text{ Bytes/línia}} = \frac{2^{30}}{2^{6}} = 2^{24} \text{ entrades}
+\]
+\[
+\text{Bits del directori} = 2^{24} \text{ entrades} \times (2 + 4) \text{ bits/entrada} = 3 \times 2^{25} \text{ bits} = 12\text{ MB}
+\]
+
+Això representa un \textit{overhead} de $\frac{12\text{ MB}}{1\text{ GB}} \approx 1.17\%$ respecte a la mida de la memòria local.\\
+Observem que el cost \textbf{creix linealment amb $N$}: afegir nodes augmenta els presence bits de \textbf{totes} les entrades de \textbf{tots} els directoris del sistema.
+\end{tcolorbox}
+
+A més, cal recordar que cada caché dins del node també necessita els seus \textbf{bits de coherència locals} (2--3 bits per línia, com a UMA). Per tant, el cost total de coherència del sistema és la \textbf{suma} dels bits de directori (a la MM) i els bits d'estat locals (a cada caché).
+\clearpage
+
+% -----------------------------------------------------------------------------
+\subsection{\texorpdfstring{Implicació pràctica: la política \textit{first touch}}{Implicació pràctica: la política \textit{first touch}}}
+% -----------------------------------------------------------------------------
+
+Ara que sabem que en NUMA l'accés a memòria remota és més costós i que el directori genera tràfic de coherència per cada accés, la pregunta natural és: \textbf{qui decideix a quin node resideix cada dada?}
+
+El sistema operatiu decideix el \textit{home node} a nivell de pàgina amb la política \textbf{\textit{first touch}}: el primer node que accedeix (toca) una pàgina fa que aquesta quedi assignada a la seva memòria. Això té una conseqüència directa per al programador:
+
+\begin{tcolorbox}[colback=lightred, colframe=accentred, title={\textbf{Atenció: inicialització de dades}}]
+Inicialitzar en \textbf{sèrie} pot concentrar pàgines en un \textbf{sol node} i provocar molts accessos remots després.
+Inicialitzar en \textbf{para\lgem{}el} pot repartir millor les dades entre nodes i millorar localitat.
+\end{tcolorbox}
+
+\textbf{Inicialització seqüencial (dolenta en NUMA):}
+\begin{tcolorbox}[colback=codegray, colframe=accentred]
+\begin{lstlisting}[language=C]
+for (int i = 0; i < N; i++) {
+    a[i] = random();
+    b[i] = random();
+}
+// Tots els vectors queden al-locats en un UNIC node (M0)
+\end{lstlisting}
+\end{tcolorbox}
+
+\textbf{Inicialització para\lgem{}ela (bona en NUMA):}
+\begin{tcolorbox}[colback=codegray, colframe=accentgreen]
+\begin{lstlisting}[language=C]
+#pragma omp parallel num_threads(4)
+{
+    int myid = omp_get_thread_num();
+    int BS = N / omp_get_num_threads();
+    for (int i = myid*BS; i < (myid+1)*BS; i++) {
+        a[i] = random();
+        b[i] = random();
+    }
+}
+// Vectors DISTRIBUITS entre MC0, MC1, MC2 i MC3
+\end{lstlisting}
+\end{tcolorbox}
+
+Aquesta observació és el punt de partida del tema següent (descomposició de dades): no n'hi ha prou amb repartir la \textbf{feina} entre threads, cal repartir estratègicament les \textbf{dades} per maximitzar la localitat.
+
+\clearpage
+% -----------------------------------------------------------------------------
+\subsubsection{Snooping i directori alhora}
+% -----------------------------------------------------------------------------
+
+És habitual una solució \textbf{híbrida}: \textbf{dins d'un node} es manté coherència amb \textbf{snooping} perquè el nombre d'agents és relativament petit i la interconnexió interna ho permet; \textbf{entre nodes}, la coherència es manté amb \textbf{directoris}. En aquest esquema, el hub del node actua com un agent que coordina el que passa dins del node i interactua amb els home nodes (directoris) quan cal coherència entre nodes.
+
+\input{T4/fig-NUMA-directory}
+
+% =============================================================================
+\subsection{Resum: tipus d'arquitectures multiprocessador}
+% =============================================================================
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} p{5.7cm} X p{2.9cm}}
+\toprule
+Arquitectura & Espai d'adreces & Comunicació & Noms \\
+\midrule
+Memòria compartida centralitzada &
+Un sol espai d'adreces compartit; temps d'accés uniforme &
+Instruccions \texttt{load}/\texttt{store} &
+SMP, UMA \\
+\addlinespace
+Memòria compartida distribuïda &
+Un sol espai d'adreces compartit; temps d'accés \textbf{no} uniforme &
+Instruccions \texttt{load}/\texttt{store} &
+DSM, NUMA \\
+\addlinespace
+Memòria distribuïda &
+\parbox[t]{5.7cm}{Múltiples espais d'adreces\\separats} &
+Missatges \par explícits & \textit{Message-passing}, Cluster \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\textit{Nota: les arquitectures de memòria distribuïda (\textit{message-passing} / clusters) utilitzen múltiples espais d'adreces separats amb comunicació explícita per missatges. \textbf{No les treballem a PAR.}}
+
+\clearpage
+% =============================================================================
+\subsection{Sincronització de baix nivell}
+% =============================================================================
+
+Per implementar primitives com \textit{locks} i \textit{barreres}, el software necessita \textbf{instruccions atòmiques} que el hardware garanteixi indivisibles.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Implementació de Locks: \textit{Test-and-Set}}
+% -----------------------------------------------------------------------------
+
+La instrucció \textbf{\textit{Test-and-Set}} (\texttt{t\&s}) llegeix el valor d'una adreça i, en un sol pas indivisible, hi escriu un 1. Un \textit{spinlock} bàsic s'implementa:
+
+\begin{tcolorbox}[colback=codegray, colframe=codeblue, title={\textbf{Spinlock amb Test-and-Set}}]
+\begin{lstlisting}[language=C]
+lock:   t&s   r1, flag     // r1 = flag; flag = 1 (atomicament)
+        bnez  r1, lock     // si el lock estava pres, torna a intentar-ho
+        // ... (Seccio critica) ...
+unlock: st    flag, #0     // allibera el lock
+\end{lstlisting}
+\end{tcolorbox}
+
+\textbf{Problema:} com que \texttt{t\&s} inclou una escriptura, cada intent fallit genera una petició d'exclusivitat (\texttt{BusRdX}/\texttt{WrReq}) i invalida les còpies de la resta. Amb molts threads en espera, el bus o el directori queden \textbf{saturats} de tràfic inútil.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Optimització: \textit{Test-and-Test-and-Set}}
+% -----------------------------------------------------------------------------
+
+\begin{tcolorbox}[colback=codegray, colframe=accentgreen, title={\textbf{Test-and-Test-and-Set (TT\&S)}}]
+\begin{lstlisting}[language=C]
+lock:   ld    r1, flag     // 1r TEST: lectura normal
+        bnez  r1, lock     // spin mentre el lock esta ocupat
+        t&s   r1, flag     // 2n TEST: intenta agafar-lo
+        bnez  r1, lock     // si algu se l'ha avancat, comenca de nou
+\end{lstlisting}
+\end{tcolorbox}
+
+Mentre el lock és ocupat, els threads fan \texttt{ld}: hit local a la caché (línia en estat \textbf{S}), \textbf{sense cap tràfic de bus}. Quan el propietari allibera el lock, les cachés s'invaliden i tots els threads intenten el \texttt{t\&s} una vegada.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Load-Linked / Store-Conditional (LL/SC)}
+% -----------------------------------------------------------------------------
+
+Alternativa preferida en arquitectures modernes (ARM, RISC-V) que evita bloquejar el bus:
+
+\begin{itemize}[nosep]
+    \item \textbf{LL (\textit{Load-Linked}):} llegeix una adreça i \textbf{marca} la línia com a vigilada.
+    \item \textbf{SC (\textit{Store-Conditional}):} escriu a la mateixa adreça \textbf{només si} cap altre core l'ha modificada des del LL; retorna 1 si èxit, 0 si falla.
+\end{itemize}
+
+Si el SC falla, es torna a executar el LL. Delega el control de l'exclusió mútua al seguiment local de la caché, sense operacions pesades al bus.
+
+% -----------------------------------------------------------------------------
+\subsubsection{Barreres de sincronització}
+% -----------------------------------------------------------------------------
+
+Una \textbf{barrera} fa que $P$ threads esperin fins que tots hi han arribat. S'implementa amb un \textit{lock} que protegeix un comptador d'arribades i un \textit{flag} d'alliberament: quan l'últim thread porta el comptador a $P$, activa el \textit{flag} i desperta la resta. Mentre esperen, els threads fan spin sobre el \textit{flag} en lectura (hits locals en \textbf{S}, sense tràfic de bus), aprofitant el mateix principi que el TT\&S.
+
+\clearpage
+% =============================================================================
+\subsection{\texorpdfstring{Consolidació T4 --- El Hardware del para\lgem{}elisme}{Consolidació T4 --- El Hardware del paral·lelisme}}
+% =============================================================================
+
+% ---------------------------------------------------------------------------
+\subsubsection*{UMA/SMP --- Protocol MSI: taula de transicions}
+% ---------------------------------------------------------------------------
+
+\begin{tabularx}{\textwidth}{c l l c}
+\toprule
+\textbf{Estat} & \textbf{Esdeveniment} & \textbf{Acció al bus} & \textbf{Estat nou} \\
+\midrule
+I & PrRd                       & BusRd         & S \\
+I & PrWr                       & BusRdX        & M \\
+\midrule
+S & PrRd                       & ---           & S \\
+S & PrWr                       & BusUpgr       & M \\
+S & Snoop BusRd                & ---           & S \\
+S & Snoop BusRdX / BusUpgr     & ---           & I \\
+\midrule
+M & PrRd                       & ---           & M \\
+M & PrWr                       & ---           & M \\
+M & Snoop BusRd                & Flush         & S \\
+M & Snoop BusRdX               & Flush         & I \\
+\bottomrule
+\end{tabularx}
+Si alguna caché té la línia en \textbf{M} $\rightarrow$ ella fa \textbf{Flush}; si és en S/I $\rightarrow$ la \textbf{memòria principal}.
+
+% ---------------------------------------------------------------------------
+\subsubsection*{NUMA --- Protocol MSU, bits de presència i missatges}
+% ---------------------------------------------------------------------------
+
+\textbf{Estats globals al directori (\textit{home node}):}
+
+\begin{tabularx}{\textwidth}{c X l}
+\toprule
+\textbf{Estat} & \textbf{Significat} & \textbf{Qui proveeix} \\
+\midrule
+U (\textit{Uncached})  & Cap caché té la línia              & Memòria principal \\
+S (\textit{Shared})    & Un o més nodes tenen còpies netes  & Memòria principal \\
+M (\textit{Modified})  & Un node (\textit{owner}) té còpia bruta & \textit{Owner} (Fetch) \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\textbf{Bits de presència:} 1 bit per node al directori. Registren exactament quins nodes tenen còpia d'una línia, permetent missatges \textbf{punt a punt} en lloc de \textit{broadcast}.
+
+% ---------------------------------------------------------------------------
+\subsubsection*{Càlcul de bits de coherència}
+% ---------------------------------------------------------------------------
+
+\textbf{UMA --- bits d'estat per caché:}
+\[
+\text{Bits coherència} = \frac{\text{Mida caché}}{\text{Mida línia}} \;\times\; \lceil \log_2(\text{núm.\,estats}) \rceil
+\qquad \text{(2 bits per MSI/MESI/MOSI; 3 bits a partir de MOESI)}
+\]
+
+\textbf{NUMA --- bits de directori per node (sobre la memòria local):}
+\[
+\text{Bits directori} = \frac{\text{Mida MM local}}{\text{Mida línia}} \;\times\; (\underbrace{2}_{\text{MSU}} + \underbrace{N}_{\text{1 bit/node}})
+\]
+on $N$ és el nombre total de nodes del sistema. El cost creix linealment amb $N$: afegir nodes augmenta els \textit{presence bits} de totes les entrades de tots els directoris.
+
+\newpage

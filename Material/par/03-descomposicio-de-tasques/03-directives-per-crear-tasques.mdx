@@ -1,0 +1,30 @@
+---
+titol: "Directives per crear tasques"
+numero: 3
+resum: "Les directives d'OpenMP que faràs servir sempre per crear feina: `parallel`, `single`, `task` i `taskloop`. Amb `grainsize` i `num_tasks` tries com de grosses són les tasques d'un `taskloop`."
+estat: esborrany
+paginaPdf: 16
+autors:
+  - roger-bitlloch
+---
+
+## Creació de tasques
+
+- `#pragma omp parallel [num_threads(N)]`: crea tasques implícites (una per thread). Inclou una barrera implícita al final. Opcionalment podem usar `num_threads(N)` per especificar el nombre de threads.
+- `#pragma omp single`: només un thread executa el bloc; la resta s'esperen a la barrera implícita del final i, mentrestant, executen tasques de la pool. La barrera es pot treure amb `nowait`.
+- `#pragma omp task`: crea una tasca explícita que s'afegeix a la pool i s'executarà quan un thread estigui disponible. Opcionalment podem usar `depend(in/out: var)` per establir dependències entre tasques (ho veuràs al capítol de dependències).
+- `#pragma omp taskloop`: crea tasques explícites a partir de les iteracions d'un **for comptable**. Inclou un `taskgroup` implícit al final. Es pot controlar la granularitat amb:
+  - `grainsize(m)`: entre $m$ i $2m$ iteracions per tasca.
+  - `num_tasks(m)`: aproximadament $m$ tasques creades.
+
+<Figura miniatura peu="El mateix bucle de 16 iteracions amb `taskloop`. A dalt, amb `grainsize(4)` tries la mida de cada tasca (el runtime en posa entre 4 i 8 iteracions; aquí, 4); a sota, amb `num_tasks(2)` tries quantes tasques hi ha. Cada número és la tasca que fa la iteració, no el thread.">
+<DibuixIteracions nu titol="grainsize(4)" ampleTitol={110} n={16} nt={4} estrategia="block" grups prefix="tasca " />
+<DibuixIteracions nu titol="num_tasks(2)" ampleTitol={110} n={16} nt={2} estrategia="block" grups prefix="tasca " />
+</Figura>
+
+<Figura peu="Un `single` amb tres threads. Amb la barrera implícita (a dalt), T1 i T2 no continuen fins que T0 acaba el bloc del `single` (mentrestant, executarien les tasques que hagués creat). Amb `nowait` (a baix), continuen de seguida amb el codi de després.">
+<DibuixCronograma nu titol="single (amb barrera)" files={['T0', 'T1', 'T2']} fins={10} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 5, text: 'single' }, { f: 1, de: 0, a: 5, text: 'barrera', tipus: 'espera' }, { f: 2, de: 0, a: 5, text: 'barrera', tipus: 'espera' }, { f: 0, de: 5, a: 8, text: 'després', tipus: 't1' }, { f: 1, de: 5, a: 8, text: 'després', tipus: 't1' }, { f: 2, de: 5, a: 8, text: 'després', tipus: 't1' }]} marques={[{ t: 5, text: 'barrera' }]} noms={{ espera: 'esperant a la barrera' }} />
+<DibuixCronograma nu titol="single nowait" files={['T0', 'T1', 'T2']} fins={10} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 5, text: 'single' }, { f: 1, de: 0, a: 3, text: 'després', tipus: 't1' }, { f: 2, de: 0, a: 3, text: 'després', tipus: 't1' }, { f: 0, de: 5, a: 8, text: 'després', tipus: 't1' }]} />
+</Figura>
+
+<IdeaClau>`parallel` crea una tasca implícita per thread; `task` i `taskloop` creen tasques explícites que s'afegeixen a la pool, i amb `grainsize(m)` o `num_tasks(m)` controles la granularitat d'un `taskloop`.</IdeaClau>

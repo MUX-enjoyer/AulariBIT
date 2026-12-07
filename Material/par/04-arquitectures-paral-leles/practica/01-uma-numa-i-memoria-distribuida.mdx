@@ -1,0 +1,177 @@
+---
+titol: "UMA, NUMA i memòria distribuïda"
+numero: 1
+resum: "Comprova que saps distingir UMA, NUMA i memòria distribuïda, què tenen en comú UMA i NUMA i per què a NUMA importa on és la dada."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Quina arquitectura és?">
+Relaciona cada arquitectura amb la màquina que la descriu.
+
+<Grup nom="uma">
+UMA (SMP)
+</Grup>
+
+<Grup nom="numa">
+NUMA (DSM)
+</Grup>
+
+<Grup nom="distribuida">
+Memòria distribuïda
+</Grup>
+
+<Peca va="uma">
+Quatre cores units per un bus a una sola memòria. Tots tarden el mateix a llegir qualsevol adreça.
+
+<Explicacio si="numa">
+A NUMA, la memòria està repartida en nodes, i la del teu node és més ràpida.
+Aquí, n'hi ha cap que vagi més de pressa que una altra?
+</Explicacio>
+
+<Explicacio si="distribuida">
+Aquí hi ha **una sola** memòria, que veuen tots els cores amb `load` i `store`.
+A la memòria distribuïda, cada node té el seu espai d'adreces.
+</Explicacio>
+</Peca>
+
+<Peca va="numa">
+Dos nodes, cadascun amb els seus cores i la seva memòria. Tots fan servir les mateixes adreces, però llegir la memòria de l'altre node tarda més.
+
+<Explicacio si="uma">
+Si llegir la memòria de l'altre node tarda més, el temps d'accés no és el mateix per a tothom.
+Què vol dir la U d'UMA?
+</Explicacio>
+
+<Explicacio si="distribuida">
+Fixa't que tots fan servir **les mateixes adreces**: hi ha un sol espai d'adreces compartit.
+A la memòria distribuïda, cadascú té el seu i es parla amb missatges.
+</Explicacio>
+</Peca>
+
+<Peca va="distribuida">
+Un cluster de 16 ordinadors. Per fer servir una dada d'un altre ordinador, cal que te l'enviï amb un missatge.
+
+<Explicacio si="numa">
+A NUMA, la memòria de l'altre node és més lenta, però s'hi arriba igualment amb un `load`.
+Aquí, es pot llegir la memòria d'un altre ordinador amb un `load`?
+</Explicacio>
+
+<Explicacio si="uma">
+Aquí cada ordinador té la seva memòria, i no la pot llegir ningú més directament.
+Quantes memòries «de tothom» hi ha?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per distingir-les, fes-te dues preguntes:
+
+- **Hi ha un sol espai d'adreces?** Si cal enviar missatges per arribar a les dades d'un altre node, és memòria distribuïda. Si tothom fa `load` i `store` sobre les mateixes adreces, és memòria compartida: UMA o NUMA.
+- **Tothom tarda el mateix?** Si sí, UMA. Si la memòria del teu node és més ràpida que la dels altres, NUMA.
+</Justificacio>
+</Relaciona>
+
+<Classifica titol="UMA, NUMA o totes dues?">
+Posa cada afirmació al seu grup.
+
+<Grup nom="uma">Només a UMA</Grup>
+<Grup nom="numa">Només a NUMA</Grup>
+<Grup nom="totes">A UMA i a NUMA</Grup>
+
+<Peca va="totes">
+Hi ha un sol espai d'adreces compartit.
+
+<Explicacio si="uma">
+A NUMA la memòria està repartida en nodes, però les adreces són les mateixes per a tothom.
+</Explicacio>
+
+<Explicacio si="numa">
+A UMA també: tots els cores veuen la mateixa memòria.
+</Explicacio>
+</Peca>
+
+<Peca va="totes">
+Dos threads es comuniquen llegint i escrivint una variable compartida.
+
+<Explicacio>
+Totes dues són memòria compartida, i es programen igual: amb `load` i `store`.
+</Explicacio>
+</Peca>
+
+<Peca va="totes">
+Cada core té la seva cache.
+
+<Explicacio>
+Les caches hi són per anar de pressa, i les té cada core en qualsevol de les dues.
+El que canvia entre UMA i NUMA és com està organitzada la memòria principal.
+</Explicacio>
+</Peca>
+
+<Peca va="uma">
+Llegir qualsevol adreça tarda el mateix, la llegeixi qui la llegeixi.
+
+<Explicacio>
+A NUMA, la memòria del teu node és més ràpida que la dels altres nodes.
+</Explicacio>
+</Peca>
+
+<Peca va="numa">
+Importa a quina memòria física és cada dada.
+
+<Explicacio>
+A UMA només hi ha una memòria, i tothom hi arriba pel mateix camí.
+On pot haver-hi una memòria «local» i una «remota»?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+UMA i NUMA són totes dues **memòria compartida**: un sol espai d'adreces, cada core amb la seva cache, i els threads es comuniquen amb `load` i `store`. El codi és el mateix.
+
+La diferència és el **temps d'accés**. A UMA és el mateix per a tothom. A NUMA, la memòria del teu node és més ràpida que la remota, i per això importa on és cada dada.
+</Justificacio>
+</Classifica>
+
+<Tria titol="On ha de ser el vector?">
+Una NUMA amb dos nodes.
+Un thread del node 0 llegeix un vector gran moltes vegades.
+
+On convé que sigui el vector?
+
+<Opcio bona>
+A la memòria del node 0.
+</Opcio>
+
+<Opcio>
+És igual: hi ha un sol espai d'adreces i el thread hi arriba igualment.
+
+<Explicacio>
+Hi arriba igualment, sí: el codi funciona allà on sigui el vector.
+Però tarda el mateix a llegir-lo d'una memòria que de l'altra?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+A la memòria del node 1, perquè així el node 0 té la seva memòria lliure.
+
+<Explicacio>
+Si el vector és al node 1, cada lectura del thread ha de passar per la interconnexió.
+Mira el dibuix del capítol: quin accés és el ràpid?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Partit entre les dues memòries, perquè així es reparteix la càrrega.
+
+<Explicacio>
+Repartir té sentit si hi ha threads als dos nodes.
+Aquí només el llegeix un thread, i és al node 0: quina part li quedaria lluny?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+A NUMA, el thread pot llegir el vector sigui on sigui: el programa és correcte en tots els casos. El que canvia és **quant tarda**.
+
+Si el vector és a la memòria del node 0, totes les lectures són **locals** i ràpides. Si és al node 1, cada lectura és **remota** i passa per la interconnexió. Més endavant, al capítol de first touch, veuràs qui decideix a quin node va cada dada.
+</Justificacio>
+</Tria>

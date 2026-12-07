@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AulariBIT · Laboratori de von Neumann</title>
+  <style>
+    :root{color-scheme:light;--tinta:#2E2A6B;--accent:#FF6B4A;--fons:#FBF7F2;--paper:#fff;--vora:#2E2A6B55}
+    *{box-sizing:border-box}body{margin:0;padding:clamp(1rem,3vw,3rem);font:17px/1.5 system-ui,sans-serif;color:var(--tinta);background:var(--fons)}
+    main{max-width:1400px;margin:auto}h1{font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.15;margin:.3rem 0 1rem}h2{font-size:1.2rem}h3{font-size:1rem}
+    .nota{max-width:95ch}.bar{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin:1rem 0}
+    button,select,input{font:inherit;color:inherit;border:1px solid var(--tinta);border-radius:.4rem;padding:.5rem .8rem;background:var(--paper)}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+    button.primary{background:var(--tinta);color:var(--fons)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+    .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem}.panel{background:var(--paper);border:1px solid var(--vora);border-radius:.7rem;padding:1rem;min-width:0}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}.card{border:1px solid var(--vora);padding:.6rem;border-radius:.4rem;overflow-wrap:anywhere}.card strong{display:block;font-size:1.25rem}.small{font-size:.88rem}
+    table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}td,th{padding:.4rem .5rem;text-align:left;border-bottom:1px solid var(--vora)}th{vertical-align:top}caption{text-align:left;font-weight:600;margin:.5rem 0}
+    tr.active{background:var(--accent);color:#1E1B4B;font-weight:600}.scroll{overflow:auto;max-height:540px}#trace-table{min-width:760px}#message{min-height:4rem;border-left:5px solid var(--accent);padding:.6rem 1rem;background:var(--paper)}
+    .phases{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}.phases span{border:1px solid var(--tinta);padding:.3rem .6rem;border-radius:.4rem}.phases .selected{background:var(--tinta);color:var(--fons)}
+    svg{display:block;width:100%;height:auto}svg text{font:14px system-ui,sans-serif;fill:var(--tinta)}svg rect{fill:var(--fons);stroke:var(--tinta);stroke-width:2}svg path,svg line{stroke:var(--tinta);stroke-width:2;fill:none}svg .flow{stroke:var(--accent);stroke-width:5}svg .on{stroke:var(--accent);stroke-width:4}
+    code{font-family:ui-monospace,monospace}.footer{margin:2rem 0}.status{font-weight:600}@media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    html[data-mode="fosc"]{color-scheme:dark;--tinta:#F6F1FF;--fons:#1E1B4B;--paper:#2E2A6B;--vora:#F6F1FF55}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+  </style>
+</head>
+<body>
+<main>
+  <p class="small">AulariBIT · IC · Prototip pedagògic</p>
+  <h1>Com executa un programa una màquina von Neumann?</h1>
+  <p class="nota">Avança una fase i observa què es llegeix, què es conserva i quan canvien els registres. La memòria conté codi i dades i té <strong>un únic port</strong>. Aquest és un model didàctic propi amb instruccions simbòliques; els cicles, registres i opcodes no reprodueixen SISC/SISA.</p>
+  <div class="bar">
+    <label for="demo">Programa</label><select id="demo"></select>
+    <button id="step" class="primary">Avança una fase</button><button id="instruction">Completa la instrucció</button>
+    <button id="play">Reprodueix</button><button id="reset">Reinicia</button>
+    <button id="export">Descarrega la traça</button><button id="mode">Canvia el mode</button>
+  </div>
+  <p id="description"></p>
+  <p id="message" role="status" aria-live="polite"></p>
+  <div class="phases" id="phases" aria-label="Fase que s’executarà en el pròxim pas"></div>
+  <div class="grid">
+    <section class="panel" aria-labelledby="processor-title">
+      <h2 id="processor-title">Processador i camí de dades</h2>
+      <svg viewBox="0 0 660 350" role="img" aria-labelledby="schema-title schema-desc">
+        <title id="schema-title">Esquema del model didàctic</title>
+        <desc id="schema-desc">PC selecciona una instrucció de la memòria unificada. IR la conserva. El control governa el banc de registres, l’ALU i la memòria. MAR conserva l’adreça i MDR les dades transferides. Les lectures i escriptures comparteixen un únic port.</desc>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" style="fill:var(--tinta);stroke:none"/></marker></defs>
+        <rect id="pc-box" x="20" y="20" width="100" height="48" rx="8"/><text x="70" y="50" text-anchor="middle">PC</text>
+        <rect id="mar-box" x="170" y="20" width="110" height="48" rx="8"/><text x="225" y="50" text-anchor="middle">MAR</text>
+        <rect id="memory-box" x="370" y="20" width="260" height="76" rx="8"/><text x="500" y="49" text-anchor="middle">Memòria: codi + dades</text><text x="500" y="76" text-anchor="middle">Un port · 32 cel·les</text>
+        <path id="address-path" d="M120 44 H170 M280 44 H370" marker-end="url(#arrow)"/>
+        <rect id="mdr-box" x="390" y="140" width="170" height="48" rx="8"/><text x="475" y="170" text-anchor="middle">MDR</text>
+        <path id="memory-path" d="M475 96 V140" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+        <rect id="ir-box" x="20" y="140" width="130" height="48" rx="8"/><text x="85" y="170" text-anchor="middle">IR</text>
+        <path id="ir-path" d="M390 164 H150" marker-end="url(#arrow)"/>
+        <rect id="control-box" x="20" y="240" width="150" height="62" rx="8"/><text x="95" y="268" text-anchor="middle">Control</text><text x="95" y="290" text-anchor="middle">Fase + instrucció</text>
+        <path id="control-path" d="M85 188 V240" marker-end="url(#arrow)"/>
+        <rect id="regs-box" x="230" y="240" width="170" height="62" rx="8"/><text x="315" y="268" text-anchor="middle">R0 · R1 · R2 · R3</text><text x="315" y="290" text-anchor="middle">16 bits</text>
+        <rect id="alu-box" x="470" y="240" width="140" height="62" rx="8"/><text x="540" y="268" text-anchor="middle">ALU</text><text x="540" y="290" text-anchor="middle">ADD / SUB</text>
+        <path id="operands-path" d="M400 256 H470" marker-end="url(#arrow)"/>
+        <path id="result-path" d="M540 302 V330 H315 V302" marker-end="url(#arrow)"/>
+        <path id="load-path" d="M390 182 H350 V240" marker-end="url(#arrow)"/>
+        <path id="store-path" d="M340 240 V210 H640 V164 H560" marker-end="url(#arrow)"/>
+        <path d="M170 271 H230" marker-end="url(#arrow)" stroke-dasharray="5 5"/>
+      </svg>
+      <p class="small">Els traços destacats indiquen el flux del pas acabat d’executar. És un esquema funcional: s’ometen selectors, temporals A/B, retorn de salts al PC i alguns fils de control. Els valors i la traça de sota en donen l’alternativa textual completa.</p>
+      <div id="cards" class="cards"></div>
+      <h3>Registres de dades</h3><div id="registers" class="cards"></div>
+      <p id="operands" class="small"></p><p id="flags" class="small"></p>
+      <h3>Senyals del darrer pas</h3><p id="signals" class="small"></p>
+      <p id="bus" class="status"></p>
+    </section>
+    <section class="panel" aria-labelledby="memory-title">
+      <h2 id="memory-title">Memòria unificada</h2>
+      <p class="small">PC i MAR seleccionen cel·les d’aquesta mateixa memòria. Cada adreça representa una paraula, no un byte. El codi és simbòlic; s’exclou la modificació de codi en aquest prototip.</p>
+      <p id="memory-result" class="status"></p><div class="scroll"><table><caption>Cel·les i contingut</caption><thead><tr><th>Adreça</th><th>Tipus</th><th>Contingut</th><th>Referència</th></tr></thead><tbody id="memory"></tbody></table></div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:1rem">
+    <h2>Traça de l’execució</h2><p id="counts"></p>
+    <div class="scroll"><table id="trace-table"><caption>Un registre per fase executada; PC és el valor després del pas</caption><thead><tr><th>Pas</th><th>Fase</th><th>IR</th><th>PC</th><th>R0,R1,R2,R3</th><th>Què ha passat</th></tr></thead><tbody id="trace"></tbody></table></div>
+  </section>
+  <details class="panel" style="margin-top:1rem"><summary>Prediu abans d’avançar</summary>
+    <ol><li>Després de FETCH, per què el PC ja apunta a la instrucció següent però l’IR conserva l’anterior?</li><li>Després d’EXEC d’un ADD, el resultat ja és al registre o encara falta WB?</li><li>En executar LD, per què la lectura de dades ocupa una fase de memòria diferent de FETCH?</li><li>Per què ST modifica memòria i no activa RegWrite?</li><li>En el programa de desbordament, per què carry és 1 però overflow signed és 0?</li></ol>
+  </details>
+  <details class="panel" style="margin-top:1rem"><summary>Semàntica d’aquest model</summary>
+    <p><code>LDI Rd,k</code>: desa un immediat; <code>LD Rd,a</code>: llegeix una dada; <code>ST Rs,a</code>: escriu una dada; <code>ADD Rd,Rs</code> i <code>SUB Rd,Rs</code>: operen sobre 16 bits; <code>JZ R,a</code>: salta si el registre seleccionat és zero; <code>JMP a</code>: salta sempre; <code>HALT</code>: atura.</p>
+    <p>JZ consulta el registre seleccionat capturat a DECODE, no la bandera zero de l’última ALU. Les banderes només canvien amb ADD/SUB. En SUB, el camp «carry/borrow» mostra el préstec unsigned. Aquestes decisions són pròpies del prototip.</p>
+    <p>FETCH llegeix i captura al mateix pas en un model de memòria simplificat; no s’hi modelen latències, setup/hold, bytes, pipeline ni opcode binari. No dedueixis els cicles SISC ni la seva paraula de control a partir d’aquesta animació.</p>
+  </details>
+  <p class="footer small">AulariBIT és un projecte independent de la FIB i la UPC. Consulta <code>ic-von-neumann.md</code> per als esquemes, els exercicis i la correspondència amb les fonts.</p>
+</main>
+<script src="von-neumann.js"></script>
+<script>
+  'use strict';
+  const api = AularibitVonNeumann;
+  const machine = new api.Machine();
+  let timer = null;
+  const $ = (id) => document.getElementById(id);
+  document.documentElement.dataset.mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'fosc' : 'clar';
+  $('mode').addEventListener('click', () => { document.documentElement.dataset.mode = document.documentElement.dataset.mode === 'fosc' ? 'clar' : 'fosc'; });
+  const cell = (text, tag = 'td') => { const e = document.createElement(tag); e.textContent = text; return e; };
+  const value = (n) => n === null ? '—' : String(n);
+  function card(parent, name, val) {
+    const div = document.createElement('div'); div.className = 'card';
+    div.append(cell(name, 'span'), cell(value(val), 'strong')); parent.append(div);
+  }
+  function pause() { if (timer !== null) clearInterval(timer); timer = null; $('play').textContent = 'Reprodueix'; }
+  function render() {
+    const s = machine.snapshot();
+    $('message').textContent = s.message;
+    $('description').textContent = api.demos[machine.demo].description;
+    $('phases').replaceChildren();
+    ['FETCH','DECODE','EXEC','MEM','WB'].forEach((p) => {
+      const span = cell(p, 'span'); if (s.phase === p) { span.className = 'selected'; span.setAttribute('aria-current','step'); }
+      $('phases').append(span);
+    });
+    $('cards').replaceChildren();
+    card($('cards'), 'PC', s.pc); card($('cards'), 'IR', api.formatInstruction(s.ir));
+    card($('cards'), 'MAR', s.mar); card($('cards'), 'MDR', s.mdr);
+    $('registers').replaceChildren();
+    s.regs.forEach((r,i) => card($('registers'), `R${i}`, `${r} · signed ${api.signed(r)}`));
+    $('operands').textContent = `Operands retinguts: A=${value(s.a)}, B=${value(s.b)}. Resultat ALU=${value(s.alu)}. Resultat pendent=${s.pending ? `R${s.pending.register} ← ${s.pending.value}` : 'cap'}.`;
+    $('flags').textContent = `Última ADD/SUB: zero=${Number(s.flags.zero)}, carry/borrow=${Number(s.flags.carry)}, overflow signed=${Number(s.flags.overflow)}.`;
+    $('signals').textContent = Object.entries(s.signals).map(([k,v]) => `${k}=${v}`).join(' · ');
+    $('bus').textContent = s.bus ? `Port únic: ${s.bus.direction === 'read' ? 'lectura' : 'escriptura'} de M[${s.bus.address}], valor ${s.bus.value}.` : 'Port únic: cap accés de memòria en aquest pas.';
+    $('memory-result').textContent = [24,25,26].map(i => `M[${i}]=${s.memory[i].value}`).join(' · ');
+    $('memory').replaceChildren();
+    s.memory.forEach((m,i) => {
+      const tr = document.createElement('tr');
+      if (s.bus && s.bus.address === i) tr.className = 'active';
+      const refs = [s.pc===i?(s.halted?'← PC (aturat)':'← PC (pròxima lectura)'):'',s.mar===i?'← MAR':'',s.bus?.address===i?'accés del darrer pas':''].filter(Boolean).join(' · ');
+      tr.append(cell(i),cell(m.kind==='data'?'Dada':'Instrucció'),cell(api.formatInstruction(m)),cell(refs));
+      $('memory').append(tr);
+    });
+    $('trace').replaceChildren();
+    machine.trace.forEach((t) => {
+      const tr = document.createElement('tr');
+      tr.append(cell(t.cycle),cell(t.phase),cell(t.instruction),cell(t.pc),cell(t.regs.join(', ')),cell(t.message));
+      $('trace').append(tr);
+    });
+    $('counts').textContent = `${s.cycles} passos del model · ${s.instructions} instruccions completades · ${s.fault ? 'Error: '+s.fault : s.halted ? 'Execució aturada' : 'Pròxima fase: '+s.phase}.`;
+    const done = s.halted || Boolean(s.fault);
+    $('step').disabled = done || timer !== null; $('instruction').disabled = done || timer !== null;
+    $('play').disabled = done; $('demo').disabled = timer !== null;
+    if (done) pause();
+    document.querySelectorAll('svg .on,svg .flow').forEach((e) => e.classList.remove('on','flow'));
+    function on(id) { $(id).classList.add('on'); }
+    function flow(id) { $(id).classList.add('flow'); }
+    if (s.signals.MemRead || s.signals.MemWrite) { on('memory-box'); on('mdr-box'); flow('memory-path'); }
+    if (s.signals.IRWrite) { on('pc-box'); on('mar-box'); on('ir-box'); flow('address-path'); flow('ir-path'); }
+    if (s.signals.MARWrite) on('mar-box');
+    const last = machine.trace.at(-1);
+    if (last?.phase === 'DECODE') { on('control-box'); on('regs-box'); flow('control-path'); }
+    if (last?.phase === 'EXEC' && ['ADD','SUB'].includes(s.ir?.op)) { on('alu-box'); flow('operands-path'); }
+    if (s.signals.RegWrite) { on('regs-box'); if (s.ir.op==='LD') flow('load-path'); else if (['ADD','SUB'].includes(s.ir.op)) flow('result-path'); }
+    if (s.signals.MemWrite) flow('store-path');
+  }
+  Object.entries(api.demos).forEach(([id,d]) => { const option=cell(d.title,'option'); option.value=id; $('demo').append(option); });
+  $('demo').addEventListener('change', () => { pause(); machine.reset($('demo').value); render(); });
+  $('reset').addEventListener('click', () => { pause(); machine.reset($('demo').value); render(); });
+  $('step').addEventListener('click', () => { machine.step(); render(); });
+  $('instruction').addEventListener('click', () => {
+    const initial = machine.instructions;
+    for (let i=0;i<10 && machine.instructions===initial && !machine.fault && !machine.halted;i++) machine.step();
+    render();
+  });
+  $('play').addEventListener('click', () => {
+    if (timer !== null) { pause(); render(); return; }
+    $('play').textContent = 'Pausa';
+    timer = setInterval(() => { machine.step(); render(); if(machine.cycles>=1000&&!machine.halted) { pause(); machine.message='S’ha pausat després de 1000 passos.'; render(); } }, 500);
+    render();
+  });
+  $('export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ model:'aularibit-von-neumann-symbolic-v1',demo:machine.demo,state:machine.snapshot(),trace:machine.trace },null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='traca-von-neumann.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  render();
+</script>
+</body>
+</html>

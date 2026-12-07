@@ -1,0 +1,301 @@
+---
+// Pestanyes que canvien el contingut de sota sense sortir de la pàgina (la portada, el Llegat fiber).
+// Cada pestanya porta l'id de l'adreça (#assignatures, #patrimoni…): així es poden enllaçar per
+// separat (el menú, el peu…) i, en arribar-hi, la pàgina queda a l'altura de les pestanyes. La secció
+// de cada pestanya és «seccio-<id>». Sense JavaScript es veuen totes les seccions, una sota l'altra.
+// Només n'hi pot haver una barra per pàgina.
+import { textAmbMarca } from '../lib/text';
+
+interface Props {
+	/** Cada pestanya porta una icona a l'esquerra: SVG de 24×24, de traç (la forma principal amb
+	 *  class="ombra"). Amb icona null, l'isotip, que va a part perquè és de farciment. */
+	pestanyes: { id: string; text: string; icona: string | null }[];
+	/** Nom de la barra per als lectors de pantalla */
+	etiqueta: string;
+}
+
+const { pestanyes: PESTANYES, etiqueta } = Astro.props;
+---
+
+<nav class="pestanyes" aria-label={etiqueta}>
+	{
+		PESTANYES.map((p, i) => (
+			<a
+				class:list={['pestanya', { activa: i === 0 }]}
+				id={p.id}
+				href={`#${p.id}`}
+				aria-current={i === 0 ? 'page' : undefined}
+				data-pestanya={p.id}
+			>
+				{p.icona ? (
+					<svg class="icona" viewBox="0 0 24 24" aria-hidden="true" set:html={p.icona} />
+				) : (
+					// L'isotip de Docus/marca/isotip: el marc corall i la A
+					<svg class="icona isotip" viewBox="54.5 33.6 91 91.4" aria-hidden="true">
+						<path class="marc" d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H121.25L121.5 119H78.5L78.75 118.5H60.5Z" />
+						<path class="a" fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+						<path class="marc" d="M60.5 39.6H139.5V42.6H60.5Z" />
+					</svg>
+				)}
+				<span set:html={textAmbMarca(p.text)} />
+			</a>
+		))
+	}
+</nav>
+
+<script>
+	// Mostra la secció de la pestanya triada i amaga les altres. L'adreça porta la pestanya
+	// (#que-es), perquè els enllaços d'altres pàgines hi arribin directe.
+	const barra = document.querySelector<HTMLElement>('nav.pestanyes')!;
+	const pestanyes = [...barra.querySelectorAll<HTMLAnchorElement>('[data-pestanya]')];
+	const ids = pestanyes.map((p) => p.dataset.pestanya!);
+
+	function mostra(id: string) {
+		if (!ids.includes(id)) id = ids[0];
+		// Qui vulgui saber quina pestanya es veu (el menú de la capçalera la ressalta)
+		document.documentElement.dataset.pestanya = id;
+		document.dispatchEvent(new CustomEvent('pestanya', { detail: id }));
+		for (const p of pestanyes) {
+			const activa = p.dataset.pestanya === id;
+			p.classList.toggle('activa', activa);
+			if (activa) p.setAttribute('aria-current', 'page');
+			else p.removeAttribute('aria-current');
+			document.getElementById(`seccio-${p.dataset.pestanya}`)!.hidden = !activa;
+			// Al mòbil la barra es desplaça de costat: que la pestanya triada s'hi vegi sencera
+			if (activa && (p.offsetLeft < barra.scrollLeft || p.offsetLeft + p.offsetWidth > barra.scrollLeft + barra.clientWidth)) {
+				barra.scrollLeft = p.offsetLeft - parseFloat(getComputedStyle(barra).paddingLeft) - 8;
+			}
+		}
+	}
+
+	// Les pestanyes i qualsevol altre enllaç de la pàgina a #<pestanya> o /#<pestanya>
+	// (el menú de la capçalera, el peu)
+	document.addEventListener('click', (e) => {
+		const enllac = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]');
+		const id = enllac?.hash.slice(1);
+		if (!enllac || !id || !ids.includes(id) || enllac.pathname !== location.pathname) return;
+		e.preventDefault();
+		history.replaceState(null, '', `#${id}`);
+		mostra(id);
+		// La pàgina baixa (o puja) fins que la barra queda just sota la capçalera, perquè el
+		// contingut nou es vegi sencer des del principi
+		document.getElementById(id)!.scrollIntoView({ block: 'start' });
+		// La secció nova entra amb una animació curta
+		const seccio = document.getElementById(`seccio-${id}`)!;
+		seccio.classList.remove('entra');
+		void seccio.offsetWidth;
+		seccio.classList.add('entra');
+	});
+	// Amb el focus a una pestanya, les fletxes passen a la del costat
+	barra.addEventListener('keydown', (e) => {
+		const i = pestanyes.indexOf(document.activeElement as HTMLAnchorElement);
+		const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+		if (i < 0 || !pas) return;
+		e.preventDefault();
+		const seguent = pestanyes[(i + pas + pestanyes.length) % pestanyes.length];
+		seguent.focus();
+		seguent.click();
+	});
+	addEventListener('hashchange', () => mostra(location.hash.slice(1)));
+	mostra(location.hash.slice(1));
+
+	// Al mòbil, si hi ha pestanyes fora de la pantalla, la vora d'aquell costat s'esvaeix:
+	// així es veu que la barra continua i que es pot lliscar
+	const miraVores = () => {
+		const mes = barra.scrollWidth - barra.clientWidth;
+		barra.toggleAttribute('data-mes-esquerra', barra.scrollLeft > 4);
+		barra.toggleAttribute('data-mes-dreta', barra.scrollLeft < mes - 4);
+	};
+	barra.addEventListener('scroll', miraVores, { passive: true });
+	addEventListener('resize', miraVores);
+	miraVores();
+</script>
+
+<style>
+	/* Pestanyes de debò: caixes amb vora, la inactiva amb fons de targeta i la
+	   activa del color de la pàgina, enganxada al text de sota. */
+	.pestanyes {
+		position: relative;
+		display: flex;
+		/* Sempre en una fila, com pestanyes de debò: al mòbil el text es parteix a dins */
+		align-items: stretch;
+		gap: 0.5rem;
+		margin: 0.75rem 0 2rem;
+	}
+	/* La línia de sota travessa tota la pantalla, d'una vora a l'altra (la barra és centrada;
+	   main talla el que en sobra) */
+	.pestanyes::after {
+		content: '';
+		position: absolute;
+		left: calc(50% - 50vw);
+		bottom: 0;
+		width: 100vw;
+		height: 2px;
+		background: var(--vora);
+	}
+	/* La cantonada tallada no pot dur border (el clip-path se'l menja a la diagonal): la vora és
+	   el fons de la pestanya i el farciment és un ::before més petit amb el mateix tall.
+	   --dalt és el gruix de la vora de dalt. El tall de dins surt de mantenir 2px de gruix a la
+	   diagonal: --tall + 2·√2 − 2 − --dalt. */
+	.pestanya {
+		--tall: 0.5rem;
+		--dalt: 2px;
+		--color-vora: var(--vora);
+		--farciment: var(--fons-targeta);
+		/* En arribar-hi amb un enllaç, que la barra no quedi sota la capçalera */
+		scroll-margin-top: 5.5rem;
+		position: relative;
+		z-index: 1;
+		isolation: isolate;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		margin: 0;
+		padding: calc(0.6rem + var(--dalt)) calc(1.25rem + 2px) 0.7rem;
+		background: linear-gradient(var(--color-vora) 0 var(--dalt), var(--vora) 0);
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--tinta-suau);
+		text-decoration: none;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% 100%, 0 100%, 0 var(--tall));
+		transition:
+			color 0.15s,
+			transform 0.15s;
+	}
+	.pestanya::before {
+		--tall-dins: calc(var(--tall) + 0.83px - var(--dalt));
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: var(--dalt) 2px 0;
+		background: var(--farciment);
+		clip-path: polygon(var(--tall-dins) 0, 100% 0, 100% 100%, 0 100%, 0 var(--tall-dins));
+		transition: background 0.15s;
+	}
+	/* Per sobre: creix 3px cap amunt sense desenganxar-se de la línia (puja i s'allarga per baix
+	   el mateix), agafa el fons de la pàgina, el contorn es fa corall i el text, del color del text */
+	.pestanya:not(.activa):hover,
+	.pestanya:not(.activa):focus-visible {
+		--color-vora: var(--corall);
+		--farciment: var(--fons);
+		background: var(--corall);
+		color: var(--tinta);
+		transform: translateY(-3px);
+		padding-bottom: calc(0.7rem + 3px);
+		margin-bottom: -3px;
+	}
+	/* La icona: del color del text a les inactives i corall a l'activa, amb una ombra suau a la
+	   forma principal (com les insígnies de «Col·labora»).L'isotip és de farciment: el marc fa
+	   d'accent i la A va del color del text. */
+	.icona {
+		--accent-icona: currentColor;
+		flex: none;
+		width: 1.3em;
+		height: 1.3em;
+		fill: none;
+		stroke: var(--accent-icona);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.2s ease;
+	}
+	.icona :global(.ombra) {
+		fill: color-mix(in srgb, var(--accent-icona) 18%, transparent);
+	}
+	.isotip {
+		stroke: none;
+	}
+	.isotip .marc {
+		fill: var(--accent-icona);
+	}
+	.isotip .a {
+		fill: currentColor;
+	}
+	.activa .icona {
+		--accent-icona: var(--corall);
+	}
+	.pestanya:not(.activa):hover .icona,
+	.pestanya:not(.activa):focus-visible .icona {
+		transform: rotate(-6deg) scale(1.1);
+	}
+	/* La secció nova entra pujant una mica */
+	:global(.entra) {
+		animation: entra 0.25s ease-out;
+	}
+	@keyframes entra {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pestanya,
+		.icona {
+			transition: none;
+		}
+		:global(.entra) {
+			animation: none;
+		}
+	}
+	/* Al mòbil no hi caben totes: la barra es desplaça de costat i arriba fins a les dues vores
+	   de la pantalla. La línia de sota és el fons de la barra (local: es desplaça amb les
+	   pestanyes); les inactives queden 2px per sobre i l'activa la tapa. */
+	@media (max-width: 40rem) {
+		.pestanyes {
+			align-items: flex-end;
+			gap: 0.35rem;
+			margin-inline: -1.25rem;
+			padding: 3px 1.25rem 0;
+			overflow-x: auto;
+			scrollbar-width: none;
+			background: linear-gradient(var(--vora), var(--vora)) left bottom / 100% 2px no-repeat local;
+		}
+		.pestanyes::-webkit-scrollbar {
+			display: none;
+		}
+		/* Vores esvaïdes on hi ha més pestanyes (les marca el script) */
+		.pestanyes[data-mes-dreta] {
+			mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+		}
+		.pestanyes[data-mes-esquerra] {
+			mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+		}
+		.pestanyes[data-mes-esquerra][data-mes-dreta] {
+			mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+		}
+		.pestanyes::after {
+			content: none;
+		}
+		.pestanya {
+			flex: 0 0 auto;
+			margin-bottom: 2px;
+			gap: 0.4rem;
+			padding: calc(0.5rem + var(--dalt)) calc(0.8rem + 2px) 0.6rem;
+			font-size: var(--mida-m);
+			white-space: nowrap;
+		}
+		.pestanya:not(.activa):hover,
+		.pestanya:not(.activa):focus-visible {
+			padding-bottom: calc(0.6rem + 3px);
+			margin-bottom: calc(2px - 3px);
+		}
+	}
+	/* Tapa la línia de sota: la pestanya activa continua amb el text */
+	.activa {
+		--dalt: 4px;
+		--color-vora: var(--corall);
+		--farciment: var(--fons);
+		margin-bottom: -2px;
+		padding-bottom: calc(0.7rem + 2px);
+		color: var(--tinta);
+		cursor: default;
+	}
+	@media (max-width: 40rem) {
+		.activa {
+			margin-bottom: 0;
+			padding-bottom: calc(0.6rem + 2px);
+		}
+	}
+</style>

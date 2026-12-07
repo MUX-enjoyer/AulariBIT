@@ -1,0 +1,203 @@
+---
+titol: "Polítiques d'escriptura i mecanismes de coherència"
+numero: 4
+resum: "Comprova que saps què fan write-update i write-invalidate, què fan snooping i directori, i quan va millor cadascun."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Política o mecanisme?">
+Relaciona cada nom amb el que fa.
+
+<Grup nom="update">
+Write-update
+</Grup>
+
+<Grup nom="invalidate">
+Write-invalidate
+</Grup>
+
+<Grup nom="snooping">
+Snooping
+</Grup>
+
+<Grup nom="directori">
+Directori
+</Grup>
+
+<Peca va="update">
+Quan un core escriu, envia el valor nou a totes les caches que tenen la línia.
+
+<Explicacio si="invalidate">
+Aquí les altres còpies reben el valor nou i continuen sent bones.
+Amb write-invalidate, què els passa?
+</Explicacio>
+
+<Explicacio>
+Això diu **què** es fa amb les altres còpies. És una política, no un mecanisme.
+</Explicacio>
+</Peca>
+
+<Peca va="invalidate">
+Quan un core escriu, les altres còpies queden inservibles: qui la torni a necessitar l'haurà de demanar.
+
+<Explicacio si="update">
+Aquí les altres còpies no reben el valor nou: es descarten.
+</Explicacio>
+
+<Explicacio>
+Això diu **què** es fa amb les altres còpies. És una política, no un mecanisme.
+</Explicacio>
+</Peca>
+
+<Peca va="snooping">
+Totes les caches escolten totes les transaccions d'un bus compartit.
+
+<Explicacio si="directori">
+El directori justament evita que tothom ho senti tot.
+Quin mecanisme fa *broadcast*?
+</Explicacio>
+
+<Explicacio>
+Això diu **com** s'assabenten les caches. És un mecanisme, no una política.
+</Explicacio>
+</Peca>
+
+<Peca va="directori">
+Una taula guarda qui té còpia de cada línia, i només s'avisa aquests.
+
+<Explicacio si="snooping">
+Amb snooping no cal saber qui té còpia: l'avís arriba a tothom.
+</Explicacio>
+
+<Explicacio>
+Això diu **com** s'assabenten les caches. És un mecanisme, no una política.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Són dues preguntes diferents:
+
+- La **política** diu **què** es fa amb les altres còpies quan algú escriu: actualitzar-les (*write-update*) o invalidar-les (*write-invalidate*).
+- El **mecanisme** diu **com** arriba l'avís: a tothom per un bus (*snooping*) o només a qui té còpia, gràcies a un directori.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Cent escriptures seguides">
+Core A executa aquest bucle sobre una variable `x` de la qual Core B té una còpia:
+
+```c
+for (int i = 0; i < 100; i++)
+    x = x + i;
+```
+
+B no torna a llegir `x` fins que A ha acabat.
+Amb quina política hi ha menys trànsit?
+
+<Opcio bona>
+Write-invalidate: només la primera escriptura envia un avís.
+</Opcio>
+
+<Opcio>
+Write-update: B té sempre el valor bo i no ha de tornar a demanar res.
+
+<Explicacio>
+És cert que B no tindria cap miss. Però quantes vegades viatja el valor nou cap a B?
+I B, el necessita cada vegada?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Totes dues igual: hi ha les mateixes escriptures.
+
+<Explicacio>
+Les escriptures són les mateixes, però no generen el mateix trànsit.
+Després de la primera, la còpia de B encara hi és, amb write-invalidate?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb **write-update**, cada una de les 100 escriptures envia el valor nou a B, i B no en fa servir cap fins al final: 100 missatges amb dades.
+
+Amb **write-invalidate**, la primera escriptura invalida la còpia de B. A partir d'aquí, A és l'únic que té la línia i les 99 escriptures següents no han d'avisar ningú. Quan B torni a llegir `x`, tindrà un miss i la demanarà: un sol viatge.
+
+Per això gairebé tots els sistemes fan servir write-invalidate.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Qui rep l'avís?" resposta="2">
+Una màquina amb 16 cores i coherència per directori.
+Core A escriu una línia de la qual només tenen còpia 2 altres cores.
+
+Quantes caches reben una invalidació?
+
+<Explicacio valor="15">
+15 serien totes les altres caches. Això és el que passaria amb snooping.
+Què sap el directori que el bus no sap?
+</Explicacio>
+
+<Explicacio valor="16">
+Fins i tot amb snooping, la cache d'A no s'ha d'invalidar a si mateixa.
+I el directori, a qui avisa?
+</Explicacio>
+
+<Explicacio valor="3">
+A és qui escriu: la seva còpia és la bona.
+Quines còpies cal invalidar?
+</Explicacio>
+
+<Explicacio>
+El directori sap qui té còpia de cada línia. Quantes còpies hi ha, a part de la d'A?
+</Explicacio>
+
+<Justificacio>
+El directori sap exactament quins cores tenen la línia, i envia la invalidació **només a aquests 2**, punt a punt.
+
+Amb snooping, la transacció sortiria al bus i la veurien les 15 altres caches, encara que 13 d'elles no tinguin res a fer-hi.
+
+<DibuixCaches cores={[{ nom: 'Core A', linia: 'x', estat: 'M' }, { nom: 'Core B' }, { nom: 'Core C', estat: 'I', ressalta: true }]} mitja="directori" callats={[1]} missatges={[{ cache: 0, puja: true, text: 'escric x', tipus: 'clau' }, { cache: 2, puja: false, text: 'inv.', tipus: 'clau' }]} accio="Directori" peu="La idea, amb tres cores: només C té còpia, i només C rep la invalidació. B no rep res." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Molts cores">
+Has de dissenyar la coherència d'una màquina de 64 cores.
+Quin mecanisme hi faries servir?
+
+<Opcio bona>
+Directori, perquè amb tants cores un bus on tothom ho escolta tot es col·lapsa.
+</Opcio>
+
+<Opcio>
+Snooping, perquè és més senzill i no cal guardar qui té cada línia.
+
+<Explicacio>
+És més senzill, és cert, i va bé amb pocs cores.
+Però amb 64, quantes caches han d'escoltar cada transacció? I quantes transaccions passen pel mateix bus?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Snooping, perquè el *broadcast* arriba a tothom alhora i és més ràpid.
+
+<Explicacio>
+Arriba a tothom, sí, però tothom fa servir **el mateix** bus.
+Què passa amb el bus quan 64 cores hi volen parlar?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+És igual: tots dos mecanismes envien els mateixos missatges.
+
+<Explicacio>
+No envien els mateixos missatges.
+Quan un core escriu, a quantes caches arriba l'avís amb snooping? I amb directori?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El snooping és senzill i funciona bé amb **pocs** cores, però **no escala**: totes les transaccions passen pel mateix bus i totes les caches les han d'escoltar. Amb molts cores, el bus es converteix en un coll d'ampolla.
+
+El **directori** envia missatges punt a punt només a qui toca, i per això és el que es fa servir a les màquines grans (NUMA).
+</Justificacio>
+</Tria>

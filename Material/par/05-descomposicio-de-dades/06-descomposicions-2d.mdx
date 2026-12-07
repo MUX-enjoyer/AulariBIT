@@ -1,0 +1,35 @@
+---
+titol: "Descomposicions 2D (matrius)"
+numero: 6
+resum: "Les mateixes estratègies es poden aplicar a matrius, per files o per columnes. Com que les matrius es guarden per files, repartir per files gairebé sempre té millor localitat."
+estat: esborrany
+paginaPdf: 51
+autors:
+  - roger-bitlloch
+---
+
+Per a descompondre matrius, podem aplicar les mateixes estratègies per files, o bé per columnes:
+
+<Figura miniatura peu="Una matriu de 8×8 repartida de sis maneres (els block-cyclic, amb 2 threads i BS = 2). Les ratlles gruixudes marquen on comença cada línia de cache de 4 elements. Per files, cada línia és d'un sol thread; per columnes, totes les línies les toquen threads diferents (a la primera fila, amb vora corall): false sharing.">
+<DibuixMatriu nu titol="Block per files" files={8} columnes={8} per="files" estrategia="block" nt={4} linia={4} mida={16} />
+<DibuixMatriu nu titol="Cyclic per files" files={8} columnes={8} per="files" estrategia="cyclic" nt={4} linia={4} mida={16} />
+<DibuixMatriu nu titol="BC per files (2 thr.)" files={8} columnes={8} per="files" estrategia="block-cyclic" nt={2} bs={2} linia={4} mida={16} />
+<DibuixMatriu nu titol="Block per columnes" files={8} columnes={8} per="columnes" estrategia="block" nt={4} linia={4} marcaFiles={1} mida={16} />
+<DibuixMatriu nu titol="Cyclic per columnes" files={8} columnes={8} per="columnes" estrategia="cyclic" nt={4} linia={4} marcaFiles={1} mida={16} />
+<DibuixMatriu nu titol="BC per col. (2 thr.)" files={8} columnes={8} per="columnes" estrategia="block-cyclic" nt={2} bs={2} linia={4} marcaFiles={1} mida={16} />
+</Figura>
+
+| Estratègia 2D | Localitat | False sharing | Imbalance en elements | Imbalance en temps |
+|---|---|---|---|---|
+| **Block per files** | Bona (files contigües) | Baix | ≤ 1 fila | Alt |
+| **Cyclic per files** | Acceptable (tot i anar saltant) | Baix | ≤ 1 fila | Baix |
+| **Block-cyclic per files** | Bona (files contigües) | Baix | ≤ BS files | Mig |
+| **Block per columnes** | Dolenta | Baix | ≤ 1 col | Alt |
+| **Cyclic per columnes** | Molt dolenta | Molt alt | ≤ 1 col | Baix |
+| **Block-cyclic per columnes** | Dolenta | Depèn de BS | ≤ BS cols | Mig |
+
+La diferència clau entre files i columnes és la **disposició en memòria**. Les matrius es guarden per files (*row-major*), de manera que elements consecutius d'una fila són contigus en memòria. Per això qualsevol estratègia per files té millor localitat que la seva equivalent per columnes.
+
+<Nota>Si repartim per columnes, cada fila de la matriu (que és contigua en memòria) la toquen diversos threads: per això el false sharing per columnes és tan alt amb cyclic. Repartint per files, només hi pot haver false sharing on s'acaba una fila i comença la següent, si cauen a la mateixa línia. Ho arreglaràs amb padding al capítol següent.</Nota>
+
+<IdeaClau>Les matrius es guarden fila a fila. Reparteix per files i cada thread recorrerà memòria contigua; reparteix per columnes i cada thread anirà saltant, i compartirà línies amb els altres.</IdeaClau>

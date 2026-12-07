@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tipus abstractes de dades · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T1 · Tipus abstractes de dades" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 1 · Capítol 2</span>
+		<h1><span>Tipus abstractes de dades</span></h1>
+		<p class="resum">Què pots fer amb unes dades, sense dir com estan fetes per dins. La idea central de l'assignatura.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Ja ho fas</h2>
+	<ul data-passos>
+		<li>Un <code>string</code>: saps fer <code>s.size()</code>, <code>s + t</code>, <code>s[i]</code>… Saps com guarda els caràcters? No, i no et cal.</li>
+		<li>Un <code>vector</code>, igual. Els fas servir <strong>per les seves operacions</strong>.</li>
+		<li>A PRO2 faràs els teus propis tipus així: una hora, una fracció, una cistella, un calendari…</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Tipus abstracte de dades</h2>
+	<div class="centre">
+		<aside class="caixa definicio">
+			<p class="cap-caixa"><span class="tipus">Definició</span>TAD</p>
+			<p class="gran">Un tipus que coneixes només per <strong>què en pots fer</strong>: quines operacions té i què passa quan en crides una.</p>
+			<p>Com estan guardades les dades queda amagat. N'hi ha prou amb el nom i les operacions, cadascuna amb el seu contracte.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>En dos temps</h2>
+	<ol data-passos>
+		<li><strong>Especificació.</strong> Què ha de saber fer un rellotge, i el contracte de cada operació. És el que veu qui el fa servir.</li>
+		<li><strong>Implementació.</strong> Després, i només després: amb quins enters el guardes (la <strong>representació</strong>) i el codi de cada operació.</li>
+	</ol>
+	<p class="gran pas" style="margin-top: 30px">Un TAD pot tenir <span class="travesser">moltes implementacions</span>. Per a qui el fa servir, n'hi ha un de sol.</p>
+</section>
+
+<section class="diapo">
+	<h2>Un rellotge, dues representacions</h2>
+	<div class="costat" style="align-items: center">
+		<div class="figura">
+			<svg viewBox="0 0 340 190" width="800" role="img" aria-label="A dalt, la interfície del Rellotge. A sota, dues representacions: dos enters, 14 i 35, o un sol enter, 875. Totes dues són les 14:35.">
+				<rect class="f-ressalt" x="20" y="8" width="300" height="56" />
+				<text class="f-text-ressalt" x="170" y="26">Rellotge</text>
+				<text class="f-text-ressalt" x="170" y="47" style="font-size: 12px; font-weight: 400">avanca_minut · hora · minut · abans_que</text>
+				<line class="f-linia-suau" x1="0" y1="82" x2="340" y2="82" />
+				<text class="f-etiqueta" x="170" y="96">implementació (amagada)</text>
+				<rect class="f-caixa" x="10" y="112" width="150" height="70" />
+				<text class="f-etiqueta" x="85" y="126">representació 1</text>
+				<rect class="f-caixa" x="25" y="140" width="55" height="30" />
+				<text class="f-text" x="52" y="155">14</text>
+				<rect class="f-caixa" x="90" y="140" width="55" height="30" />
+				<text class="f-text" x="117" y="155">35</text>
+				<rect class="f-caixa" x="180" y="112" width="150" height="70" />
+				<text class="f-etiqueta" x="255" y="126">representació 2</text>
+				<rect class="f-caixa" x="215" y="140" width="80" height="30" />
+				<text class="f-text" x="255" y="155">875</text>
+			</svg>
+		</div>
+		<ul class="petit" data-passos>
+			<li><strong>1:</strong> dos enters, <code>_h = 14</code> i <code>_m = 35</code>.</li>
+			<li><strong>2:</strong> un enter, els minuts des de les 00:00: 14 · 60 + 35 = <code>875</code>.</li>
+			<li>Els mateixos valors, les mateixes operacions. Per a qui el fa servir, <strong>són el mateix tipus</strong>.</li>
+		</ul>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Tres tipus d'operacions</h2>
+	<table>
+		<tr><th>Tipus</th><th>Què fa</th><th>Al Rellotge</th></tr>
+		<tr><td><strong>Creadores</strong></td><td>Creen un valor nou.</td><td><code>Rellotge()</code>, <code>Rellotge(h, m)</code></td></tr>
+		<tr class="pas"><td><strong>Modificadores</strong></td><td>Canvien el valor.</td><td><code>avanca_minut()</code>, <code>avanca(n)</code></td></tr>
+		<tr class="pas"><td><strong>Consultores</strong></td><td>Informen, sense canviar-lo.</td><td><code>hora()</code>, <code>minut()</code>, <code>abans_que(r)</code></td></tr>
+	</table>
+	<p class="pas">Tens prou operacions? Pregunta't: <strong>amb les consultores, puc saber tot el que necessito?</strong></p>
+</section>
+
+<section class="diapo">
+	<h2>L'especificació a C++</h2>
+<pre data-nom="Rellotge.hh" class="petit" data-destaca="13"><code class="cpp">class Rellotge {
+public:
+    // Pre: cert. Post: un rellotge que marca les 00:00.
+    Rellotge();
+    // Pre: 0 &lt;= h &lt; 24 i 0 &lt;= m &lt; 60. Post: un rellotge que marca h:m.
+    Rellotge(int h, int m);
+    // Pre: cert. Post: el rellotge marca un minut més (després de 23:59 ve 00:00).
+    void avanca_minut();
+    // Pre: cert. Post: retorna l'hora (0..23).
+    int hora() const;
+    // ... minut(), avanca(minuts) i abans_que(r)
+private:
+    int _h, _m;  // la representació: hora i minut
+};</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>La part private</h2>
+	<div class="centre">
+		<p class="gran">És la <strong>representació</strong>. És a la capçalera per raons tècniques: el compilador ha de saber quant ocupa un <code>Rellotge</code>.</p>
+		<p class="gran pas">Però <strong>ningú de fora no la pot fer servir</strong>: si un altre mòdul escriu <code>r._h</code>, no compila.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Dues implementacions</h2>
+	<div class="costat">
+<pre data-nom="representació 1" class="mitja"><code class="cpp">// _h i _m
+void Rellotge::avanca_minut() {
+    ++_m;
+    if (_m == 60) {
+        _m = 0;
+        _h = (_h + 1) % 24;
+    }
+}
+
+int Rellotge::hora() const {
+    return _h;
+}</code></pre>
+<pre data-nom="representació 2" class="mitja"><code class="cpp">// _minuts
+void Rellotge::avanca_minut() {
+    _minuts = (_minuts + 1) % 1440;
+}
+
+int Rellotge::hora() const {
+    return _minuts / 60;
+}</code></pre>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>El mateix programa</h2>
+	<div class="costat">
+<pre data-nom="C++" class="petit"><code class="cpp">void escriu(const Rellotge&amp; r) {
+    if (r.hora() &lt; 10) cout &lt;&lt; '0';
+    cout &lt;&lt; r.hora() &lt;&lt; ':';
+    if (r.minut() &lt; 10) cout &lt;&lt; '0';
+    cout &lt;&lt; r.minut() &lt;&lt; endl;
+}
+
+int main() {
+    Rellotge r(23, 58);
+    escriu(r);           // 23:58
+    r.avanca_minut();
+    r.avanca_minut();
+    escriu(r);           // 00:00
+    r.avanca(135);
+    escriu(r);           // 02:15
+}</code></pre>
+		<div class="centre">
+			<p>Només crida operacions de la interfície.</p>
+			<p class="pas">Dona <strong>exactament la mateixa sortida</strong> amb les dues implementacions. Només canvia quin <code>Rellotge.cc</code> es compila.</p>
+			<p class="pas"><span class="travesser">Independència de la representació.</span></p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Quina representació?</h2>
+	<p>Depèn de <strong>quines operacions es faran servir més</strong>:</p>
+	<ul data-passos>
+		<li>Amb <code>_h</code> i <code>_m</code>, <code>hora()</code> i <code>minut()</code> retornen un atribut. <code>avanca(n)</code> fa més comptes.</li>
+		<li>Amb <code>_minuts</code>, <code>avanca(n)</code> i <code>abans_que(r)</code> són una operació. <code>hora()</code> fa una divisió.</li>
+	</ul>
+	<p class="pas">Aquí la diferència és mínima. Amb un diccionari de milions de paraules, decideix si triga un segon o una hora. I com que és amagada, <strong>la pots canviar més endavant</strong>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<div class="costat tres" data-passos>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>TAD o implementació?</h3>
+			<p class="petit">«Un rellotge són dos enters» és <strong>una</strong> representació. A l'especificació d'un TAD no hi van atributs.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Destapar la representació</h3>
+			<p class="petit"><code>minuts_interns()</code> lliga tots els programes a una representació. Parla del <strong>valor</strong>, no de com es guarda.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Falta una consultora</h3>
+			<p class="petit">Si el programa no pot saber alguna cosa que necessita, el TAD està incomplet.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: només amb la interfície</h2>
+	<p class="petit">Quants minuts han de passar perquè <code>a</code> marqui el mateix que <code>b</code>? De les 23:00 a les 01:30, 150.</p>
+<pre data-nom="C++" class="mitja pas"><code class="cpp">int minuts_fins(const Rellotge&amp; a, const Rellotge&amp; b) {
+    int ma = a.hora() * 60 + a.minut();
+    int mb = b.hora() * 60 + b.minut();
+    return (mb - ma + 1440) % 1440;
+}</code></pre>
+	<p class="pas">Funciona amb <strong>qualsevol</strong> implementació. <code>b._minuts - a._minuts</code> no compilaria, i només serviria per a una.</p>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: quina representació?</h2>
+	<p class="petit">Un TAD <code>Fraccio</code>. <strong>A</strong>: numerador i denominador tal com surten. <strong>B</strong>: sempre simplificats i amb el denominador positiu.</p>
+	<ul class="petit" data-passos>
+		<li><strong>Igualtat.</strong> Amb la B, 2/4 i 1/2 es guarden igual: iguals si i només si tenen els mateixos atributs.</li>
+		<li><strong>Consultores.</strong> El numerador de 2/4? Amb la B, sempre 1, sigui com sigui que s'ha construït.</li>
+		<li><strong>Desbordament.</strong> Amb la A, després de moltes sumes, els números creixen sense parar.</li>
+	</ul>
+	<p class="pas">La <strong>B</strong>. Demana una propietat que es compleixi sempre: és l'<strong>invariant de la representació</strong>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li>Un <strong>TAD</strong> es defineix per les seves operacions, no per com es guarda.</li>
+		<li>Primer l'<strong>especificació</strong>, després la <strong>implementació</strong>.</li>
+		<li>La <strong>representació</strong> és amagada, i n'hi pot haver moltes.</li>
+		<li>Operacions <strong>creadores</strong>, <strong>modificadores</strong> i <strong>consultores</strong>.</li>
+		<li><strong>Independència de la representació</strong>: canvia-la i ningú de fora se n'adona.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Cada operació té un contracte. Com s'escriu?</p>
+	<span class="seguent">Següent: especificació pre/post →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

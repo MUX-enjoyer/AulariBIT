@@ -1,0 +1,317 @@
+---
+// Diccionaris (PRO2): un map<string, int> sempre ordenat per clau, amb les operacions de la STL.
+// Ensenya la trampa de m[k] (crea la clau amb 0), insert sobre una clau existent, find/end() i els costos.
+---
+
+<figure class="interactiu diccionari tallat" data-diccionari>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Diccionaris: map</strong>
+	</figcaption>
+	<p class="codi-mapa"><code>map&lt;string, int&gt; m;</code></p>
+	<div class="entrades">
+		<label>
+			<span>Clau <code>k</code></span>
+			<input type="text" data-clau value="xavi" maxlength="10" spellcheck="false" autocomplete="off" autocapitalize="off" />
+		</label>
+		<label>
+			<span>Valor <code>v</code></span>
+			<input type="number" data-valor value="4" step="1" />
+		</label>
+	</div>
+	<div class="operacions" role="group" aria-label="Operacions del map">
+		<button type="button" data-op="assigna">m[k] = v</button>
+		<button type="button" data-op="incrementa">++m[k]</button>
+		<button type="button" data-op="insert">m.insert(&lbrace;k, v&rbrace;)</button>
+		<button type="button" data-op="find">m.find(k)</button>
+		<button type="button" data-op="count">m.count(k)</button>
+		<button type="button" data-op="erase">m.erase(k)</button>
+		<button type="button" data-op="consulta">cout &lt;&lt; m[k]</button>
+		<button type="button" data-op="recorre" class="recorre">Recorre en ordre</button>
+		<button type="button" data-op="buida">Buida</button>
+	</div>
+	<div class="mapa" data-mapa></div>
+	<p class="cost" data-cost></p>
+	<p class="pas-actual" data-missatge aria-live="polite"></p>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-diccionari]').forEach((arrel) => {
+		const mapaEl = arrel.querySelector<HTMLElement>('[data-mapa]')!;
+		const costEl = arrel.querySelector<HTMLElement>('[data-cost]')!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		const clauEl = arrel.querySelector<HTMLInputElement>('[data-clau]')!;
+		const valorEl = arrel.querySelector<HTMLInputElement>('[data-valor]')!;
+		const MAX = 10;
+		let parells: [string, number][] = [['aina', 9], ['berta', 5], ['pol', 7]];
+		let ressalta: string | null = null;
+		let iterador: number | null = null; // posició de l'iterador en el recorregut
+		let temporitzador: number | null = null;
+		let comparacions: number | null = null;
+
+		const escapa = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+		const clau = () => clauEl.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
+		const valor = () => {
+			const v = Math.trunc(Number(valorEl.value));
+			return Number.isFinite(v) ? v : 0;
+		};
+		const pos = (k: string) => parells.findIndex((p) => p[0] === k);
+		const ordena = () => parells.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+		const arrodoneix = (n: number) => Math.ceil(Math.log2(n + 1));
+		// Comparacions d'una cerca binària de k a les claus ordenades actuals.
+		function cerca(k: string) {
+			let lo = 0;
+			let hi = parells.length - 1;
+			let c = 0;
+			while (lo <= hi) {
+				const mig = (lo + hi) >> 1;
+				c++;
+				if (parells[mig][0] === k) break;
+				if (parells[mig][0] < k) lo = mig + 1;
+				else hi = mig - 1;
+			}
+			comparacions = c;
+		}
+		function atura() {
+			if (temporitzador !== null) clearInterval(temporitzador);
+			temporitzador = null;
+			iterador = null;
+		}
+		function pinta(final = false) {
+			const fi = final ? '<div class="parell fi"><span class="it">it ▶</span><span class="clau">m.end()</span></div>' : '';
+			mapaEl.innerHTML = parells.length
+				? parells
+						.map(
+							([k, v], i) =>
+								`<div class="parell${k === ressalta ? ' ressaltat' : ''}${i === iterador ? ' actual' : ''}"><span class="it">${i === iterador ? 'it ▶' : ''}</span><span class="clau">${escapa(k)}</span><span class="fletxa">→</span><span class="val">${v}</span></div>`,
+						)
+						.join('') + fi
+				: '<em class="buida">map buit</em>' + fi;
+			const n = parells.length;
+			costEl.innerHTML = `n = <strong>${n}</strong> · cerca binària: <strong>${comparacions ?? '–'}</strong> comparacions (màxim ≈ ⌈log₂(n+1)⌉ = ${n ? arrodoneix(n) : 0}) · cada operació Θ(log n), recorregut Θ(n)`;
+		}
+		const dir = (t: string) => void (missatge.innerHTML = t);
+		const q = (k: string) => `“${escapa(k)}”`;
+
+		function operacio(op: string) {
+			atura();
+			ressalta = null;
+			comparacions = null;
+			if (op === 'buida') {
+				parells = [];
+				dir('Map buit. <code>m.empty()</code> és cert i <code>m.size()</code> val 0.');
+				return pinta();
+			}
+			const k = clau();
+			if (!k) {
+				dir('Escriu una clau: una paraula en minúscules, com «xavi».');
+				return pinta();
+			}
+			const v = valor();
+			cerca(k);
+			const i = pos(k);
+			const hiHa = i >= 0;
+			const ple = !hiHa && parells.length >= MAX;
+			const crea = (valorInicial: number) => {
+				parells.push([k, valorInicial]);
+				ordena();
+			};
+			if (ple && ['assigna', 'incrementa', 'insert', 'consulta'].includes(op)) {
+				dir(`Aquest map de demostració admet com a màxim ${MAX} parells. Esborra’n algun.`);
+				return pinta();
+			}
+			ressalta = k;
+			switch (op) {
+				case 'assigna':
+					if (hiHa) {
+						parells[i][1] = v;
+						dir(`<code>m[${escapa(k)}] = ${v}</code>: la clau ja hi era, se’n canvia el valor. Cost Θ(log n).`);
+					} else {
+						crea(v);
+						dir(`<code>m[${escapa(k)}] = ${v}</code>: la clau ${q(k)} no hi era. <code>[]</code> la crea i després li assigna ${v}. Cost Θ(log n).`);
+					}
+					break;
+				case 'incrementa':
+					if (hiHa) {
+						parells[i][1]++;
+						dir(`<code>++m[${escapa(k)}]</code>: ${q(k)} ja hi era, passa a ${parells[i][1]}. Cost Θ(log n).`);
+					} else {
+						crea(1);
+						dir(`<code>++m[${escapa(k)}]</code>: ${q(k)} no hi era. <code>[]</code> la crea amb 0 i l’increment la deixa a 1. Per això va tan bé per comptar. Cost Θ(log n).`);
+					}
+					break;
+				case 'insert':
+					if (hiHa) {
+						dir(`<code>insert({${escapa(k)}, ${v}})</code>: ${q(k)} ja hi és, <strong>no fa res</strong> (el valor continua sent ${parells[i][1]}). Retorna <code>false</code> al segon camp del parell que torna. Per canviar-lo, fes servir <code>m[k] = v</code>.`);
+					} else {
+						crea(v);
+						dir(`<code>insert({${escapa(k)}, ${v}})</code>: ${q(k)} no hi era, s’insereix. Retorna <code>true</code>. Cost Θ(log n).`);
+					}
+					break;
+				case 'find':
+					if (hiHa) dir(`<code>m.find(${escapa(k)})</code> retorna un iterador al parell <code>${escapa(k)} → ${parells[i][1]}</code>. Hi accedeixes amb <code>it->second</code>. No modifica el map. Cost Θ(log n).`);
+					else {
+						ressalta = null;
+						dir(`<code>m.find(${escapa(k)})</code>: ${q(k)} no hi és, retorna <code>m.end()</code>: <strong>it == m.end()</strong>. No es pot desreferenciar. El map no canvia.`);
+						return pinta(true);
+					}
+					break;
+				case 'count':
+					ressalta = hiHa ? k : null;
+					dir(`<code>m.count(${escapa(k)})</code> = <strong>${hiHa ? 1 : 0}</strong>: ${q(k)} ${hiHa ? 'hi és' : 'no hi és'}. En un map només pot donar 0 o 1. No modifica res.`);
+					break;
+				case 'erase':
+					if (hiHa) {
+						parells.splice(i, 1);
+						ressalta = null;
+						dir(`<code>m.erase(${escapa(k)})</code> = 1: s’ha esborrat el parell de ${q(k)}. Cost Θ(log n).`);
+					} else {
+						ressalta = null;
+						dir(`<code>m.erase(${escapa(k)})</code> = 0: ${q(k)} no hi era, no passa res.`);
+					}
+					break;
+				case 'consulta':
+					if (hiHa) dir(`<code>cout &lt;&lt; m[${escapa(k)}]</code> escriu ${parells[i][1]}. Com que ${q(k)} ja hi era, aquí no ha canviat res.`);
+					else {
+						crea(0);
+						dir(`<code>cout &lt;&lt; m[${escapa(k)}]</code> escriu 0. <strong>Compte:</strong> només per consultar-la, ara ${q(k)} és al map amb valor 0. Per consultar, fes servir <code>find</code> o <code>count</code>.`);
+					}
+					break;
+			}
+			pinta();
+		}
+
+		function recorre() {
+			atura();
+			ressalta = null;
+			comparacions = null;
+			if (!parells.length) {
+				dir('El map és buit: <code>begin() == end()</code>, el bucle no fa cap volta.');
+				return pinta();
+			}
+			let i = 0;
+			const pas = () => {
+				if (i >= parells.length) {
+					const n = parells.length;
+					atura();
+					pinta(true);
+					dir(`<code>it == m.end()</code>: s’ha acabat. Has vist les claus en ordre alfabètic, ${n} parell${n > 1 ? 's' : ''}. Cost Θ(n).`);
+					return;
+				}
+				iterador = i;
+				dir(`<code>it->first</code> = ${q(parells[i][0])}, <code>it->second</code> = ${parells[i][1]}. Després <code>++it</code> passa a la clau següent.`);
+				pinta();
+				i++;
+			};
+			pas();
+			temporitzador = window.setInterval(pas, 800);
+		}
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-op]').forEach((b) =>
+			b.addEventListener('click', () => (b.dataset.op === 'recorre' ? recorre() : operacio(b.dataset.op!))),
+		);
+		clauEl.addEventListener('input', () => {
+			const net = clau();
+			if (net !== clauEl.value) clauEl.value = net;
+		});
+		pinta();
+	});
+</script>
+
+<style>
+	.codi-mapa {
+		margin: 0.5rem 0 0.75rem;
+	}
+	.entrades {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+	.entrades label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.entrades input {
+		width: 7.5rem;
+		padding: 0.45rem 0.7rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+		font-size: var(--mida-m);
+	}
+	.operacions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+	}
+	.operacions button {
+		font-family: var(--font-codi);
+	}
+	.operacions button.recorre {
+		font-family: var(--font-text);
+	}
+	.mapa {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		margin-top: 1rem;
+		padding: 0.5rem;
+		background: var(--fons);
+		border: 2px solid var(--tinta);
+		font-family: var(--font-codi);
+		min-height: 3rem;
+	}
+	.mapa :global(.parell) {
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr) 1.5rem 3.5rem;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.25rem 0.5rem;
+		background: var(--vora);
+		font-weight: 700;
+	}
+	.mapa :global(.parell.ressaltat) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.mapa :global(.parell.actual) {
+		outline: 3px solid var(--indi);
+		outline-offset: -3px;
+	}
+	.mapa :global(.parell.fi) {
+		background: transparent;
+	}
+	.mapa :global(.it) {
+		font-size: var(--mida-xs);
+		color: var(--accent-text);
+	}
+	.mapa :global(.parell.ressaltat .it) {
+		color: var(--sobre-corall);
+	}
+	.mapa :global(.clau) {
+		overflow-wrap: anywhere;
+		text-align: left;
+	}
+	.mapa :global(.val) {
+		text-align: right;
+	}
+	.mapa :global(.buida) {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.cost {
+		margin: 0.6rem 0 0;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.pas-actual {
+		min-height: 3em;
+		margin: 0.75rem 0 0;
+		font-size: var(--mida-m);
+	}
+</style>

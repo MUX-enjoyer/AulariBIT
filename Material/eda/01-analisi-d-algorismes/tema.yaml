@@ -1,0 +1,3 @@
+numero: 1
+titol: "Anàlisi d'algorismes"
+resum: "Com es mesura l'eficiència d'un algorisme sense dependre de l'ordinador. Notació asimptòtica, cas pitjor i mitjà, i recurrències."

@@ -1,0 +1,165 @@
+---
+// Expressions booleanes (IC): escrius una expressió amb les variables a, b, c i d i surt la
+// taula de veritat, els minterms, la suma de productes canònica i una de simplificada
+// (Quine-McCluskey). Operadors: ' o ! (NOT), · * & o res (AND), + | (OR), ^ (XOR).
+---
+
+<figure class="interactiu boolea tallat" data-boolea>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Expressions booleanes i taules de veritat</strong>
+	</figcaption>
+	<div class="exemples" role="group" aria-label="Exemples">
+		<button type="button" data-ex="s'a + sb">Multiplexor 2 a 1</button>
+		<button type="button" data-ex="ab + ac + bc">Majoria</button>
+		<button type="button" data-ex="a ^ b ^ c">Paritat (XOR)</button>
+		<button type="button" data-ex="a'b'c + a'bc + ab'c + abc">Per simplificar</button>
+	</div>
+	<label class="camp-expr">
+		<span>Expressió (variables a, b, c, d)</span>
+		<input type="text" value="s'a + sb" data-expr spellcheck="false" autocomplete="off" />
+	</label>
+	<p class="error-expr" data-error role="alert"></p>
+	<div class="resultat-boolea" data-resultat>
+		<div class="taula-veritat" data-taula></div>
+		<div class="formes">
+			<p><span class="suau">Minterms</span><br /><code data-minterms></code></p>
+			<p><span class="suau">Suma de productes canònica</span><br /><code data-canonica></code></p>
+			<p><span class="suau">Simplificada</span><br /><code class="simplificada" data-simplificada></code></p>
+		</div>
+	</div>
+	<p class="llegenda suau">NOT: <code>a'</code> o <code>!a</code> · AND: <code>ab</code>, <code>a·b</code>, <code>a*b</code> o <code>a&amp;b</code> · OR: <code>a + b</code> o <code>a|b</code> · XOR: <code>a ^ b</code> · constants 0 i 1. (Per al multiplexor, la variable <code>s</code> fa de selecció.)</p>
+</figure>
+
+<script>
+	import { analitza, avalua, variables, simplifica, type Node } from '../../lib/algorismes/boolea';
+
+	document.querySelectorAll<HTMLElement>('[data-boolea]').forEach((arrel) => {
+		const camp = arrel.querySelector<HTMLInputElement>('[data-expr]')!;
+		const error = arrel.querySelector<HTMLElement>('[data-error]')!;
+		const resultat = arrel.querySelector<HTMLElement>('[data-resultat]')!;
+
+		function pinta() {
+			let arbre: Node;
+			try {
+				arbre = analitza(camp.value.toLowerCase());
+			} catch (e) {
+				error.textContent = (e as Error).message;
+				resultat.classList.add('apagat');
+				return;
+			}
+			const vars = [...variables(arbre)].sort();
+			if (vars.length > 4) {
+				error.textContent = 'Com a molt 4 variables, perquè la taula hi càpiga.';
+				resultat.classList.add('apagat');
+				return;
+			}
+			error.textContent = '';
+			resultat.classList.remove('apagat');
+			const nv = vars.length;
+			const minterms: number[] = [];
+			let files = '';
+			for (let m = 0; m < 2 ** nv; m++) {
+				const valors: Record<string, boolean> = {};
+				vars.forEach((v, k) => (valors[v] = Boolean((m >> (nv - 1 - k)) & 1)));
+				const f = avalua(arbre, valors);
+				if (f) minterms.push(m);
+				files += `<tr class="${f ? 'u' : ''}"><td class="suau">${m}</td>${vars.map((v) => `<td>${+valors[v]}</td>`).join('')}<td class="f">${+f}</td></tr>`;
+			}
+			arrel.querySelector('[data-taula]')!.innerHTML =
+				`<table><thead><tr><th class="suau">m</th>${vars.map((v) => `<th>${v}</th>`).join('')}<th>f</th></tr></thead><tbody>${files}</tbody></table>`;
+			const terme = (bits: string) =>
+				[...bits].map((b, k) => (b === '-' ? '' : b === '1' ? vars[k] : `${vars[k]}'`)).join('') || '1';
+			arrel.querySelector('[data-minterms]')!.textContent = minterms.length ? `Σm(${minterms.join(', ')})` : 'cap (f = 0 sempre)';
+			arrel.querySelector('[data-canonica]')!.textContent = minterms.length
+				? minterms.map((m) => terme(m.toString(2).padStart(nv, '0'))).join(' + ')
+				: '0';
+			const simp = simplifica(minterms, nv);
+			arrel.querySelector('[data-simplificada]')!.textContent = simp[0] === '0' || simp[0] === '1' ? simp[0] : simp.map(terme).join(' + ');
+		}
+
+		camp.addEventListener('input', pinta);
+		arrel.querySelectorAll<HTMLButtonElement>('[data-ex]').forEach((b) =>
+			b.addEventListener('click', () => {
+				camp.value = b.dataset.ex!;
+				pinta();
+			}),
+		);
+		pinta();
+	});
+</script>
+
+<style>
+	.exemples {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.camp-expr {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		margin-top: 1rem;
+		font-size: var(--mida-s);
+	}
+	.camp-expr input {
+		padding: 0.6rem 0.8rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+		font-size: var(--mida-text);
+	}
+	.camp-expr input:focus {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.error-expr {
+		min-height: 1.4em;
+		margin: 0.35rem 0;
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.resultat-boolea {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 1.5rem;
+		align-items: start;
+		transition: opacity 0.2s;
+	}
+	.resultat-boolea.apagat {
+		opacity: 0.35;
+	}
+	@media (max-width: 34rem) {
+		.resultat-boolea {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.taula-veritat :global(table) {
+		border-collapse: collapse;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		background: var(--fons);
+	}
+	.taula-veritat :global(th),
+	.taula-veritat :global(td) {
+		padding: 0.15rem 0.6rem;
+		border: 1px solid var(--vora);
+		text-align: center;
+	}
+	.taula-veritat :global(tr.u td.f) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-weight: 700;
+	}
+	.formes p {
+		margin: 0 0 1rem;
+	}
+	.formes code {
+		font-size: var(--mida-m);
+		overflow-wrap: anywhere;
+	}
+	.simplificada {
+		font-weight: 700;
+	}
+</style>

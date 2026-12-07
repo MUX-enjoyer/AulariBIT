@@ -1,0 +1,34 @@
+% fig-msi-transitions.tex — usa colors del preàmbul principal
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth,
+    state/.style={circle, draw, very thick, minimum size=1.6cm, font=\Large\bfseries},
+    trans/.style={->, thick, font=\scriptsize},
+  ]
+  % Estats
+  \node[state, fill=accentred!15, text=accentred] (I) at (0, 0) {I};
+  \node[state, fill=lightblue, text=codeblue] (S) at (5, 0) {S};
+  \node[state, fill=lightyellow, text=codeblue] (M) at (2.5, 4) {M};
+  % I -> S
+  \draw[trans, accentblue] (I) to[bend left=15] node[above, align=center] {PrRd\\BusRd} (S);
+  % I -> M
+  \draw[trans, accentred] (I) to[bend right=20] node[above, xshift=-14pt, align=center] {PrWr\\BusRdX} (M);
+  % S -> M
+  \draw[trans, accentred] (S) to[bend left=20] node[above, xshift=14pt, align=center] {PrWr\\BusUpgr} (M);
+  % S -> I
+  \draw[trans, gray] (S) to[bend left=15] node[below, align=center] {Snoop BusRdX\\o BusUpgr} (I);
+  % M -> S
+  \draw[trans, accentblue] (M) to[bend left=20] node[right, align=center] {Snoop BusRd\\Flush} (S);
+  % M -> I
+  \draw[trans, gray] (M) to[bend right=20] node[left, align=center] {Snoop BusRdX\\Flush} (I);
+  % Self-loops
+  \draw[trans, codeblue] (S) to[loop right, looseness=5] node[right, align=center] {PrRd\\(hit)} (S);
+  \draw[trans, codeblue] (M) to[loop above, looseness=5] node[above, align=center] {PrRd, PrWr\\(hit)} (M);
+\end{tikzpicture}
+\caption*{Diagrama de transicions del protocol MSI. Les fletxes blaves representen transicions de lectura, les vermelles d'escriptura, i les grises invalidacions provocades per altres cores.
+Sempre que és a un write es va cap a M, mentre que sempre que es fa un Rd es va cap a S
+M
+}
+\label{fig:msi-transitions}
+\end{figure}

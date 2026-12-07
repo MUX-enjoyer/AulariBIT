@@ -1,0 +1,21 @@
+---
+// /par/<tema>: la mateixa pàgina de l'assignatura, amb la pestanya d'aquest tema marcada
+import PaginaAssignatura from '../../../layouts/PaginaAssignatura.astro';
+import { totesLesAssignatures, type AssignaturaAmbTemes, type Tema } from '../../../lib/contingut';
+
+export async function getStaticPaths() {
+	const assignatures = await totesLesAssignatures();
+	return assignatures.flatMap((a) =>
+		a.temes.map((t) => ({ params: { assignatura: a.slug, tema: t.slug }, props: { a, t } })),
+	);
+}
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	t: Tema;
+}
+
+const { a, t } = Astro.props;
+---
+
+<PaginaAssignatura a={a} actiu={t} titol={`${t.titol} · ${a.entrada.data.sigla}`} descripcio={t.entrada.data.resum} />

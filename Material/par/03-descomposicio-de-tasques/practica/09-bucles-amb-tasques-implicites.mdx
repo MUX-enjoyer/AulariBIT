@@ -1,0 +1,164 @@
+---
+titol: "Bucles amb tasques implícites"
+numero: 9
+resum: "Comprova que saps calcular el rang d'iteracions de cada thread, què passa amb el residu de `N / nt`, i com es fa la reducció manual perquè cada thread sincronitzi una sola vegada."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="On comença el thread 2?" resposta="8">
+$N = 16$ iteracions i 4 threads.
+
+```c
+int BS = N / nt;
+int start = id * BS;
+int end   = start + BS;
+```
+
+Quina és la primera iteració que fa el thread amb `id = 2`?
+
+<Explicacio valor="2">
+Has posat l'id, però cada thread fa un **bloc** d'iteracions seguides, no una.
+Quant val `BS`?
+</Explicacio>
+
+<Explicacio valor="12">
+12 és on comença el thread 3: has fet `(id + 1) * BS`.
+Recorda que els id comencen a 0.
+</Explicacio>
+
+<Explicacio valor="4">
+4 és `BS`, la mida del bloc. Ara multiplica-la per l'id.
+</Explicacio>
+
+<Explicacio>
+Calcula `BS = 16 / 4` i després `start = id * BS`.
+</Explicacio>
+
+<Justificacio>
+`BS = 16 / 4 = 4`: cada thread fa 4 iteracions seguides.
+El thread 2 comença a `start = 2 * 4`, és a dir, a la **8**, i acaba abans de `end = 12`: fa les iteracions 8, 9, 10 i 11.
+
+<DibuixIteracions n={16} nt={4} estrategia="block" grups prefix="T" peu="Cada casella és una iteració, i el número és el thread que la fa." />
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Iteracions perdudes" resposta="2">
+Un bucle de $N = 10$ iteracions es reparteix entre 4 threads amb aquest codi:
+
+```c
+int BS = N / nt;
+int start = id * BS;
+int end   = start + BS;
+```
+
+Quantes iteracions no fa cap thread?
+
+<Explicacio valor="0">
+`N / nt` és una divisió **entera**. Quant val `10 / 4` en C?
+</Explicacio>
+
+<Explicacio valor="8">
+8 són les que **sí** es fan. La pregunta és quantes en queden.
+</Explicacio>
+
+<Explicacio>
+Calcula `BS` amb divisió entera, i compta quantes iteracions fan entre tots.
+</Explicacio>
+
+<Justificacio>
+`BS = 10 / 4 = 2` (divisió entera). Els 4 threads fan $4 \cdot 2 = 8$ iteracions: de la 0 a la 7.
+Les iteracions 8 i 9 no les fa ningú: **2**.
+
+Passa sempre que `N` no és múltiple de `nt`. Al tema 5 veuràs com repartir aquest residu.
+</Justificacio>
+</Escriu>
+
+<Omple
+	titol="La reducció manual"
+	llenguatge="c"
+	codi={`int local_sum = 0;
+for (int i = start; i < end; i++)
+    ___;
+
+#pragma omp ___
+sum += local_sum;`}
+>
+Aquest codi és dins del `parallel`, després de calcular `start` i `end`.
+`sum` és compartida.
+Completa'l perquè cada thread sincronitzi una sola vegada.
+
+<Peca va="1">
+`local_sum += v[i]`
+</Peca>
+
+<Peca va="2">
+`atomic`
+</Peca>
+
+<Peca>
+`sum += v[i]`
+
+<Explicacio si="1">
+Així cada thread suma directament a la variable compartida, sense protecció: és una data race.
+I, a més, al final hi tornaria a sumar `local_sum`.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia va dins del bucle. Però a quina variable has de sumar dins del bucle?
+</Explicacio>
+</Peca>
+
+<Peca>
+`single`
+
+<Explicacio si="2">
+Amb `single`, només **un** thread afegiria la seva suma a `sum`.
+Què passaria amb les sumes dels altres?
+</Explicacio>
+
+<Explicacio>
+`single` no protegeix cap actualització.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Dins del bucle, cada thread suma en `local_sum`, que és seva: no cal cap sincronització.
+En acabar, afegeix el seu resultat a `sum` amb **un** `atomic` (o un `critical`, si l'operació no fos simple).
+
+Passes de $N$ operacions atòmiques a $P$, una per thread.
+</Justificacio>
+</Omple>
+
+<Tria titol="On declares local_sum?">
+A la reducció manual, on has de declarar `local_sum`?
+
+<Opcio bona>
+Dins del `parallel`, perquè cada thread en tingui una.
+</Opcio>
+
+<Opcio>
+Fora del `parallel`, abans de crear el team.
+
+<Explicacio>
+El que es declara fora del `parallel` és `shared`.
+Si `local_sum` fos compartida, els threads hi sumarien tots alhora. Seria encara local?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No importa on: el resultat és el mateix.
+
+<Explicacio>
+Recorda les regles per defecte del capítol de privacitat.
+Una variable declarada fora i una declarada dins del `parallel`, tenen el mateix àmbit?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Declarada **dins** del `parallel`, `local_sum` és `private`: cada thread hi suma sense trepitjar ningú.
+
+Si la declares fora, és `shared`: tots els threads sumarien a la mateixa variable, sense protecció, i tornaries a tenir la data race que volies evitar.
+</Justificacio>
+</Tria>

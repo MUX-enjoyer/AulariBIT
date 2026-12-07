@@ -1,0 +1,79 @@
+% fig-UMA-coherence-bits.tex — Diagrama UMA amb bits de coherència
+% Estil similar a fig-Snoop_vs_Directory
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth, node distance=1.2cm,
+    core/.style={draw, thick, rounded corners=4pt, fill=lightblue,
+      minimum width=2.4cm, minimum height=1cm,
+      font=\small\bfseries, text=codeblue},
+    cache/.style={draw, thick, fill=lightblue!25, rounded corners=2pt,
+      minimum width=1.7cm, minimum height=0.6cm,
+      font=\scriptsize\bfseries, text=codeblue},
+    bits/.style={draw, thick, fill=black!8, rounded corners=1pt,
+      minimum width=0.5cm, minimum height=0.6cm,
+      font=\tiny\ttfamily\bfseries, text=black!60},
+    busbar/.style={draw, very thick, color=accentblue, fill=accentblue!12,
+      minimum width=10cm, minimum height=0.55cm, rounded corners=2pt,
+      font=\bfseries\small, text=accentblue},
+    mem/.style={draw, thick, rounded corners=4pt, fill=lightgreen,
+      minimum width=3.5cm, minimum height=1.2cm,
+      font=\small\bfseries, text=accentgreen!80!black},
+    conn/.style={thick, color=codeblue!60},
+  ]
+
+  % ---- Cores (centrats sobre caché + bits) ----
+  \node[core] (c0) at (-2.55, 4.2) {Core 0};
+  \node[core] (c1) at (3.2, 4.2) {Core 1};
+
+  % ---- Cachés + bits de coherència ----
+  % Cache 0
+  \node[cache] (cc0) at (-2.55, 3) {Caché 0};
+  \node[bits, left=-0.4pt of cc0] (b0) {2b};
+
+  % Cache 1
+  \node[bits] (b1) at (2.1, 3) {2b};
+  \node[cache, right=-0.4pt of b1] (cc1) {Caché 1};
+
+  % ---- Fletxes core -> cache (doble, centrades) ----
+  \draw[conn, ->] ([xshift=-2pt]c0.south) -- ([xshift=-2pt]cc0.north);
+  \draw[conn, <-] ([xshift=2pt]c0.south) -- ([xshift=2pt]cc0.north);
+
+  \draw[conn, ->] ([xshift=-2pt]c1.south) -- ([xshift=-2pt]cc1.north);
+  \draw[conn, <-] ([xshift=2pt]c1.south) -- ([xshift=2pt]cc1.north);
+
+  % ---- Indicadors bits coherència ----
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, black!40]
+    ([yshift=-2pt]b0.south west) -- ([yshift=-2pt]b0.south east)
+    node[midway, below=4pt, font=\tiny, text=black!50, align=center]
+    {Bits de\\coherència};
+
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, thick, black!40]
+    ([yshift=-2pt]b1.south west) -- ([yshift=-2pt]b1.south east)
+    node[midway, below=4pt, font=\tiny, text=black!50, align=center]
+    {Bits de\\coherència};
+
+  % ---- Bus ----
+  \node[busbar] (bus) at (0, 1.1) {Bus compartit (broadcast)};
+
+  % ---- Connexions cache -> bus (doble fletxa, juntes, centrades) ----
+  \draw[conn, ->] ([xshift=-2pt]cc0.south) -- ([xshift=-2pt]cc0.south |- bus.north);
+  \draw[conn, <-] ([xshift=2pt]cc0.south) -- ([xshift=2pt]cc0.south |- bus.north);
+
+  \draw[conn, ->] ([xshift=-2pt]cc1.south) -- ([xshift=-2pt]cc1.south |- bus.north);
+  \draw[conn, <-] ([xshift=2pt]cc1.south) -- ([xshift=2pt]cc1.south |- bus.north);
+
+  % ---- Memòria ----
+  \node[mem] (memS) at (0, -0.4) {Memòria principal};
+
+  \draw[conn, ->] ([xshift=-2pt]bus.south) -- ([xshift=-2pt]memS.north);
+  \draw[conn, <-] ([xshift=2pt]bus.south) -- ([xshift=2pt]memS.north);
+
+  % ---- Nota ----
+  \node[font=\scriptsize\itshape, text=black!50, align=center] at (0, -1.5)
+    {En UMA amb snooping, la memòria \textbf{no} necessita bits de coherència:\\cada caché gestiona els seus propis bits (estat distribuït).};
+
+\end{tikzpicture}
+\caption*{Sistema UMA: cada línia de caché porta 2--3 bits de coherència (en gris) que indiquen el seu estat (M/S/I o variants). El cost total és: $\frac{\text{mida caché}}{\text{mida línia}} \times \text{bits per línia}$.}
+\label{fig:uma-coherence-bits}
+\end{figure}

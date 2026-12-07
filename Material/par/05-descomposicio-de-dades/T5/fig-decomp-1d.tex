@@ -1,0 +1,92 @@
+% fig-decomp-1d.tex — Comparació Block / Cyclic / Block-Cyclic (1D vector)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.588cm, y=1.26cm,
+  font=\small,
+]
+
+\def\N{16}  % elements
+\def\elh{0.55} % element height
+
+% Colors per processador
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+
+
+% === BLOCK ===
+\node[anchor=east, font=\bfseries, overlay] at (-0.5, 0) {Block};
+% Fills
+\foreach \i in {0,...,3}   { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {4,...,7}   { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {8,...,11}  { \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {12,...,15} { \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+% Vertical gridlines only
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+% Labels amb braces
+\draw[decorate, decoration={brace, amplitude=3pt}] (0, \elh/2+0.08) -- (4, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P0};
+\draw[decorate, decoration={brace, amplitude=3pt}] (4, \elh/2+0.08) -- (8, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P1};
+\draw[decorate, decoration={brace, amplitude=3pt}] (8, \elh/2+0.08) -- (12, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P2};
+\draw[decorate, decoration={brace, amplitude=3pt}] (12, \elh/2+0.08) -- (16, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P3};
+
+% === CYCLIC ===
+\def\yoff{-1.7}
+\node[anchor=east, font=\bfseries] at (-0.5, \yoff) {Cyclic};
+% Fills
+\foreach \i in {0,...,15} {
+  \pgfmathtruncatemacro{\proc}{mod(\i,4)}
+  \ifnum\proc=0 \fill[P0col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2);\fi
+  \ifnum\proc=1 \fill[P1col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2);\fi
+  \ifnum\proc=2 \fill[P2col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2);\fi
+  \ifnum\proc=3 \fill[P3col] (\i, \yoff-\elh/2) rectangle (\i+1, \yoff+\elh/2);\fi
+}
+% Vertical gridlines only
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, \yoff-\elh/2) -- (\x, \yoff+\elh/2);
+}
+\draw[black!70, semithick] (0,\yoff-\elh/2) -- (\N,\yoff-\elh/2);
+\draw[black!70, semithick] (0,\yoff+\elh/2) -- (\N,\yoff+\elh/2);
+% Pattern labels dins cada cel·la
+\foreach \i in {0,4,8,12}  { \node[font=\scriptsize] at (\i+0.5, \yoff+0.5) {P0}; }
+\foreach \i in {1,5,9,13}  { \node[font=\scriptsize] at (\i+0.5, \yoff+0.5) {P1}; }
+\foreach \i in {2,6,10,14} { \node[font=\scriptsize] at (\i+0.5, \yoff+0.5) {P2}; }
+\foreach \i in {3,7,11,15} { \node[font=\scriptsize] at (\i+0.5, \yoff+0.5) {P3}; }
+
+% === BLOCK-CYCLIC (BS=2) ===
+\def\yoffc{-3.4}
+\node[anchor=east, font=\bfseries] at (-0.5, \yoffc) {\shortstack{Block-Cyclic}};
+% Fills
+\foreach \b/\col in {0/P0col,2/P1col,4/P2col,6/P3col,8/P0col,10/P1col,12/P2col,14/P3col} {
+  \pgfmathtruncatemacro{\bEnd}{\b+1}
+  \fill[\col] (\b, \yoffc-\elh/2) rectangle (\bEnd+1, \yoffc+\elh/2);
+}
+% Vertical gridlines only
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, \yoffc-\elh/2) -- (\x, \yoffc+\elh/2);
+}
+\draw[black!70, semithick] (0,\yoffc-\elh/2) -- (\N,\yoffc-\elh/2);
+\draw[black!70, semithick] (0,\yoffc+\elh/2) -- (\N,\yoffc+\elh/2);
+% Processor braces per cada bloc BS=2
+\foreach \b/\lab in {0/P0,2/P1,4/P2,6/P3,8/P0,10/P1,12/P2,14/P3} {
+  \pgfmathtruncatemacro{\bEnd}{\b+2}
+  \draw[decorate, decoration={brace, amplitude=2pt}]
+    (\b, \yoffc+\elh/2+0.08) -- (\bEnd, \yoffc+\elh/2+0.08)
+    node[midway, above, yshift=1pt, font=\scriptsize] {\lab};
+}
+% BS annotation
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}] (0, \yoffc-\elh/2-0.15) -- (2, \yoffc-\elh/2-0.15)
+  node[midway, below, yshift=-3pt, font=\footnotesize] {BS=2};
+
+\end{tikzpicture}
+\label{fig:decomp-1d}
+\end{figure}

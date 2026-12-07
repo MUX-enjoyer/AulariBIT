@@ -1,0 +1,86 @@
+% fig-block-residu-repartit.tex — Residu repartit entre els primers threads
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.672cm, y=1.26cm,
+  font=\small,
+]
+
+\def\N{14}
+\def\elh{0.55}
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{P4col}{HTML}{D1C4E9}
+
+% rem=4: P0..P3 fan BS+1=3 iters, P4 fa BS=2
+% Base elements (BS=2 per thread)
+\foreach \i in {0,1}       { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {3,4}       { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {6,7}       { \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {9,10}      { \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {12,13}     { \fill[P4col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+
+% Extra +1 elements (ratllats): positions 2, 5, 8, 11
+% P0 extra (pos 2)
+\fill[P0col] (2, -\elh/2) rectangle (3, \elh/2);
+\begin{scope}
+  \clip (2, -\elh/2) rectangle (3, \elh/2);
+  \foreach \d in {-0.6,-0.4,...,1.2} {
+    \draw[P0col!40!black, thin] (2+\d, -\elh/2) -- (2+\d+0.6, \elh/2);
+  }
+\end{scope}
+% P1 extra (pos 5)
+\fill[P1col] (5, -\elh/2) rectangle (6, \elh/2);
+\begin{scope}
+  \clip (5, -\elh/2) rectangle (6, \elh/2);
+  \foreach \d in {-0.6,-0.4,...,1.2} {
+    \draw[P1col!40!black, thin] (5+\d, -\elh/2) -- (5+\d+0.6, \elh/2);
+  }
+\end{scope}
+% P2 extra (pos 8)
+\fill[P2col] (8, -\elh/2) rectangle (9, \elh/2);
+\begin{scope}
+  \clip (8, -\elh/2) rectangle (9, \elh/2);
+  \foreach \d in {-0.6,-0.4,...,1.2} {
+    \draw[P2col!40!black, thin] (8+\d, -\elh/2) -- (8+\d+0.6, \elh/2);
+  }
+\end{scope}
+% P3 extra (pos 11)
+\fill[P3col] (11, -\elh/2) rectangle (12, \elh/2);
+\begin{scope}
+  \clip (11, -\elh/2) rectangle (12, \elh/2);
+  \foreach \d in {-0.6,-0.4,...,1.2} {
+    \draw[P3col!40!black, thin] (11+\d, -\elh/2) -- (11+\d+0.6, \elh/2);
+  }
+\end{scope}
+
+% Grid (on top of everything)
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+
+% Braces
+\draw[decorate, decoration={brace, amplitude=3pt}] (0, \elh/2+0.08) -- (3, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P0: 3};
+\draw[decorate, decoration={brace, amplitude=3pt}] (3, \elh/2+0.08) -- (6, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P1: 3};
+\draw[decorate, decoration={brace, amplitude=3pt}] (6, \elh/2+0.08) -- (9, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P2: 3};
+\draw[decorate, decoration={brace, amplitude=3pt}] (9, \elh/2+0.08) -- (12, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P3: 3};
+\draw[decorate, decoration={brace, amplitude=3pt}] (12, \elh/2+0.08) -- (14, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P4: 2};
+
+% Annotation
+\node[font=\small, accentgreen, anchor=west, overlay] at (\N+0.5, 0)
+  {desbalanceig = 1};
+
+\end{tikzpicture}
+\caption*{Els $res$ (4) primers threads fan $BS+1$ (3) iteracions i la resta fa $BS$ (2), aconseguint desbalanceig=1}
+\label{fig:block-residu-repartit}
+\end{figure}

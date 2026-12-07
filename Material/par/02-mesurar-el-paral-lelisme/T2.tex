@@ -1,0 +1,270 @@
+\section{\texorpdfstring{Mesurar el para\lgem{}elisme}{Mesurar el paral·lelisme}}
+
+\subsection{Construcció d'un Task Dependence Graph (TDG)}
+Quan representem les tasques del nostre programa com a \textbf{nodes} i les dependències de dades
+entre tasques com a \textbf{arestes}, obtenim un \textbf{Task Dependence Graph (TDG)}.
+
+\begin{center}
+\begin{minipage}[t]{0.62\linewidth}
+\vspace{0.75em}
+\begin{itemize}
+  \item Cada \textbf{node} representa una tasca.
+  \item Les tasques indiquen el \textbf{temps d'execució}.\\ El temps de cada node ens ajudarà a detectar \textbf{colls d'ampolla} i a fer una millor repartició de la càrrega de treball.
+  \item Les \textbf{arestes} indiquen \textbf{dependències de dades}.
+  \\Una tasca no pot començar fins que les tasques predecessores han acabat.
+  \item Cada CPU només pot executar \textbf{una tasca} alhora.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.35\linewidth}
+\vspace{0pt}
+\centering
+\input{T2/TDG-Exemple}
+\captionof*{figure}{Exemple d'un TDG}
+\end{minipage}
+\end{center}
+
+Un cop construït el TDG, el podem utilitzar per analitzar fàcilment l'estratègia de para\lgem{}elització:
+
+\begin{center}
+\begin{minipage}[t]{0.62\linewidth}
+\vspace{0pt}
+\begin{description}
+  \vspace{1.75em}
+
+  \item[$T_P:$]temps d'execució si usem $P$ processadors.\\(respectant dependències)
+  
+  \item[$T_1:$] temps d'execució seqüencial.
+  \\Per calcular-lo sumem els temps d'execució de \textbf{totes} les tasques.
+  
+  \item[$T_{\infty}:$] temps d'execució \underline{mínim} que podem aconseguir amb aquesta estratègia.
+  Per calcular-lo mirarem la durada del \textbf{camí crític} del TDG.
+\end{description}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.35\linewidth}
+\vspace{0pt}
+\centering
+\input{T2/TDG-CamiCritic}
+\captionof*{figure}{Camí crític}
+\end{minipage}
+\end{center}
+
+\textbf{Para\lgem{}elisme ideal/màxim}: $\dfrac{T_1}{T_{\infty}}$ Major speedUp que podem obtenir amb aquesta estratègia.
+
+$P_{\min}$: És el nombre \underline{mínim} de processadors necessaris per assolir el \textbf{para\lgem{}elisme ideal} (\emph{és a dir}, executar el programa en $T_{\infty}$)
+
+
+\begin{center}
+\begin{minipage}[t]{0.48\linewidth}
+\vspace{0pt}
+Per trobar $P_{\min}$, distribueix les tasques en una línia de temps entre varis processadors:
+\vspace{1em}
+\begin{enumerate}
+  \item Assigna el \textbf{camí crític} a un processador (fixa el temps mínim possible, $T_{\infty}$).
+  \item Reparteix la resta de tasques en altres processadors, respectant dependències i sense excedir $T_{\infty}$.
+  \item Si no hi caben, incrementa $P$ i repeteix. Si en canvi pots compactar tasques i alliberar algun processador decrementa $P$.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\vspace{0pt}
+\resizebox{\linewidth}{!}{\input{T2/Planificador-P3}}
+\captionof*{figure}{Planificador de 3 Processadors}
+\end{minipage}
+\end{center}
+
+Quan totes les tasques caben dins $T_{\infty}$, el valor de $P$ és $P_{\min}$.
+
+\subsection{\texorpdfstring{Fracció para\lgem{}elitzable i llei d'Amdahl}{Fracció paral·lelitzable i llei d'Amdahl}}
+Separarem el temps d'execució en dues parts:
+\[
+T_{\text{seq}}:\ \text{temps no para\lgem{}elitzable (seqüencial)}
+\qquad\qquad
+T_{\text{par}}:\ \text{temps para\lgem{}elitzable}
+\]
+\[
+T = T_{\text{seq}} + T_{\text{par}}.
+\]
+
+Definim la fracció para\lgem{}elitzable del programa com:
+\[
+\varphi=\frac{T_{\text{par}}}{T_1}
+\qquad\Rightarrow\qquad
+1-\varphi=\frac{T_{\text{seq}}}{T_1}.
+\]
+Intuïtivament, $\varphi$ mesura quina part del codi \emph{podria} beneficiar-se del para\lgem{}elisme.\\
+$1-\varphi$ en canvi ens expressa quina fracció del programa ens frena d'obtenir un millor rendiment.
+
+\textbf{Model ideal amb $P$ processadors:}
+Si suposem un repartiment perfecte de la part para\lgem{}elitzable (sense desbalanceig ni costos addicionals):
+
+\begin{equation*}
+T_P = T_{\text{seq}} + \frac{T_{\text{par}}}{P}
+     = (1-\varphi)\,T_1 + \varphi\,\frac{T_1}{P}.
+\end{equation*}
+
+\begin{figure}[h]
+  \centering
+  \input{T2/Amdahl-Temps}
+\end{figure}
+
+\textbf{Llei d'Amdahl:} El guany del para\lgem{}elisme està limitat per la part \textbf{seqüencial} del programa:
+
+\begin{itemize}
+  \item Si $\varphi$ és gran (quasi tot és para\lgem{}elitzable), podem obtenir speedups elevats, però sempre acotats per $1-\varphi$.
+  \item Si $\varphi$ és petita (part seqüencial gran), encara que augmentem molt $P$, el speedup quedarà limitat.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \input{T2/Amdahl-Limit}
+  \label{fig:amdahl-temps2}
+\end{figure}
+
+\textbf{Idea clau:} per millorar el rendiment, sovint és més rendible reduir $T_{\text{seq}}$ (o augmentar $\varphi$ fent més gran $T_{par}$) que no pas afegir processadors indefinidament. Ja que per molts processadors que tinguem si no tenen tasques a executar no serviran de res.
+
+\newpage
+
+\subsection{Scalability}
+L'\textbf{escalabilitat} (o \textit{scalability}) és la capacitat d'un programa de seguir millorant el seu rendiment en augmentar els recursos. Mesurarem com varia l'\textit{speedup} $S_P=\frac{T_1}{T_P}$ quan augmentem el nombre de processadors.
+
+\begin{enumerate}[label=\alph*)]
+    \item \textbf{Strong scalability:} en aquest model mantenim \textbf{fixa} la mida del problema i busquem disminuir $T_P$ incrementant $P$. Com més proper estigui el speedup a l'ideal $S_P=P$, millor \textbf{strong scalability} tindrà la nostra estratègia.
+    \item \textbf{Weak scalability:} aquí no busquem reduir el temps d'execució, sinó mantenir-lo mentre augmentem la mida del problema proporcionalment a $P$. En el gràfic, l'ideal és mantenir-se a \textbf{1}. Com més a prop d'1 es mantingui la corba, millor \textbf{weak scalability}.
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\linewidth}{!}{\input{T2/Scalability-StrongWeak}}
+  \label{fig:scalability}
+\end{figure}
+
+En \textbf{strong scaling}, el programa A manté un comportament proper a l'ideal, mentre que el programa B es veu que es comença a estancar a partir de 32 processadors (limitacions per part seqüencial i/o overheads), reduint el guany per afegir més processadors.
+
+En \textbf{weak scaling}, s'observa com l'overhead de comunicació i sincronització augmenta amb $P$, fent que el l'eficiència es degradi progressivament en el programa D mentre el programa C es manté més a prop de l'ideal.
+
+\textbf{Llei de Gustafson:} Encara que la strong scalability sigui dolenta (i, per tant, una part important no sigui para\lgem{}elitzable), podem aplicar la llei de Gustafson, que contradiu la llei d'Amdahl. Augmentar la mida del problema, per fer crèixer la part para\lgem{}elitzable, i així poder treure profit de la weak scalability.
+
+\begin{figure}[h]
+  \centering
+  \input{T2/Weak-Gustafson}
+\end{figure}
+
+Al quadriplicar la mida del problema i usar $P=4$ processadors, cada processador realitza la mateixa feina que l'únic processador original, mantenint $T_P \approx T_1$.
+
+\newpage
+\subsection{Overheads}
+Para\lgem{}elitzar un programa no és perfecte. Fins i tot si un codi és totalment para\lgem{}elitzable, en executar-lo sobre $P$ processadors no obtindrem $T_1/P$:
+
+\begin{center}
+\Large$T_P \neq \frac{T_1}{P}
+\qquad \Rightarrow\qquad
+T_P = \frac{T_1}{P} + T_{\text{overheads}}$
+\end{center}
+
+Els \textbf{overheads} són costos addicionals que apareixen per coordinar l'execució en para\lgem{}el.
+\begin{itemize}
+    \item \textbf{Gestió de threads i tasques:} El simple fet de para\lgem{}elitzar un programa implica crear i mantenir threads i gestionar tasques (encuar, planificar, repartir i sincronitzar...). Aquesta feina es fa en temps d'execució i consumeix temps de CPU, de manera que es dedica a fer gestions i no a càlcul útil del programa.
+    \item \textbf{Accés a recursos compartits:} com hem vist abans, en para\lgem{}elitzar poden aparèixer problemes de concurrència (secció~\ref{problemes-concurrencia}). Per evitar-los, sovint cal protegir les dades compartides amb mecanismes de sincronització (veure secció~\ref{proteccio-concurrencia}), fent que un thread hagi d'esperar que un altre acabi d'utilitzar la dada, perdent temps de comput.
+    \item \textbf{Load imbalance:} Sovint alguns processadors acaben les tasques que tenen assignades abans que d'altres. Quan volen continuar, poden quedar-se inactius perquè no hi ha cap tasca disponible: o bé perquè la resta de feina encara està en execució en altres CPUs, o bé perquè cal esperar que es resolguin dependències abans de poder iniciar la següent tasca.
+    \item \textbf{Altres pèrdues:} jerarquia de memòria, replicació de càlculs, enviaments de dades, etc.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \input{T2/Overheads-planificador}
+\end{figure}
+
+Podem veure diversos \textbf{overheads} que fan créixer $T_P$ respecte l'ideal:
+\begin{itemize}
+    \item \textbf{Gestió} (groc): petits trams al crear cada thread i també abans de crear cada tasca.
+    \item \textbf{Espera per dependències} (\textit{wait dep}, rosa): al principi, P1 i P2 esperen fins que acaba $A$; més endavant, tornen a esperar fins que $D$ es resol (\emph{dep resolta}) per poder executar $E$ i $F$.
+    \item \textbf{Accés a recurs compartit} entre $B$ i $C$ (trams $R$): les barres de $B$ i $C$ apareixen fragmentades perquè alternen càlcul amb seccions d'accés exclusiu, i això fa que s'esperin quan el recurs és ocupat per l'altra tasca.
+    \item \textbf{\textit{Idleness}} (gris): després d'acabar $C$, P2 queda inactiu fins al final perquè no té cap tasca disponible a executar, és un exemple de temps perdut per desbalanceig de càrrega.
+\end{itemize}
+
+Cal anar amb molt de compte: com més augmentem el nombre de tasques i el nombre de processadors, més grans poden esdevenir els costos d'overhead. Pot arribar a passar que el programa dediqui més temps a crear i gestionar tasques que a executar-les. Amb certes estratègies, utilitzar més processadors i crear més tasques, \textbf{no sempre} equival a millor rendiment.
+
+\newpage
+\subsection{Granularitat}
+Un cop hem identificat una part del programa que podem para\lgem{}elitzar, el pas següent és decidir en \textbf{quantes tasques} la dividim (granularitat).  
+Aquesta decisió afecta directament el rendiment, perquè l'eficiència depèn del speedup i del nombre de processadors:
+\[
+E_P=\frac{S_P}{P}.
+\]
+
+\begin{itemize}
+  \item \textbf{Granularitat gruixuda $\rightarrow$ tasques grans.}\\
+  Si les tasques són molt grans, n’hi haurà poques i cadascuna tindrà molta càrrega de treball. Això redueix el cost de gestió (menys tasques a crear i planificar), però incrementa el risc de \textbf{load imbalance}: si una tasca és significativament més llarga, fixa el $T_P$ i la resta de processadors poden quedar-se inactius (\textit{idleness}) fins que acabi.
+  \begin{figure}[h]
+  \centering
+  \input{T2/Granularitat-Gruixuda}
+    \caption*{$T_P$ queda determinat per la tasca més llarga: els processadors que acaben abans no poden contribuir i es queden esperant (\textit{idleness}).}
+    \label{fig:gran-gruixuda}
+\end{figure}
+
+  \item \textbf{Granularitat fina $\rightarrow$ tasques petites.}\\
+  Si fem les tasques molt petites, n'hi haurà moltes i per tant la feina quedarà molt més repartida. Quan un thread acaba, pot continuar amb una altra tasca disponible, reduint el desbalanceig i l'\textit{idleness}, però pagant un cost addicional que en crear i planificar moltes tasques, creixen els \textbf{overheads de gestió}.
+\begin{figure}[h]
+  \centering
+  \input{T2/Granularitat-Fina}
+    \caption*{Repartiment més homogeni i amb menys \textit{idleness}, però amb un cost de gestió més gran, degut als trams d'overhead (groc) per la creació de tasques.}
+    \label{fig:gran-fina}
+\end{figure}
+\end{itemize}
+
+\textbf{Idea clau:} Cal trobar un \underline{compromís}: les tasques han de ser prou petites perquè tots els threads es puguin repartir la càrrega de treball, però amb tasques prou grans per mantenir els costos d'overheads sota control.
+
+\newpage
+\subsection{Memòria distribuïda i cost de compartir dades}
+En un mateix procés, tots els \textit{threads} comparteixen el mateix espai d'adreces (memòria compartida). Tot i això, a nivell de maquinari cada processador $P_i$ té la seva pròpia memòria/caches i les dades no sempre són \textbf{locals} al nucli on s'executa el thread. Quan cal accedir a dades que no estan disponibles localment, s'han de transferir i això té un cost.
+
+{\Large\[
+t_\text{exe}=t_\text{comput}+t_\text{transferencies}
+\]}
+
+\subsubsection*{Model simplificat:}
+Considerem un model senzill on cada processador $P_i$ té la seva pròpia memòria i tots estan interconnectats mitjançant una xarxa d'interconnexió:
+\begin{itemize}
+  \item \textbf{Accés local:} els processadors accedeixen a dades locals (a la seva pròpia memòria) amb instruccions normals de \textit{load/store}. En aquest model idealitzat, aquests accessos locals tenen cost $0$.
+  \item \textbf{Accés remot:} si un processador necessita dades que estan a la memòria d'un altre, utilitza un model de \textit{message passing}: el processador \textbf{demana} les dades i l'altre processador les \textbf{serveix}. En aquesta assignatura assumirem un temps d'accés remot que seguirà un model lineal:
+{\Large\[
+t_{\text{accés}} = t_s + m\cdot t_w
+\]}
+$t_s$ és el cost fix de preparar la comunicació (\textit{startup})\\
+$m\cdot t_w$ és el cost de transferència (enviar $m$ bytes amb cost temporal $t_w$ per byte).
+
+\end{itemize}
+
+\textbf{Simplificacions del model:}
+Per fer un model més tractable, també assumirem que:
+\begin{enumerate}[label=\alph*)]
+  \item En un instant, un processador $P_i$ només pot fer \textbf{un} accés remot a un altre $P_j$,
+  \item En un instant, un processador $P_i$ només pot \textbf{servir} \textbf{un} accés remot d'un altre $P_k$,
+  \item Ambdues accions poden passar simultàniament: $P_i \rightarrow P_j$ i $P_i \leftarrow P_k$.
+\end{enumerate}
+
+\begin{figure}[h]
+  \centering
+    \input{T2/DistributedMemory}
+\end{figure}
+
+\vspace{2em}
+
+\textit{Aquestes hipòtesis no descriuen tots els detalls del maquinari real, però són suficients per raonar sobre com el cost de compartir dades i la sincronització poden limitar l'escalabilitat.}
+
+\newpage
+\subsection{\texorpdfstring{Consolidació T2 --- Mesurar el para\lgem{}elisme}{Consolidació T2 --- Mesurar el paral·lelisme}}
+Del tema 2 hauries de saber:
+\begin{itemize}
+  \item Construir un TDG a partir d'un codi.
+  \item Calcular $T_1$, $T_{\infty}$, $T_1/T_{\infty}$ (para\lgem{}elisme ideal), $P_{\min}$ i $T_P$.
+  \item Conèixer la \textbf{llei d'Amdahl i Gustafson} i el para\lgem{}elisme potencial.
+  \item Conèixer \textbf{strong} i \textbf{weak} scalability a partir de l'speedup.
+  \item Conèixer els diferents \textbf{overheads} que pot provocar el programa.
+  \item \textbf{Granularitat} de tasques vs nombre de tasques:
+  \begin{itemize}
+    \item Granularitat gruixuda $\rightarrow$ load imbalance.
+    \item Granularitat fina $\rightarrow$ overheads.
+  \end{itemize}
+  \item Saber calcular el temps de comunicació de dades entre processadors.
+\end{itemize}

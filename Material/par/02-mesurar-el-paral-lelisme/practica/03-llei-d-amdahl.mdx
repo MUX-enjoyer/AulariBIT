@@ -1,0 +1,217 @@
+---
+titol: "Fracció paral·lelitzable i llei d'Amdahl"
+numero: 3
+resum: "Comprova que saps calcular la fracció paral·lelitzable, que la part seqüencial no s'encongeix amb $P$ i que per això el speedup té un sostre, $1/(1-\\varphi)$."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quina part es pot paral·lelitzar?" resposta="0.8">
+Un programa tarda $T_1 = 10$ s.
+D'aquests, 2 s són d'una part que no es pot paral·lelitzar, i 8 s, d'una que sí.
+
+Quant val la fracció paral·lelitzable $\varphi$?
+
+<Explicacio valor="0.2">
+Això és $1 - \varphi$: la part **seqüencial**.
+$\varphi$ és la part que es pot repartir.
+</Explicacio>
+
+<Explicacio valor="8">
+8 s és $T_{par}$, un temps. $\varphi$ és una fracció de $T_1$: un número entre 0 i 1.
+</Explicacio>
+
+<Explicacio valor="4">
+Has comparat les dues parts entre elles.
+$\varphi$ compara la part paral·lelitzable amb el **total**.
+</Explicacio>
+
+<Explicacio>
+Parteix de $\varphi = T_{par} / T_1$.
+</Explicacio>
+
+<Justificacio>
+$$
+\varphi = \frac{T_{par}}{T_1} = \frac{8}{10} = 0{,}8
+$$
+
+El 80% del temps del programa es pot repartir entre processadors.
+L'altre 20%, $1 - \varphi = 0{,}2$, és el que et frenarà.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Amb 4 processadors" resposta="4">
+Un programa té 2 s seqüencials i 8 s paral·lelitzables ($T_1 = 10$ s).
+Suposa un repartiment perfecte de la part paral·lelitzable.
+
+Quant tarda amb 4 processadors?
+
+<Explicacio valor="2.5">
+Has repartit els 10 s entre els 4 processadors.
+Però 2 s d'aquests no es poden repartir: els ha de fer un sol processador igualment.
+</Explicacio>
+
+<Explicacio valor="2">
+Has repartit bé la part paral·lela (8 / 4 = 2), però t'has deixat la seqüencial.
+</Explicacio>
+
+<Explicacio valor="8.5">
+Has repartit la part que **no** es pot paral·lelitzar. Quina de les dues s'encongeix amb $P$?
+</Explicacio>
+
+<Explicacio>
+Parteix de $T_P = T_{seq} + T_{par} / P$.
+</Explicacio>
+
+<Justificacio>
+La part seqüencial no s'encongeix; la paral·lelitzable es reparteix entre els 4:
+
+$$
+T_4 = T_{seq} + \frac{T_{par}}{4} = 2 + \frac{8}{4} = 4 \text{ s}
+$$
+
+<DibuixCronograma files={['P = 1', 'P = 4']} fins={10} trams={[{ f: 0, de: 0, a: 2, text: 'seq', tipus: 'ressalt' }, { f: 0, de: 2, a: 10, text: 'Tpar', tipus: 't1' }, { f: 1, de: 0, a: 2, text: 'seq', tipus: 'ressalt' }, { f: 1, de: 2, a: 4, text: 'Tpar/4', tipus: 't1' }]} peu="La part seqüencial (corall) fa el mateix amb 1 processador que amb 4. Només s'encongeix la paral·lelitzable." />
+
+El speedup és $S_4 = 10 / 4 = 2{,}5$: lluny dels 4 de l'ideal.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Doblar els processadors" resposta="1">
+Un programa té 2 s seqüencials i 8 s paral·lelitzables:
+
+| $P$ | $T_P$ |
+|---|---|
+| 1 | 10 s |
+| 2 | 6 s |
+| 4 | 4 s |
+| 8 | ? |
+
+Passar d'1 a 2 processadors fa guanyar 4 s.
+Quants segons guanyes en passar de 4 a 8?
+
+<Explicacio valor="2">
+Passar de 2 a 4 fa guanyar 2 s. Calcula $T_8$ i compara'l amb els 4 s de $T_4$.
+</Explicacio>
+
+<Explicacio valor="4">
+Doblar els processadors no fa guanyar sempre el mateix.
+Calcula $T_8 = T_{seq} + T_{par}/8$.
+</Explicacio>
+
+<Explicacio valor="3">
+3 s és $T_8$, el que tarda. La pregunta és quant **guanyes** respecte de $T_4$.
+</Explicacio>
+
+<Explicacio>
+Calcula $T_8 = 2 + 8/8$ i resta'l de $T_4 = 4$.
+</Explicacio>
+
+<Justificacio>
+$$
+T_8 = 2 + \frac{8}{8} = 3 \text{ s} \qquad\Rightarrow\qquad T_4 - T_8 = 4 - 3 = 1 \text{ s}
+$$
+
+Cada cop que dobles els processadors, guanyes la meitat que l'anterior: 4 s, 2 s, 1 s…
+Només s'encongeix la part paral·lela, que cada cop és més petita.
+Els 2 s seqüencials hi són sempre.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Amb infinits processadors">
+Un programa tarda $T_1 = 10$ s: 2 s són seqüencials i 8 s, paral·lelitzables ($\varphi = 0{,}8$).
+Si tinguessis tants processadors com vulguis, quin seria el speedup?
+
+<Opcio bona>
+5
+</Opcio>
+
+<Opcio>
+Infinit: amb infinits processadors, la part paral·lela tarda 0.
+
+<Explicacio>
+La part paral·lela sí que tendeix a 0. Però la seqüencial?
+Quant tarda el programa, com a mínim?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+1,25
+
+<Explicacio>
+Has fet $1/\varphi$. El sostre el posa la part que **no** es pot paral·lelitzar.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+10
+
+<Explicacio>
+10 s és $T_1$, un temps. El speedup compara $T_1$ amb el temps que queda amb infinits processadors.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb infinits processadors, la part paral·lela tendeix a 0, però els 2 s seqüencials hi continuen:
+
+$$
+S_\infty = \frac{T_1}{T_{seq}} = \frac{10}{2} = 5 \qquad\text{o, el que és el mateix,}\qquad S_\infty = \frac{1}{1-\varphi} = \frac{1}{0{,}2} = 5
+$$
+
+Aquesta és la **llei d'Amdahl**: per molts processadors que hi posis, la part seqüencial et posa un sostre.
+</Justificacio>
+</Tria>
+
+<Tria titol="On hi guanyes més?">
+Un programa té 2 s seqüencials i 8 s paral·lelitzables. Amb 8 processadors tarda $T_8 = 2 + 8/8 = 3$ s.
+Pots fer una de les dues coses:
+
+- Passar a 16 processadors.
+- Reescriure la part seqüencial perquè tardi 1 s en lloc de 2, i quedar-te amb 8 processadors.
+
+Quina fa anar més de pressa el programa?
+
+<Opcio bona>
+Retallar la part seqüencial.
+</Opcio>
+
+<Opcio>
+Passar a 16 processadors: amb el doble de processadors, el doble de speedup.
+
+<Explicacio>
+Això només passaria si tot el programa fos paral·lelitzable.
+Calcula $T_{16}$: quina part s'encongeix?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Les dues igual: totes dues fan guanyar 1 s.
+
+<Explicacio>
+Retallar la part seqüencial sí que treu 1 s.
+Però doblar els processadors, quant fa encongir una part paral·lela que ja només tarda 1 s?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Passar a 16 processadors, perquè la part seqüencial no es pot tocar.
+
+<Explicacio>
+La part seqüencial no es pot **repartir**, però sí que es pot fer més ràpida reescrivint-la.
+I l'enunciat diu que ho pots fer.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Calcula els dos temps:
+
+$$
+\text{16 processadors: } 2 + \frac{8}{16} = 2{,}5 \text{ s} \qquad\qquad \text{part seqüencial a 1 s: } 1 + \frac{8}{8} = 2 \text{ s}
+$$
+
+Doblar els processadors només encongeix la part paral·lela, que ja és petita.
+Retallar la part seqüencial, a més, aixeca el sostre: de $10/2 = 5$ passa a $9/1 = 9$.
+
+Per això, abans d'afegir processadors, sovint val més la pena retallar el tros seqüencial.
+</Justificacio>
+</Tria>

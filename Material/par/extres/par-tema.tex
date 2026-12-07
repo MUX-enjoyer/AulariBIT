@@ -1,0 +1,23 @@
+% !TeX program = xelatex
+% Plantilla d'un sol tema de PAR. No es compila sola: la fa servir el par-tema-N.tex de cada
+% carpeta de tema, que posa el número (\def\NumTema{N}) i deixa el PDF al seu costat.
+\providecommand{\NumTema}{1}
+\input{preambul.tex}
+\hypersetup{pdftitle={PAR · Tema \NumTema: \TitolTema{\NumTema} · AulariBIT}, pdfauthor={\Autor}}
+% Les referències a apartats d'altres temes surten de les etiquetes del PDF sencer, que
+% compila-apunts.py deixa a extres/ com a _par-teoria.aux.
+\IfFileExists{../extres/_par-teoria.aux}{\usepackage{xr}\externaldocument{../extres/_par-teoria}}{}
+
+\begin{document}
+
+\PortadaAulariBIT{Tema \NumTema}{%
+  {\fonttitols\fontsize{26}{31}\selectfont \TitolTema{\NumTema}\par}}
+
+\IndexAulariBIT
+
+% La secció porta el número del tema (T4 i T5 ja el fixen pel seu compte).
+\setcounter{section}{\numexpr\NumTema-1\relax}
+\input{T\NumTema.tex}
+
+\ContraportadaAulariBIT{Tema \NumTema}
+\end{document}

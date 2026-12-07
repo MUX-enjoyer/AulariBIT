@@ -1,0 +1,72 @@
+---
+// Peu de totes les pàgines, amb una icona a cada enllaç. El text de la independència és obligatori.
+// «Fòrum» és el canal general (dubtes, errors, material); «Col·labora» és la crida a ajudar.
+import Icona from './Icona.astro';
+import type { NomIcona } from '../lib/icones';
+
+const enllacos: { href: string; text: string; icona: NomIcona }[] = [
+	{ href: '/projecte', text: 'El projecte', icona: 'info' },
+	{ href: '/forum', text: 'Fòrum', icona: 'forum' },
+	{ href: '/projecte#col-labora', text: 'Col·labora', icona: 'cor' },
+	{ href: '/privacitat', text: 'Privacitat', icona: 'escut' },
+	{ href: '/#qui-ho-fa-possible', text: 'Qui ho fa', icona: 'persona' },
+	{ href: 'https://www.instagram.com/aularibit/', text: 'Instagram', icona: 'instagram' },
+];
+---
+
+<footer class="peu">
+	<div class="contenidor">
+		<nav aria-label="Enllaços del peu">
+			<ul>
+				{
+					enllacos.map((e) => (
+						<li>
+							<a href={e.href}>
+								<Icona nom={e.icona} class="icona-peu" />
+								{e.text}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<p class="independent">AulariBIT és un projecte independent de la FIB i la UPC</p>
+	</div>
+</footer>
+
+<style>
+	.peu {
+		margin-top: 4rem;
+		padding: 2rem 0;
+		border-top: 1.5px solid var(--vora);
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+		text-align: center;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6rem 1.5rem;
+		margin: 0 0 1rem;
+		padding: 0;
+		list-style: none;
+	}
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		text-decoration: none;
+	}
+	a :global(.icona-peu) {
+		width: 1.05rem;
+		height: 1.05rem;
+		stroke-width: 1.9;
+	}
+	a:hover {
+		color: var(--accent-text);
+	}
+	.independent {
+		margin: 0;
+	}
+</style>

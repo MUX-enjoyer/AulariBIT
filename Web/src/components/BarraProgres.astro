@@ -1,0 +1,59 @@
+---
+// Barra de progrés buida: la mostra i l'omple Progres.astro si hi ha sessió.
+// Amb «practiques», també compten les pràctiques fetes (cada una és una peça més del total), i amb
+// «curt» el text és «3/23» en lloc de «3 de 23 llegits».
+interface Props {
+	assignatura?: string;
+	tema?: string;
+	/** Peces en total: els capítols i, si se'n passen, les pràctiques */
+	total: number;
+	/** Les pràctiques que compten: [id, nombre d'exercicis] */
+	practiques?: [string, number][];
+	curt?: boolean;
+}
+const { assignatura, tema, total, practiques, curt = false } = Astro.props;
+---
+
+<div
+	class="progres"
+	data-progres-assignatura={assignatura}
+	data-progres-tema={tema}
+	data-total={total}
+	data-practiques={practiques?.length ? JSON.stringify(practiques) : undefined}
+	data-format={curt ? 'curt' : undefined}
+	hidden
+>
+	<div class="barra" role="presentation"><span></span></div>
+	<span class="text-progres suau"></span>
+</div>
+
+<style>
+	.progres {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 1rem 0;
+		font-size: var(--mida-s);
+	}
+	.progres[hidden] {
+		display: none;
+	}
+	.barra {
+		flex: 1;
+		max-width: 20rem;
+		height: 0.5rem;
+		background: var(--vora);
+	}
+	.barra span {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: var(--corall);
+		transition: width 0.3s;
+	}
+	.text-progres {
+		font-family: var(--font-titol);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+</style>

@@ -1,0 +1,1205 @@
+---
+import Base from '../layouts/Base.astro';
+import TargetaAssignatura from '../components/TargetaAssignatura.astro';
+import Pestanyes from '../components/Pestanyes.astro';
+import ContinuaLlegint from '../components/ContinuaLlegint.astro';
+import Icona from '../components/Icona.astro';
+import DonaDiners from '../components/DonaDiners.astro';
+import { ICONES } from '../lib/icones';
+import TargetaProjecte from '../components/TargetaProjecte.astro';
+import { totesLesAssignatures, nomQuadrimestre, plural, PUBLICADES } from '../lib/contingut';
+
+// Pestanyes de la portada: les assignatures, l'explicació del projecte, qui el fa i com col·laborar.
+// La de «Què és» porta l'isotip (icona null).
+const PESTANYES = [
+	{
+		id: 'assignatures',
+		text: 'Assignatures',
+		icona: '<path class="ombra" d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/>',
+	},
+	{ id: 'que-es', text: 'Què és AulariBIT?', icona: null },
+	{
+		id: 'qui-ho-fa-possible',
+		text: 'Qui ho fa possible?',
+		icona: '<circle class="ombra" cx="12" cy="8" r="3.75"/><path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/>',
+	},
+	{
+		id: 'col-labora',
+		text: 'Col·labora',
+		icona:
+			'<path class="ombra" d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z"/>',
+	},
+];
+
+// A la portada, en gran només les publicades, ordenades per quadrimestre; la resta, a «Properament»
+const totes = (await totesLesAssignatures()).sort(
+	(x, y) => x.entrada.data.quadrimestre - y.entrada.data.quadrimestre,
+);
+const assignatures = totes.filter((a) => PUBLICADES.includes(a.sigla));
+const properes = totes.filter((a) => !PUBLICADES.includes(a.sigla));
+
+// Les quatre xifres de sobre el logo, comptades de tot el contingut
+const capitols = totes.flatMap((a) => a.temes.flatMap((t) => t.capitols));
+const DADES = [
+	{ n: totes.length, text: 'assignatures' },
+	{ n: totes.reduce((s, a) => s + a.temes.length, 0), text: 'temes' },
+	{ n: capitols.length, text: 'capítols' },
+	{ n: Math.round(capitols.reduce((s, c) => s + c.minuts, 0) / 60), text: 'hores de lectura' },
+];
+
+// Capa de text invisible sobre l'imagotip, perquè se'n puguin seleccionar trossos com si fos text.
+// Cada lletra ocupa la seva franja del logo (amplades en unitats del viewBox de l'SVG, 718.137 en total).
+const LLETRES: [string, number][] = [
+	['A', 98], ['u', 66.2], ['l', 28.3], ['a', 66.7], ['r', 49.7], ['i', 26.9], ['B', 78.3],
+	['I', 26.2], ['T', 72.2], ['.', 23.2], ['c', 65.1], ['a', 62.1], ['t', 55.237],
+];
+---
+
+<Base>
+	<section class="heroi">
+		{/* Amb sessió: el capítol per on continuar (amagat si no n'hi ha). Va dins del heroi i se'n menja
+		    l'alçada, perquè no empenyi les pestanyes fora de la pantalla. */}
+		<ContinuaLlegint />
+		<div class="contenidor">
+			<ul class="dades">
+				{
+					DADES.map((d) => (
+						<li>
+							<strong>{d.n}</strong> <span>{d.text}</span>
+						</li>
+					))
+				}
+			</ul>
+			<h1 class="logo-gran">
+				<span class="logo-caixa">
+					<img class="nomes-clar" src="/marca/aularibit-imagotip-clar.svg" alt="AulariBIT" width="718" height="130" />
+					<img class="nomes-fosc" src="/marca/aularibit-imagotip-fosc.svg" alt="AulariBIT" width="718" height="130" />
+					<span class="logo-text" aria-hidden="true"
+						>{LLETRES.map(([l, w]) => <span style={`--w: ${w}`}>{l}</span>)}</span
+					>
+				</span>
+			</h1>
+			<p class="subtitol">
+				Coneixement de <span class="esloga-etiqueta">qualitat,</span><br />en <strong>català</strong> i <span
+					class="subratllat">accessible a tothom</span
+				>.
+			</p>
+		</div>
+	</section>
+
+	<div class="contenidor seccio">
+		<Pestanyes pestanyes={PESTANYES} etiqueta="Portada" />
+
+		<section id="seccio-assignatures" aria-labelledby="assignatures">
+			<div class="graella">
+				{assignatures.map((a) => <TargetaAssignatura assignatura={a} />)}
+			</div>
+			<h2 class="cap-properes">Properament</h2>
+			<div class="properes">
+				{
+					properes.map((a) => (
+						<div class="petita tallat">
+							<span class="sigla-petita">{a.sigla}</span>
+							<span class="etiqueta">{nomQuadrimestre(a.entrada.data.quadrimestre)}</span>
+							<span class="nom">{a.entrada.data.nom}</span>
+							<span class="suau mini">{plural(a.temes.length, 'tema', 'temes')}</span>
+						</div>
+					))
+				}
+			</div>
+			<a class="convida tallat" href="/projecte#col-labora">
+				<span class="insignia tallat" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<circle class="ombra" cx="9" cy="7" r="4" />
+						<path d="M2 21c0-3.9 3.1-6 7-6s7 2.1 7 6M17 8v6M14 11h6" />
+					</svg>
+				</span>
+				<span class="cos-convida">
+					<strong>Trobes a faltar alguna assignatura?</strong>
+					<span>AulariBIT creix amb la gent que hi escriu. Col·labora i ajuda'ns a millorar el projecte.</span>
+				</span>
+				<span class="boto">Col·labora <Icona nom="fletxaDreta" class="fletxa" /></span>
+			</a>
+		</section>
+
+		<section class="text" id="seccio-que-es" aria-labelledby="que-es">
+			{/* 1. Què és, en una frase, i les tres dades que es volen saber d'entrada */}
+			<p class="qe-titular">
+				Una web per aprendre assignatures, amb la teoria <span class="subratllat">gratuïta i oberta a tothom</span>.
+			</p>
+			<ul class="qe-ullada">
+				<li class="tallat">
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<circle class="ombra" cx="9" cy="8" r="3.5" />
+							<path class="ombra" d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
+							<path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M18 13.9c2 .9 3.5 3 3.5 5.6" />
+						</svg>
+					</div>
+					<span class="qe-clau">Per a qui</span>
+					<strong>Tothom</strong>
+				</li>
+				<li class="tallat">
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<circle class="ombra" cx="12" cy="12" r="9" />
+							<path d="M8.5 12.2l2.4 2.4 4.6-5" />
+						</svg>
+					</div>
+					<span class="qe-clau">Què costa</span>
+					<strong>Gratuït</strong>
+				</li>
+				<li class="tallat">
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<path class="ombra" d="M4 4.5h16v11H11l-4.5 4v-4H4z" />
+							<path d="M8 8.5h8M8 11.8h5" />
+						</svg>
+					</div>
+					<span class="qe-clau">En quin idioma</span>
+					<strong>En català</strong>
+				</li>
+			</ul>
+
+			{/* 2. Per què: el problema, en una llista ratllada, i la idea que el resol */}
+			<h2 class="qe-cap">Per què existeix</h2>
+			<p>Aprendre una assignatura no hauria de dependre de:</p>
+			<ul class="qe-no">
+				<li>La sort de tenir un bon professor.</li>
+				<li>PowerPoints antiquats.</li>
+				<li>Haver de preguntar a un LLM perquè no hi ha documentació.</li>
+			</ul>
+			<p class="qe-idea">Aprendre hauria de ser una experiència ordenada, clara i pensada per a l'estudiantat.</p>
+
+			{/* 3. Què hi trobes: la teoria, gratuïta i oberta */}
+			<h2 class="qe-cap">Què hi trobes</h2>
+			<div class="qe-bloc tallat">
+				<div class="qe-cap-bloc">
+					<h3>Teoria</h3>
+					<span class="etiqueta qe-oberta">Gratuïta i oberta a tothom</span>
+				</div>
+				<div class="qe-peca">
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<rect class="ombra" x="2.5" y="5" width="19" height="14" rx="1.5" />
+							<path d="M10 9.2v5.6l4.6-2.8z" />
+						</svg>
+					</div>
+					<div>
+						<h4>Vídeos curts, senzills i al gra</h4>
+						<p>
+							Tota la teoria, concepte a concepte. L'atenció és limitada, i dues hores seguides de classe no hi ajuden: cada
+							vídeo és breu i directe, i el pots veure on vulguis, quan vulguis i les vegades que faci falta.
+						</p>
+					</div>
+				</div>
+				<div class="qe-peca">
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<path class="ombra" d="M5 3h9l5 5v13H5z" />
+							<path d="M14 3v5h5M8.5 12.5h7M8.5 16h7" />
+						</svg>
+					</div>
+					<div>
+						<h4>Documentació completa</h4>
+						<p>
+							Tot el temari de l'assignatura en un sol lloc, redactat de dalt a baix, amb figures i exemples. Ni llibres de
+							referència, ni apunts dispersos, ni PowerPoints inintel·ligibles.
+						</p>
+					</div>
+				</div>
+			</div>
+
+			{/* 4. Com s'organitza: l'arbre assignatura → tema → peces del tema */}
+			<h2 class="qe-cap">Com s'organitza</h2>
+			<ul class="qe-arbre">
+				<li>
+					<strong class="qe-node">Assignatura</strong>
+					<span>Es divideix en temes.</span>
+					<ul>
+						<li>
+							<strong class="qe-node">Tema</strong>
+							<span>
+								Un bloc gran del temari, amb continguts relacionats entre si. Van ordenats: cada tema es construeix sobre els
+								anteriors.
+							</span>
+							<ul>
+								<li>
+									<strong class="qe-node">PDF</strong>
+									<span>Tots els conceptes i continguts del tema, en un document.</span>
+								</li>
+								<li>
+									<strong class="qe-node">Capítols</strong>
+									<span>Cadascun explica un sol concepte, amb un resum i l'explicació.</span>
+								</li>
+								<li>
+									<strong class="qe-node">Vídeos</strong>
+									<span>
+										La teoria dels capítols, en vídeos curts. Són al{' '}
+										<a href="https://www.youtube.com/AulariBIT" rel="noopener">canal de YouTube</a>.
+									</span>
+								</li>
+								<li>
+									<strong class="qe-node">Pràctica</strong>
+									<span>Els exercicis de cada capítol, per posar en pràctica els conceptes i assentar-los.</span>
+								</li>
+								<li>
+									<strong class="qe-node">Repàs</strong>
+									<span>Tanca el tema: en resumeix els conceptes per repassar-ho tot.</span>
+								</li>
+							</ul>
+						</li>
+					</ul>
+				</li>
+			</ul>
+
+			{/* 5. Com començar */}
+			<div class="qe-comenca tallat">
+				<h2>Per on començo?</h2>
+				<p>Tria una assignatura i obre el primer tema. Per usar AulariBIT no et cal crear-te cap compte.</p>
+				<div class="qe-botons">
+					<a class="boto boto-secundari" href="/forum">Tens algun dubte? Pregunta-ho al Fòrum <Icona nom="fletxaDreta" class="fletxa" /></a>
+					<a class="boto" href="/#assignatures">Mira les assignatures <Icona nom="fletxaDreta" class="fletxa" /></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="text" id="seccio-qui-ho-fa-possible" aria-labelledby="qui-ho-fa-possible">
+			{/* Per participar: a dalt (la llista de gent creixerà), en una targeta amb el dibuix de col·laborar */}
+			<div class="participa tallat">
+				<div class="insignia tallat" aria-hidden="true">
+					<svg viewBox="0 0 24 24">
+						<circle class="ombra" cx="9" cy="7" r="4" />
+						<path d="M2 21c0-3.9 3.1-6 7-6s7 2.1 7 6M17 8v6M14 11h6" />
+					</svg>
+				</div>
+				<div class="cos-participa">
+					<p>AulariBIT està pensat perquè tothom hi pugui participar i puguem fer-lo créixer entre tots.</p>
+					<p>
+						Has trobat algun error, una explicació que no s'entén o tens uns apunts que et van salvar el quadrimestre?
+						Comparteix-ho al <a href="/forum?tipus=collaborar">Fòrum</a>: el que a tu et va costar d'entendre pot estalviar
+						hores a qui ve darrere, i així servirà d'ajut a tothom.
+					</p>
+				</div>
+				{/* Secundari, a la dreta del text (a sota al mòbil) */}
+				<a class="boto boto-secundari" href="/projecte#col-labora"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></a>
+			</div>
+			{/* L'impulsor: el text a l'esquerra i, a la dreta, les dues cares amb el nom a sota */}
+			<div class="impulsor">
+				<div class="text-impulsor">
+					<h3>Impulsor del projecte</h3>
+					<p>
+						<a href="/RogeR_Bitlloch"><strong>RogeR Bitlloch</strong></a>, <em class="alies"
+							>també conegut com a <a href="https://github.com/MUX-enjoyer">Mux-Enjoyer</a></em
+						>.
+					</p>
+					<p>
+						Estudiant de la carrera d'Enginyeria Informàtica a la FIB, amb molta vocació per donar classes i experiència
+						docent tant a Aula Lliure com a l'acadèmia ASES.
+					</p>
+					<p>
+						Ara que l'està acabant, està impulsant aquesta web perquè tot el seu material quedi recollit i pugui ser útil a
+						més gent.
+					</p>
+				</div>
+				<div class="retrats">
+					<a class="retrat" href="/RogeR_Bitlloch">
+						<img class="tallat" src="/persones/roger-bitlloch/principal.jpg" alt="RogeR Bitlloch" width="960" height="960" loading="lazy" />
+						<span>RogeR Bitlloch</span>
+					</a>
+					<a class="retrat" href="https://github.com/MUX-enjoyer">
+						<img class="tallat" src="/persones/mux-enjoyer.webp" alt="Logo de Mux-Enjoyer" width="640" height="640" loading="lazy" />
+						<span>Mux-Enjoyer</span>
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<section id="seccio-col-labora" aria-labelledby="col-labora">
+			<p class="crida">Ajuda'ns a fer créixer aquest projecte i oferir un aprenentatge millor:</p>
+			<div class="maneres">
+				<article class="manera tallat">
+					<h3>Dona'ns un cop de mà</h3>
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<path class="ombra" d="M4 3h9l4.5 4.5V21H4z" />
+							<path d="M13 3v4.5h4.5M7 11.5h7M7 15h4" />
+							<path class="tapa" d="M13.5 21.5l.7-2.9 5.8-5.8a1.55 1.55 0 0 1 2.2 2.2l-5.8 5.8z" />
+							<path d="M18.9 14.2l2.2 2.2" />
+						</svg>
+					</div>
+					<ul>
+						<li>Ajuda'ns a detectar i corregir errors, enllaços trencats o explicacions confuses.</li>
+						<li>Informa'ns de coses que hi faltin: temes, exercicis o assignatures.</li>
+						<li>Aporta material i contingut, sempre amb el teu nom.</li>
+					</ul>
+					<div class="accions">
+						<a class="boto boto-secundari" href="/forum#escriu-nos">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
+							</svg>
+							Escriu-nos <Icona nom="fletxaDreta" class="fletxa" />
+						</a>
+					</div>
+				</article>
+				<article class="manera tallat">
+					<h3>Segueix-nos i fes difusió</h3>
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<path class="ombra" d="M3 9.5v5a1 1 0 0 0 1 1h3l8 4.5V4L7 8.5H4a1 1 0 0 0-1 1z" />
+							<path d="M7 15.5v4a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-2.3M18 9a4 4 0 0 1 0 6M20.5 6.5a7.5 7.5 0 0 1 0 11" />
+						</svg>
+					</div>
+					<ul>
+						<li>Comparteix la web i el material amb els companys de classe.</li>
+						<li>Com més gent ho conegui, més serem col·laborant i millor contingut podrem oferir a tothom.</li>
+						<li>Segueix-nos a Instagram per estar informat de totes les novetats.</li>
+					</ul>
+					<div class="accions">
+						<a class="boto boto-secundari" href="https://www.instagram.com/aularibit/">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+								<circle cx="12" cy="12" r="4" />
+								<path d="M17.2 6.8v.01" />
+							</svg>
+							@aularibit <Icona nom="fletxaFora" class="fletxa" />
+						</a>
+					</div>
+				</article>
+				<article class="manera tallat">
+					<h3>Fes una aportació monetària</h3>
+					<div class="insignia tallat" aria-hidden="true">
+						<svg viewBox="0 0 24 24">
+							<circle class="ombra" cx="12" cy="12" r="8.5" />
+							<path d="M15 9.2a3.5 3.5 0 1 0 0 5.6M8.5 11h4.5M8.5 13h4.5" />
+						</svg>
+					</div>
+					<ul>
+						<li>La teoria d'AulariBIT és gratuïta i ho vol continuar sent.</li>
+						<li>Però hi ha molta feina al darrere i despeses de manteniment que tenen un cost.</li>
+						<li>Si el projecte t'ha sigut útil, hi pots fer una aportació monetària.</li>
+					</ul>
+					<div class="accions">
+						<button type="button" class="boto boto-secundari" data-obre-dona>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d={ICONES.aporta} />
+							</svg>
+							Dona <Icona nom="fletxaFora" class="fletxa" />
+						</button>
+					</div>
+				</article>
+			</div>
+			<TargetaProjecte
+				titol="Vols escriure apunts o millorar la web?"
+				text="AulariBIT creix amb la gent que hi escriu. Col·labora i ajuda'ns a millorar el projecte."
+				href="/projecte#col-labora"
+				boto="Col·labora"
+				icona="collaborar"
+			/>
+		</section>
+	</div>
+	<DonaDiners />
+</Base>
+
+<style>
+	/* El logo omple la pantalla i només deixa veure la part de dalt de les targetes:
+	   els temes apareixen en fer scroll. 4rem = capçalera; 8.75rem = cap de la targeta. */
+	.heroi {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 1.5rem;
+		min-height: calc(100svh - 4rem - 8.75rem);
+		padding: 2.5rem 0 3rem;
+		text-align: center;
+	}
+	.heroi > .contenidor {
+		width: 100%;
+	}
+	/* Amb la franja de «Continua»: a dalt de tot, el logo centrat a l'espai que queda i més petit
+	   si la pantalla és baixa (--franja ≈ la franja i el seu marge) */
+	.heroi:has(:global([data-continua-llegint]:not([hidden]))) {
+		--franja: 6.5rem;
+		justify-content: flex-start;
+		padding-top: 1rem;
+	}
+	.heroi:has(:global([data-continua-llegint]:not([hidden]))) > .contenidor:last-child {
+		margin-block: auto;
+	}
+	/* Quatre xifres sobre el logo: columnes de la mateixa amplada (dues i dues al mòbil), separades per línies */
+	.dades {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 9.5rem));
+		justify-content: center;
+		row-gap: 1rem;
+		margin: 0 0 2rem;
+		padding: 0;
+		list-style: none;
+	}
+	.dades li {
+		display: flex;
+		flex-direction: column;
+		padding: 0 0.5rem;
+	}
+	.dades li + li {
+		border-left: 1px solid var(--vora);
+	}
+	/* Les xifres de la portada: el graó --mida-xifra */
+	.dades strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xifra);
+		line-height: 1.1;
+		color: var(--accent-text);
+	}
+	.dades span {
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	@media (max-width: 40rem) {
+		.dades {
+			grid-template-columns: repeat(2, minmax(0, 9.5rem));
+		}
+		.dades li:nth-child(3) {
+			border-left: none;
+		}
+	}
+	.logo-gran {
+		margin: 0;
+		line-height: 0;
+	}
+	/* El logo s'encongeix si la pantalla és baixa, perquè el bloc hi càpiga sencer
+	   (31rem ≈ capçalera, xifres, subtítol, marges, pestanyes i cap de la targeta; 5.5 = amplada/alçada) */
+	.logo-caixa {
+		--u: calc(100cqw / 718.137); /* una unitat del viewBox de l'SVG */
+		position: relative;
+		display: inline-block;
+		width: min(100%, 44rem, max(14rem, (100svh - 31rem - var(--franja, 0rem)) * 5.5));
+		container-type: inline-size;
+	}
+	.logo-gran img {
+		width: 100%;
+		height: auto;
+	}
+	/* El logo va per sobre de la capa de text (com les lletres sobre la selecció) i deixa passar el ratolí.
+	   No es pot seleccionar: només es veu la selecció de les lletres, no la de tota la imatge. */
+	.logo-caixa img {
+		position: relative;
+		z-index: 1;
+		pointer-events: none;
+		user-select: none;
+	}
+	/* El text, transparent, cobreix la franja de les lletres (y de 34 a 122 al viewBox, que comença a 10.26).
+	   Lletra monoespai (0.6em d'avanç i 1.32em d'alçada de selecció): l'espaiat estira cada lletra fins a la seva franja. */
+	.logo-text {
+		position: absolute;
+		left: 0;
+		top: calc(23.74 * var(--u));
+		font-family: var(--font-codi);
+		font-size: calc(88 / 1.32 * var(--u));
+		line-height: calc(88 * var(--u));
+		white-space: nowrap;
+		color: transparent;
+		cursor: text;
+	}
+	.logo-text span {
+		letter-spacing: calc(var(--w) * var(--u) - 0.6em);
+	}
+	.logo-text::selection,
+	.logo-text span::selection {
+		/* El color de selecció del sistema, però sense que es vegin les lletres de la capa */
+		background: Highlight;
+		color: transparent;
+	}
+	/* L'eslògan, com a la portada del manual de marca: cada atribut es destaca d'una manera
+	   (etiqueta, negreta i subratllat), sense cursiva */
+	.subtitol {
+		margin: 1.5rem auto 0;
+		font-size: clamp(1.2rem, 3vw, 1.75rem);
+		line-height: 1.6;
+	}
+	/* Etiqueta de color de tinta amb el text del color del fons (indi i crema en mode clar) i les
+	   cantonades tallades a dalt a la dreta i a baix a l'esquerra */
+	.esloga-etiqueta {
+		--tall: 0.35em;
+		padding: 0.1em 0.45em;
+		background: var(--tinta);
+		color: var(--fons);
+		clip-path: polygon(0 0, calc(100% - var(--tall)) 0, 100% var(--tall), 100% 100%, var(--tall) 100%, 0 calc(100% - var(--tall)));
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+	/* Subratllat corall, com els enllaços */
+	.subratllat {
+		text-decoration: underline var(--corall);
+		text-decoration-thickness: 0.09em;
+		text-underline-offset: 0.25em;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+	/* El menú i el peu hi porten fent scroll (si no es demana menys moviment) */
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html) {
+			scroll-behavior: smooth;
+		}
+	}
+	.seccio {
+		margin-bottom: 4rem;
+	}
+	/* Cada pestanya fa com a mínim una pantalla d'alt: així, en canviar-ne, la barra sempre pot
+	   pujar fins just sota la capçalera i no salta de lloc (14rem ≈ capçalera, barra i marges) */
+	.seccio > section {
+		min-height: calc(100svh - 14rem);
+	}
+	/* Text del projecte: comença on comença el logo, però les línies no passen de l'amplada de lectura */
+	.text > * {
+		max-width: var(--amplada-text);
+	}
+	/* «Què és AulariBIT?»: la columna de text, centrada (si no, queda mitja pantalla buida a la dreta) */
+	#seccio-que-es {
+		max-width: var(--amplada-text);
+		margin-inline: auto;
+	}
+	/* «Què és AulariBIT?»: una sola columna de lectura, de dalt a baix: què és, per què, què hi
+	   trobes, la targeta d'«El projecte» i per on començar. Tot el que és seu porta el prefix «qe-». */
+	#seccio-que-es > p {
+		margin: 0 0 0.75rem;
+	}
+	/* La frase que ho diu tot, en gran */
+	#seccio-que-es > .qe-titular {
+		margin: 0 0 1.5rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 700;
+		line-height: 1.3;
+		text-wrap: balance;
+	}
+	/* Tres dades d'una ullada: tres targetes amb insígnia (una sota l'altra al mòbil) */
+	.qe-ullada {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.9rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.qe-ullada > li {
+		--tall: 1rem;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto;
+		column-gap: 0.85rem;
+		align-items: center;
+		padding: 1rem 1.1rem;
+		background: var(--fons-targeta);
+	}
+	.qe-ullada .insignia {
+		--tall: 0.5rem;
+		grid-row: span 2;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin: 0;
+	}
+	.qe-ullada .insignia svg {
+		width: 1.7rem;
+		height: 1.7rem;
+	}
+	.qe-ullada .qe-clau {
+		align-self: end;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	.qe-ullada strong {
+		align-self: start;
+		margin: 0.1rem 0 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	/* Els títols de cada part, amb un quadradet corall tallat al davant */
+	.qe-cap {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		margin: 3rem 0 1rem;
+		font-size: var(--mida-h2);
+		line-height: 1.2;
+	}
+	/* Per què: les tres coses de què no hauria de dependre, amb una creu corall */
+	.qe-no {
+		margin: 0 0 1.25rem;
+		padding: 0;
+		list-style: none;
+	}
+	.qe-no li {
+		position: relative;
+		margin: 0;
+		padding: 0.55rem 0 0.55rem 2rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.qe-no li::before,
+	.qe-no li::after {
+		content: '';
+		position: absolute;
+		left: 0.15rem;
+		top: 1.3rem;
+		width: 1rem;
+		height: 0.18rem;
+		background: var(--corall);
+		transform: rotate(45deg);
+	}
+	.qe-no li::after {
+		transform: rotate(-45deg);
+	}
+	#seccio-que-es > .qe-idea {
+		margin: 0;
+		padding-left: 1rem;
+		border-left: 0.3rem solid var(--corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		line-height: 1.35;
+	}
+	/* Què hi trobes: el bloc de la teoria */
+	.qe-bloc {
+		--tall: 1rem;
+		padding: 1.5rem;
+		background: var(--fons-targeta);
+	}
+	.qe-bloc + .qe-bloc {
+		margin-top: 1rem;
+	}
+	.qe-cap-bloc {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.9rem;
+	}
+	#seccio-que-es .qe-cap-bloc h3 {
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	/* L'etiqueta de «gratuïta», plena: és el que ha de quedar */
+	.qe-oberta {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.qe-peca {
+		display: flex;
+		gap: 1.1rem;
+		margin-top: 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1.5px solid var(--vora);
+	}
+	.qe-peca .insignia {
+		--tall: 0.5rem;
+		flex: none;
+		align-self: flex-start;
+		width: 3.25rem;
+		height: 3.25rem;
+		margin: 0;
+	}
+	.qe-peca .insignia svg {
+		width: 2rem;
+		height: 2rem;
+	}
+	.qe-peca h4 {
+		margin: 0;
+		font-size: var(--mida-text);
+		line-height: 1.3;
+	}
+	.qe-peca p {
+		margin: 0.35rem 0 0;
+	}
+	/* Com s'organitza: un arbre amb línies de --vora i els noms en caixes */
+	.qe-arbre,
+	.qe-arbre ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.qe-arbre ul {
+		margin-left: 0.6rem;
+	}
+	.qe-arbre li {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.7rem;
+		margin: 0;
+		padding-top: 0.9rem;
+	}
+	.qe-arbre li > span {
+		flex: 1 1 14rem;
+	}
+	.qe-arbre li > ul {
+		flex: 0 0 calc(100% - 0.6rem);
+	}
+	.qe-arbre > li {
+		padding-top: 0;
+	}
+	.qe-arbre ul > li {
+		padding-left: 1.6rem;
+	}
+	.qe-arbre ul > li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		border-left: 2px solid var(--vora);
+	}
+	.qe-arbre ul > li:last-child::before {
+		bottom: auto;
+		height: 1.75rem;
+	}
+	.qe-arbre ul > li::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 1.75rem;
+		width: 1.1rem;
+		border-top: 2px solid var(--vora);
+	}
+	.qe-node {
+		padding: 0.15rem 0.6rem;
+		background: var(--fons-targeta);
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		line-height: 1.35;
+	}
+	/* Com començar: el final de la lectura, amb l'únic botó corall de la pestanya */
+	.qe-comenca {
+		--tall: 1rem;
+		margin-top: 3rem;
+		padding: 1.5rem;
+		background: var(--fons-targeta);
+		border-left: 0.3rem solid var(--corall);
+	}
+	.qe-comenca h2 {
+		margin: 0 0 0.4rem;
+		font-size: var(--mida-h2);
+	}
+	.qe-comenca p {
+		margin: 0 0 1.1rem;
+	}
+	.qe-botons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+	.qe-botons .boto-secundari {
+		background: transparent;
+	}
+	.qe-botons .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	@media (max-width: 34rem) {
+		.qe-ullada {
+			grid-template-columns: 1fr;
+			gap: 0.6rem;
+		}
+		.qe-ullada > li {
+			padding: 0.75rem 1rem;
+		}
+		.qe-bloc,
+		.qe-comenca {
+			padding: 1.25rem 1.1rem;
+		}
+		/* La insígnia al costat del títol i el text a tota l'amplada, perquè no quedi en una columna estreta */
+		.qe-peca {
+			align-items: center;
+			gap: 0.85rem;
+		}
+		.qe-peca > div:last-child {
+			display: contents;
+		}
+		.qe-peca {
+			flex-wrap: wrap;
+		}
+		.qe-peca h4 {
+			flex: 1;
+		}
+		.qe-peca p {
+			flex: 0 0 100%;
+			margin: 0;
+		}
+		.qe-peca .insignia {
+			width: 2.75rem;
+			height: 2.75rem;
+		}
+		.qe-arbre ul {
+			margin-left: 0.25rem;
+		}
+		.qe-arbre li > ul {
+			flex-basis: calc(100% - 0.25rem);
+		}
+		.qe-arbre ul > li {
+			padding-left: 1.2rem;
+		}
+		.qe-arbre ul > li::after {
+			width: 0.8rem;
+		}
+		/* Al mòbil, l'explicació sota el nom de cada peça */
+		.qe-arbre li > span {
+			flex-basis: 100%;
+			margin-top: 0.3rem;
+		}
+		.qe-botons .boto {
+			width: 100%;
+		}
+	}
+	/* Els subtítols del projecte, de la mida d'un h2 (com tenien a /projecte) */
+	.text h3 {
+		margin: 2.5rem 0 0.75rem;
+		font-size: var(--mida-h2);
+	}
+	.text li {
+		margin-bottom: 0.4rem;
+	}
+	.text li::marker {
+		color: var(--accent-text);
+	}
+	/* L'àlies, tot en cursiva i el nom destacat (--accent-text: el corall no es llegeix sobre crema) */
+	.alies a {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	/* «Qui ho fa possible?»: per participar, una targeta a tota l'amplada amb la insígnia del Fòrum */
+	.text > .participa,
+	.text > .impulsor {
+		max-width: none;
+	}
+	.participa {
+		--tall: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 1.75rem;
+		padding: 1.75rem 2rem;
+		background: var(--fons-targeta);
+	}
+	.participa .insignia {
+		flex-shrink: 0;
+		margin: 0;
+	}
+	.cos-participa {
+		flex: 1;
+	}
+	.cos-participa p {
+		margin: 0 0 1.1rem;
+	}
+	.cos-participa p:last-child {
+		margin-bottom: 0;
+	}
+	/* Sobre la targeta, el secundari porta el fons de la pàgina perquè es vegi */
+	.participa .boto-secundari {
+		flex-shrink: 0;
+		background: var(--fons);
+	}
+	.participa .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	.participa .boto svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* L'impulsor: el text a l'esquerra i les dues cares a la dreta, amb el nom a sota */
+	.impulsor {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1.5rem 3rem;
+		margin-top: 2.5rem;
+	}
+	.text-impulsor {
+		flex: 1 1 22rem;
+		max-width: var(--amplada-text);
+	}
+	.text-impulsor h3 {
+		margin-top: 0;
+	}
+	.text-impulsor p {
+		margin: 0 0 0.75rem;
+	}
+	.text-impulsor p:last-child {
+		margin-bottom: 0;
+	}
+	.retrats {
+		display: flex;
+		gap: 1.5rem;
+		margin-left: auto;
+	}
+	.retrat {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		width: 10rem;
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.retrat img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 1;
+		object-fit: cover;
+		--tall: 1rem;
+		border: 1.5px solid var(--vora);
+		transition: transform 0.2s;
+	}
+	.retrat:hover img {
+		transform: translateY(-3px);
+	}
+	/* Per sobre, el nom es fa com un enllaç: corall i amb el subratllat corall */
+	.retrat:hover span {
+		color: var(--corall);
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	/* La vora segueix també les dues diagonals del tall (el clip-path se l'emporta de la imatge) */
+	.retrat {
+		position: relative;
+	}
+	.retrat::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 1;
+		aspect-ratio: 1;
+		pointer-events: none;
+		background:
+			linear-gradient(135deg, transparent calc(0.707rem - 0.75px), var(--vora) calc(0.707rem - 0.75px), var(--vora) calc(0.707rem + 0.75px), transparent calc(0.707rem + 0.75px)),
+			linear-gradient(315deg, transparent calc(0.707rem - 0.75px), var(--vora) calc(0.707rem - 0.75px), var(--vora) calc(0.707rem + 0.75px), transparent calc(0.707rem + 0.75px));
+		transition: transform 0.2s;
+	}
+	.retrat:hover::before {
+		transform: translateY(-3px);
+	}
+	@media (max-width: 40rem) {
+		.participa {
+			flex-direction: column;
+			align-items: flex-start;
+			padding: 1.5rem 1.25rem;
+		}
+		.retrats {
+			margin-left: 0;
+		}
+		.retrat {
+			width: min(10rem, calc(50vw - 2rem));
+		}
+	}
+	/* Col·labora: tres maneres d'ajudar en tres columnes (una sota l'altra al mòbil), totes
+	   igual d'importants: mateixa insígnia i mateix botó. */
+	.crida {
+		max-width: var(--amplada-text);
+		margin: 0 0 1.75rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 600;
+		line-height: 1.35;
+		text-wrap: balance;
+	}
+	.maneres {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1.25rem;
+	}
+	.manera {
+		--tall: 1rem;
+		display: flex;
+		flex-direction: column;
+		padding: 1.75rem 1.5rem 1.5rem;
+		background: var(--fons-targeta);
+		transition: transform 0.2s ease;
+	}
+	.manera:hover {
+		transform: translateY(-4px);
+	}
+	.manera h3 {
+		margin: 0 0 1rem;
+		font-size: var(--mida-h3);
+		text-align: center;
+	}
+	/* Insígnia amb les cantonades tallades, com les potes de la A. La icona és a dos tons:
+	   el traç corall i una ombra suau a la forma principal. */
+	.insignia {
+		--tall: 1rem;
+		--linia: var(--corall);
+		--fons-insignia: var(--fons);
+		display: grid;
+		place-items: center;
+		align-self: center;
+		width: 4.75rem;
+		height: 4.75rem;
+		margin-bottom: 1.25rem;
+		background: var(--fons-insignia);
+		transition: transform 0.2s ease;
+	}
+	.manera:hover .insignia {
+		transform: rotate(-4deg) scale(1.05);
+	}
+	.insignia svg {
+		width: 2.8rem;
+		height: 2.8rem;
+		fill: none;
+		stroke: var(--linia);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.insignia .ombra {
+		fill: color-mix(in srgb, var(--linia) 18%, transparent);
+	}
+	/* El llapis tapa el full que té al darrere */
+	.insignia .tapa {
+		fill: var(--fons-insignia);
+	}
+	.manera ul {
+		flex: 1;
+		margin: 0 0 1.5rem;
+		padding-left: 1.1rem;
+	}
+	.manera li {
+		margin-bottom: 0.4rem;
+	}
+	.manera li::marker {
+		color: var(--accent-text);
+	}
+	/* El botó, centrat sota la llista. Amb una fletxa que avança en passar-hi per sobre */
+	.accions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.accions .boto {
+		min-width: 12rem;
+	}
+	.accions svg {
+		width: 1.15rem;
+		height: 1.15rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* Secundari sobre la targeta: el fons de la pàgina, perquè es vegi que és un botó; per sobre, s'enfosqueix */
+	.accions .boto-secundari {
+		background: var(--fons);
+	}
+	.accions .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	/* La fletxa avança en passar-hi el ratolí (la classe i l'animació, a Icona.astro i Base.astro) */
+	.boto :global(.fletxa) {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.manera,
+		.insignia {
+			transition: none;
+		}
+	}
+	/* Poques targetes: més amples i centrades, en lloc d'omplir la fila des de l'esquerra */
+	.graella {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		max-width: 64rem;
+		margin-inline: auto;
+		gap: 1.25rem;
+	}
+	/* Properament: les assignatures que encara no són a punt, en targetes petites i apagades */
+	.cap-properes {
+		max-width: 64rem;
+		margin: 2.5rem auto 1rem;
+		font-size: var(--mida-h3);
+	}
+	.properes {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		max-width: 64rem;
+		margin-inline: auto;
+		gap: 1rem;
+	}
+	.petita {
+		--tall: 0.75rem;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.2rem 0.5rem;
+		padding: 1rem 1.25rem;
+		background: var(--fons-targeta);
+		opacity: 0.75;
+	}
+	.sigla-petita {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		line-height: 1.1;
+		color: var(--accent-text);
+	}
+	.petita .nom {
+		grid-column: 1 / -1;
+		font-weight: 600;
+	}
+	.petita .mini {
+		grid-column: 1 / -1;
+		font-size: var(--mida-s);
+	}
+	/* «Trobes a faltar alguna assignatura?»: una targeta que es clica; el botó reacciona quan hi ets a sobre */
+	.convida {
+		--tall: 1rem;
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		margin-top: 1.5rem;
+		padding: 1.25rem 1.5rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.convida .insignia {
+		flex-shrink: 0;
+		width: 3.5rem;
+		height: 3.5rem;
+		margin: 0;
+	}
+	.convida .insignia svg {
+		width: 2rem;
+		height: 2rem;
+	}
+	.cos-convida {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+	}
+	.cos-convida strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+	}
+	@media (max-width: 40rem) {
+		.convida {
+			flex-wrap: wrap;
+		}
+	}
+</style>

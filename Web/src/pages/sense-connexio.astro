@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import IsotipTrist from '../components/IsotipTrist.astro';
+import Icona from '../components/Icona.astro';
+---
+
+<Base titol="Sense connexió" descripcio="No hi ha connexió a internet.">
+	<section class="contenidor-text final">
+		<IsotipTrist />
+		<h1>Ara no tens connexió</h1>
+		<p>
+			Aquesta pàgina encara no l'havies obert, i sense connexió no la podem portar.<br />Les pàgines que ja has visitat sí que
+			les pots tornar a llegir.
+		</p>
+		<p><a class="boto" href="/"><Icona nom="fletxaEsq" /> Torna a la portada</a></p>
+	</section>
+</Base>
+
+<style>
+	/* Com la 404: centrada, amb l'isotip trist a dalt */
+	.final {
+		padding-top: 4rem;
+		text-align: center;
+	}
+	.final :global(.isotip-trist) {
+		margin: 0 auto 1.5rem;
+	}
+</style>

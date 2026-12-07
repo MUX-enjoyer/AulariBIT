@@ -1,0 +1,5 @@
+numero: 2
+titol: "Mesurar el paral·lelisme"
+resum: "Com es quantifica el paral·lelisme d'un programa i què el limita. Construiràs grafs de dependències, aplicaràs la llei d'Amdahl i veuràs l'efecte dels overheads, la granularitat i el cost de moure dades."
+pdf: par-teoria.pdf
+pagines: 10

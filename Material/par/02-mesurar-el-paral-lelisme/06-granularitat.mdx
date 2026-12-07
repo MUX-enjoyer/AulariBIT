@@ -1,0 +1,43 @@
+---
+titol: "Granularitat"
+numero: 6
+resum: "Un cop saps què pots paral·lelitzar, has de decidir en quantes tasques ho divideixes. Tasques grans donen desbalanceig; tasques petites, molt overhead. Cal trobar el punt mig."
+estat: esborrany
+interactius:
+  - granularitat
+paginaPdf: 11
+autors:
+  - roger-bitlloch
+---
+
+Un cop hem identificat una part del programa que podem paral·lelitzar, el pas següent és decidir en **quantes tasques** la dividim (granularitat). Aquesta decisió afecta directament el rendiment, perquè l'eficiència depèn del speedup i del nombre de processadors:
+
+$$
+E_P = \frac{S_P}{P}
+$$
+
+## Granularitat gruixuda: tasques grans
+
+Si les tasques són molt grans, n'hi haurà poques i cadascuna tindrà molta càrrega de treball. Això redueix el cost de gestió (menys tasques a crear i planificar), però incrementa el risc de **load imbalance**: si una tasca és significativament més llarga, fixa el $T_P$ i la resta de processadors poden quedar-se inactius (*idleness*) fins que acabi.
+
+<DibuixCronograma files={['P0', 'P1', 'P2', 'P3']} fins={10} escala={44} eix="temps" trams={[{ f: 0, de: 0, a: 0.2, tipus: 'gestio' }, { f: 0, de: 0.2, a: 10, text: 'T0', tipus: 't1' }, { f: 1, de: 0, a: 0.2, tipus: 'gestio' }, { f: 1, de: 0.2, a: 6, text: 'T1', tipus: 't1' }, { f: 1, de: 6, a: 10, text: 'idle', tipus: 'idle' }, { f: 2, de: 0, a: 0.2, tipus: 'gestio' }, { f: 2, de: 0.2, a: 4, text: 'T2', tipus: 't1' }, { f: 2, de: 4, a: 10, text: 'idle', tipus: 'idle' }, { f: 3, de: 0, a: 0.2, tipus: 'gestio' }, { f: 3, de: 0.2, a: 8, text: 'T3', tipus: 't1' }, { f: 3, de: 8, a: 10, text: 'idle', tipus: 'idle' }]} marques={[{ t: 10, text: 'TP = 10' }]} peu="Granularitat gruixuda: TP queda determinat per la tasca més llarga. Els processadors que acaben abans no poden contribuir i es queden esperant (idleness)." />
+
+## Granularitat fina: tasques petites
+
+Si fem les tasques molt petites, n'hi haurà moltes i per tant la feina quedarà molt més repartida. Quan un thread acaba, pot continuar amb una altra tasca disponible, reduint el desbalanceig i l'*idleness*, però pagant un cost addicional: en crear i planificar moltes tasques, creixen els **overheads de gestió**.
+
+<DibuixCronograma files={['P0', 'P1', 'P2', 'P3']} fins={10} escala={44} eix="temps" trams={[0, 1, 2, 3].flatMap((f) => [0, 1, 2, 3, 4, 5, 6].flatMap((k) => [{ f, de: k * 1.17, a: k * 1.17 + 0.2, tipus: 'gestio' }, { f, de: k * 1.17 + 0.2, a: (k + 1) * 1.17, text: `t${k * 4 + f + 1}`, tipus: 't1' }]))} marques={[{ t: 8.19, text: 'TP ≈ 8,2' }]} peu="Granularitat fina: la mateixa feina útil (27,2) partida en 28 tasques. Ningú no es queda sense feina, però hi ha un tram de gestió (corall clar) abans de cada tasca." />
+
+Compara les dues figures, que tenen la mateixa escala i la mateixa feina útil: amb tasques petites s'acaba abans (8,2 en lloc de 10) perquè ningú no es queda sense feina, però una part del temps ja no és càlcul sinó gestió. Si les fem encara més petites, els trams corall creixen fins que deixa de compensar.
+
+<DibuixCorba miniatura x={[0, 10]} y={[0, 22]} marquesX={[]} marquesY={[]} etiquetaX="mida de cada tasca →" etiquetaY="temps" series={[{ nom: 'TP', estil: 'clau', punts: [[0.6, 21.3], [1, 15.6], [1.5, 13.2], [2, 12.2], [3, 11.5], [3.65, 11.4], [4.5, 11.5], [6, 12.1], [8, 13.2], [10, 14.4]] }, { nom: 'gestió', estil: 'b', punts: [[0.6, 13.3], [1, 8], [1.5, 5.3], [2, 4], [3, 2.7], [4.5, 1.8], [6, 1.3], [8, 1], [10, 0.8]] }, { nom: 'inactivitat', estil: 'c', punts: [[0.6, 0.4], [1, 0.6], [2, 1.2], [3, 1.8], [4.5, 2.7], [6, 3.6], [8, 4.8], [10, 6]] }]} ample={420} alcada={240} peu="El compromís de la granularitat. Amb tasques petites (esquerra) el temps se'n va en gestió; amb tasques grans (dreta), en processadors inactius. El temps total (corall) té un mínim entremig." />
+
+<Eina nom="granularitat">
+
+- Tasques massa petites: passes més temps creant-les que executant-les.
+- Tasques massa grans: n'hi ha poques i hi ha threads aturats esperant la més llarga.
+- La millor mida és entremig, i es desplaça cap a tasques més grans quan crear-les costa més.
+
+</Eina>
+
+<IdeaClau>Cal trobar un **compromís**: les tasques han de ser prou petites perquè tots els threads es puguin repartir la càrrega de treball, però prou grans per mantenir els costos d'overheads sota control.</IdeaClau>

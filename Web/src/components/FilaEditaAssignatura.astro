@@ -1,0 +1,152 @@
+---
+// Una assignatura al pop-up d'edició de «Les meves assignatures» (/compte). La mateixa fila serveix
+// a les tres llistes: a la de les que curses hi ha la nansa per arrossegar-la (a l'esquerra) i la ×
+// (a la dreta); a la d'afegir, només el +;
+// a la de «Properament» (les que encara no són a la web), cap botó: no es poden afegir.
+// L'script de /compte la mou d'una llista a l'altra.
+import Icona from './Icona.astro';
+
+interface Props {
+	slug: string;
+	sigla: string;
+	nom: string;
+	/** Encara no és a la web: porta «Properament» */
+	properament: boolean;
+	/** Posició a la llista de sempre (la de la portada), per tornar-la al seu lloc en treure-la */
+	pos: number;
+}
+
+const { slug, sigla, nom, properament, pos } = Astro.props;
+---
+
+<li class="fila" data-fila={slug} data-pos={pos} data-properament={properament ? '' : undefined}>
+	<button type="button" class="nansa" aria-label={`Mou ${sigla}: arrossega-la, o fes servir les fletxes amunt i avall`} title="Arrossega-la per canviar l'ordre" data-nansa>
+		<Icona nom="nansa" />
+	</button>
+	<span class="que">
+		<span class="sigla-fila">
+			{sigla}
+			{properament && <span class="properament-fila">Properament</span>}
+		</span>
+		<span class="nom-fila">{nom}</span>
+	</span>
+	<button type="button" class="treu" aria-label={`Treu ${sigla} de les que curses`} title="Treu-la" data-treu>
+		<Icona nom="creu" />
+	</button>
+	<button type="button" class="posa" aria-label={`Afegeix ${sigla} a les que curses`} title="Afegeix-la" data-posa>
+		<Icona nom="mes" />
+	</button>
+</li>
+
+<style>
+	.fila {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.45rem 0;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.que {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+	}
+	.sigla-fila {
+		flex-shrink: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+	}
+	.nom-fila {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.properament-fila {
+		margin-left: 0.35rem;
+		padding: 0.05rem 0.4rem;
+		border: 1px solid var(--vora);
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 500;
+		color: var(--tinta-suau);
+	}
+	.nansa,
+	.treu,
+	.posa {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		background: none;
+		cursor: pointer;
+	}
+	/* La nansa: s'agafa amb el ratolí o el dit (sense que la pàgina es desplaci) */
+	.nansa {
+		border: 0;
+		color: var(--tinta-suau);
+		cursor: grab;
+		touch-action: none;
+	}
+	.nansa :global(svg) {
+		stroke-width: 3.5;
+	}
+	.nansa:hover,
+	.nansa:focus-visible {
+		color: var(--accent-text);
+	}
+	.treu {
+		border: 1.5px solid var(--vora);
+		color: var(--tinta);
+	}
+	.treu:hover {
+		border-color: var(--tinta);
+	}
+	.treu :global(svg) {
+		width: 1rem;
+		height: 1rem;
+	}
+	/* Peça petita: contorn de tinta; per sobre, invertit */
+	.posa {
+		border: 1.5px solid var(--tinta);
+		color: var(--tinta);
+	}
+	.posa:hover:not(:disabled) {
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.posa:disabled {
+		opacity: var(--apagat);
+		cursor: not-allowed;
+	}
+	/* La que s'està arrossegant */
+	.fila.arrossegant {
+		background: var(--fons-targeta);
+		outline: 1.5px solid var(--vora);
+		position: relative;
+		z-index: 1;
+	}
+	.fila.arrossegant .nansa {
+		cursor: grabbing;
+		color: var(--accent-text);
+	}
+	/* Cada llista ensenya només els seus botons */
+	:global([data-ordre]) .posa,
+	:global([data-per-afegir]) .nansa,
+	:global([data-per-afegir]) .treu,
+	:global([data-vindran]) .nansa,
+	:global([data-vindran]) .treu,
+	:global([data-vindran]) .posa,
+	:global([data-vindran]) .properament-fila {
+		display: none;
+	}
+	/* A «Properament», més apagades: encara no es poden afegir */
+	:global([data-vindran]) .fila {
+		opacity: 0.6;
+	}
+</style>

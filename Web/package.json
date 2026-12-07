@@ -1,0 +1,67 @@
+{
+  "name": "aularibit",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist/client",
+    "preview": "astro preview",
+    "astro": "astro",
+    "generate-types": "wrangler types",
+    "desplega": "astro check && npm run build && node eines/comprova-enllacos.mjs && wrangler deploy",
+    "proves": "astro check && npm run build && node eines/comprova-enllacos.mjs && wrangler versions upload --preview-alias proves",
+    "desplega:redireccio": "wrangler deploy --config redireccio/wrangler.jsonc",
+    "check": "astro check",
+    "test": "vitest run",
+    "enllacos": "node eines/comprova-enllacos.mjs",
+    "migra": "wrangler d1 migrations apply aularibit --remote",
+    "migra:local": "wrangler d1 migrations apply aularibit --local",
+    "accessibilitat": "node eines/accessibilitat.mjs",
+    "miniatures": "node eines/miniatures.mjs",
+    "proves:pro2": "node eines/proves-pro2.mjs",
+    "public": "bash eines/actualitza-public.sh",
+    "porta-pr": "bash eines/porta-pr.sh"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.3.3",
+    "@astrojs/markdown-satteri": "^0.4.2",
+    "@astrojs/mdx": "^8.0.2",
+    "@astrojs/sitemap": "^3.7.4",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-markdown": "^6.5.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.7",
+    "@codemirror/search": "^6.7.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
+    "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "astro": "^7.3.5",
+    "codemirror": "^6.0.2",
+    "drizzle-orm": "^0.45.3",
+    "katex": "^0.19.0",
+    "marked": "^18.1.2",
+    "satteri": "^0.10.5",
+    "wrangler": "^4.147.0",
+    "yaml": "^2.9.1"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/node": "^22.20.5",
+    "axe-core": "^4.13.0",
+    "drizzle-kit": "^0.31.11",
+    "pagefind": "1.5.2",
+    "playwright-core": "^1.63.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

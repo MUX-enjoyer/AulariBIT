@@ -1,0 +1,214 @@
+---
+// Dependències amb depend (PAR): cada tasca llegeix (in), escriu (out) o fa les dues coses
+// (inout) amb unes variables. A partir d'això surt el graf de dependències que respecta
+// OpenMP: RAW (llegir després d'escriure), WAR (escriure després de llegir) i WAW.
+// Clica una casella per canviar què fa la tasca amb aquella variable.
+---
+
+<figure class="interactiu depend tallat" data-depend>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Dependències amb depend</strong>
+	</figcaption>
+	<p class="ajuda suau">Clica una casella per anar canviant entre —, in, out i inout. Totes les tasques són germanes (les crea el mateix pare), que és l'únic cas en què <code>depend</code> les ordena.</p>
+	<div class="taula-depend" data-taula></div>
+	<div class="dos">
+		<pre class="codi-depend" data-codi></pre>
+		<svg class="graf-depend" data-svg role="img" aria-label="Graf de dependències"></svg>
+	</div>
+	<ul class="llista-dep" data-llista aria-live="polite"></ul>
+	<p class="llegenda suau"><strong>RAW</strong>: la tasca llegeix el que una altra ha escrit (dependència real). <strong>WAR</strong>: escriu el que una altra havia de llegir abans. <strong>WAW</strong>: totes dues escriuen; ha de quedar el valor de l'última.</p>
+</figure>
+
+<script>
+	type Mode = '' | 'in' | 'out' | 'inout';
+	const VARS = ['a', 'b', 'c'];
+	const SEGUENT: Record<Mode, Mode> = { '': 'in', in: 'out', out: 'inout', inout: '' };
+	const llegeix = (m: Mode) => m === 'in' || m === 'inout';
+	const escriu = (m: Mode) => m === 'out' || m === 'inout';
+
+	document.querySelectorAll<HTMLElement>('[data-depend]').forEach((arrel) => {
+		// Exemple inicial: T1 i T2 inicialitzen, T3 combina, T4 modifica a, T5 ho llegeix tot
+		const tasques: Mode[][] = [
+			['out', '', ''],
+			['', 'out', ''],
+			['in', 'in', 'out'],
+			['inout', '', ''],
+			['in', '', 'in'],
+		];
+
+		function dependencies() {
+			const deps: { de: number; a: number; v: string; tipus: 'RAW' | 'WAR' | 'WAW' }[] = [];
+			tasques.forEach((tb, b) =>
+				VARS.forEach((v, k) => {
+					const mb = tb[k];
+					if (!mb) return;
+					// Busquem enrere la darrera tasca que hi ha escrit, i les que l'han llegit després
+					for (let a = b - 1; a >= 0; a--) {
+						const ma = tasques[a][k];
+						if (!ma) continue;
+						if (escriu(ma)) {
+							if (llegeix(mb)) deps.push({ de: a, a: b, v, tipus: 'RAW' });
+							else deps.push({ de: a, a: b, v, tipus: 'WAW' });
+							break; // més enrere ja ho garanteix aquesta tasca
+						}
+						if (escriu(mb) && llegeix(ma)) deps.push({ de: a, a: b, v, tipus: 'WAR' });
+					}
+				}),
+			);
+			return deps;
+		}
+
+		function pinta() {
+			const deps = dependencies();
+			// Taula
+			arrel.querySelector('[data-taula]')!.innerHTML =
+				`<table><thead><tr><th></th>${VARS.map((v) => `<th>${v}</th>`).join('')}</tr></thead><tbody>` +
+				tasques.map((t, i) => `<tr><th>T${i + 1}</th>${t.map((m, k) => `<td><button type="button" data-t="${i}" data-v="${k}" class="mode ${m || 'cap'}">${m || '—'}</button></td>`).join('')}</tr>`).join('') +
+				'</tbody></table>';
+			arrel.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((b) =>
+				b.addEventListener('click', () => {
+					const i = Number(b.dataset.t);
+					const k = Number(b.dataset.v);
+					tasques[i][k] = SEGUENT[tasques[i][k]];
+					pinta();
+				}),
+			);
+			// Codi
+			arrel.querySelector('[data-codi]')!.textContent = tasques
+				.map((t, i) => {
+					const grups = (['in', 'out', 'inout'] as Mode[])
+						.map((m) => [m, VARS.filter((_, k) => t[k] === m)] as const)
+						.filter(([, vs]) => vs.length)
+						.map(([m, vs]) => `depend(${m}: ${vs.join(', ')})`);
+					return `#pragma omp task ${grups.join(' ')}\nT${i + 1}();`;
+				})
+				.join('\n');
+			// Graf per nivells
+			const nivell = tasques.map(() => 0);
+			deps.forEach((d) => (nivell[d.a] = Math.max(nivell[d.a], nivell[d.de] + 1)));
+			const perNivell = new Map<number, number[]>();
+			nivell.forEach((n, i) => perNivell.set(n, [...(perNivell.get(n) ?? []), i]));
+			const W = 240;
+			const H = perNivell.size * 64 + 10;
+			const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			const pos = new Map<number, { x: number; y: number }>();
+			for (const [n, ids] of perNivell) ids.forEach((id, k) => pos.set(id, { x: ((k + 0.5) * W) / ids.length, y: 30 + n * 64 }));
+			let html = `<defs><marker id="fd-${arrel.dataset.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" class="punta"></path></marker></defs>`;
+			const vistes = new Set<string>();
+			for (const d of deps) {
+				const clau = `${d.de}-${d.a}`;
+				if (vistes.has(clau)) continue;
+				vistes.add(clau);
+				const p = pos.get(d.de)!;
+				const q = pos.get(d.a)!;
+				const dx = q.x - p.x;
+				const dy = q.y - p.y;
+				const l = Math.hypot(dx, dy);
+				const real = deps.some((e) => e.de === d.de && e.a === d.a && e.tipus === 'RAW');
+				html += `<line x1="${p.x + (dx / l) * 18}" y1="${p.y + (dy / l) * 18}" x2="${q.x - (dx / l) * 20}" y2="${q.y - (dy / l) * 20}" class="${real ? 'raw' : 'falsa'}" marker-end="url(#fd-${arrel.dataset.id})"></line>`;
+			}
+			for (const [i, p] of pos) html += `<g class="tasca"><circle cx="${p.x}" cy="${p.y}" r="17"></circle><text x="${p.x}" y="${p.y + 4}">T${i + 1}</text></g>`;
+			svg.innerHTML = html;
+			// Llista
+			arrel.querySelector('[data-llista]')!.innerHTML = deps.length
+				? deps.map((d) => `<li><strong>T${d.de + 1} → T${d.a + 1}</strong> per <code>${d.v}</code>: ${d.tipus}</li>`).join('')
+				: '<li class="suau">Cap dependència: totes les tasques poden anar alhora.</li>';
+		}
+
+		arrel.dataset.id = Math.random().toString(36).slice(2, 8);
+		pinta();
+	});
+</script>
+
+<style>
+	.ajuda {
+		margin: 0 0 0.5rem;
+		font-size: var(--mida-s);
+	}
+	.taula-depend :global(table) {
+		border-collapse: collapse;
+		font-family: var(--font-codi);
+	}
+	.taula-depend :global(th) {
+		padding: 0.2rem 0.5rem;
+		font-size: var(--mida-s);
+	}
+	.taula-depend :global(td) {
+		padding: 0.15rem;
+	}
+	.taula-depend :global(.mode) {
+		min-width: 3.6rem;
+		padding: 0.25rem 0.4rem !important;
+		font-family: var(--font-codi) !important;
+		font-size: var(--mida-xs) !important;
+	}
+	.taula-depend :global(.mode.cap) {
+		color: var(--tinta-suau) !important;
+	}
+	.taula-depend :global(.mode.out),
+	.taula-depend :global(.mode.inout) {
+		border-color: var(--corall) !important;
+		font-weight: 700;
+	}
+	.dos {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 1rem;
+		align-items: start;
+		margin-top: 1rem;
+	}
+	@media (max-width: 40rem) {
+		.dos {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	.codi-depend {
+		margin: 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+	.graf-depend {
+		display: block;
+		width: 100%;
+		max-width: 18rem;
+		height: auto;
+		margin: 0 auto;
+	}
+	.graf-depend :global(.raw) {
+		stroke: var(--corall);
+		stroke-width: 2.5;
+	}
+	.graf-depend :global(.falsa) {
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 3;
+	}
+	.graf-depend :global(.punta) {
+		fill: var(--tinta-suau);
+	}
+	.graf-depend :global(.tasca circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.graf-depend :global(.tasca text) {
+		text-anchor: middle;
+		font-family: var(--font-titol);
+		font-size: 11px;
+		font-weight: 700;
+		fill: var(--tinta);
+	}
+	.llista-dep {
+		margin: 0.75rem 0 0.5rem;
+		padding-left: 1.25rem;
+		font-size: var(--mida-s);
+	}
+	.llista-dep :global(li::marker) {
+		color: var(--accent-text);
+	}
+</style>

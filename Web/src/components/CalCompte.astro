@@ -1,0 +1,114 @@
+---
+// El pop-up que convida a entrar quan, sense sessió, fas una cosa que demana compte (l'estrella de
+// preferit, «Entra per respondre» al Fòrum…). N'hi ha un de sol, a Base.astro, i l'obre qualsevol
+// element amb l'atribut data-cal-compte:
+//   data-cal-compte="Per … , entra al teu compte."  → la frase del pop-up (buida: la de sempre)
+//   data-torna="/forum?id=3"                         → on tornar després d'entrar (per defecte, aquí)
+// Si l'element és un enllaç cap a /login, sense script continua funcionant com a enllaç.
+import Icona from './Icona.astro';
+---
+
+<dialog class="dialeg-cal-compte tallat" data-dialeg-cal-compte aria-labelledby="t-cal-compte">
+	<div class="dins">
+		<div class="cap-dialeg">
+			<h2 id="t-cal-compte"><Icona nom="persona" /> Entra al teu compte</h2>
+			<button type="button" class="tanca" aria-label="Tanca" data-tanca-cal-compte><Icona nom="creu" /></button>
+		</div>
+		<p data-frase-cal-compte>Per respondre i participar, entra al teu compte.</p>
+		<div class="botons">
+			<a class="boto" href="/login" data-entra-cal-compte><Icona nom="entra" /> Inicia sessió</a>
+			<a class="boto boto-secundari" href="/login?compte=nou" data-crea-cal-compte><Icona nom="personaMes" /> Crea un compte</a>
+		</div>
+	</div>
+</dialog>
+
+<script>
+	const dialeg = document.querySelector<HTMLDialogElement>('[data-dialeg-cal-compte]');
+	if (dialeg) {
+		const frase = dialeg.querySelector<HTMLElement>('[data-frase-cal-compte]')!;
+		const PER_DEFECTE = frase.textContent;
+		const entra = dialeg.querySelector<HTMLAnchorElement>('[data-entra-cal-compte]')!;
+		const crea = dialeg.querySelector<HTMLAnchorElement>('[data-crea-cal-compte]')!;
+
+		document.addEventListener('click', (e) => {
+			const el = (e.target as Element).closest<HTMLElement>('[data-cal-compte]');
+			if (!el) return;
+			e.preventDefault();
+			const torna = encodeURIComponent(el.dataset.torna || location.pathname + location.search);
+			entra.href = `/login?torna=${torna}`;
+			crea.href = `/login?compte=nou&torna=${torna}`;
+			frase.textContent = el.dataset.calCompte || PER_DEFECTE;
+			if (!dialeg.open) dialeg.showModal();
+		});
+		dialeg.querySelector('[data-tanca-cal-compte]')!.addEventListener('click', () => dialeg.close());
+		// Clic fora del quadre (al vel): es tanca. Esc ja el tanca el navegador.
+		dialeg.addEventListener('click', (e) => {
+			if (e.target === dialeg) dialeg.close();
+		});
+	}
+</script>
+
+<style>
+	.dialeg-cal-compte {
+		--tall: 0.75rem;
+		width: min(26rem, calc(100vw - 2rem));
+		padding: 0;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+		box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+	}
+	.dialeg-cal-compte::backdrop {
+		background: rgb(30 27 75 / 0.5);
+	}
+	/* En fosc, el pop-up i la pàgina tenen el mateix fons: el vel, més fosc */
+	:global(:root[data-mode='fosc']) .dialeg-cal-compte::backdrop {
+		background: rgb(13 11 36 / 0.75);
+	}
+	.dins {
+		padding: 0.85rem 1.4rem 1.4rem;
+	}
+	.cap-dialeg {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.6rem;
+	}
+	.cap-dialeg h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.cap-dialeg h2 :global(.icona) {
+		color: var(--tinta);
+	}
+	.tanca {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	.tanca:hover,
+	.tanca:focus-visible {
+		color: var(--accent-text);
+	}
+	p {
+		margin: 0 0 1.1rem;
+	}
+	.botons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	.botons .boto {
+		gap: 0.45rem;
+	}
+</style>

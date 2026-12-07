@@ -1,0 +1,73 @@
+% fig-input-output-decomp.tex — Input vs Output data decomposition
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=3pt, minimum width=2.2cm, minimum height=0.8cm, align=center, font=\footnotesize},
+  task/.style={draw, fill=#1, rounded corners=3pt, minimum width=3.5cm, minimum height=1.4cm, align=center, font=\footnotesize},
+  arr/.style={->, >=stealth, thick},
+]
+
+\definecolor{T1col}{HTML}{BBDEFB}
+\definecolor{T2col}{HTML}{C8E6C9}
+
+% === OUTPUT DECOMPOSITION ===
+\begin{scope}[shift={(0,0)}]
+\node[font=\bfseries] at (3.5, 3.5) {Output decomposition};
+
+% Input (replicated)
+\node[box, fill=black!8] (in1) at (0, 2) {Input\\(replicat)};
+\node[box, fill=black!8] (in2) at (7, 2) {Input\\(replicat)};
+
+% Tasks
+\node[task=T1col] (t1) at (0, 0) {Tasca 1\\computa output 1};
+\node[task=T2col] (t2) at (7, 0) {Tasca 2\\computa output 2};
+
+% Output (partitioned)
+\node[box, fill=T1col!60] (out1) at (0, -2) {Output\\part 1};
+\node[box, fill=T2col!60] (out2) at (7, -2) {Output\\part 2};
+
+\draw[arr] (in1) -- (t1);
+\draw[arr] (in2) -- (t2);
+\draw[arr] (t1) -- (out1);
+\draw[arr] (t2) -- (out2);
+
+% Annotation
+\node[font=\scriptsize, text width=3cm, align=center, anchor=north] at (3.5, -3)
+  {Input replicat a cada tasca.\\No cal agregació final.};
+\end{scope}
+
+% Separator
+\draw[thick, dashed, black!30] (9, 4) -- (9, -3.5);
+
+% === INPUT DECOMPOSITION ===
+\begin{scope}[shift={(11,0)}]
+\node[font=\bfseries] at (3.5, 3.5) {Input decomposition};
+
+% Input (partitioned)
+\node[box, fill=T1col!60] (in1b) at (0, 2) {Input\\part 1};
+\node[box, fill=T2col!60] (in2b) at (7, 2) {Input\\part 2};
+
+% Tasks
+\node[task=T1col] (t1b) at (0, 0) {Tasca 1\\resultats parcials};
+\node[task=T2col] (t2b) at (7, 0) {Tasca 2\\resultats parcials};
+
+% Partial outputs
+\node[box, fill=T1col!40] (po1) at (0, -2) {Parcial 1};
+\node[box, fill=T2col!40] (po2) at (7, -2) {Parcial 2};
+
+% Merge
+\node[box, fill=yellow!30, minimum width=3cm] (merge) at (3.5, -3.5) {Agregació final};
+
+\draw[arr] (in1b) -- (t1b);
+\draw[arr] (in2b) -- (t2b);
+\draw[arr] (t1b) -- (po1);
+\draw[arr] (t2b) -- (po2);
+\draw[arr] (po1) -- (merge);
+\draw[arr] (po2) -- (merge);
+\end{scope}
+
+\end{tikzpicture}
+\caption{Descomposició per output (esquerra): cada tasca calcula el resultat final d'una part; input replicat. Descomposició per input (dreta): cada tasca processa una part de l'entrada i cal agregar els resultats parcials.}
+\label{fig:input-output-decomp}
+\end{figure}

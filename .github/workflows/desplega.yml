@@ -1,0 +1,65 @@
+# Publica a aularibit.cat cada vegada que hi ha canvis a main (o a mà, des de la pestanya Actions).
+# Cal el secret CLOUDFLARE_API_TOKEN al repositori (Settings → Secrets and variables → Actions),
+# amb permisos de «Workers Scripts: Edit» i «D1: Edit». Sense el secret, no fa res.
+name: Desplega
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: desplega
+  cancel-in-progress: false
+
+jobs:
+  desplega:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Web
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Hi ha el secret?
+        working-directory: .
+        id: secret
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "No hi ha CLOUDFLARE_API_TOKEN: no es desplega."
+            echo "hi_es=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hi_es=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.hi_es == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.hi_es == 'si'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - run: npm ci
+        if: steps.secret.outputs.hi_es == 'si'
+      - name: Comprovacions (tipus, proves, build i enllaços)
+        if: steps.secret.outputs.hi_es == 'si'
+        run: |
+          npx astro check
+          npm test
+          npm run build
+          node eines/comprova-enllacos.mjs
+      - name: Migracions de la base de dades
+        if: steps.secret.outputs.hi_es == 'si'
+        run: npx wrangler d1 migrations apply aularibit --remote
+      - name: Publica
+        if: steps.secret.outputs.hi_es == 'si'
+        run: npx wrangler deploy
+      - name: Comprova la web publicada
+        if: steps.secret.outputs.hi_es == 'si'
+        run: |
+          sleep 10
+          for cami in / /par /par/mesurar-el-paral-lelisme /par/mesurar-el-paral-lelisme/escalabilitat /RogeR_Bitlloch /login /api/sessio; do
+            codi=$(curl -s -o /dev/null -w "%{http_code}" "https://aularibit.cat$cami")
+            echo "$cami → $codi"
+            [ "$codi" = "200" ] || exit 1
+          done

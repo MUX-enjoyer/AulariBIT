@@ -1,0 +1,70 @@
+---
+titol: "UMA, NUMA i memòria distribuïda"
+numero: 1
+resum: "Per entendre el hardware del paral·lelisme, primer cal saber com s'organitzen els processadors i la memòria. Hi ha tres grans famílies: memòria compartida uniforme (UMA), memòria compartida no uniforme (NUMA) i memòria distribuïda."
+estat: esborrany
+paginaPdf: 27
+autors:
+  - roger-bitlloch
+---
+
+Quan parlem de paral·lelisme a nivell de hardware, el primer que cal entendre és com estan organitzats els processadors i la memòria, perquè això determina com es comparteixen les dades i quin cost té accedir-hi. Els nostres objectius seran descobrir:
+
+- Com es comuniquen els threads quan comparteixen memòria o necessiten una mateixa dada.
+- Quin *overhead* introdueix el fet que cada core tingui caches pròpies (coherència).
+
+## Tipus d'arquitectures multiprocessador
+
+- En una **UMA** (*Uniform Memory Access*) o **SMP** (*Symmetric MultiProcessor*), tots els cores comparteixen **un únic espai d'adreces** i accedeixen a una memòria «central» amb **un temps d'accés uniforme** (idealment, la mateixa latència per a tots).
+- En una **NUMA** (*Non-Uniform Memory Access*), també hi ha **un sol espai d'adreces compartit** i es programa igualment amb `load`/`store`, però la memòria física està repartida en diversos nodes. Cada node té CPUs/caches i la seva memòria «local». Llegir una dada de memòria local és **més ràpid** que llegir-la de memòria remota (d'un altre node).
+- En una màquina de **memòria distribuïda** (*cluster*), cada node té el seu propi espai d'adreces i els nodes es comuniquen amb missatges explícits.
+
+<Figura miniatura peu="A l'esquerra, UMA: tots els cores arriben a la mateixa memòria pel mateix camí. A la dreta, NUMA: cada node té la seva memòria; accedir a la del teu node és ràpid (indi) i accedir a la de l'altre passa per la interconnexió i tarda més (corall).">
+	<svg viewBox="0 0 600 240" width="600" role="img" aria-label="UMA: quatre cores amb la seva cache connectats per un bus a una sola memòria. NUMA: dos nodes, cadascun amb dos cores i la seva memòria local, units per una xarxa d'interconnexió; l'accés a la memòria de l'altre node és remot i més lent.">
+		<defs>
+			<marker id="numa-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="numa-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-titol" x="125" y="12">UMA / SMP</text>
+		<rect class="f-t0" x="10" y="34" width="50" height="40" /><text class="f-tt0" x="35" y="54">C0</text>
+		<rect class="f-t0" x="70" y="34" width="50" height="40" /><text class="f-tt0" x="95" y="54">C1</text>
+		<rect class="f-t0" x="130" y="34" width="50" height="40" /><text class="f-tt0" x="155" y="54">C2</text>
+		<rect class="f-t0" x="190" y="34" width="50" height="40" /><text class="f-tt0" x="215" y="54">C3</text>
+		<line class="f-linia" x1="35" y1="74" x2="35" y2="110" /><line class="f-linia" x1="95" y1="74" x2="95" y2="110" /><line class="f-linia" x1="155" y1="74" x2="155" y2="110" /><line class="f-linia" x1="215" y1="74" x2="215" y2="110" />
+		<rect class="f-t1" x="10" y="110" width="230" height="22" /><text class="f-tt1" x="125" y="121" style="font-weight: 400">bus</text>
+		<line class="f-linia" x1="125" y1="132" x2="125" y2="166" />
+		<rect class="f-caixa" x="55" y="166" width="140" height="36" /><text class="f-etiqueta-forta" x="125" y="184" style="font-family: var(--font-text)">Memòria</text>
+		<text class="f-etiqueta" x="125" y="224" style="font-size: 12px">mateixa latència per a tothom</text>
+		<line class="f-graella" x1="270" y1="20" x2="270" y2="230" />
+		<text class="f-titol" x="440" y="12">NUMA</text>
+		<rect class="f-buit" x="290" y="26" width="140" height="160" />
+		<text class="f-petit" x="360" y="38">node 0</text>
+		<rect class="f-t0" x="300" y="48" width="55" height="36" /><text class="f-tt0" x="327" y="66">C0</text>
+		<rect class="f-t0" x="365" y="48" width="55" height="36" /><text class="f-tt0" x="392" y="66">C1</text>
+		<rect class="f-caixa" x="300" y="130" width="120" height="44" /><text class="f-etiqueta-forta" x="360" y="152" style="font-family: var(--font-text)">Memòria 0</text>
+		<line class="f-linia" x1="327" y1="86" x2="327" y2="126" marker-end="url(#numa-punta)" />
+		<text class="f-etiqueta f-final" x="322" y="108" style="font-size: 11px">local</text>
+		<rect class="f-buit" x="450" y="26" width="140" height="160" />
+		<text class="f-petit" x="520" y="38">node 1</text>
+		<rect class="f-t2" x="460" y="48" width="55" height="36" /><text class="f-tt2" x="487" y="66">C2</text>
+		<rect class="f-t2" x="525" y="48" width="55" height="36" /><text class="f-tt2" x="552" y="66">C3</text>
+		<rect class="f-caixa" x="460" y="130" width="120" height="44" /><text class="f-etiqueta-forta" x="520" y="152" style="font-family: var(--font-text)">Memòria 1</text>
+		<rect class="f-t1" x="290" y="198" width="300" height="20" /><text class="f-tt1" x="440" y="208" style="font-weight: 400">interconnexió</text>
+		<line class="f-linia" x1="360" y1="186" x2="360" y2="198" /><line class="f-linia" x1="520" y1="186" x2="520" y2="198" />
+		<path class="f-linia-corall" d="M398,86 C430,110 450,150 456,150" style="fill: none" marker-end="url(#numa-corall)" />
+		<text class="f-etiqueta-forta" x="440" y="104" style="font-family: var(--font-text); font-size: 11px">remot</text>
+		<text class="f-etiqueta" x="440" y="234" style="font-size: 12px">local ràpid, remot lent</text>
+	</svg>
+</Figura>
+
+| Arquitectura | Espai d'adreces | Comunicació | Noms |
+|---|---|---|---|
+| Memòria compartida centralitzada | Un sol espai d'adreces compartit; temps d'accés uniforme | Instruccions `load`/`store` | SMP, UMA |
+| Memòria compartida distribuïda | Un sol espai d'adreces compartit; temps d'accés **no** uniforme | Instruccions `load`/`store` | DSM, NUMA |
+| Memòria distribuïda | Múltiples espais d'adreces separats | Missatges explícits | *Message-passing*, Cluster |
+
+<Nota>Les arquitectures de memòria distribuïda (*message-passing* / clusters) utilitzen múltiples espais d'adreces separats amb comunicació explícita per missatges. **No les treballem a PAR.** El model $t_s + m \cdot t_w$ del tema 2 és una manera simplificada de pensar el cost d'anar a buscar dades remotes, que també existeix en una NUMA.</Nota>
+
+Als capítols següents ens centrem en la memòria compartida, i en el problema que hi apareix perquè cada core té la seva pròpia cache.
+
+<IdeaClau>UMA i NUMA comparteixen espai d'adreces i es programen igual, amb `load` i `store`. La diferència és que a NUMA importa **on** és la dada: la memòria del teu node és més ràpida que la dels altres.</IdeaClau>

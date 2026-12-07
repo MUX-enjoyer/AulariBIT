@@ -1,0 +1,25 @@
+---
+// <Solucio>…</Solucio>, dins d'un <Exercici>: es plega i s'obre amb un clic.
+---
+
+<details class="solucio">
+	<summary>Mostra la solució</summary>
+	<div class="cos-solucio"><slot /></div>
+</details>
+
+<style>
+	.solucio {
+		margin-top: 0.75rem;
+		border-top: 1px dashed var(--vora);
+		padding-top: 0.5rem;
+	}
+	summary {
+		cursor: pointer;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.cos-solucio {
+		margin-top: 0.5rem;
+	}
+</style>

@@ -1,0 +1,238 @@
+---
+titol: "Arbres amb punters"
+numero: 10
+resum: "Comprova que saps passar de `BinTree` als punters, escriure una funció recursiva sobre nodes i seguir una funció que modifica l'arbre."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="De BinTree a punters">
+Amb `BinTree` treballaves amb un arbre `a`; amb punters, amb el node `p` de la seva arrel.
+Relaciona cada operació de `BinTree` amb el que és amb punters.
+Hi ha una peça que no va enlloc.
+
+<Grup nom="empty">
+`a.empty()`
+</Grup>
+
+<Grup nom="value">
+`a.value()`
+</Grup>
+
+<Grup nom="left">
+`a.left()`
+</Grup>
+
+<Grup nom="right">
+`a.right()`
+</Grup>
+
+<Peca va="empty">
+`p == nullptr`
+
+<Explicacio>
+`p == nullptr` diu si hi ha node o no. Quina operació de `BinTree` pregunta això?
+</Explicacio>
+</Peca>
+
+<Peca va="value">
+`p->info`
+
+<Explicacio>
+`p->info` és el valor que guarda el node. Quina operació de `BinTree` el dona?
+</Explicacio>
+</Peca>
+
+<Peca va="left">
+`p->segE`
+
+<Explicacio si="right">
+`segE` i `segD` són els dos fills. Quin és el de cada banda?
+</Explicacio>
+
+<Explicacio>
+`p->segE` és un dels fills, que és un arbre sencer (o `nullptr`).
+</Explicacio>
+</Peca>
+
+<Peca va="right">
+`p->segD`
+
+<Explicacio si="left">
+`segE` i `segD` són els dos fills. Quin és el de cada banda?
+</Explicacio>
+
+<Explicacio>
+`p->segD` és un dels fills, que és un arbre sencer (o `nullptr`).
+</Explicacio>
+</Peca>
+
+<Peca>
+`p->segE == nullptr and p->segD == nullptr`
+
+<Explicacio si="empty">
+Aquí `p` és un node amb els dos fills buits. Un arbre així, és buit?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició parla dels fills d'un node que existeix. Mira si alguna operació de l'esquerra pregunta exactament això.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+| `BinTree` | Amb punters |
+|---|---|
+| `a.empty()` | `p == nullptr` |
+| `a.value()` | `p->info` |
+| `a.left()` | `p->segE` |
+| `a.right()` | `p->segD` |
+
+`p->segE == nullptr and p->segD == nullptr` no és l'arbre buit: és una **fulla**, un node que existeix i no té fills. L'arbre buit no té cap node, i per això `p->segE` ni tan sols es pot mirar: primer cal comprovar `p != nullptr`.
+</Justificacio>
+</Relaciona>
+
+<Omple
+	titol="Fulles, amb punters"
+	codi={`static int fulles(node_arbre* p) {
+    if (___) return 0;
+    if (___) return 1;
+    return ___;
+}`}
+>
+Completa la funció privada que compta les fulles de l'arbre que penja de `p`.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`p == nullptr`
+
+<Explicacio si="2">
+En aquesta línia, `p` ja no pot ser `nullptr`: la de dalt ho ha descartat.
+Què cal saber aquí del node?
+</Explicacio>
+
+<Explicacio>
+`p == nullptr` és una pregunta: va en una condició.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`p->segE == nullptr and p->segD == nullptr`
+
+<Explicacio si="1">
+Si mires els fills primer, què passa amb l'arbre buit, quan `p` val `nullptr`?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició és una pregunta sobre el node: va en un `if`.
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`fulles(p->segE) + fulles(p->segD)`
+
+<Explicacio>
+Una crida recursiva va on ja s'han tractat els casos base.
+</Explicacio>
+</Peca>
+
+<Peca>
+`p->segE == nullptr or p->segD == nullptr`
+
+<Explicacio>
+Amb `or`, quins nodes comptarien com a fulla?
+Pensa en un node amb un sol fill.
+</Explicacio>
+</Peca>
+
+<Peca>
+`1 + fulles(p->segE) + fulles(p->segD)`
+
+<Explicacio>
+Aquest `1` compta el node on ets.
+Què vols comptar: tots els nodes, o només les fulles?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+L'arbre buit no té fulles; una fulla en té una; i si no, són les dels dos fills.
+
+```cpp
+static int fulles(node_arbre* p) {
+    if (p == nullptr) return 0;
+    if (p->segE == nullptr and p->segD == nullptr) return 1;
+    return fulles(p->segE) + fulles(p->segD);
+}
+
+// Pre: cert. Post: retorna el nombre de fulles del p.i.
+int fulles() const {
+    return fulles(primer_node);
+}
+```
+
+És la mateixa funció que amb `BinTree`, amb `p == nullptr` en lloc de `a.empty()`. La funció privada és `static` perquè no treballa amb el paràmetre implícit, sinó amb el node que rep.
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" ressalta={[1, 4, 9]} peu="Les fulles de l'arbre del capítol: l'1, el 4 i el 9. El 8 no ho és: té un fill." />
+</Justificacio>
+</Omple>
+
+<Tria titol="Un mirall a mitges">
+Un company ha escrit el `mirall` sense les crides recursives:
+
+```cpp
+static void mirall(node_arbre* p) {
+    if (p != nullptr) {
+        node_arbre* aux = p->segE;
+        p->segE = p->segD;
+        p->segD = aux;
+    }
+}
+```
+
+Com queda l'arbre després de cridar-la amb l'arrel?
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" peu="Abans" />
+
+<Opcio bona>
+<DibuixArbre arbre="(5 (8 . 9) (3 1 4))" />
+</Opcio>
+
+<Opcio>
+<DibuixArbre arbre="(5 (8 9 .) (3 4 1))" />
+
+<Explicacio>
+Seria així amb el `mirall` del capítol, que baixa pels fills.
+Quants nodes toca aquesta versió?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" />
+
+<Explicacio>
+Alguna cosa sí que canvia. Mira què fan les tres línies amb els punters del node de l'arrel.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixArbre arbre="(5 (3 4 1) (8 9 .))" />
+
+<Explicacio>
+Seria així si la funció girés els fills i no l'arrel. Quin és l'únic node que toca aquesta versió?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La funció intercanvia els dos punters del node que rep, i prou: sense les crides recursives, no baixa a cap fill.
+Els dos subarbres canvien de banda, però per dins es queden igual.
+
+<DibuixArbre arbre="(5 (8 . 9) (3 1 4))" ressalta={[5]} peu="Només l'arrel s'ha girat: el 3 i el 8 han canviat de banda, però cada un manté els seus fills on eren." />
+
+Per fer el mirall sencer, després d'intercanviar cal fer el mateix a cada fill:
+
+```cpp
+mirall(p->segE);
+mirall(p->segD);
+```
+</Justificacio>
+</Tria>

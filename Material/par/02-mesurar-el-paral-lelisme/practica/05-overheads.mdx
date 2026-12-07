@@ -1,0 +1,209 @@
+---
+titol: "Overheads"
+numero: 5
+resum: "Comprova que saps reconèixer cada tipus d'overhead, calcular quant fan créixer $T_P$ i per què més processadors no sempre fan anar més de pressa."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Quin overhead és?">
+Posa cada situació al tipus d'overhead que és.
+
+<Grup nom="gestio">Gestió de threads i tasques</Grup>
+<Grup nom="recurs">Accés a recursos compartits</Grup>
+<Grup nom="imbalance">Load imbalance i idleness</Grup>
+
+<Peca va="gestio">
+Crear els threads al començament del programa.
+
+<Explicacio si="recurs">
+Ningú no espera cap dada. És feina que cal fer només pel fet de paral·lelitzar.
+</Explicacio>
+
+<Explicacio si="imbalance">
+El processador no està parat: està fent feina, però no és càlcul útil del programa.
+</Explicacio>
+</Peca>
+
+<Peca va="gestio">
+Posar cada tasca a la cua i decidir quin thread la fa.
+
+<Explicacio si="recurs">
+No hi ha cap dada protegida pel mig. Aquesta feina, la fa qui reparteix les tasques.
+</Explicacio>
+
+<Explicacio si="imbalance">
+Aquí no hi ha cap processador sense feina: algú està encuant i repartint.
+</Explicacio>
+</Peca>
+
+<Peca va="recurs">
+Un thread espera que un altre acabi de fer servir una dada protegida.
+
+<Explicacio si="imbalance">
+Sí que espera, però no perquè no tingui feina: la seva tasca necessita una dada que ara és d'un altre.
+</Explicacio>
+
+<Explicacio si="gestio">
+No està creant ni repartint tasques: està esperant una dada que comparteix amb un altre.
+</Explicacio>
+</Peca>
+
+<Peca va="imbalance">
+Un processador acaba la seva part i no hi ha cap tasca disponible.
+
+<Explicacio si="recurs">
+No espera cap dada concreta: simplement no té res a fer.
+</Explicacio>
+
+<Explicacio si="gestio">
+No està fent cap gestió: està parat.
+</Explicacio>
+</Peca>
+
+<Peca va="imbalance">
+Un processador espera que acabi la tasca A per poder començar la B, que en depèn.
+
+<Explicacio si="recurs">
+A i B no es barallen per cap recurs: B necessita el resultat d'A. És una dependència.
+Mentrestant, el processador, té cap tasca disponible?
+</Explicacio>
+
+<Explicacio si="gestio">
+No està fent gestió: està parat fins que es resol la dependència.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Cada overhead és temps en què un processador no fa càlcul útil:
+
+- **Gestió**: està fent feina, però de coordinació (crear threads, encuar i repartir tasques).
+- **Recurs compartit**: vol continuar, però ha d'esperar que un altre deixi una dada protegida.
+- **Load imbalance i idleness**: no té cap tasca disponible, o perquè la resta de feina ja la fan els altres, o perquè ha d'esperar que es resolgui una dependència.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Quant costen els overheads?" resposta="1">
+Un programa totalment paral·lelitzable tarda $T_1 = 12$ s.
+Amb 4 processadors, mesures $T_4 = 4$ s.
+
+Quants segons són d'overheads?
+
+<Explicacio valor="3">
+3 s és $T_1 / 4$, el que tardaria sense overheads.
+Els overheads són el que hi ha **de més**.
+</Explicacio>
+
+<Explicacio valor="8">
+Has restat de $T_1$. Els overheads es comparen amb el temps ideal amb 4 processadors, no amb el seqüencial.
+</Explicacio>
+
+<Explicacio valor="0">
+Que sigui totalment paral·lelitzable no vol dir que no hi hagi overheads.
+Compara els 4 s que tarda amb el que tardaria en el cas ideal.
+</Explicacio>
+
+<Explicacio>
+Parteix de $T_P = T_1 / P + T_{overheads}$.
+</Explicacio>
+
+<Justificacio>
+$$
+T_4 = \frac{T_1}{4} + T_{overheads} \quad\Rightarrow\quad 4 = 3 + T_{overheads} \quad\Rightarrow\quad T_{overheads} = 1 \text{ s}
+$$
+
+Encara que tot el codi es pugui paral·lelitzar, coordinar els 4 processadors té un cost: aquí, 1 s.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Més processadors, més lent">
+Un programa va més de pressa amb 4 processadors que amb 1.
+Amb 64 processadors, en canvi, va més lent que amb 4.
+
+Com pot ser?
+
+<Opcio bona>
+Crear i gestionar tants threads i tasques costa més del que guanyes repartint la feina.
+</Opcio>
+
+<Opcio>
+No pot ser: més processadors sempre fan anar més de pressa, o com a mínim igual.
+
+<Explicacio>
+Cada processador de més porta feina de coordinació.
+Què passa si aquesta feina creix més que el que guanyes repartint?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Per la llei d'Amdahl: la part seqüencial creix amb el nombre de processadors.
+
+<Explicacio>
+A la llei d'Amdahl, la part seqüencial **no** creix: es queda igual.
+Per això el speedup s'aplana, però no baixa. Què és, doncs, el que creix amb $P$?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè amb 64 processadors el programa calcula malament.
+
+<Explicacio>
+Que vagi més lent no vol dir que calculi malament: parla del temps, no del resultat.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Els overheads creixen amb el nombre de threads i de tasques: més threads a crear, més tasques a repartir, més esperes per les dades compartides.
+
+Si creixen més que el que guanyes repartint, el programa dedica més temps a coordinar-se que a calcular, i va més lent.
+Utilitzar més processadors **no sempre** vol dir més rendiment.
+</Justificacio>
+</Tria>
+
+<Tria titol="Treure un overhead">
+Aquest és el cronograma d'un programa amb 3 processadors.
+B (a P1) i C (a P2) fan servir un mateix recurs compartit.
+
+<DibuixCronograma files={['P0', 'P1', 'P2']} fins={7} escala={60} trams={[{ f: 0, de: 0, a: 0.5, tipus: 'gestio' }, { f: 0, de: 0.5, a: 6.5, text: 'A' }, { f: 1, de: 0, a: 0.5, tipus: 'gestio' }, { f: 1, de: 0.5, a: 2, text: 'B' }, { f: 1, de: 2, a: 3, tipus: 'recurs' }, { f: 1, de: 3, a: 4, text: 'B' }, { f: 1, de: 4, a: 6.5, text: 'idle', tipus: 'idle' }, { f: 2, de: 0, a: 0.5, tipus: 'gestio' }, { f: 2, de: 0.5, a: 2, text: 'C' }, { f: 2, de: 2, a: 3, tipus: 'espera' }, { f: 2, de: 3, a: 4, tipus: 'recurs' }, { f: 2, de: 4, a: 5, text: 'C' }, { f: 2, de: 5, a: 6.5, text: 'idle', tipus: 'idle' }]} marques={[{ t: 6.5, text: 'TP' }]} noms={{ recurs: 'accés exclusiu al recurs', espera: 'espera el recurs' }} />
+
+Reescrius C perquè ja no faci servir el recurs: desapareix l'espera de P2.
+El programa acaba abans?
+
+<Opcio bona>
+No: qui marca el final és A, a P0. P2 acabarà C abans, però només estarà més estona idle.
+</Opcio>
+
+<Opcio>
+Sí, 1 unitat abans, que és el que durava l'espera.
+
+<Explicacio>
+L'espera era a P2. Quin processador acaba l'últim, i quan?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sí, perquè ara P1 i P2 no s'han d'esperar i van més de pressa tots dos.
+
+<Explicacio>
+P1 i P2 acabaran abans, sí. Però $T_P$ és quan acaba l'**últim** processador.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No, perquè l'espera per un recurs compartit no és un overhead.
+
+<Explicacio>
+Sí que ho és: mentre espera, P2 no fa càlcul útil.
+El motiu que no s'acabi abans és un altre: mira on és el final.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+$T_P$ és quan acaba l'**últim** processador, i aquí és P0, amb A, a 6,5.
+L'espera de P2 no era el que allargava el programa: P2 ja acabava abans que P0 i es quedava idle.
+
+Si treus l'espera, P2 acaba C abans i es queda **més** estona idle: el load imbalance creix, i $T_P$ no es mou.
+Per acabar abans, cal repartir millor la feina, perquè P0 no en tingui tanta.
+</Justificacio>
+</Tria>

@@ -1,0 +1,492 @@
+---
+titol: "Operacions avançades"
+numero: 9
+resum: "Una operació nova es pot fer des de fora de la classe, amb les operacions públiques, o des de dins, treballant directament amb els nodes. Des de dins és més eficient, però queda lligada a la representació. Ho veiem amb cinc operacions: la cerca en una pila, `concat`, `revessar`, eliminar mentre es recorre i inserir entre veïns."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Fins ara, quan volíem una operació nova d'un TAD (cercar un element en una pila, per exemple), la fèiem **des de fora**, amb les operacions públiques: `top`, `pop`, `push`…
+Ara que coneixem la representació, la podem fer **des de dins**, com a mètode de la classe, treballant directament amb els nodes.
+
+- **Avantatge: eficiència.** Des de dins podem recórrer els nodes sense destruir res, i moure parts senceres de l'estructura canviant uns quants punters, en lloc de copiar elements.
+- **Inconvenient: queda lligada a la representació.** Si un dia la classe canvia per dins (de nodes a un `vector`, per exemple), aquestes operacions s'han de tornar a escriure. Les que només fan servir operacions públiques continuen funcionant.
+
+És el mateix que fa la biblioteca de C++: `list` té un mètode `sort` propi, perquè ordenar una llista accedint als nodes és molt més eficient que fer-ho des de fora.
+
+En aquest capítol en fem cinc, de les que surten sovint als exàmens.
+Totes es fan amb el que ja sabem: recórrer una cadena, i enllaçar i desenllaçar nodes.
+El que importa és veure què passa amb cada punter, i per això cada una té el seu pas a pas.
+
+## Cerca en una pila
+
+Des de fora, per saber si un element és en una pila cal anar fent `pop`: o destruïm la pila, o en fem una còpia abans, que costa $\Theta(n)$ només de començar.
+Des de dins, n'hi ha prou de recórrer els nodes, sense tocar-ne cap:
+
+```cpp
+// Pre: cert. Post: retorna si x és a la pila.
+bool cerca(const T& x) const {
+    node_pila* n = cim;
+    while (n != nullptr) {
+        if (n->info == x) return true;
+        n = n->seg;
+    }
+    return false;
+}
+```
+
+<PasAPas
+	titol="cerca(7)"
+	codi={`bool cerca(const T& x) const {
+    node_pila* n = cim;
+    while (n != nullptr) {
+        if (n->info == x) return true;
+        n = n->seg;
+    }
+    return false;
+}`}
+>
+	<Pas linia="1" text="La pila té 1, 7 i 3. Busquem el 7.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'x', valor: 7 }]} />
+	</Pas>
+	<Pas linia="2" text="`n` comença al cim. `cim` no es mourà: l'operació és `const`, i la pila es queda igual.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 0, baix: true }, { nom: 'x', valor: 7 }]} />
+	</Pas>
+	<Pas linia="3" text="`n` no és `nullptr`: hi ha node.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 0, baix: true }, { nom: 'x', valor: 7 }]} />
+	</Pas>
+	<Pas linia="4" text="L'1 no és el 7.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 0, baix: true }, { nom: 'x', valor: 7 }]} ressalta={[0]} />
+	</Pas>
+	<Pas linia="5" text="`n = n->seg`: passem al node de sota.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 1, baix: true }, { nom: 'x', valor: 7 }]} />
+	</Pas>
+	<Pas linia="3" text="Encara hi ha node.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 1, baix: true }, { nom: 'x', valor: 7 }]} />
+	</Pas>
+	<Pas linia="4" text="El 7 és el 7: retorna `true` sense mirar la resta.">
+		<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'n', a: 1, baix: true }, { nom: 'x', valor: 7 }]} ressalta={[1]} />
+	</Pas>
+</PasAPas>
+
+És un recorregut de cadena, com els del capítol de [nodes enllaçats](/pro2/implementacio-d-estructures-amb-punters/nodes-enllacats).
+L'operació és `const`: no modifica la pila, i es pot cridar amb una pila passada per referència constant.
+
+### La versió recursiva: immersió
+
+Per fer-la recursiva hi ha un problema: la recursió natural no és d'una pila a una altra pila (no hi ha cap «resta de la pila» com a objecte), sinó **d'un node al node següent**.
+
+La solució és una **immersió**: una operació auxiliar, privada i recursiva, que rep un `node_pila*`.
+L'operació pública fa el pas de la pila al primer node:
+
+```cpp
+// Pre: cert. Post: retorna si x és a la pila.
+bool cerca(const T& x) const {
+    return cerca_pila_node(cim, x);
+}
+
+// Pre: cert. Post: retorna si x és a la cadena de nodes que comença a n.
+static bool cerca_pila_node(node_pila* n, const T& x) {
+    if (n == nullptr) return false;
+    else if (n->info == x) return true;
+    else return cerca_pila_node(n->seg, x);
+}
+```
+
+- L'auxiliar és `static`: no treballa amb el paràmetre implícit, sinó amb la cadena que rep.
+- Abans de mirar `n->info` cal saber que `n` no és `nullptr`: l'operador `->` té aquesta precondició.
+
+## `concat`: enganxar dues llistes
+
+Per posar tots els elements d'una llista `l` al final d'una altra, des de fora caldria anar fent `afegir` d'un en un: $\Theta(n)$.
+Des de dins, la cadena de `l` s'enganxa sencera darrere de l'últim node: uns quants punters, sigui quina sigui la mida.
+
+```cpp
+// Pre: l = L.
+// Post: el p.i. té els seus elements seguits pels de L; l és buida; el punt
+//       d'interès del p.i. és sobre el primer element.
+void concat(Llista& l) {
+    if (l.longitud > 0) {
+        if (longitud == 0) {
+            primer_node = l.primer_node;
+            ultim_node = l.ultim_node;
+            longitud = l.longitud;
+        }
+        else {
+            ultim_node->seg = l.primer_node;
+            l.primer_node->ant = ultim_node;
+            ultim_node = l.ultim_node;
+            longitud += l.longitud;
+        }
+        l.primer_node = nullptr;
+        l.ultim_node = nullptr;
+        l.act = nullptr;
+        l.longitud = 0;
+    }
+    act = primer_node;
+}
+```
+
+<PasAPas
+	titol="concat(l)"
+	codi={`void concat(Llista& l) {
+    if (l.longitud > 0) {
+        if (longitud == 0) {
+            primer_node = l.primer_node;
+            ultim_node = l.ultim_node;
+            longitud = l.longitud;
+        }
+        else {
+            ultim_node->seg = l.primer_node;
+            l.primer_node->ant = ultim_node;
+            ultim_node = l.ultim_node;
+            longitud += l.longitud;
+        }
+        l.primer_node = nullptr;
+        l.ultim_node = nullptr;
+        l.act = nullptr;
+        l.longitud = 0;
+    }
+    act = primer_node;
+}`}
+>
+	<Pas linia="1" text="El paràmetre implícit és [5, 8] (a dalt) i `l` és [1, 2] (en corall, amb els seus punters a sota).">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true, nuls: ['ant'] }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }]} />
+	</Pas>
+	<Pas linia="2" text="`l` no és buida: hi ha alguna cosa a enganxar.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true, nuls: ['ant'] }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="El paràmetre implícit tampoc no és buit, i anem a l'`else`.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true, nuls: ['ant'] }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }]} />
+	</Pas>
+	<Pas linia="9" text="`ultim_node->seg = l.primer_node`: el `seg` del 8, que era `nullptr`, passa a apuntar a l'1.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true, nuls: ['ant'] }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="10" text="`l.primer_node->ant = ultim_node`: i l'`ant` de l'1, el 8. Les dues cadenes ja són una de sola.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16 }, { de: 'n1.ant', a: 'n8', corba: -16, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="11" text="`ultim_node = l.ultim_node`: l'últim del paràmetre implícit passa a ser el 2.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 2 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', tipus: 'nova', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', tipus: 'vella', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16 }, { de: 'n1.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="12" text="`longitud += l.longitud`: 4.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 4 }, { nom: 'l.primer_node', x: 3, y: 2 }, { nom: 'l.ultim_node', x: 4.4, y: 2 }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1' }, { de: 'l.ultim_node', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16 }, { de: 'n1.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="14-17" text="`l` es queda buida: els seus punters passen a `nullptr`, i la seva longitud, a 0. Els nodes ja són només del paràmetre implícit.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 4 }, { nom: 'l.primer_node', x: 3, y: 2, nul: true }, { nom: 'l.ultim_node', x: 4.4, y: 2, nul: true }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 0 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'l.primer_node', a: 'n1', tipus: 'vella' }, { de: 'l.ultim_node', a: 'n2', tipus: 'vella' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16 }, { de: 'n1.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="19" text="El punt d'interès va al primer. Fet: quatre punters, sigui quina sigui la mida de les llistes.">
+		<DibuixNodes miniatura marc={[5.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n1', x: 3, y: 1, valor: 1, camps: ['ant', 'seg'] }, { id: 'n2', x: 4.4, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'longitud', x: 0, y: 2, valor: 4 }, { nom: 'l.primer_node', x: 3, y: 2, nul: true }, { nom: 'l.ultim_node', x: 4.4, y: 2, nul: true }, { nom: 'l.longitud', x: 1.6, y: 2, valor: 0 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n1.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n1', corba: -16 }, { de: 'n8.seg', a: 'n1', corba: -16 }, { de: 'n1.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+</PasAPas>
+
+Deixar `l` buida és imprescindible: si no, les dues llistes compartirien nodes, i quan una es destruís, l'altra es quedaria amb punters penjants.
+
+## `revessar`: girar la llista
+
+Per girar l'ordre dels elements no cal crear ni destruir cap node: n'hi ha prou d'**intercanviar `seg` i `ant`** a cada node, i després `primer_node` i `ultim_node`.
+Els veïns de cada node són els mateixos, però «endavant» passa a ser «enrere».
+
+```cpp
+// Pre: cert.
+// Post: la llista té els mateixos elements en l'ordre invers; el punt d'interès
+//       és sobre el mateix element que abans.
+void revessar() {
+    node_llista* n = primer_node;
+    while (n != nullptr) {
+        swap(n->seg, n->ant);
+        n = n->ant;          // després de l'intercanvi, ant és l'antic seg
+    }
+    swap(primer_node, ultim_node);
+}
+```
+
+<PasAPas
+	titol="revessar()"
+	codi={`void revessar() {
+    node_llista* n = primer_node;
+    while (n != nullptr) {
+        swap(n->seg, n->ant);
+        n = n->ant;
+    }
+    swap(primer_node, ultim_node);
+}`}
+>
+	<Pas linia="1" text="La llista és [5, 8, 2]. Cada node té el `seg` a la dreta i l'`ant` a l'esquerra.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="2" text="`n` comença al primer node, el 5.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 0, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n5', tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="`n` no és `nullptr`: entrem.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 0, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n5' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="`swap(n->seg, n->ant)`: el 5 intercanvia els seus dos punters (al dibuix, els dos camps canvien de costat). Ara el seu `ant` apunta al 8, i el seu `seg` és `nullptr`.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'], ressalta: true }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 0, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n5' }, { de: 'n5.ant', a: 'n8', corba: -16, tipus: 'nova' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="5" text="`n = n->ant`: després de l'intercanvi, el node que venia després és a `ant`. Passem al 8.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 1.6, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n8', tipus: 'nova' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="Encara hi ha node.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 1.6, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n8' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="El 8 també intercanvia: el seu `seg` ara és el 5, i el seu `ant`, el 2.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'], ressalta: true }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 1.6, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n8' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16, tipus: 'nova' }, { de: 'n8.ant', a: 'n2', corba: -16, tipus: 'nova' }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="5" text="Passem al 2, que és el seu nou `ant`.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 3.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n2', tipus: 'nova' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="Encara hi ha node.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 3.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n2' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="El 2 intercanvia: el seu `seg` és el 8, i el seu `ant`, `nullptr`.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['seg', 'ant'], nuls: ['ant'], ressalta: true }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 3.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n', a: 'n2' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.seg', a: 'n8', corba: -16, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="5" text="`n = n->ant`: l'`ant` del 2 és `nullptr`.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['seg', 'ant'], nuls: ['ant'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 4.4, y: 2, nul: true }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.seg', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="`n == nullptr`: tots els nodes estan girats, i sortim del bucle.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['seg', 'ant'], nuls: ['ant'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }, { nom: 'n', x: 4.4, y: 2, nul: true }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.seg', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="7" text="Per acabar, `primer_node` i `ultim_node` s'intercanvien. Seguint els `seg` des de `primer_node`: 2, 8, 5. Cap node no s'ha mogut de lloc ni s'ha creat ni destruït.">
+		<DibuixNodes marc={[4.4, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['seg', 'ant'], nuls: ['seg'] }, { id: 'n8', x: 1.6, y: 1, valor: 8, camps: ['seg', 'ant'] }, { id: 'n2', x: 3.2, y: 1, valor: 2, camps: ['seg', 'ant'], nuls: ['ant'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 3.2, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'n2', tipus: 'nova', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'n5.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n5', corba: -16 }, { de: 'n8.ant', a: 'n2', corba: -16 }, { de: 'n2.seg', a: 'n8', corba: -16 }]} />
+	</Pas>
+</PasAPas>
+
+Fixa't en `n = n->ant`: després de l'intercanvi, el node següent de l'original és a `ant`.
+El recorregut fa una volta per node: $\Theta(n)$, sense cap memòria extra.
+El punt d'interès no es toca: segueix apuntant al mateix node, que conserva el seu element.
+
+Des de fora, en canvi, caldria treure els elements un a un i tornar-los a afegir, creant i destruint un node per element.
+
+## Eliminar mentre es recorre
+
+Moltes operacions recorren la llista i en treuen els elements que compleixen una condició.
+Per exemple, treure tots els elements parells d'una llista d'enters.
+
+Treure un node ja ho sabem fer, però dins d'un recorregut hi ha un perill: després del `delete`, el punter que fa el recorregut apunta a un node que ja no existeix, i no podem fer `p = p->seg`.
+Per això ens fem una operació privada, `treu_node`, que treu un node, l'allibera i **retorna el següent**:
+
+```cpp
+// Pre: p apunta a un node de la llista.
+// Post: s'ha tret el node de p de la llista i s'ha alliberat;
+//       retorna el node que el seguia (nullptr si era l'últim).
+node_llista* treu_node(node_llista* p) {
+    if (p->ant == nullptr) primer_node = p->seg;
+    else p->ant->seg = p->seg;
+    if (p->seg == nullptr) ultim_node = p->ant;
+    else p->seg->ant = p->ant;
+    node_llista* seguent = p->seg;
+    delete p;
+    --longitud;
+    return seguent;
+}
+```
+
+En lloc de comparar amb `primer_node` i `ultim_node`, mira els punters del mateix node:
+
+- Si no té anterior, és el primer, i `primer_node` passa al següent. Si en té, l'anterior se salta `p`.
+- Si no té següent, és l'últim, i `ultim_node` passa a l'anterior. Si en té, el següent se salta `p` enrere.
+
+Així cobreix tots els casos: al mig, a cada extrem i l'únic element (on totes dues coses passen alhora, i la llista queda buida).
+
+Amb `treu_node`, el recorregut només ha de decidir com avança: si treu el node, el següent el dona `treu_node`; si no, `p = p->seg`.
+
+```cpp
+// Pre: cert. Post: s'han tret de la llista tots els elements parells;
+//      el punt d'interès és a la dreta de tot.
+void elimina_parells() {
+    node_llista* p = primer_node;
+    while (p != nullptr) {
+        if (p->info % 2 == 0) p = treu_node(p);
+        else p = p->seg;
+    }
+    act = nullptr;
+}
+```
+
+<PasAPas
+	titol="elimina_parells()"
+	codi={`void elimina_parells() {
+    node_llista* p = primer_node;
+    while (p != nullptr) {
+        if (p->info % 2 == 0) p = treu_node(p);
+        else p = p->seg;
+    }
+    act = nullptr;
+}`}
+>
+	<Pas linia="1" text="La llista és [8, 3, 2, 5]. N'hem de treure el 8 i el 2.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n8', x: 0, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 4 }]} fletxes={[{ de: 'primer_node', a: 'n8', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'n8.seg', a: 'n3', corba: -16 }, { de: 'n3.ant', a: 'n8', corba: -16 }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="2" text="`p` comença al primer node.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n8', x: 0, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 4 }, { nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n8', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n8', tipus: 'nova' }, { de: 'n8.seg', a: 'n3', corba: -16 }, { de: 'n3.ant', a: 'n8', corba: -16 }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="`p` no és `nullptr`: entrem.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n8', x: 0, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 4 }, { nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n8', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n8' }, { de: 'n8.seg', a: 'n3', corba: -16 }, { de: 'n3.ant', a: 'n8', corba: -16 }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="El 8 és parell: `treu_node` el treu. Com que no té anterior, `primer_node` passa al 3, i l'`ant` del 3 a `nullptr`. L'allibera i retorna el que el seguia: el 3.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n8', x: 0, y: 1, valor: 8, camps: ['ant', 'seg'], esborrat: true }, { id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 3 }, { nom: 'p', x: 1.4, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', tipus: 'nova', costat: 'dalt' }, { de: 'primer_node', a: 'n8', tipus: 'vella', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n3', tipus: 'nova' }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }, { de: 'n8.seg', a: 'n3', corba: -16, tipus: 'vella' }]} />
+	</Pas>
+	<Pas linia="3" text="`p` no és `nullptr`.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 3 }, { nom: 'p', x: 1.4, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n3' }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="El 3 és senar: no el traiem.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'], ressalta: true }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 3 }, { nom: 'p', x: 1.4, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n3' }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="5" text="`p = p->seg`: passem al 2.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 3 }, { nom: 'p', x: 2.8, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n2', tipus: 'nova' }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="Encara hi ha node.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 3 }, { nom: 'p', x: 2.8, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n2' }, { de: 'n3.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n3', corba: -16 }, { de: 'n2.seg', a: 'n5', corba: -16 }, { de: 'n5.ant', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="El 2 és parell, i és al mig: `treu_node` fa que el 3 i el 5 s'apuntin l'un a l'altre, l'allibera i retorna el 5.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], esborrat: true }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'p', x: 4.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n5', tipus: 'nova' }, { de: 'n3.seg', a: 'n5', corba: -60, tipus: 'nova' }, { de: 'n5.ant', a: 'n3', corba: -60, tipus: 'nova' }, { de: 'n2.seg', a: 'n5', corba: -16, tipus: 'vella' }, { de: 'n2.ant', a: 'n3', corba: -16, tipus: 'vella' }]} />
+	</Pas>
+	<Pas linia="3" text="Encara hi ha node. Fixa't que no hem fet `p = p->seg`: `treu_node` ja ens ha donat el següent, i el node vell ja no existeix.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'p', x: 4.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n5' }, { de: 'n3.seg', a: 'n5', corba: -60 }, { de: 'n5.ant', a: 'n3', corba: -60 }]} />
+	</Pas>
+	<Pas linia="4" text="El 5 és senar.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'p', x: 4.2, y: 2 }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'p', a: 'n5' }, { de: 'n3.seg', a: 'n5', corba: -60 }, { de: 'n5.ant', a: 'n3', corba: -60 }]} />
+	</Pas>
+	<Pas linia="5" text="`p = p->seg`: el `seg` del 5 és `nullptr`.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'p', x: 5.1, y: 2, nul: true }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'n3.seg', a: 'n5', corba: -60 }, { de: 'n5.ant', a: 'n3', corba: -60 }]} />
+	</Pas>
+	<Pas linia="3" text="`p == nullptr`: hem recorregut tota la llista.">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'p', x: 5.1, y: 2, nul: true }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'n3.seg', a: 'n5', corba: -60 }, { de: 'n5.ant', a: 'n3', corba: -60 }]} />
+	</Pas>
+	<Pas linia="7" text="`act` podia apuntar a un node que ja no existeix: el deixem a la dreta de tot. La llista és [3, 5].">
+		<DibuixNodes marc={[5.6, 3]} nodes={[{ id: 'n3', x: 1.4, y: 1, valor: 3, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n5', x: 4.2, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }, { nom: 'ultim_node', x: 4.2, y: 0 }, { nom: 'longitud', x: 2.1, y: 0, valor: 2 }, { nom: 'act', x: 2.8, y: 2, nul: true }]} fletxes={[{ de: 'primer_node', a: 'n3', costat: 'dalt' }, { de: 'ultim_node', a: 'n5', costat: 'dalt' }, { de: 'n3.seg', a: 'n5', corba: -60 }, { de: 'n5.ant', a: 'n3', corba: -60 }]} />
+	</Pas>
+</PasAPas>
+
+Al final, `act` podria apuntar a un node que s'ha alliberat.
+Per això l'operació el deixa a la dreta de tot, i la postcondició ho diu.
+
+## Inserir entre veïns
+
+L'altra mena d'operació avançada és la inversa: recórrer la llista i afegir nodes nous **entre** dos que ja hi són.
+Per exemple, posar entre cada dos elements seguits la seva mitjana (la part entera): [2, 8, 4] passa a ser [2, 5, 8, 6, 4].
+
+El node nou s'enllaça com a `afegir` al mig: primer el nou apunta als seus veïns, i després els veïns hi apunten a ell.
+El detall nou és com avança el recorregut: després d'afegir, cal **saltar el node nou**, perquè la parella següent és la del vell `p->seg` i el seu següent.
+
+```cpp
+// Pre: cert.
+// Post: entre cada dos elements seguits de la llista s'ha afegit la seva mitjana
+//       (la part entera); el punt d'interès no s'ha mogut.
+void afegeix_mitjanes() {
+    node_llista* p = primer_node;
+    while (p != nullptr and p->seg != nullptr) {
+        node_llista* nou = new node_llista;
+        nou->info = (p->info + p->seg->info) / 2;
+        nou->ant = p;
+        nou->seg = p->seg;
+        p->seg->ant = nou;
+        p->seg = nou;
+        ++longitud;
+        p = nou->seg;
+    }
+}
+```
+
+<PasAPas
+	titol="afegeix_mitjanes()"
+	codi={`void afegeix_mitjanes() {
+    node_llista* p = primer_node;
+    while (p != nullptr and p->seg != nullptr) {
+        node_llista* nou = new node_llista;
+        nou->info = (p->info + p->seg->info) / 2;
+        nou->ant = p;
+        nou->seg = p->seg;
+        p->seg->ant = nou;
+        p->seg = nou;
+        ++longitud;
+        p = nou->seg;
+    }
+}`}
+>
+	<Pas linia="1" text="La llista és [2, 8, 4]. Entre cada dos veïns hi posarem la seva mitjana.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }]} fletxes={[{ de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="2" text="`p` comença al primer node.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }]} fletxes={[{ de: 'p', a: 'n2', tipus: 'nova', costat: 'dalt' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="3" text="`p` té un següent: hi ha una parella, el 2 i el 8.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="4" text="Es crea el node nou, i `nou` hi apunta.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: '?', camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5', tipus: 'nova' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="5" text="La seva dada és la mitjana del 2 i del 8 (`p->info` i `p->seg->info`): 5.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="6" text="`nou->ant = p`: l'anterior del nou és el 2.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'm5.ant', a: 'n2', corba: 8, tipus: 'nova' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="7" text="`nou->seg = p->seg`: el següent del nou és el 8. El nou ja apunta als seus veïns.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8, tipus: 'nova' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n2', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="8" text="`p->seg->ant = nou`: l'`ant` del 8 passa a ser el nou.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8, tipus: 'nova' }, { de: 'n8.ant', a: 'n2', corba: -22, tipus: 'vella' }, { de: 'n2.seg', a: 'n8', corba: -22 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="9" text="`p->seg = nou`: i el `seg` del 2, també. L'ordre importa: si féssim aquesta línia abans, `p->seg->ant` ja seria l'`ant` del nou.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 3 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n2.seg', a: 'm5', corba: -8, tipus: 'nova' }, { de: 'n2.seg', a: 'n8', corba: -22, tipus: 'vella' }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="10" text="`++longitud`: 4.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 4 }, { nom: 'p', x: 0, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n2', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="11" text="`p = nou->seg`: saltem el nou i anem al 8. Si féssim `p = p->seg`, aniríem al 5, i en faríem la mitjana amb el 8.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 4 }, { nom: 'p', x: 2.2, y: 0 }, { nom: 'nou', x: 1.1, y: 3 }]} fletxes={[{ de: 'p', a: 'n8', tipus: 'nova', costat: 'dalt' }, { de: 'nou', a: 'm5' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="3" text="El 8 té un següent: una altra parella, el 8 i el 4.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 4 }, { nom: 'p', x: 2.2, y: 0 }]} fletxes={[{ de: 'p', a: 'n8', costat: 'dalt' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'n4', corba: -22 }, { de: 'n4.ant', a: 'n8', corba: -22 }]} />
+	</Pas>
+	<Pas linia="4-10" text="El mateix entre el 8 i el 4: un node nou amb el 6.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'] }, { id: 'm6', x: 3.3, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 5 }, { nom: 'p', x: 2.2, y: 0 }, { nom: 'nou', x: 3.3, y: 3 }]} fletxes={[{ de: 'p', a: 'n8', costat: 'dalt' }, { de: 'nou', a: 'm6' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'm6', corba: -8, tipus: 'nova' }, { de: 'm6.ant', a: 'n8', corba: 8, tipus: 'nova' }, { de: 'm6.seg', a: 'n4', corba: 8, tipus: 'nova' }, { de: 'n4.ant', a: 'm6', corba: -8, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="11" text="`p = nou->seg`: anem al 4.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'] }, { id: 'm6', x: 3.3, y: 2, valor: 6, camps: ['ant', 'seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 5 }, { nom: 'p', x: 4.4, y: 0 }, { nom: 'nou', x: 3.3, y: 3 }]} fletxes={[{ de: 'p', a: 'n4', tipus: 'nova', costat: 'dalt' }, { de: 'nou', a: 'm6' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'm6', corba: -8 }, { de: 'm6.ant', a: 'n8', corba: 8 }, { de: 'm6.seg', a: 'n4', corba: 8 }, { de: 'n4.ant', a: 'm6', corba: -8 }]} />
+	</Pas>
+	<Pas linia="3" text="El 4 no té següent: no hi ha més parelles. La llista és [2, 5, 8, 6, 4], i `primer_node` i `ultim_node` no s'han tocat mai.">
+		<DibuixNodes marc={[5.6, 4]} nodes={[{ id: 'n2', x: 0, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n4', x: 4.4, y: 1, valor: 4, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'm5', x: 1.1, y: 2, valor: 5, camps: ['ant', 'seg'] }, { id: 'm6', x: 3.3, y: 2, valor: 6, camps: ['ant', 'seg'] }]} variables={[{ nom: 'longitud', x: 0, y: 3, valor: 5 }, { nom: 'p', x: 4.4, y: 0 }]} fletxes={[{ de: 'p', a: 'n4', costat: 'dalt' }, { de: 'n2.seg', a: 'm5', corba: -8 }, { de: 'm5.ant', a: 'n2', corba: 8 }, { de: 'm5.seg', a: 'n8', corba: 8 }, { de: 'n8.ant', a: 'm5', corba: -8 }, { de: 'n8.seg', a: 'm6', corba: -8 }, { de: 'm6.ant', a: 'n8', corba: 8 }, { de: 'm6.seg', a: 'n4', corba: 8 }, { de: 'n4.ant', a: 'm6', corba: -8 }]} />
+	</Pas>
+</PasAPas>
+
+Els nodes nous sempre van entre dos que ja hi eren, i per això `primer_node` i `ultim_node` no canvien mai.
+La condició del bucle mira `p->seg` perquè cal una parella: amb un sol element, o cap, no s'afegeix res.
+
+## Errors habituals
+
+<Compte titol="Desreferenciar sense comprovar nullptr">
+A la cerca recursiva, `n->info` amb `n == nullptr` peta. El cas base, `n == nullptr`, va primer.
+</Compte>
+
+<Compte titol="Deixar dues estructures compartint nodes">
+A `concat`, si no deixem `l` buida, les dues llistes comparteixen la cadena. Qualsevol operació que mogui nodes de dins de l'estructura ha de deixar cada node en una sola estructura.
+</Compte>
+
+<Compte titol="Avançar des d'un node alliberat">
+Dins d'un recorregut, després de treure el node de `p`, `p = p->seg` llegeix memòria alliberada.
+
+<Costat>
+
+```cpp
+// ✗ Malament: p ja no existeix
+treu_node(p);
+p = p->seg;
+```
+
+```cpp
+// ✓ Bé: el següent el dona treu_node
+p = treu_node(p);
+```
+
+</Costat>
+</Compte>
+
+<Compte titol="Tornar a mirar el node que acabem d'afegir">
+En inserir entre veïns, si després d'afegir avancem amb `p = p->seg`, anem a parar al node nou, i el tractem com si fos dels de la llista original.
+</Compte>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diapositives · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+	:root {
+		--indi: #2e2a6b;
+		--corall: #ff6c4a;
+		--fons: #fbf7f2;
+		--fons-targeta: #f3ede4;
+		--tinta: var(--indi);
+		--tinta-suau: #5c5891;
+		--vora: #d9d4ea;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--fons: #1e1b4b;
+			--fons-targeta: #28245e;
+			--tinta: #f6f1ff;
+			--tinta-suau: #b9b3e6;
+			--vora: #45407e;
+		}
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		background: var(--fons);
+		color: var(--tinta);
+		font: 17px/1.6 'IBM Plex Sans', system-ui, sans-serif;
+	}
+	main { max-width: 52rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+	img { width: 18rem; max-width: 100%; height: auto; }
+	h1, h2 { font-family: 'Chakra Petch', system-ui, sans-serif; font-weight: 700; line-height: 1.2; }
+	h1 { font-size: 2.2rem; margin: 2rem 0 0.5rem; }
+	h2 { font-size: 1.4rem; margin: 2.5rem 0 0.75rem; }
+	h2::before { content: ''; display: block; width: 3rem; height: 0.4rem; margin-bottom: 0.75rem; background: var(--corall); }
+	p { color: var(--tinta-suau); }
+	ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+	a {
+		display: flex; gap: 1rem; align-items: baseline;
+		padding: 0.75rem 1rem; background: var(--fons-targeta);
+		color: inherit; text-decoration: none;
+		clip-path: polygon(0.5rem 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%, 0 0.5rem);
+	}
+	a:hover { outline: 2px solid var(--corall); outline-offset: -2px; }
+	.num { font-family: 'Chakra Petch', system-ui, sans-serif; font-weight: 700; color: var(--tinta-suau); min-width: 2rem; }
+	kbd { font-family: ui-monospace, monospace; font-weight: 700; }
+	.nomes-fosc { display: none; }
+	@media (prefers-color-scheme: dark) { .nomes-clar { display: none; } .nomes-fosc { display: inline; } }
+</style>
+</head>
+<body>
+<main>
+	<img class="nomes-clar" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="nomes-fosc" src="../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<h1>Diapositives per als vídeos</h1>
+	<p><kbd>→</kbd> o <kbd>espai</kbd> per avançar, <kbd>←</kbd> per tornar, <kbd>M</kbd> mode clar o fosc, <kbd>F</kbd> pantalla completa, <kbd>Ctrl+P</kbd> per desar-les en PDF.</p>
+
+	<h2>PRO2 · Tema 0 · Introducció</h2>
+	<ol>
+		<li><a href="../../pro2/diapositives/00-introduccio/01-compilar-i-executar.html"><span class="num">1</span>Compilar i executar</a></li>
+		<li><a href="../../pro2/diapositives/00-introduccio/02-makefile.html"><span class="num">2</span>Makefile</a></li>
+		<li><a href="../../pro2/diapositives/00-introduccio/03-estructura-d-un-programa.html"><span class="num">3</span>Estructura d'un programa</a></li>
+		<li><a href="../../pro2/diapositives/00-introduccio/04-entrada-i-sortida.html"><span class="num">4</span>Entrada i sortida</a></li>
+		<li><a href="../../pro2/diapositives/00-introduccio/05-consolidacio.html"><span class="num">5</span>Consolidació</a></li>
+	</ol>
+
+	<h2>PRO2 · Tema 1 · Especificació i programació orientada a objectes</h2>
+	<ol>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/01-disseny-modular.html"><span class="num">1</span>Disseny modular</a></li>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/02-tipus-abstractes-de-dades.html"><span class="num">2</span>Tipus abstractes de dades</a></li>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/03-especificacio-pre-post.html"><span class="num">3</span>Especificació pre/post</a></li>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/04-classes-i-objectes-a-c.html"><span class="num">4</span>Classes i objectes a C++</a></li>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/05-implementacio-de-classes.html"><span class="num">5</span>Implementació de classes</a></li>
+		<li><a href="../../pro2/diapositives/01-especificacio-i-programacio-orientada-a-objectes/06-consolidacio.html"><span class="num">6</span>Consolidació</a></li>
+	</ol>
+</main>
+</body>
+</html>

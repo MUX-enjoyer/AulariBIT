@@ -1,0 +1,253 @@
+---
+// Algorismes d'ordenació pas a pas (PRO1, EDA): selecció, inserció, mergesort i quicksort.
+// Cada barra és un element. En corall, els que s'estan comparant o movent; en tinta suau,
+// la part que ja està al seu lloc. Compta les comparacions i els moviments.
+// Fa servir el marc comú dels pas a pas («Mira-ho»): l'algorisme, la mida i el vector inicial, a les opcions.
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+---
+
+<div class="ordenacio" data-ordenacio>
+	<MarcPasAPas tipus="mira-ho" titol="Algorismes d'ordenació" interval={0.4} velocitat>
+		<Fragment slot="opcions">
+			<div role="group" aria-label="Algorisme">
+				<button type="button" data-alg="seleccio" aria-pressed="true">Selecció</button>
+				<button type="button" data-alg="insercio">Inserció</button>
+				<button type="button" data-alg="mergesort">Mergesort</button>
+				<button type="button" data-alg="quicksort">Quicksort</button>
+			</div>
+			<div role="group" aria-label="Vector inicial">
+				<button type="button" data-inicial="atzar" aria-pressed="true">A l'atzar</button>
+				<button type="button" data-inicial="ordenat">Ja ordenat</button>
+				<button type="button" data-inicial="invers">Al revés</button>
+			</div>
+			<label><span>Elements <var>n</var> = <output data-sortida="n">16</output></span><input type="range" min="6" max="48" value="16" data-control="n" /></label>
+		</Fragment>
+		<div class="barres" data-barres aria-hidden="true"></div>
+		<p class="explicacio-pas fixa" data-pas aria-live="polite"></p>
+		<div class="xifres-int">
+			<div><span class="valor" data-sortida="comp">0</span><span class="nom">comparacions</span></div>
+			<div><span class="valor" data-sortida="mov">0</span><span class="nom">moviments</span></div>
+			<div class="cost"><span class="valor" data-sortida="cost"></span><span class="nom">cost</span></div>
+		</div>
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+
+	type Alg = 'seleccio' | 'insercio' | 'mergesort' | 'quicksort';
+	interface Pas {
+		v: number[];
+		actius: number[];
+		fets: number[];
+		text: string;
+		comp: number;
+		mov: number;
+	}
+
+	const COST: Record<Alg, string> = {
+		seleccio: 'Θ(n²) sempre',
+		insercio: 'Θ(n²), però Θ(n) si ja està ordenat',
+		mergesort: 'Θ(n log n) sempre',
+		quicksort: 'Θ(n log n) de mitjana, Θ(n²) en el cas pitjor',
+	};
+
+	/** Genera tots els passos de l'algorisme sobre una còpia del vector. */
+	function passos(alg: Alg, inicial: number[]): Pas[] {
+		const v = [...inicial];
+		const n = v.length;
+		const sortida: Pas[] = [];
+		let comp = 0;
+		let mov = 0;
+		const fets = new Set<number>();
+		const apunta = (actius: number[], text: string) =>
+			sortida.push({ v: [...v], actius, fets: [...fets], text, comp, mov });
+		const intercanvia = (i: number, j: number) => {
+			[v[i], v[j]] = [v[j], v[i]];
+			mov += i === j ? 0 : 3;
+		};
+
+		if (alg === 'seleccio') {
+			for (let i = 0; i < n - 1; i++) {
+				let m = i;
+				for (let j = i + 1; j < n; j++) {
+					comp++;
+					if (v[j] < v[m]) m = j;
+					apunta([j, m], `Busco el mínim de v[${i}..${n - 1}]: ara és v[${m}] = ${v[m]}.`);
+				}
+				intercanvia(i, m);
+				fets.add(i);
+				apunta([i, m], `Poso el mínim (${v[i]}) a la posició ${i}.`);
+			}
+			fets.add(n - 1);
+		} else if (alg === 'insercio') {
+			fets.add(0);
+			for (let i = 1; i < n; i++) {
+				const x = v[i];
+				let j = i;
+				mov++;
+				while (j > 0) {
+					comp++;
+					if (v[j - 1] <= x) break;
+					v[j] = v[j - 1];
+					mov++;
+					j--;
+					apunta([j, j + 1], `Desplaço ${v[j + 1]} cap a la dreta per fer lloc a ${x}.`);
+				}
+				v[j] = x;
+				mov++;
+				fets.add(i);
+				apunta([j], `Insereixo ${x} a la posició ${j}: v[0..${i}] ja està ordenat.`);
+			}
+		} else if (alg === 'mergesort') {
+			const aux: number[] = Array(n);
+			const ordena = (e: number, d: number) => {
+				if (e >= d) return;
+				const m = (e + d) >> 1;
+				ordena(e, m);
+				ordena(m + 1, d);
+				let i = e;
+				let j = m + 1;
+				let k = e;
+				while (i <= m && j <= d) {
+					comp++;
+					aux[k++] = v[i] <= v[j] ? v[i++] : v[j++];
+					mov++;
+				}
+				while (i <= m) ((aux[k++] = v[i++]), mov++);
+				while (j <= d) ((aux[k++] = v[j++]), mov++);
+				for (let t = e; t <= d; t++) {
+					v[t] = aux[t];
+					mov++;
+				}
+				if (e === 0 && d === n - 1) for (let t = 0; t < n; t++) fets.add(t);
+				apunta(
+					Array.from({ length: d - e + 1 }, (_, t) => e + t),
+					`Fusiono v[${e}..${m}] i v[${m + 1}..${d}], que ja estaven ordenats.`,
+				);
+			};
+			ordena(0, n - 1);
+		} else {
+			// Quicksort amb la partició de Lomuto (pivot: l'últim element)
+			const ordena = (e: number, d: number) => {
+				if (e > d) return;
+				if (e === d) {
+					fets.add(e);
+					return;
+				}
+				const pivot = v[d];
+				let i = e;
+				for (let j = e; j < d; j++) {
+					comp++;
+					if (v[j] < pivot) {
+						intercanvia(i, j);
+						i++;
+					}
+					apunta([j, d], `Pivot ${pivot}: els menors van a l'esquerra (fins a la posició ${i - 1}).`);
+				}
+				intercanvia(i, d);
+				fets.add(i);
+				apunta([i], `El pivot ${pivot} queda al seu lloc definitiu, la posició ${i}.`);
+				ordena(e, i - 1);
+				ordena(i + 1, d);
+			};
+			ordena(0, n - 1);
+		}
+		for (let t = 0; t < n; t++) fets.add(t);
+		apunta([], `Ordenat! ${comp} comparacions i ${mov} moviments.`);
+		return sortida;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-ordenacio]').forEach((arrel) => {
+		const barres = arrel.querySelector<HTMLElement>('[data-barres]')!;
+		const control = (k: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${k}]`)!;
+		const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+		let alg: Alg = 'seleccio';
+		let inicial: 'atzar' | 'ordenat' | 'invers' = 'atzar';
+		let vector: number[] = [];
+		// El pas 0 és el vector tal com comença; després, els de l'algorisme
+		let llista: Pas[] = [];
+
+		function pinta(p: Pas) {
+			const n = p.v.length;
+			const actius = new Set(p.actius);
+			const fets = new Set(p.fets);
+			barres.innerHTML = p.v
+				.map((x, k) => `<span class="${actius.has(k) ? 'activa' : fets.has(k) ? 'feta' : ''}" style="height: ${(100 * x) / n}%"></span>`)
+				.join('');
+			arrel.querySelector('[data-pas]')!.textContent = p.text;
+			sortida('comp').textContent = String(p.comp);
+			sortida('mov').textContent = String(p.mov);
+		}
+
+		const pasAPas = controlaPasAPas(arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!, {
+			total: 1,
+			pinta: (i) => llista[i] && pinta(llista[i]),
+		});
+
+		function reinicia() {
+			llista = [{ v: vector, actius: [], fets: [], text: 'El vector tal com comença.', comp: 0, mov: 0 }, ...passos(alg, vector)];
+			sortida('cost').textContent = COST[alg];
+			pasAPas.canviaTotal(llista.length);
+		}
+
+		function nouVector() {
+			const n = Number(control('n').value);
+			sortida('n').textContent = String(n);
+			vector = Array.from({ length: n }, (_, k) => k + 1);
+			if (inicial === 'invers') vector.reverse();
+			if (inicial === 'atzar') {
+				for (let k = n - 1; k > 0; k--) {
+					const r = Math.floor(Math.random() * (k + 1));
+					[vector[k], vector[r]] = [vector[r], vector[k]];
+				}
+			}
+			reinicia();
+		}
+
+		control('n').addEventListener('input', nouVector);
+		arrel.querySelectorAll<HTMLButtonElement>('[data-alg]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-alg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				alg = b.dataset.alg as Alg;
+				reinicia();
+			}),
+		);
+		arrel.querySelectorAll<HTMLButtonElement>('[data-inicial]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-inicial]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				inicial = b.dataset.inicial as typeof inicial;
+				nouVector();
+			}),
+		);
+		nouVector();
+	});
+</script>
+
+<style>
+	.barres {
+		display: flex;
+		align-items: flex-end;
+		gap: 2px;
+		height: 10rem;
+		padding: 0.25rem;
+		background: var(--fons);
+		border-bottom: 2px solid var(--tinta);
+	}
+	.barres :global(span) {
+		flex: 1;
+		min-width: 0;
+		background: var(--vora);
+		transition: height 0.08s;
+	}
+	.barres :global(span.feta) {
+		background: var(--tinta-suau);
+	}
+	.barres :global(span.activa) {
+		background: var(--corall);
+	}
+	.cost .valor {
+		font-size: var(--mida-text);
+		line-height: 1.3;
+	}
+</style>

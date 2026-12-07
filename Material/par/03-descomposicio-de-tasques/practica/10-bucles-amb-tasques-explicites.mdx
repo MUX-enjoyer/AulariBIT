@@ -1,0 +1,187 @@
+---
+titol: "Bucles amb tasques explícites: task i taskloop"
+numero: 10
+resum: "Comprova que saps per què cada tasca s'emporta el seu rang amb `firstprivate`, on s'espera el resultat en cada versió, quan pots fer servir `taskloop` i quina mida de tasca convé."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Per què firstprivate?">
+A la versió amb tasques fetes a mà, el `single` crea una tasca per bloc:
+
+```c
+for (int t = 0; t < nt; t++) {
+    int start = t * BS;
+    int end   = start + BS;
+    #pragma omp task firstprivate(start, end) shared(sum)
+    { /* suma de start a end */ }
+}
+```
+
+Què passaria si `start` i `end` fossin `shared`?
+
+<Opcio bona>
+Una tasca podria llegir el `start` i l'`end` d'un altre bloc, perquè el creador els canvia a la volta següent.
+</Opcio>
+
+<Opcio>
+Res: cada tasca llegeix `start` i `end` en el moment de crear-la.
+
+<Explicacio>
+Això és precisament el que fa `firstprivate`: copia el valor en crear la tasca.
+Amb `shared`, quan llegeix la tasca el valor?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Una data race sobre `sum`.
+
+<Explicacio>
+`sum` és `shared` en totes dues versions, i es protegeix amb l'`atomic` de dins de la tasca.
+La pregunta és sobre `start` i `end`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Totes les tasques farien el bloc 0.
+
+<Explicacio>
+Cap tasca no guarda el valor del principi.
+Si una tasca s'executa tard, quin valor hi haurà a la variable compartida?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Una tasca pot executar-se **més tard** que quan es crea. Si `start` i `end` fossin compartides, la tasca els llegiria quan s'executés, i el creador potser ja hauria passat a un altre bloc: hi hauria blocs repetits i blocs que no fa ningú.
+
+Amb `firstprivate`, cada tasca **captura** el seu rang en crear-se. (De fet, com que es declaren dins del `parallel`, ja serien `firstprivate` per defecte; escriure-ho ho fa explícit.)
+</Justificacio>
+</Tria>
+
+<Tria titol="Ja hi és, el resultat?" diverses>
+Un `single` crea les tasques que sumen un vector a `sum` i, just després del bucle, l'escriu:
+
+```c
+#pragma omp parallel
+#pragma omp single
+{
+    // el bucle que crea les tasques que sumen a sum
+    printf("%d\n", sum);
+}
+```
+
+En quins casos el `printf` escriu el resultat bo?
+
+<Opcio bona>
+Amb `taskloop reduction(+:sum)`, i el `printf` just després del bucle.
+</Opcio>
+
+<Opcio bona>
+Amb tasques fetes a mà, posant un `taskwait` entre el bucle i el `printf`.
+</Opcio>
+
+<Opcio>
+Amb tasques fetes a mà, i el `printf` just després del bucle.
+
+<Explicacio>
+En acabar el bucle, el creador només ha **creat** les tasques.
+Alguna cosa l'obliga a esperar que acabin abans del `printf`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+- `taskloop` porta un **`taskgroup` implícit** al final: no se'n surt fins que totes les seves tasques han acabat, i la reducció ja s'ha combinat.
+- Les tasques fetes a mà no esperen res. La barrera del `single` les espera, però és **després** del `printf`. Si el vols dins del `single`, cal un `taskwait` abans.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Es pot fer amb taskloop?">
+Posa cada bucle al seu grup.
+
+<Grup nom="taskloop">Es pot fer amb `taskloop`</Grup>
+<Grup nom="ama">Cal crear les tasques a mà</Grup>
+
+<Peca va="taskloop">
+`for (int i = 0; i < N; i++) feina(v[i]);`
+
+<Explicacio si="ama">
+Abans de començar, ja saps quantes iteracions farà: `N`.
+</Explicacio>
+</Peca>
+
+<Peca va="taskloop">
+`for (int i = 0; i < N; i += 2) feina(v[i]);`
+
+<Explicacio si="ama">
+Va de 2 en 2, però també saps quantes iteracions farà abans de començar.
+</Explicacio>
+</Peca>
+
+<Peca va="ama">
+`while (p != NULL) { feina(p); p = p->seg; }`
+
+<Explicacio si="taskloop">
+Quants nodes té la llista? Ho saps abans d'arribar al final?
+</Explicacio>
+</Peca>
+
+<Peca va="ama">
+`for (int i = 0; v[i] != 0; i++) feina(v[i]);`
+
+<Explicacio si="taskloop">
+És un `for`, però quan s'acaba?
+Depèn del que hi hagi a `v`: no ho saps fins que hi arribes.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+`taskloop` només serveix per a bucles **comptables**: ha de saber quantes iteracions hi ha abans de començar, per repartir-les en tasques.
+
+Recórrer una llista, o un `for` que s'atura quan troba un valor, no ho és: no saps quantes voltes farà fins que l'acabes. Aquí toca crear les tasques a mà, amb `task`.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Una tasca per iteració?">
+$N = 1.000.000$ i cada iteració és una suma.
+En lloc d'una tasca per bloc, crees una `task` per **cada iteració**.
+
+Què passa?
+
+<Opcio bona>
+Va molt més lent: el creador passa més temps creant tasques que no pas els altres sumant.
+</Opcio>
+
+<Opcio>
+Va més de pressa: amb més tasques, la càrrega es reparteix millor.
+
+<Explicacio>
+Un repartiment més fi ajuda quan les feines són desiguals.
+Però aquí cada tasca és una sola suma. Què costa més, la suma o crear la tasca?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Va igual: la feina total és la mateixa.
+
+<Explicacio>
+La feina útil és la mateixa, però cada tasca té un overhead de creació i gestió.
+Quantes tasques hi ha ara?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El resultat surt malament.
+
+<Explicacio>
+Si cada tasca protegeix la seva suma, el resultat és correcte.
+La pregunta és com va de pressa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Un milió de tasques vol dir un milió de vegades l'**overhead** de crear-les, i totes les crea el thread del `single`. A més, cada tasca hauria de fer el seu `atomic`: un per iteració, com a la versió bàsica.
+
+Amb una tasca per bloc (o un `taskloop` amb `num_tasks` o `grainsize`), es creen poques tasques prou grosses perquè l'overhead no compti.
+</Justificacio>
+</Tria>

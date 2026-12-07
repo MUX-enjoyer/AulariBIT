@@ -1,0 +1,43 @@
+---
+titol: "Escalabilitat i llei de Gustafson"
+numero: 4
+resum: "L'escalabilitat diu si un programa continua millorant quan li dones més processadors. Hi ha dues maneres de mesurar-la, forta i feble, i la llei de Gustafson explica per què fer el problema més gran pot salvar un programa que escala malament."
+estat: esborrany
+interactius:
+  - escalabilitat
+paginaPdf: 9
+autors:
+  - roger-bitlloch
+---
+
+L'**escalabilitat** (o *scalability*) és la capacitat d'un programa de seguir millorant el seu rendiment en augmentar els recursos. Mesurarem com varia el speedup $S_P = T_1/T_P$ quan augmentem el nombre de processadors.
+
+1. **Strong scalability**: en aquest model mantenim **fixa** la mida del problema i busquem disminuir $T_P$ incrementant $P$. Com més proper estigui el speedup a l'ideal $S_P = P$, millor **strong scalability** tindrà la nostra estratègia.
+2. **Weak scalability**: aquí no busquem reduir el temps d'execució, sinó mantenir-lo mentre augmentem la mida del problema proporcionalment a $P$. Ho mesurem amb l'**eficiència** $E = T_1(N) / T_P(P \cdot N)$ (el temps del problema original amb un processador dividit pel del problema $P$ vegades més gran amb $P$ processadors), i l'ideal és mantenir-se a **1**. Com més a prop d'1 es mantingui la corba, millor **weak scalability**.
+
+<Figura miniatura peu="(a) Problema fix: A s'acosta a l'ideal i B (corall) s'estanca a partir de 32 processadors. (b) El problema creix amb P: C es manté a prop d'1 i D (corall) es degrada.">
+<DibuixCorba nu ample={320} titol="(a) Strong scalability" x={[1, 64]} y={[0, 70]} marquesX={[1, 16, 32, 48, 64]} marquesY={[0, 20, 40, 60]} etiquetaX="Processadors" etiquetaY="Speedup" series={[{ nom: 'Ideal S = P', estil: 'ideal', punts: [[1, 1], [64, 64]] }, { nom: 'A', estil: 'a', punts: [[1, 1], [8, 7.7], [16, 14.9], [24, 21.5], [32, 27.7], [40, 33.5], [48, 38.9], [56, 43.9], [64, 48.7]] }, { nom: 'B', estil: 'clau', punts: [[1, 1], [8, 7.5], [16, 13.9], [24, 19.5], [32, 24.4], [40, 24.4], [48, 24.4], [56, 24.5], [64, 24.5]] }]} />
+<DibuixCorba nu ample={320} titol="(b) Weak scalability" x={[1, 64]} y={[0, 1.5]} marquesX={[1, 16, 32, 48, 64]} marquesY={[0, 0.5, 1, 1.5]} etiquetaX="Processadors" etiquetaY="Eficiència" series={[{ nom: 'Ideal = 1', estil: 'ideal', punts: [[1, 1], [64, 1]], on: [64, 1.1] }, { nom: 'C', estil: 'a', punts: [[1, 1], [8, 0.93], [16, 0.9], [24, 0.89], [32, 0.88], [40, 0.87], [48, 0.86], [56, 0.85], [64, 0.85]], on: [64, 0.8] }, { nom: 'D', estil: 'clau', punts: [[1, 1], [8, 0.69], [16, 0.46], [24, 0.34], [32, 0.26], [40, 0.21], [48, 0.17], [56, 0.15], [64, 0.13]] }]} />
+</Figura>
+
+En **strong scaling**, el programa A manté un comportament proper a l'ideal, mentre que el programa B es veu que es comença a estancar a partir de 32 processadors (limitacions per part seqüencial i/o overheads), reduint el guany per afegir més processadors.
+
+En **weak scaling**, s'observa com l'overhead de comunicació i sincronització augmenta amb $P$, fent que l'eficiència es degradi progressivament en el programa D mentre el programa C es manté més a prop de l'ideal.
+
+## Llei de Gustafson
+
+Encara que la strong scalability sigui dolenta (per exemple, perquè una part important no és paral·lelitzable), podem aplicar la **llei de Gustafson**. Sembla que contradigui la llei d'Amdahl, però en realitat parteix d'una altra hipòtesi: la mida del problema **creix** amb $P$. Augmentem la mida del problema per fer créixer la part paral·lelitzable, i així podem treure profit de la weak scalability.
+
+<DibuixCronograma files={['N, P = 1', '4N, P = 1', '4N, P = 4: P0', 'P1', 'P2', 'P3']} fins={10} pas={0} escala={44} trams={[{ f: 0, de: 0, a: 0.8, text: 'seq', tipus: 'ressalt' }, { f: 0, de: 0.8, a: 2.8, text: 'Tpar', tipus: 't1' }, { f: 0, de: 2.8, a: 4, text: 'seq', tipus: 'ressalt' }, { f: 1, de: 0, a: 0.8, text: 'seq', tipus: 'ressalt' }, { f: 1, de: 0.8, a: 8.8, text: '4 · Tpar', tipus: 't1' }, { f: 1, de: 8.8, a: 10, text: 'seq', tipus: 'ressalt' }, { f: 2, de: 0, a: 0.8, text: 'seq', tipus: 'ressalt' }, { f: 2, de: 0.8, a: 2.8, text: 'Tpar', tipus: 't1' }, { f: 2, de: 2.8, a: 4, text: 'seq', tipus: 'ressalt' }, { f: 3, de: 0.8, a: 2.8, text: 'Tpar', tipus: 't1' }, { f: 4, de: 0.8, a: 2.8, text: 'Tpar', tipus: 't1' }, { f: 5, de: 0.8, a: 2.8, text: 'Tpar', tipus: 't1' }]} peu="A dalt, el problema original (N) amb un processador: tarda 4. Al mig, el problema quatre vegades més gran (4N) amb un sol processador: tarda 10. A baix, el mateix 4N amb quatre processadors: torna a tardar 4, perquè la part seqüencial no creix." />
+
+Al quadriplicar la mida del problema i usar $P = 4$ processadors, cada processador realitza la mateixa feina que l'únic processador original, mantenint $T_4(4N) \approx T_1(N)$. En xifres: el speedup escalat és $T_1(4N)/T_4(4N) = 10/4 = 2{,}5$, mentre que Amdahl, amb el problema fix i el mateix $\varphi = 0{,}5$, només dona $S_4 = 1/(0{,}5 + 0{,}5/4) = 1{,}6$. Les dues lleis responen preguntes diferents.
+
+<Eina nom="escalabilitat">
+
+- En escalabilitat **forta**, el problema és fix i la part seqüencial acaba manant: la corba s'aplana.
+- En escalabilitat **feble**, el problema creix amb $P$ i el que vols és que el temps (l'eficiència) es mantingui.
+- Una mala escalabilitat forta no vol dir que el programa no serveixi: potser escala bé fent problemes més grans.
+
+</Eina>
+
+<IdeaClau>Si el problema creix amb el nombre de processadors, la part paral·lela creix i la seqüencial pesa cada cop menys. Per això Gustafson és optimista on Amdahl és pessimista.</IdeaClau>

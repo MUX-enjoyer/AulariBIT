@@ -1,0 +1,713 @@
+---
+import { ICONES } from '../lib/icones';
+// Temes de l'assignatura en pestanyes: a dalt «T1 · nom del tema» (si els noms no hi caben, només
+// T1, T2… a les altres; la triada sempre porta el nom) i a sota el tema triat, amb una llista de
+// capítols: el cercle de fet, la miniatura, el títol i els minuts i, si el tema en té, les columnes del
+// vídeo i de la pràctica (el pack del capítol: Docus/exercicis-interactius.md).
+// Cada pestanya és un enllaç a la pàgina del tema (/par/mesurar-el-paral-lelisme), que és aquesta mateixa
+// vista amb la pestanya marcada: sense JavaScript, clicar-hi carrega la pàgina; amb JavaScript, canvia
+// de tema sense recarregar i actualitza l'adreça. Les marques de llegit i el progrés els omple Progres.astro.
+import BarraProgres from './BarraProgres.astro';
+import IconaTipus from './IconaTipus.astro';
+import Icona from './Icona.astro';
+import { ESTATS, enPreparacio, numCapitol, plural, type AssignaturaAmbTemes, type Capitol, type Tema } from '../lib/contingut';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	/** Tema de la pestanya marcada */
+	actiu: Tema;
+}
+
+const { a, actiu } = Astro.props;
+// Columnes de la llista: el vídeo i la pràctica, només si algun capítol del tema en té
+const ambVideo = (t: Tema) => t.capitols.some((c) => c.entrada.data.video);
+const ambPra = (t: Tema) => t.capitols.some((c) => c.practica);
+// La Consolidació és el repàs del tema: va a part, al final de la llista
+const esRepas = (c: Capitol) => /^consolidaci/i.test(c.titol);
+---
+
+<section class="temes" aria-labelledby="titol-temes">
+	<h2 id="titol-temes" class="ocult">Temes</h2>
+	<nav class="pestanyes-temes" aria-label={`Temes de ${a.sigla}`} data-pestanyes-temes>
+		{
+			a.temes.map((t) => (
+				<a
+					class="pestanya-tema"
+					href={t.ruta}
+					aria-current={t === actiu ? 'page' : undefined}
+					title={`Tema ${t.numero}: ${t.titol}`}
+					data-tema={t.slug}
+					data-titol={`${t.titol} · ${a.sigla} · AulariBIT`}
+				>
+					<span class="curt">T{t.numero}</span>
+					<span class="punt" aria-hidden="true">
+						·
+					</span>
+					<span class="llarg">{t.titol}</span>
+				</a>
+			))
+		}
+	</nav>
+
+	{
+		a.temes.map((t) => (
+			<article class="tema" id={`tema-${t.slug}`} hidden={t !== actiu} data-panell={t.slug}>
+				<h3>
+					<span class="num-tema">Tema {t.numero}</span>
+					{t.titol}
+				</h3>
+				<p class="resum-tema">{t.entrada.data.resum}</p>
+				<BarraProgres
+					tema={`${a.slug}/${t.slug}`}
+					total={t.capitols.length + t.capitols.filter((c) => c.practica).length}
+					practiques={t.capitols.flatMap((c) => (c.practica ? [[c.practica.id, c.practica.exercicis.length] as [string, number]] : []))}
+					curt
+				/>
+				{/* Una fila per capítol: el cercle de fet, la miniatura i el títol (que porten a la teoria) i,
+				    si el tema en té, les columnes del vídeo i de la pràctica. On un capítol no en té, el lloc
+				    queda en blanc. La Consolidació va al final, a part, com a repàs del tema. */}
+				<div
+					class:list={['llista-caps', { 'amb-video': ambVideo(t), 'amb-pra': ambPra(t) }]}
+				>
+					{(ambVideo(t) || ambPra(t)) && (
+						<div class="capcal-caps" aria-hidden="true">
+							<span />
+							<span />
+							<span>Capítol</span>
+							{ambVideo(t) && <span>Vídeo</span>}
+							{ambPra(t) && <span>Pràctica</span>}
+						</div>
+					)}
+					<ol class="caps">
+						{t.capitols.map((c) => (
+							<li data-capitol={c.id} class:list={{ 'sense-text': enPreparacio(c), repas: esRepas(c) }}>
+								{/* Rodoneta de fet: Progres.astro l'ensenya només amb sessió i la fa anar (data-control-fet).
+								    Un capítol en preparació no es pot llegir: ni rodoneta ni enllaç */}
+								<span class="lloc-fet">
+									{!enPreparacio(c) && <button class="rodona-fet" type="button" data-control-fet={c.id} aria-pressed="false" aria-label={`Marca «${c.titol}» com a fet`} title="Marca'l com a fet" hidden>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path d={ICONES.fetRodona} />
+										</svg>
+									</button>}
+								</span>
+								<a class="fila-cap" href={enPreparacio(c) ? undefined : c.ruta}>
+									<span class="miniatura">
+										{c.miniatura ? (
+											<>
+												<img class="nomes-clar" src={c.miniatura.clar} alt="" width="480" height="300" loading="lazy" decoding="async" />
+												<img class="nomes-fosc" src={c.miniatura.fosc} alt="" width="480" height="300" loading="lazy" decoding="async" />
+											</>
+										) : (
+											<span class="sense-miniatura" aria-hidden="true">
+												{t.numero}.{c.numero}
+											</span>
+										)}
+									</span>
+									<span class="cos">
+										<span class="titol-cap">
+											<span class="num">
+												{t.numero}.{c.numero} –
+											</span>{' '}
+											{c.titol}
+											{esRepas(c) && <span class="xip-repas">Repàs</span>}
+											{enPreparacio(c) && <span class="xip-repas">En preparació</span>}
+											{/* Estrella si és als preferits (la classe .desat la posa Progres.astro); només es mira */}
+											<span class="marca-desat" title="Als preferits">
+												<svg viewBox="0 0 24 24" aria-hidden="true">
+													<path d={ICONES.estrella} />
+												</svg>
+												<span class="ocult">Als preferits</span>
+											</span>
+										</span>
+										<span class="meta suau">
+											<IconaTipus capitol={c} />
+											{c.minuts > 0 ? `${c.minuts} min de teoria` : 'Només el resum'}
+											{c.entrada.data.estat === 'esborrany' && <span class="estat">· {ESTATS.esborrany}</span>}
+										</span>
+									</span>
+								</a>
+								{ambVideo(t) &&
+									(c.entrada.data.video ? (
+										<a class="peca" href={`${c.ruta}#video`}>
+											<svg viewBox="0 0 24 24" aria-hidden="true">
+												<path d={ICONES.play} />
+											</svg>
+											<span>Vídeo</span>
+										</a>
+									) : (
+										<span class="peca-buida" />
+									))}
+								{ambPra(t) &&
+									(c.practica ? (
+										<a class="peca pra" href={c.practica.ruta} data-practica-feta={c.practica.id} data-total={c.practica.exercicis.length}>
+											<svg viewBox="0 0 24 24" aria-hidden="true">
+												<path d={ICONES.llapis} />
+											</svg>
+											<span>{plural(c.practica.exercicis.length, 'exercici', 'exercicis')}</span>
+											<span class="ocult"> · {numCapitol(t, c, 'pra')}</span>
+											<Icona nom="fletxaDreta" class="fletxa-pra" />
+										</a>
+									) : (
+										<span class="peca-buida" />
+									))}
+							</li>
+						))}
+					</ol>
+				</div>
+			</article>
+		))
+	}
+</section>
+
+<script>
+	import { pintaPractiquesAlDia } from '../lib/exercicis/fets';
+	// Les pràctiques fetes (el progrés és al navegador)
+	pintaPractiquesAlDia();
+
+	// Canvia de tema sense recarregar: mostra el panell, marca la pestanya i posa l'adreça del tema
+	const llista = document.querySelector<HTMLElement>('[data-pestanyes-temes]');
+	if (llista) {
+		const pestanyes = [...llista.querySelectorAll<HTMLAnchorElement>('[data-tema]')];
+		const inicial = pestanyes.find((p) => p.getAttribute('aria-current') === 'page')!;
+
+		// Noms sencers a totes les pestanyes si hi caben (com a molt en dues línies); si no, T1, T2… a
+		// totes menys la triada, que sempre porta el nom; al mòbil, totes amb el nom i la llista es desplaça
+		const massa = () =>
+			llista.scrollWidth > llista.clientWidth + 1 ||
+			pestanyes.some((p) => {
+				const nom = p.querySelector<HTMLElement>('.llarg')!;
+				return (
+					p.scrollWidth > p.clientWidth + 1 ||
+					// (si el nom està amagat, mesura 0)
+					nom.offsetHeight > 2.6 * parseFloat(getComputedStyle(nom).lineHeight)
+				);
+			});
+		const vores = () => {
+			const { scrollLeft, scrollWidth, clientWidth } = llista;
+			const desplaca = llista.classList.contains('desplaca');
+			llista.classList.toggle('mes-esquerra', desplaca && scrollLeft > 1);
+			llista.classList.toggle('mes-dreta', desplaca && scrollLeft + clientWidth < scrollWidth - 1);
+		};
+		const ajusta = () => {
+			llista.classList.remove('compacte', 'desplaca');
+			if (massa()) llista.classList.add('compacte');
+			if (massa()) llista.classList.replace('compacte', 'desplaca');
+			// La pestanya triada, al mig de la part visible
+			if (llista.classList.contains('desplaca')) {
+				const p = pestanyes.find((p) => p.getAttribute('aria-current') === 'page')!;
+				llista.scrollLeft = p.offsetLeft - (llista.clientWidth - p.offsetWidth) / 2;
+			}
+			vores();
+		};
+		llista.addEventListener('scroll', vores, { passive: true });
+
+		function mostra(pestanya: HTMLAnchorElement) {
+			for (const p of pestanyes) {
+				const activa = p === pestanya;
+				if (activa) p.setAttribute('aria-current', 'page');
+				else p.removeAttribute('aria-current');
+				document.querySelector<HTMLElement>(`[data-panell="${p.dataset.tema}"]`)!.hidden = !activa;
+			}
+			document.title = pestanya.dataset.titol!;
+			ajusta();
+		}
+
+		llista.addEventListener('click', (e) => {
+			const p = (e.target as Element).closest<HTMLAnchorElement>('[data-tema]');
+			// Amb Ctrl, ⌘ o el botó del mig, que s'obri en una pestanya nova com qualsevol enllaç
+			if (!p || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+			e.preventDefault();
+			// Com a la portada: la pàgina baixa (o puja) fins que les pestanyes queden just sota la
+			// capçalera, perquè es vegin tots els capítols del tema des del principi
+			llista.scrollIntoView({ block: 'start' });
+			if (p.getAttribute('aria-current') === 'page') return;
+			history.pushState(null, '', p.href);
+			mostra(p);
+		});
+		// Enrere i endavant del navegador
+		addEventListener('popstate', () => {
+			mostra(pestanyes.find((p) => p.pathname === location.pathname) ?? inicial);
+		});
+		// Adreces antigues amb el tema al final (/par#mesurar-el-paral-lelisme)
+		const perHash = pestanyes.find((p) => p.dataset.tema === location.hash.slice(1));
+		if (perHash) {
+			history.replaceState(null, '', perHash.href);
+			mostra(perHash);
+		}
+
+		new ResizeObserver(ajusta).observe(llista);
+		// Amb la lletra de títols carregada, els noms fan una altra amplada: es torna a mesurar
+		document.fonts.ready.then(ajusta);
+		ajusta();
+	}
+</script>
+
+<style>
+	/* Pestanyes: el mateix aire que les de la portada, però més petites perquè n'hi ha més */
+	.pestanyes-temes {
+		/* Sota la capçalera fixa, com la barra de la portada */
+		scroll-margin-top: 5.5rem;
+		position: relative;
+		display: flex;
+		align-items: stretch;
+		gap: 0.25rem;
+		margin: 0 0 1.75rem;
+	}
+		.pestanyes-temes::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 2px;
+		background: var(--vora);
+	}
+	.pestanya-tema {
+		--tall: 0.5rem;
+		--dalt: 2px;
+		--color-vora: var(--vora);
+		--farciment: var(--fons-targeta);
+		scroll-margin-top: 6rem;
+		position: relative;
+		z-index: 1;
+		isolation: isolate;
+		/* Cada pestanya parteix de l'amplada del seu nom i l'espai que sobra es reparteix a parts
+		   iguals entre totes; si no poden encongir prou, la llista desborda i el script passa a T1, T2… */
+		flex: 1 1 auto;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: calc(0.5rem + var(--dalt)) 0.6rem 0.55rem;
+		border: 0;
+		background: linear-gradient(var(--color-vora) 0 var(--dalt), var(--vora) 0);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		line-height: 1.2;
+		text-align: left;
+		text-decoration: none;
+		color: var(--tinta-suau);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% 100%, 0 100%, 0 var(--tall));
+		transition:
+			color 0.15s,
+			transform 0.15s;
+	}
+	.pestanya-tema::before {
+		--tall-dins: calc(var(--tall) + 0.83px - var(--dalt));
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: var(--dalt) 2px 0;
+		background: var(--farciment);
+		clip-path: polygon(var(--tall-dins) 0, 100% 0, 100% 100%, 0 100%, 0 var(--tall-dins));
+		transition: background 0.15s;
+	}
+	/* Per sobre, com a totes les pestanyes: creix 3px cap amunt sense desenganxar-se de la línia,
+	   agafa el fons de la pàgina, el contorn es fa corall i el text, del color del text */
+	.pestanya-tema:not([aria-current]):hover,
+	.pestanya-tema:not([aria-current]):focus-visible {
+		--farciment: var(--fons);
+		padding-bottom: calc(0.55rem + 3px);
+		margin-bottom: -3px;
+		background: var(--corall);
+		color: var(--tinta);
+		transform: translateY(-3px);
+	}
+	.pestanya-tema[aria-current='page'] {
+		--dalt: 4px;
+		--color-vora: var(--corall);
+		--farciment: var(--fons);
+		margin-bottom: -2px;
+		padding-bottom: calc(0.55rem + 2px);
+		color: var(--tinta);
+	}
+	/* «T1 · nom»: el número destacat (--accent-text: el corall no es llegeix sobre crema), centrat
+	   entre les dues línies del nom (el centra la pestanya) */
+	.curt {
+		flex-shrink: 0;
+		font-size: var(--mida-text);
+		color: var(--accent-text);
+	}
+	.punt {
+		flex-shrink: 0;
+		color: var(--tinta-suau);
+	}
+	.llarg {
+		display: block;
+		overflow-wrap: normal;
+		hyphens: none;
+	}
+	/* Si els noms no hi caben, les altres pestanyes es queden amb T1, T2… i la triada porta el seu
+	   nom (pot encongir fins a l'espai que sobra). El que sobri es reparteix entre totes. */
+	.compacte .pestanya-tema:not([aria-current]) {
+		flex: 1 0 auto;
+	}
+	.compacte .pestanya-tema[aria-current] {
+		min-width: 0;
+	}
+	.compacte .pestanya-tema:not([aria-current]) :is(.punt, .llarg) {
+		display: none;
+	}
+	/* Al mòbil, ni així: totes les pestanyes amb el nom (en dues línies, i amb punts suspensius si és
+	   més llarg) i la llista es desplaça de costat. La triada porta el nom sencer. */
+	.desplaca {
+		/* Espai a dalt perquè la pestanya que puja en passar-hi el ratolí no quedi tallada */
+		padding-top: 4px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		/* La línia de sota, com a fons que es desplaça amb les pestanyes (el ::after només faria
+		   l'amplada visible) */
+		background: linear-gradient(var(--vora), var(--vora)) left bottom / 100% 2px no-repeat local;
+	}
+	.desplaca::-webkit-scrollbar {
+		display: none;
+	}
+	.desplaca::after {
+		display: none;
+	}
+	/* Un esvaïment al costat on queden més pestanyes, perquè es vegi que n'hi ha */
+	.desplaca.mes-dreta {
+		mask-image: linear-gradient(to left, transparent, #000 2.5rem);
+	}
+	.desplaca.mes-esquerra {
+		mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+	}
+	.desplaca.mes-esquerra.mes-dreta {
+		mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent);
+	}
+	.desplaca .pestanya-tema {
+		flex: 1 0 auto;
+		max-width: 9.5rem;
+	}
+	.desplaca .llarg {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.desplaca .pestanya-tema[aria-current] {
+		max-width: 13rem;
+	}
+	.desplaca .pestanya-tema[aria-current] .llarg {
+		display: block;
+		overflow: visible;
+	}
+
+	/* Tema triat */
+	.tema {
+		margin-bottom: 2.5rem;
+	}
+	.tema[hidden] {
+		display: none;
+	}
+	h3 {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		margin: 0 0 0.5rem;
+		font-size: var(--mida-h3);
+	}
+	.num-tema {
+		font-size: var(--mida-s);
+		color: var(--accent-text);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.resum-tema {
+		margin: 0 0 0.75rem;
+		color: var(--tinta-suau);
+	}
+
+	/* ---- La llista de capítols ----
+	   Columnes: el cercle de fet · la miniatura · el títol i els minuts · el vídeo · la pràctica.
+	   Les dues últimes només hi són si el tema en té (classes amb-video i amb-pra). */
+	.llista-caps {
+		--columnes: 2rem 7.5rem minmax(0, 1fr);
+		margin: 1.25rem 0 0;
+	}
+	.llista-caps.amb-video:not(.amb-pra) {
+		--columnes: 2rem 7.5rem minmax(0, 1fr) 7rem;
+	}
+	.llista-caps.amb-pra:not(.amb-video) {
+		--columnes: 2rem 7.5rem minmax(0, 1fr) 10.5rem;
+	}
+	.llista-caps.amb-video.amb-pra {
+		--columnes: 2rem 7.5rem minmax(0, 1fr) 7rem 10.5rem;
+	}
+	.capcal-caps,
+	.caps > li {
+		display: grid;
+		grid-template-columns: var(--columnes);
+		column-gap: 1rem;
+		align-items: center;
+	}
+	.capcal-caps {
+		padding: 0 0 0.5rem;
+		border-bottom: 1.5px solid var(--vora);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--tinta-suau);
+	}
+	.caps {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	/* Amb aire a banda i banda, perquè el fons de per sobre no talli el ✓ ni el text.
+	   El repàs (la Consolidació) és una fila com les altres: només el distingeix l'etiqueta. */
+	.caps > li {
+		padding: 0.7rem 0.75rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.xip-repas {
+		margin-left: 0.5rem;
+		padding: 0.05rem 0.4rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		vertical-align: 0.1em;
+	}
+	/* La miniatura i el títol són un sol enllaç (la teoria), que ocupa dues columnes */
+	.fila-cap {
+		grid-column: span 2;
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		column-gap: 1rem;
+		align-items: center;
+		text-decoration: none;
+	}
+	/* Per sobre (sigui on sigui de la fila, també al ✓), el fons de la fila s'enfosqueix i el títol,
+	   que és l'enllaç, es fa com un enllaç: corall i amb el subratllat corall */
+	.fila-cap:hover {
+		color: inherit;
+	}
+	.caps > li:hover .titol-cap,
+	.caps > li:hover .titol-cap .num {
+		color: var(--corall);
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	/* Un capítol en preparació no és cap enllaç: per sobre no canvia res */
+	.caps > li.sense-text:hover .titol-cap,
+	.caps > li.sense-text:hover .titol-cap .num {
+		color: inherit;
+		text-decoration: none;
+	}
+	.caps > li.sense-text:hover {
+		background: none;
+	}
+	/* La fila sencera */
+	.caps > li:hover {
+		background: var(--fons-sobre);
+	}
+	.miniatura {
+		position: relative;
+		display: block;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+	}
+	.miniatura img,
+	.sense-miniatura {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 10;
+	}
+	.miniatura img {
+		height: auto;
+		object-fit: cover;
+		object-position: top;
+	}
+	/* Encara sense miniatura (no s'ha passat eines/miniatures.mjs): el número del capítol */
+	.sense-miniatura {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		color: var(--tinta-suau);
+	}
+	.cos {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+	.titol-cap {
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	.sense-text .titol-cap {
+		font-weight: 400;
+	}
+	.titol-cap .num {
+		font-family: var(--font-titol);
+		color: var(--accent-text);
+	}
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: var(--mida-s);
+	}
+	.estat {
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	/* Les peces del capítol: el vídeo i la pràctica (quadres, com les portes del temari) */
+	.peca {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.45rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		font-size: var(--mida-s);
+		font-weight: 600;
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.peca:hover {
+		background: var(--fons-sobre);
+	}
+	.peca :global(svg) {
+		flex-shrink: 0;
+		width: 1.05rem;
+		height: 1.05rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.peca.pra :global(svg) {
+		color: var(--accent-text);
+	}
+	/* La pràctica feta: plena de corall */
+	.peca[data-estat='fet'] {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.peca[data-estat='fet'] :global(svg) {
+		color: var(--sobre-corall);
+	}
+	/* El cercle de fet (data-control-fet a Progres.astro), centrat a l'esquerra de la miniatura. Buit si
+	   no està fet; corall amb la ✓ si ho està. Només amb sessió. */
+	.lloc-fet {
+		display: grid;
+		place-items: center;
+	}
+	.rodona-fet {
+		display: grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		padding: 0;
+		border: 2px solid var(--vora);
+		border-radius: 50%;
+		background: var(--fons);
+		color: var(--tinta-suau);
+		cursor: pointer;
+		transition:
+			border-color 0.15s,
+			background 0.15s;
+	}
+	.rodona-fet[hidden] {
+		display: none;
+	}
+	.rodona-fet svg {
+		width: 1rem;
+		height: 1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		opacity: 0;
+		transition: opacity 0.15s;
+	}
+	/* Es tria: per sobre, el contorn corall */
+	.rodona-fet:hover {
+		border-color: var(--corall);
+	}
+	/* En passar-hi per sobre sense estar fet, la ✓ s'insinua: es veu què farà el clic */
+	.rodona-fet:hover svg,
+	.rodona-fet:focus-visible svg {
+		opacity: 0.45;
+	}
+	.rodona-fet[aria-pressed='true'] {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.rodona-fet[aria-pressed='true'] svg {
+		opacity: 1;
+	}
+	/* Estrella de preferit, enganxada al títol (només es mira) */
+	.marca-desat {
+		display: none;
+		margin-left: 0.3rem;
+	}
+	.desat .marca-desat {
+		display: inline;
+	}
+	.marca-desat svg {
+		width: 1rem;
+		height: 1rem;
+		fill: var(--tinta);
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+		stroke-linejoin: round;
+		vertical-align: -0.15em;
+	}
+	/* Al mòbil: el cercle, la miniatura petita i el títol; les peces, a sota, en una fila */
+	@media (max-width: 40rem) {
+		.capcal-caps {
+			display: none;
+		}
+		.caps > li {
+			grid-template-columns: 1.6rem 5rem minmax(0, 1fr);
+			column-gap: 0.75rem;
+			row-gap: 0.5rem;
+		}
+		.fila-cap {
+			grid-template-columns: 5rem minmax(0, 1fr);
+			column-gap: 0.75rem;
+		}
+		.titol-cap {
+			font-size: var(--mida-m);
+		}
+		.meta {
+			font-size: var(--mida-xs);
+		}
+		.peca {
+			grid-column: 2 / -1;
+			justify-self: start;
+		}
+		.peca-buida {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pestanya-tema,
+		.rodona-fet,
+		.rodona-fet svg {
+			transition: none;
+		}
+	}
+</style>

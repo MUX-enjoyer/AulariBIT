@@ -1,0 +1,7 @@
+# Capçaleres dels fitxers estàtics (Cloudflare). Les pàgines del servidor les posa src/middleware.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000

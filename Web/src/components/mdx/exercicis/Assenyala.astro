@@ -1,0 +1,25 @@
+---
+// <Assenyala titol="Troba l'error" linia="3" codi={`…`}> enunciat · <Explicacio linia="2">…</Explicacio> · <Opcio bona>…</Opcio> · <Justificacio>…</Justificacio> </Assenyala>
+// En dos passos: primer toques la línia que falla («linia»: una o diverses, "3" o "3,4") i després
+// tries per què (les <Opcio>, com a Tria). Cada <Explicacio linia="N"> diu per què la línia N no és
+// la que falla; la que no porta «linia», la de qualsevol altra.
+// «pregunta»: el text del segon pas, si el codi no falla sinó que, per exemple, va lent
+// (pregunta="Ara, per què va lent?"). Per defecte, «Ara, per què falla?».
+import { Code } from 'astro:components';
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+	codi: string;
+	linia: number | string;
+	llenguatge?: string;
+	pregunta?: string;
+}
+const { titol, codi, linia, llenguatge = 'cpp', pregunta } = Astro.props;
+---
+
+<Exint mecanica="Assenyala" titol={titol} dades={{ linia: String(linia), pregunta }}>
+	<slot />
+	<div class="codi-exint" data-codi-linies slot="zona">
+		<Code code={codi.replace(/^\n+|\s+$/g, '')} lang={llenguatge as any} themes={{ clar: 'github-light', fosc: 'github-dark' }} defaultColor={false} />
+	</div>
+</Exint>

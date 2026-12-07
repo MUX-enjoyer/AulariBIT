@@ -1,0 +1,82 @@
+---
+titol: "Dependències"
+numero: 3
+resum: "Quan executes parts d'un programa alhora no saps en quin ordre aniran. Si una part necessita el resultat d'una altra, cal imposar un ordre: això són les dependències."
+estat: esborrany
+paginaPdf: 4
+autors:
+  - roger-bitlloch
+---
+
+La majoria de programes estan pensats per executar-se de forma **seqüencial**. Per tant, quan els paral·lelitzem ens hem d'assegurar que el resultat es mantingui igual!
+
+## L'ordre no està garantit
+
+Quan executem vàries parts d'un mateix programa alhora no podem conèixer al 100% quin serà l'ordre d'execució de les seves parts. Això ens pot causar problemes si una part del codi **necessita** el resultat d'una altra.
+
+Per exemple, si una instrucció llegeix `X` abans que una altra l'hagi inicialitzat o actualitzat, podem obtenir un valor incorrecte.
+
+<Costat>
+
+```c
+// CPU 1
+X = 10;
+
+print(X);
+```
+
+```c
+// CPU 2
+
+X = X + 2;
+
+```
+
+</Costat>
+
+Si no imposem cap ordre, `X = X + 2` podria executar-se abans de `X = 10`, o el `print(X)` podria passar abans de l'increment, i per tant el nostre programa al paral·lelitzar-lo no tindria el funcionament esperat i seria incorrecte.
+
+<Figura peu="A dalt, l'ordre que volíem: s'imprimeix 12. A baix, un dels ordres possibles si no imposem res: l'increment arriba abans que la inicialització, i s'imprimeix 10.">
+<DibuixCronograma nu titol="L'ordre que volíem" files={['CPU 1', 'CPU 2']} fins={9} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 3, text: 'X = 10' }, { f: 1, de: 3, a: 6, text: 'X = X + 2' }, { f: 0, de: 6, a: 9, text: 'print → 12' }]} />
+<DibuixCronograma nu titol="Un ordre que pot passar" files={['CPU 1', 'CPU 2']} fins={9} pas={0} escala={30} trams={[{ f: 1, de: 0, a: 3, text: 'X = X + 2' }, { f: 0, de: 3, a: 6, text: 'X = 10' }, { f: 0, de: 6, a: 9, text: 'print → 10', tipus: 'ressalt' }]} />
+</Figura>
+
+Per evitar-ho, caldrà **establir dependències** i obligar que certes instruccions s'executin **abans** que d'altres, segons les dades que accedeixin o modifiquin.
+
+## Tipus de dependències
+
+Segons si cada instrucció llegeix (*read*) o escriu (*write*) la dada compartida, en parlarem amb aquests noms (els tornaràs a trobar a OpenMP, al tema 3):
+
+| Nom | Què passa | Exemple |
+|---|---|---|
+| **RaW** (*Read after Write*) | Una instrucció ha de **llegir** el valor que n'ha **escrit** una altra abans | `X = 10;` i després `print(X);` |
+| **WaR** (*Write after Read*) | Una instrucció ha d'**escriure** quan l'altra ja ha **llegit** el valor antic | `print(X);` i després `X = 10;` |
+| **WaW** (*Write after Write*) | Dues escriptures sobre la mateixa dada han de quedar en ordre | `X = 10;` i després `X = 12;` |
+
+<Figura miniatura peu="Els tres tipus de dependència sobre la mateixa variable X. Les fletxes marquen l'ordre que cal respectar. Només a la RaW (corall) la segona instrucció necessita el valor que ha produït la primera.">
+	<svg viewBox="0 0 540 150" width="540" role="img" aria-label="Tres parelles d'instruccions. RaW: escriure X i després llegir X. WaR: llegir X i després escriure X. WaW: escriure X i després tornar a escriure X.">
+		<defs>
+			<marker id="dep-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+			<marker id="dep-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-titol" x="90" y="12">RaW</text>
+		<rect class="f-caixa" x="30" y="30" width="120" height="30" /><text class="f-text" x="90" y="45" style="font-size: 13px">W: X = 10</text>
+		<rect class="f-ressalt" x="30" y="100" width="120" height="30" /><text class="f-text-ressalt" x="90" y="115" style="font-size: 13px">R: print(X)</text>
+		<line class="f-linia-corall" x1="90" y1="62" x2="90" y2="96" marker-end="url(#dep-corall)" />
+		<text class="f-etiqueta f-inici" x="98" y="80" style="font-size: 12px">necessita el 10</text>
+		<text class="f-titol" x="270" y="12">WaR</text>
+		<rect class="f-caixa" x="210" y="30" width="120" height="30" /><text class="f-text" x="270" y="45" style="font-size: 13px">R: print(X)</text>
+		<rect class="f-caixa" x="210" y="100" width="120" height="30" /><text class="f-text" x="270" y="115" style="font-size: 13px">W: X = 10</text>
+		<line class="f-linia" x1="270" y1="62" x2="270" y2="96" marker-end="url(#dep-punta)" />
+		<text class="f-etiqueta f-inici" x="278" y="80" style="font-size: 12px">llegeix el valor vell</text>
+		<text class="f-titol" x="450" y="12">WaW</text>
+		<rect class="f-caixa" x="390" y="30" width="120" height="30" /><text class="f-text" x="450" y="45" style="font-size: 13px">W: X = 10</text>
+		<rect class="f-caixa" x="390" y="100" width="120" height="30" /><text class="f-text" x="450" y="115" style="font-size: 13px">W: X = 12</text>
+		<line class="f-linia" x1="450" y1="62" x2="450" y2="96" marker-end="url(#dep-punta)" />
+		<text class="f-etiqueta f-inici" x="458" y="80" style="font-size: 12px">queda el 12</text>
+	</svg>
+</Figura>
+
+Només la **RaW** passa dades d'una instrucció a l'altra. Les WaR i les WaW apareixen perquè dues instruccions **reutilitzen la mateixa variable**.
+
+<IdeaClau>Si una part del programa necessita una dada que en produeix una altra, cal imposar-hi un ordre. Sense ordre, el resultat depèn de qui arriba primer.</IdeaClau>

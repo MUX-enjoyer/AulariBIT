@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrada i sortida · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T0 · Entrada i sortida" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 0 · Capítol 4</span>
+		<h1><span>Entrada i sortida</span></h1>
+		<p class="resum"><code>cin</code>, <code>cout</code>, <code>getline</code>, <code>stringstream</code> i com dones format als decimals.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Llegir amb cin</h2>
+	<p><code>cin &gt;&gt; x</code> llegeix un valor del tipus de <code>x</code>, <strong>saltant els espais i els salts de línia</strong> que hi hagi abans.</p>
+<pre data-nom="C++"><code class="cpp">int n;
+string nom;
+cin &gt;&gt; n &gt;&gt; nom;   // amb «3 anna»: n = 3 i nom = "anna"</code></pre>
+	<p class="pas"><code>cin &gt;&gt; nom</code> llegeix <strong>una paraula</strong>: fins al primer espai.</p>
+</section>
+
+<section class="diapo">
+	<h2>Llegir fins que s'acabi</h2>
+<pre data-nom="C++"><code class="cpp">int x;
+while (cin &gt;&gt; x) {
+    cout &lt;&lt; x * 2 &lt;&lt; endl;
+}</code></pre>
+	<ul data-passos>
+		<li><code>cin &gt;&gt; x</code> també és una condició: cert si ha pogut llegir.</li>
+		<li>Fals si ja no hi ha res… o si el que ve no és del tipus de <code>x</code>.</li>
+		<li>Amb <code>1 2 tres 4</code>, escriu <code>2</code> i <code>4</code> i s'atura a <code>tres</code>.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Escriure amb cout</h2>
+<pre data-nom="C++"><code class="cpp">cout &lt;&lt; "Hola " &lt;&lt; nom &lt;&lt; ", tens " &lt;&lt; n &lt;&lt; " anys." &lt;&lt; endl;</code></pre>
+	<ul data-passos>
+		<li>Encadenes amb <code>&lt;&lt;</code>.</li>
+		<li><code>endl</code> acaba la línia. També pots escriure <code>'\n'</code>, o <code>"hola\n"</code> dins d'un text.</li>
+	</ul>
+	<aside class="caixa compte pas">
+		<p class="cap-caixa"><span class="tipus">Compte!</span>Les fletxes</p>
+		<p class="petit">Les dades «entren» cap a la variable (<code>cin &gt;&gt; x</code>) i «surten» cap a la pantalla (<code>cout &lt;&lt; x</code>). Si les canvies, l'error és llarguíssim.</p>
+	</aside>
+</section>
+
+<section class="diapo">
+	<h2>Llegir línies senceres</h2>
+	<p><code>cin &gt;&gt;</code> talla per espais. Si vols la línia sencera, amb tots els espais:</p>
+<pre data-nom="C++"><code class="cpp">string linia;
+getline(cin, linia);   // llegeix fins al salt de línia</code></pre>
+	<p class="pas">I per llegir-les totes fins al final:</p>
+<pre data-nom="C++" class="pas"><code class="cpp">while (getline(cin, linia)) {
+    // ... fes alguna cosa amb linia
+}</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>La trampa</h2>
+	<p>Després de <code>cin &gt;&gt; n</code>, a l'entrada <strong>encara hi queda el salt de línia</strong>.</p>
+	<div class="figura">
+		<svg viewBox="0 0 370 100" width="1110" role="img" aria-label="L'entrada és 3, salt de línia, A, n, n, a, salt de línia. Després de cin >> n, la lectura s'ha aturat just davant del primer salt de línia, que hi queda.">
+			<text class="f-etiqueta" x="35" y="10">cin &gt;&gt; n</text>
+			<line class="f-linia" x1="12" y1="22" x2="58" y2="22" />
+			<rect class="f-caixa" x="10" y="32" width="50" height="40" />
+			<text class="f-text" x="35" y="52">3</text>
+			<rect class="f-ressalt" x="60" y="32" width="50" height="40" />
+			<text class="f-text-ressalt" x="85" y="52">⏎</text>
+			<rect class="f-caixa" x="110" y="32" width="50" height="40" />
+			<text class="f-text" x="135" y="52">A</text>
+			<rect class="f-caixa" x="160" y="32" width="50" height="40" />
+			<text class="f-text" x="185" y="52">n</text>
+			<rect class="f-caixa" x="210" y="32" width="50" height="40" />
+			<text class="f-text" x="235" y="52">n</text>
+			<rect class="f-caixa" x="260" y="32" width="50" height="40" />
+			<text class="f-text" x="285" y="52">a</text>
+			<rect class="f-caixa" x="310" y="32" width="50" height="40" />
+			<text class="f-text" x="335" y="52">⏎</text>
+			<line class="f-linia-corall" x1="62" y1="82" x2="108" y2="82" />
+			<text class="f-etiqueta-forta" x="85" y="94">hi queda</text>
+		</svg>
+	</div>
+<pre data-nom="C++" class="mitja"><code class="cpp">cin &gt;&gt; n;
+getline(cin, linia);   // MALAMENT: linia val ""</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>La solució</h2>
+<pre data-nom="C++" data-destaca="2"><code class="cpp">cin &gt;&gt; n;
+cin.ignore();          // es menja un caràcter: el salt de línia
+getline(cin, linia);   // ara sí: la línia següent</code></pre>
+	<p class="pas">Però si després del número hi ha un espai, <code>ignore()</code> es menja l'espai i el salt es queda. Llença <strong>tota</strong> la resta de la línia:</p>
+<pre data-nom="C++" class="pas"><code class="cpp">cin.ignore(1000, '\n');   // fins a 1000 caràcters, fins al salt inclòs</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Barrejar cin &gt;&gt; i getline</h2>
+	<div class="centre">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Sempre que passis de l'un a l'altre</p>
+			<p>Cada cop que passes de <code>cin &gt;&gt;</code> a <code>getline</code>, hi ha el salt de línia pel mig. Posa-hi un <code>cin.ignore()</code>.</p>
+			<p>Si no t'hi fies del format, <code>cin.ignore(1000, '\n')</code>. Si només fas servir <code>getline</code>, no cal.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Trencar una línia: stringstream</h2>
+	<p>Un <code>stringstream</code> et deixa llegir una línia <strong>com si fos un <code>cin</code></strong>:</p>
+<pre data-nom="C++"><code class="cpp">#include &lt;sstream&gt;
+
+string linia = "10 20 30";
+stringstream ss(linia);
+int x;
+while (ss &gt;&gt; x) {
+    cout &lt;&lt; x &lt;&lt; endl;     // 10, 20 i 30
+}</code></pre>
+	<p class="petit suau">Amb <code>string</code> en lloc d'<code>int</code>, agafes les paraules d'una en una.</p>
+</section>
+
+<section class="diapo">
+	<h2>Una suma per línia</h2>
+	<div class="costat">
+<pre data-nom="C++" class="mitja"><code class="cpp">string linia;
+while (getline(cin, linia)) {
+    stringstream ss(linia);
+    int x, suma = 0;
+    while (ss &gt;&gt; x) suma += x;
+    cout &lt;&lt; suma &lt;&lt; endl;
+}</code></pre>
+		<div>
+			<table class="pas">
+				<tr><th>Entrada</th><th>Sortida</th></tr>
+				<tr><td><code>1 2 3</code></td><td><code>6</code></td></tr>
+				<tr><td><code>10 20</code></td><td><code>30</code></td></tr>
+				<tr><td><span class="suau">(buida)</span></td><td><code>0</code></td></tr>
+				<tr><td><code>7</code></td><td><code>7</code></td></tr>
+			</table>
+		</div>
+	</div>
+	<p class="pas"><code>getline</code> et diu on s'acaba cada línia. <code>stringstream</code> la trenca.</p>
+</section>
+
+<section class="diapo">
+	<h2>Tot junt</h2>
+<pre data-nom="C++" class="petit" data-destaca="3"><code class="cpp">int n;
+cin &gt;&gt; n;
+cin.ignore();  // salta el final de la línia del n
+for (int i = 0; i &lt; n; ++i) {
+    string linia;
+    getline(cin, linia);
+    stringstream ss(linia);
+    string paraula;
+    int nombre = 0;
+    while (ss &gt;&gt; paraula) ++nombre;
+    cout &lt;&lt; "Linia " &lt;&lt; i + 1 &lt;&lt; ": " &lt;&lt; nombre &lt;&lt; " paraules" &lt;&lt; endl;
+}</code></pre>
+	<p class="pas">Primer el nombre de línies amb <code>cin &gt;&gt;</code>, després <code>cin.ignore()</code>, i cada línia amb <code>getline</code> i un <code>stringstream</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Format dels decimals</h2>
+<pre data-nom="C++"><code class="cpp">#include &lt;iomanip&gt;
+
+double pi = 3.14159265;
+cout &lt;&lt; pi &lt;&lt; endl;                              // 3.14159
+cout &lt;&lt; fixed &lt;&lt; setprecision(2) &lt;&lt; pi &lt;&lt; endl;  // 3.14
+cout &lt;&lt; 2.0 &lt;&lt; endl;                             // 2.00</code></pre>
+	<p class="pas"><code>fixed</code> + <code>setprecision(k)</code>: exactament <em>k</em> decimals. S'aplica a tot el que escriguis <strong>a partir d'aquí</strong>.</p>
+</section>
+
+<section class="diapo">
+	<h2>setprecision sense fixed</h2>
+	<div class="centre">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Xifres, no decimals</p>
+			<p>Sense <code>fixed</code>, <code>setprecision(2)</code> vol dir «2 xifres en total»:</p>
+			<ul>
+				<li><code>3.14159</code> surt <code>3.1</code></li>
+				<li><code>12.5</code> surt <code>12</code></li>
+				<li><code>1234.5</code> surt <code>1.2e+03</code></li>
+			</ul>
+			<p>Si l'enunciat demana decimals, posa sempre <code>fixed</code>.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: què llegeix?</h2>
+	<div class="costat">
+<pre data-nom="C++"><code class="cpp">int a;
+string b, c;
+cin &gt;&gt; a &gt;&gt; b;
+getline(cin, c);</code></pre>
+<pre data-nom="entrada"><code>7 hola mon</code></pre>
+	</div>
+	<div class="targeta pas">
+		<p><code>a = 7</code>, <code>b = "hola"</code> i <code>c = " mon"</code>: <code>getline</code> llegeix el que queda de la línia, <strong>amb l'espai del davant</strong>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li><code>cin &gt;&gt;</code> paraula a paraula, i <code>while (cin &gt;&gt; x)</code> fins al final.</li>
+		<li><code>cout</code> amb <code>&lt;&lt;</code>, i <code>endl</code>.</li>
+		<li><code>getline</code> línia a línia. Entre <code>cin &gt;&gt;</code> i <code>getline</code>, <code>cin.ignore()</code>.</li>
+		<li><code>stringstream</code> per trencar una línia.</li>
+		<li><code>fixed</code> i <code>setprecision</code> per als decimals.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Ho tens tot. Ara toca ajuntar-ho.</p>
+	<span class="seguent">Següent: consolidació →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

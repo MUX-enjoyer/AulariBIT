@@ -1,0 +1,62 @@
+---
+titol: "True sharing i false sharing"
+numero: 3
+resum: "La coherència no va per variables sinó per línies de cache. Si dos threads escriuen variables diferents que cauen a la mateixa línia, el hardware actua com si compartissin la dada: és el false sharing."
+estat: esborrany
+paginaPdf: 29
+autors:
+  - roger-bitlloch
+---
+
+La coherència **NO** es gestiona a nivell de variable individual, sinó a nivell de **línia de cache** (*cache line*). És a dir, el hardware tracta tota la línia com a unitat: si s'ha de fer invalidació o transferència, **afecta tota la línia**, no només el camp o element que ha canviat.
+
+Si el hardware hagués de rastrejar l'estat de **cada byte** de memòria, el nombre de bits de control seria enorme: caldria mantenir informació d'estat i de compartició per cadascuna de les milions de posicions que poden estar a les caches. Treballar amb una granularitat de línia de cache simplifica enormement el hardware, però té una conseqüència directa: pot generar tràfic de coherència **innecessari** quan threads diferents modifiquen variables que, tot i ser independents, comparteixen línia.
+
+Això dona lloc a dos tipus de tràfic de coherència amb causes molt diferents.
+
+## True sharing (compartició real)
+
+Parlem de **true sharing** quan diversos threads accedeixen a **la mateixa adreça** (la mateixa variable o element) i, per tant, **realment necessiten compartir la mateixa dada**. En aquest cas, és normal i inevitable que hi hagi comunicació de coherència entre processadors, perquè tots han d'estar «al dia» del valor correcte.
+
+```c
+// Thread A i Thread B escriuen AMBDÓS sobre result -> true sharing
+#pragma omp atomic
+result += parcial;   // coherència inevitable (mateixa variable)
+```
+
+Tot i que és inevitable, el **tràfic de coherència** es pot **minimitzar** mitjançant una reducció: cada thread acumula en una variable **local** i fa un sol `atomic` al final, en lloc d'un per iteració (com al tema 3).
+
+## False sharing (compartició falsa)
+
+El *false sharing* passa quan diferents threads treballen amb **variables diferents**, però aquestes variables estan ubicades tan a prop a memòria que acaben caient dins la **mateixa línia de cache**. Com que la coherència es manté per línia i no per variable, una escriptura sobre un camp pot provocar invalidacions o transferències sobre **tota la línia**, afectant l'altre thread **encara que no hi hagi cap conflicte real de dades**.
+
+```c
+int v[100];  // elements contigus en memòria
+Thread A: v[0]++;  // (escriu v[0])
+Thread B: v[1]++;  // (escriu v[1])
+// Tot i ser VARIABLES DIFERENTS, escriuen a la MATEIXA LÍNIA!
+```
+
+Si `v[0]` i `v[1]` cauen dins la mateixa línia de cache (p. ex. línia de 16 bytes, `int` de 4 bytes):
+
+| Pas | Acció | Conseqüència | Línia cache A | Línia cache B |
+|---|---|---|---|---|
+| 0 | *(estat inicial)* | Cap core té la línia | — | — |
+| 1 | A: `v[0]++` | Miss → A carrega línia `[v0,v1,...]` | `[1,0,...]` | — |
+| 2 | B: `v[1]++` | Miss → B carrega línia; **invalida A** | **inv.** | `[1,1,...]` |
+| 3 | A: `v[0]++` | Miss! → A recarrega línia; **invalida B** | `[2,1,...]` | **inv.** |
+| 4 | B: `v[1]++` | Miss! → B recarrega línia; **invalida A** | **inv.** | `[2,2,...]` |
+
+<Figura peu="El ping-pong del false sharing. A només toca v[0] i B només toca v[1], però com que són a la mateixa línia, cada escriptura invalida la còpia de l'altre (corall) i la línia sencera viatja d'una cache a l'altra a cada pas (al pas 3, la serveix B).">
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: '[1,0,…]', ressalta: true }, { nom: 'Core B' }]} missatges={[{ cache: 0, puja: true, text: 'v[0]++', tipus: 'clau' }, { cache: 0, puja: false, text: 'dades', tipus: 'dades' }]} memoria={{ puja: true, text: 'serveix', tipus: 'dades' }} pas={1} accio="A: v[0]++" />
+<DibuixCaches nu cores={[{ nom: 'Core A', estat: 'invalidada', ressalta: true }, { nom: 'Core B', linia: '[1,1,…]' }]} missatges={[{ cache: 1, puja: true, text: 'v[1]++', tipus: 'clau' }, { cache: 1, puja: false, text: 'dades', tipus: 'dades' }]} difusio pas={2} accio="B: v[1]++" />
+<DibuixCaches nu miniatura cores={[{ nom: 'Core A', linia: '[2,1,…]' }, { nom: 'Core B', estat: 'invalidada', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'v[0]++', tipus: 'clau' }, { cache: 0, puja: false, text: 'dades de B', tipus: 'dades' }, { cache: 1, puja: true, text: 'flush', tipus: 'dades' }]} difusio pas={3} accio="A: v[0]++" />
+</Figura>
+
+Cada escriptura provoca un **miss** i una **invalidació** a l'altra cache, tot i que A i B **mai** toquen la mateixa variable. El ping-pong d'invalidacions continua indefinidament, degradant el rendiment.
+
+És a dir: no s'està compartint «la mateixa variable», però el hardware ha d'actuar com si hi hagués compartició perquè la línia és comuna, i això introdueix **overheads** i pèrdua de rendiment.
+
+Al tema 5 veuràs com evitar-ho amb *padding* (afegir espai entre camps) i amb alineació/reorganització de dades perquè les variables modificades per threads diferents quedin en línies de cache separades.
+
+<IdeaClau>La coherència va per línies, no per variables. Dues variables independents a la mateixa línia, escrites per threads diferents, es comporten com si fossin una de sola compartida.</IdeaClau>

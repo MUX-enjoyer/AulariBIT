@@ -1,0 +1,245 @@
+---
+titol: "Quina estratègia triar"
+numero: 5
+resum: "Comprova que saps reconèixer cada estratègia en un dibuix, quina convé segons el cost de les iteracions, per què block-cyclic alineat és l'opció per defecte i com ajustar-ne el `BS`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Quina estratègia és?">
+El número de cada casella és el thread que fa aquella iteració.
+
+<DibuixIteracions n={12} nt={3} propietaris={[0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2]} alt="12 iteracions: 0 i 1 a P0, 2 i 3 a P1, 4 i 5 a P2, 6 i 7 a P0, 8 i 9 a P1, 10 i 11 a P2." />
+
+Quina estratègia és?
+
+<Opcio bona>
+Block-cyclic amb `BS = 2` i 3 threads.
+</Opcio>
+
+<Opcio>
+Block-cyclic amb `BS = 3` i 2 threads.
+
+<Explicacio>
+Mira els números de les caselles: quants threads diferents hi surten?
+I quantes caselles seguides té cada tros?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cyclic amb 3 threads.
+
+<Explicacio>
+Amb cyclic, el thread canviaria a cada casella: 0, 1, 2, 0…
+Aquí cada thread fa dues iteracions seguides abans de passar el torn.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Block amb 3 threads.
+
+<Explicacio>
+Amb block, cada thread tindria **un sol** tros contigu.
+Quants trossos té P0 aquí?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Hi ha trossos de **2** iteracions seguides, i els trossos van per torns entre **3** threads (P0, P1, P2, P0…).
+És block-cyclic amb `BS = 2`.
+
+Per reconèixer-les: un tros per thread és block; una iteració per torn és cyclic; trossos de mida fixa per torns és block-cyclic.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Quina hi va millor?">
+Per a cada situació, quina estratègia triaries?
+
+<Grup nom="block">Block (repartit)</Grup>
+<Grup nom="cyclic">Cyclic</Grup>
+<Grup nom="bc">Block-cyclic alineat</Grup>
+
+<Peca va="block">
+Escalar un vector, `v[i] = 2 * v[i]`: totes les iteracions costen igual.
+
+<Explicacio si="cyclic">
+Cyclic equilibra quan el cost és irregular. Aquí és uniforme: què hi perdries?
+</Explicacio>
+
+<Explicacio si="bc">
+Funcionaria, però el cost és uniforme: no cal barrejar res.
+Quina estratègia dona la màxima localitat?
+</Explicacio>
+</Peca>
+
+<Peca va="block">
+Sumar dos vectors element a element, i vols la màxima localitat.
+
+<Explicacio>
+Totes les iteracions fan la mateixa feina. Quina estratègia dona un tros contigu a cada thread?
+</Explicacio>
+</Peca>
+
+<Peca va="cyclic">
+Les iteracions costen molt diferent, i l'únic que t'importa és equilibrar la càrrega.
+
+<Explicacio si="block">
+Amb block, el thread de les iteracions cares acabaria molt més tard.
+</Explicacio>
+
+<Explicacio si="bc">
+Block-cyclic és un compromís: equilibra força, però no tant com l'estratègia que barreja iteració a iteració.
+Si **només** t'importa el balanceig, quina és?
+</Explicacio>
+</Peca>
+
+<Peca va="bc">
+Les iteracions costen diferent, però també vols bona localitat i cap false sharing.
+
+<Explicacio si="cyclic">
+Cyclic equilibra, sí, però té la pitjor localitat i false sharing a totes les línies.
+</Explicacio>
+
+<Explicacio si="block">
+Amb block, el cost irregular desequilibraria el temps.
+</Explicacio>
+</Peca>
+
+<Peca va="bc">
+No saps gaire com és el cost de les iteracions i vols una opció segura.
+
+<Explicacio>
+Busques una estratègia que no falli gaire en cap cas: bona localitat, cap false sharing i un balanceig raonable.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Cost uniforme**: block (amb el residu repartit). Màxima localitat i desbalanceig d'1 iteració.
+- **Cost irregular i només importa el balanceig**: cyclic.
+- **Cost irregular i també importa la localitat**, o no ho saps: block-cyclic amb `BS` múltiple dels elements per línia.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="El thread que marca el temps" resposta="40">
+Un bucle de 16 iteracions: la iteració $i$ costa $i + 1$.
+El reparteixes entre 4 threads.
+
+Amb block, el thread que més feina fa en fa 58:
+
+<DibuixIteracions n={16} nt={4} propietaris={[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]} indexs={false} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]} alt="Block amb cost i + 1 en 16 iteracions: P0 fa 10 unitats de feina, P1 26, P2 42 i P3 58." />
+
+I amb cyclic, quanta feina fa el thread que més en fa?
+
+<Explicacio valor="58">
+58 és el de block. Amb cyclic, cada thread fa unes altres iteracions: quines fa P3?
+</Explicacio>
+
+<Explicacio valor="34">
+34 és la feina total dividida entre 4: el repartiment perfecte.
+Cyclic s'hi acosta, però no hi arriba. Suma la feina de P3.
+</Explicacio>
+
+<Explicacio valor="28">
+28 és la feina de P0, el que **menys** en fa.
+Qui fa les iteracions més cares de cada torn?
+</Explicacio>
+
+<Explicacio>
+Amb cyclic, P3 fa les iteracions 3, 7, 11 i 15. Quant costa cadascuna?
+</Explicacio>
+
+<Justificacio>
+P3 fa les iteracions 3, 7, 11 i 15, que costen $4 + 8 + 12 + 16 = 40$.
+És el que marca el temps: de 58 a **40**.
+
+<DibuixIteracions n={16} nt={4} propietaris={[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]} indexs={false} cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]} alt="Cyclic amb cost i + 1 en 16 iteracions: P0 fa 28 unitats de feina, P1 32, P2 36 i P3 40." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="L'opció per defecte">
+Per què block-cyclic alineat sol ser l'estratègia per defecte més segura?
+
+<Opcio bona>
+Perquè té bona localitat, no té false sharing i manté un balanceig raonable.
+</Opcio>
+
+<Opcio>
+Perquè és la que millor equilibra el temps.
+
+<Explicacio>
+La que millor equilibra el temps és cyclic.
+Block-cyclic no guanya en res per separat. Què té, doncs, que la faci segura?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè és la que té millor localitat.
+
+<Explicacio>
+La millor localitat és la de block: un sol tros contigu per thread.
+Block-cyclic hi queda a prop, però per què el triaries abans que block?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè el desbalanceig en elements és com a molt d'1 iteració.
+
+<Explicacio>
+Amb block-cyclic, un thread pot fer un bloc sencer més que un altre.
+Fins a quant pot arribar el desbalanceig en elements?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+No és la millor en res, però no és dolenta en res:
+
+- **Localitat**: bona, perquè dins de cada bloc el thread recorre `BS` elements seguits.
+- **False sharing**: cap, si `BS` és múltiple dels elements per línia.
+- **Balanceig en temps**: mig, perquè els blocs es reparteixen per torns.
+</Justificacio>
+</Tria>
+
+<Tria titol="Ajusta el BS">
+Fas servir block-cyclic amb `BS = 16`, i a cada línia hi caben 4 elements.
+El cost de les iteracions és molt irregular, i un thread acaba molt més tard que els altres.
+
+Què fas amb el `BS`?
+
+<Opcio bona>
+El faig més petit, però múltiple de 4 (per exemple, 4 o 8).
+</Opcio>
+
+<Opcio>
+El faig més gran, perquè cada thread tingui més localitat.
+
+<Explicacio>
+Amb `BS` més gran t'acostes a block: millor localitat, però **pitjor** balanceig.
+El problema que tens, quin és?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El poso a 1, perquè així s'equilibra al màxim.
+
+<Explicacio>
+Amb `BS = 1` tens cyclic: equilibra, sí, però 1 no és múltiple de 4.
+Què passa amb les línies de cache?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El poso a 6, que és més petit que 16.
+
+<Explicacio>
+Més petit, sí, però 6 no és múltiple de 4: les fronteres entre blocs cauran al mig de les línies.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Un `BS` més petit fa més torns i barreja millor les iteracions cares amb les barates: millora el balanceig.
+Si a més és múltiple dels elements per línia, no hi haurà false sharing.
+
+Amb `BS` tries cap a on t'acostes: més petit, al balanceig de cyclic; més gran, a la localitat de block.
+</Justificacio>
+</Tria>

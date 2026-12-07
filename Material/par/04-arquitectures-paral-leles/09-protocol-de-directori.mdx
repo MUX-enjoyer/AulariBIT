@@ -1,0 +1,47 @@
+---
+titol: "Protocol de directori pas a pas"
+numero: 9
+resum: "Les comandes del protocol de directori i un exemple complet amb tres nodes, pas a pas: qui demana què i a qui."
+estat: esborrany
+paginaPdf: 37
+autors:
+  - roger-bitlloch
+---
+
+## Comandes del protocol (simplificat)
+
+**Comandes del node local cap al home node:**
+
+- **RdReq**: demana còpia de la línia sense intenció de modificar.
+- **WrReq**: demana còpia de la línia amb intenció de modificar.
+- **UpgrReq**: demana permís per modificar una línia ja existent a la seva cache, invalidant les altres còpies.
+
+**Comandes del home node cap a nodes remots (si cal):**
+
+- **Fetch**: demana al node remot (*owner*) una còpia de la línia (resposta: `Dreply`).
+- **Invalidate**: demana al node remot (*reader*) que invalidi la seva còpia (resposta: `Ack`).
+
+## Exemple pas a pas
+
+Vegem aquest escenari amb **3 nodes** (N0, N1, N2) i una línia X amb *home node* = **N0**. Inicialment cap cache té la línia (directori en estat **U**). Cada dibuix mostra com canvia el directori (abans → després) i l'estat de les caches després del pas; en corall, el que canvia i el missatge clau.
+
+<Figura peu="Exemple MSU sobre la línia X. Contínua: petició o dades (gruixuda). Discontínua: resposta de control (Ack). Corall: el missatge clau del pas i les caches que canvien. Els bits de presència van en l'ordre N0, N1, N2.">
+<DibuixNuma nu pas={1} accio="N1 llegeix X" nodes={[{ nom: 'N1', estat: 'S' }, { nom: 'N0', home: true, dir: 'U → S', pb: [0, 1, 0] }, { nom: 'N2' }]} ressalta={[0]} missatges={[{ de: 0, a: 1, text: 'RdReq', tipus: 'clau' }, { de: 1, a: 0, text: 'dades (de MM0)', tipus: 'dades' }]} />
+<DibuixNuma nu pas={2} accio="N2 llegeix X" nodes={[{ nom: 'N1', estat: 'S' }, { nom: 'N0', home: true, dir: 'S → S', pb: [0, 1, 1] }, { nom: 'N2', estat: 'S' }]} ressalta={[2]} missatges={[{ de: 2, a: 1, text: 'RdReq', tipus: 'clau' }, { de: 1, a: 2, text: 'dades (de MM0)', tipus: 'dades' }]} />
+<DibuixNuma nu miniatura pas={3} accio="N1 escriu X" nodes={[{ nom: 'N1', estat: 'M' }, { nom: 'N0', home: true, dir: 'S → M', pb: [0, 1, 0] }, { nom: 'N2', estat: 'I' }]} ressalta={[0, 2]} missatges={[{ de: 0, a: 1, text: 'UpgrReq' }, { de: 1, a: 2, text: 'Invalidate', tipus: 'clau' }, { de: 2, a: 1, text: 'Ack', tipus: 'control' }, { de: 1, a: 0, text: 'permís', tipus: 'control' }]} />
+<DibuixNuma nu pas={4} accio="N0 llegeix X" nodes={[{ nom: 'N1', estat: 'S' }, { nom: 'N0', home: true, estat: 'S', dir: 'M → S', pb: [1, 1, 0] }, { nom: 'N2', estat: 'I' }]} ressalta={[0, 1]} missatges={[{ de: 1, a: 0, text: 'Fetch', tipus: 'clau' }, { de: 0, a: 1, text: 'Dreply', tipus: 'dades' }]} />
+</Figura>
+
+1. **N1 llegeix X.** N1 envia **RdReq** al home (N0). El directori veu **U** → serveix des de MM0. Dir: U → **S**, PB: [0,**1**,0]. Cache N1: ∅ → **S**.
+2. **N2 llegeix X.** N2 envia **RdReq** al home. El directori veu **S** → serveix des de MM0. Dir: **S**, PB: [0,1,**1**]. Cache N2: ∅ → **S**.
+3. **N1 escriu X.** N1 envia **UpgrReq** al home. El directori mira els PB: N2 té còpia → **Invalidate** **només** a N2; N2 respon **Ack**. Dir: S → **M**, PB: [0,**1**,0]. N1: S → **M**; N2: S → **I**.
+4. **N0 llegeix X.** N0 és *home* i *local* alhora. El directori veu **M**, owner = N1 → **Fetch** a N1; N1 respon **Dreply** i, de passada, la memòria MM0 s'actualitza (per això ara pot estar en S, «memòria al dia»). Dir: M → **S**, PB: [**1**,**1**,0]. N0: ∅ → **S**; N1: M → **S**.
+
+Punts clau de l'exemple:
+
+- **Cap missatge és *broadcast*.** Al pas 3, el directori consulta els PB i envia Invalidate **exclusivament** a N2 (l'únic node amb còpia). Amb snooping, el missatge hauria anat a **tots** els nodes. Aquesta és la raó per la qual els directoris escalen millor.
+- **Els PB determinen a qui cal contactar.** Sense ells, el directori no sabria quins nodes tenen còpies i hauria de fer *broadcast*, perdent tot l'avantatge d'escalabilitat.
+- **Qui serveix les dades depèn de l'estat.** Si la línia és S o U, la memòria principal (MM) serveix directament. Si és M, la memòria està desactualitzada i cal un **Fetch** a l'*owner* (pas 4).
+- **UpgrReq vs WrReq.** Al pas 3, N1 ja té la línia en S: usa UpgrReq per demanar permís d'escriptura **sense transferir dades** (ja les té). WrReq s'usaria si la línia fos I.
+
+<IdeaClau>Cap missatge és *broadcast*: el directori consulta els bits de presència per saber a qui cal contactar, i qui serveix les dades depèn de l'estat de la línia.</IdeaClau>

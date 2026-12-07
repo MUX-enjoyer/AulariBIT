@@ -1,0 +1,390 @@
+---
+titol: "Memòria dinàmica"
+numero: 2
+resum: "Amb `new` creem dades mentre el programa s'executa, i amb `delete` les destruïm. Si perdem l'últim punter que arriba a una dada, o la fem servir després del `delete`, tenim els dos grans errors: les fuites de memòria i els punters penjants."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què memòria dinàmica?
+
+Totes les variables que hem fet servir fins ara viuen a la **pila de crides**: es creen quan entrem a la funció (o al bloc) on es declaren, i es destrueixen soles quan en sortim.
+Però una pila o una llista ha de guardar elements que **sobrevisquin** a la funció que els afegeix, i no sabem quants se n'afegiran.
+
+Per a això hi ha la **memòria dinàmica** (o *heap*): una zona de la memòria on el programa pot demanar espai quan vulgui, i retornar-lo quan ja no el necessiti.
+
+| | Pila de crides | Memòria dinàmica |
+| --- | --- | --- |
+| Com es crea una dada | Declarant una variable: `int x = 5;` | Amb `new`: `new int(5)` |
+| Quan es destrueix | Sola, en sortir del bloc | Quan en fem `delete` |
+| Té nom? | Sí: `x` | No: només s'hi arriba amb un punter |
+
+Totes dues són espai reservat a la mateixa memòria, la fila de bytes del 7.1.
+La diferència és què passa amb aquest espai quan la funció s'acaba:
+
+<PasAPas titol="Què queda en sortir de la funció">
+	<Pas text="Mentre la funció s'executa, `x` té 4 bytes reservats a la pila de crides, i un `new int(7)` n'ha reservat 4 més a la memòria dinàmica.">
+		<DibuixFilaMemoria caselles={['x = 5', '', '', '', null, null, 7, '', '', '', null]} blocs={[{ de: 0, fins: 4 }, { de: 6, fins: 10 }]} trams={[{ de: 0, fins: 4, text: 'pila de crides' }, { de: 6, fins: 10, text: 'memòria dinàmica' }]} alt="x ocupa 4 bytes a la pila de crides; un 7 creat amb new n'ocupa 4 a la memòria dinàmica." />
+	</Pas>
+	<Pas text="La funció s'acaba: l'espai de `x` es **retorna sol** i queda lliure. El 7 **es manté**: continua ocupant els seus 4 bytes fins que en fem `delete`.">
+		<DibuixFilaMemoria caselles={[null, null, null, null, null, null, 7, '', '', '', null]} blocs={[{ de: 6, fins: 10 }]} trams={[{ de: 0, fins: 4, text: 'pila de crides' }, { de: 6, fins: 10, text: 'memòria dinàmica' }]} ressalta={[6]} alt="L'espai de x a la pila de crides ha quedat lliure; el 7 continua ocupant 4 bytes a la memòria dinàmica." />
+	</Pas>
+</PasAPas>
+
+Als dibuixos, la pila de crides és a l'esquerra i la memòria dinàmica, a la dreta.
+
+## Crear una dada: `new <T>`
+
+`new T` crea una dada de tipus `T` a la memòria dinàmica i en retorna l'adreça, que és un `T*`.
+Amb `new T(<valor>)`, la creem ja amb un valor.
+Com al 7.1, `T` vol dir un tipus qualsevol: `int`, `string`, un struct…
+
+La dada **no té nom**: l'única manera d'arribar-hi és guardar l'adreça que retorna `new` en un punter.
+
+```cpp
+int* p = new int;      // un int sense valor inicial
+int* q = new int(3);   // un int que val 3
+```
+
+A partir d'aquí, la fem servir com al 7.1: `*q` per llegir-la i per escriure-hi.
+
+<PasAPas
+	titol="new int(3)"
+	codi={`int* q = new int(3);
+cout << *q << endl;
+*q = 10;
+cout << *q << endl;`}
+>
+	<Pas linia="1" text="`new int(3)` crea un enter **sense nom** a la memòria dinàmica i en retorna l'adreça. `q` la guarda: és l'única manera d'arribar-hi.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+	</Pas>
+	<Pas linia="2" text="`*q` segueix la fletxa fins a la memòria dinàmica i en llegeix el valor." surt="3">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+	</Pas>
+	<Pas linia="3" text="`*q = 10` canvia la dada de la memòria dinàmica. El punter no canvia.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 10 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+	</Pas>
+	<Pas linia="4" text="`*q` torna a seguir la fletxa: ara hi ha un 10." surt="10">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 10 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+Amb un struct és igual, i als camps hi arribem amb `->`.
+Amb l'`Alumne` del 7.1, per exemple:
+
+<PasAPas
+	titol="new Alumne"
+	codi={`Alumne* a = new Alumne{"Anna", 6};
+a->nota = 9;`}
+>
+	<Pas linia="1" text="`new Alumne{…}` crea un `Alumne` sense nom a la memòria dinàmica, amb els camps en ordre. `a` en guarda l'adreça: apunta a l'struct sencer (la clau), amb els dos camps.">
+		<DibuixMemoria variables={[{ nom: 'a', a: 'al' }]} heap={[{ id: 'al', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="`a->nota` segueix la fletxa i tria el camp `nota`: hi escriu un 9.">
+		<DibuixMemoria variables={[{ nom: 'a', a: 'al' }]} heap={[{ id: 'al', camps: [['nom', '"Anna"'], ['nota', 9]], columna: true }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['al.nota']} />
+	</Pas>
+</PasAPas>
+
+Ho veiem amb una funció que crea una dada amb `new` i en retorna l'adreça.
+En acabar la funció, les seves variables desapareixen, però la dada creada amb `new`, no.
+
+<PasAPas
+	titol="Sobreviu a la funció"
+	codi={`int* crea() {
+    int x = 5;
+    int* p = new int(7);
+    return p;
+}
+
+int main() {
+    int* q = crea();
+    // x i p ja no existeixen,
+    // però el 7 sí
+    cout << *q << endl;
+}`}
+>
+	<Pas linia="2" text="`main` crida `crea`. Dins, `x` és una variable normal, a la pila de crides.">
+		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`new int(7)` crea un enter a la memòria dinàmica, i `p` hi apunta. `p` també és una variable de `crea`.">
+		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }, { nom: 'p', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+	</Pas>
+	<Pas linia="4" text="`return p` retorna l'adreça del 7 a qui ha cridat.">
+		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }, { nom: 'p', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="8" text="`crea` s'acaba: `x` i `p` desapareixen soles. El 7 de la memòria dinàmica, **no**: `q` en guarda l'adreça.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="11" text="Aquí `x` ja no existeix, però `*q` encara arriba al 7: continua a la memòria dinàmica." surt="7">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+	</Pas>
+</PasAPas>
+
+Des de `main` no podem fer servir `x`, però sí el 7, a través del punter:
+
+<Costat>
+
+```cpp
+// ✗ No compila: x ja no existeix
+int main() {
+    int* q = crea();
+    cout << x << endl;
+}
+```
+
+```cpp
+// ✓ Bé: el 7 encara hi és
+int main() {
+    int* q = crea();
+    cout << *q << endl;
+}
+```
+
+</Costat>
+
+Però si en acabar la funció no ens quedem l'adreça, la dada es queda a la memòria dinàmica **sense cap punter que hi arribi**: queda orfe.
+
+<PasAPas
+	titol="Una dada orfe"
+	codi={`void prova() {
+    int* p = new int(7);
+    cout << *p << endl;
+}
+
+int main() {
+    prova();
+    prova();
+}`}
+>
+	<Pas linia="2" text="`main` crida `prova`. `new int(7)` crea un 7 a la memòria dinàmica, i `p` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="3" text="`*p` hi arriba." surt="7">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="4" text="`prova` s'acaba i `p` desapareix, com qualsevol variable. El 7, no: continua **ocupant memòria**, però ja no hi arriba cap punter. No el podrem fer servir ni alliberar mai més.">
+		<DibuixMemoria heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="La segona crida fa un altre `new`: un 7 nou, en un altre lloc. El primer continua perdut.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	</Pas>
+	<Pas linia="3" text="`*p` arriba al 7 nou." surt="7">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	</Pas>
+	<Pas linia="4" text="En sortir, el segon 7 també queda orfe. Cada crida a `prova` deixa 4 bytes ocupats que ja no són de ningú.">
+		<DibuixMemoria heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+Aquí són dues crides i 8 bytes.
+Però si `prova` es cridés un milió de vegades dins d'un bucle, deixaria 4 MB ocupats que el programa ja no pot fer servir ni alliberar, i com més temps funciona, més memòria es menja.
+Una dada orfe és una **fuita de memòria** (*memory leak*), i a [Els errors](#els-errors) en veurem més casos.
+
+<Compte titol="Una dada creada amb new no desapareix sola">
+Viu fins que algú en fa `delete`, encara que s'acabi el bloc o la funció on s'ha creat.
+És just el que necessitem per a les estructures de dades, i és també el que ens obliga a fer `delete`.
+</Compte>
+
+## Destruir una dada: `delete <punter>`
+
+`delete p` destrueix la dada on apunta `p` i retorna el seu espai a la memòria dinàmica, perquè es pugui tornar a fer servir.
+Només cal amb el que ve d'un `new`: les variables normals ja es destrueixen soles en sortir del bloc.
+I es fa **una sola vegada** per dada.
+
+El punter **no canvia**: continua guardant l'adreça, però aquella memòria ja no és nostra.
+Si després del `delete` fem `*p`, el programa va igualment a aquella adreça.
+Hi pot trobar el valor d'abans, un valor qualsevol (si aquell espai ja és d'una altra dada) o petar: és un **comportament indefinit**.
+I no ho podem comprovar: `p` no val `nullptr` i sembla un punter bo.
+
+Per això, **just després de cada `delete`, posem el punter a `nullptr`**: així queda clar que ja no apunta enlloc, i un `if` ens en protegeix.
+
+<PasAPas
+	titol="delete q"
+	codi={`int* q = new int(3);
+delete q;
+q = nullptr;`}
+>
+	<Pas linia="1" text="`q` apunta a un 3 de la memòria dinàmica.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="`delete q` destrueix el 3 (la caixa discontínua). Però `q` encara guarda la mateixa adreça: la fletxa apunta a memòria que ja no és nostra.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`q = nullptr` (la ratlla): ara queda clar que ja no apunta enlloc.">
+		<DibuixMemoria variables={[{ nom: 'q', a: null }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+Amb el mateix `if`, la diferència és aquesta:
+
+<Costat>
+
+```cpp
+// ✗ Malament: q encara guarda l'adreça
+delete q;
+// ...
+if (q != nullptr) {
+    cout << *q << endl;   // hi entra!
+}
+```
+
+```cpp
+// ✓ Bé: q = nullptr just després
+delete q;
+q = nullptr;
+// ...
+if (q != nullptr) {
+    cout << *q << endl;   // no hi entra
+}
+```
+
+</Costat>
+
+## `new` i `delete` junts
+
+Tot el que creem amb `new` es queda a la memòria dinàmica fins que en fem `delete`.
+Si fem `new` sense el seu `delete`, anem acumulant dades que ningú no allibera, com les de `prova`, fins que s'acaba la memòria.
+Per això, `new` i `delete` van junts: cada `new` ha de tenir **exactament un** `delete`.
+
+Un exemple amb tot el cicle: creem dues dades, les fem servir i les destruïm.
+
+<PasAPas
+	titol="Crear, fer servir i destruir"
+	codi={`int* p = new int(3);
+int* q = new int(5);
+*p = *p + *q;
+cout << *p << endl;
+delete p;
+delete q;
+p = nullptr;
+q = nullptr;`}
+>
+	<Pas linia="1" text="Un `new`: un 3 a la memòria dinàmica, i `p` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="2" text="Un altre `new`: un 5, i `q` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	</Pas>
+	<Pas linia="3" text="`*p + *q` llegeix les dues dades (3 + 5 = 8), i `*p =` escriu el resultat on apunta `p`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 8 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="4" text="`*p` llegeix el resultat." surt="8">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 8 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="5" text="Ja no necessitem el 8: `delete p` el destrueix.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: 5 }]} alliberades={['a']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="6" text="I `delete q`, el 5. Dos `new`, dos `delete`: no queda res a la memòria dinàmica.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: '?' }]} alliberades={['a', 'b']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="7-8" text="Els dos punters, a `nullptr`: ja no apunten a memòria que no és nostra.">
+		<DibuixMemoria variables={[{ nom: 'p', a: null }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: '?' }]} alliberades={['a', 'b']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+## Els errors
+
+### Desreferenciar `nullptr`
+
+Al 7.1 hem vist que desreferenciar un punter que val `nullptr` (`*p` o `p->camp`) fa petar el programa.
+El motiu: `nullptr` és, per dins, l'adreça 0, i el sistema operatiu no deixa mai que el programa hi llegeixi ni hi escrigui.
+Quan el programa ho intenta, el sistema l'atura de cop: és la **violació de segment** (*segmentation fault*).
+
+<Costat>
+
+```cpp
+// ✗ Malament: pot petar
+cout << *p << endl;
+```
+
+```cpp
+// ✓ Bé: es comprova abans
+if (p != nullptr) {
+    cout << *p << endl;
+}
+```
+
+</Costat>
+
+### Fuites de memòria
+
+Si perdem l'últim punter que arribava a una dada de la memòria dinàmica sense haver-ne fet `delete`, aquella dada es queda ocupant memòria fins que el programa acaba.
+Ja no la podrem alliberar mai: és una **fuita de memòria**.
+Ja n'hem vist una en acabar una funció; també passa si fem que l'últim punter apunti a un altre lloc.
+
+<PasAPas
+	titol="Una fuita"
+	codi={`int* q = new int(3);
+q = new int(5);`}
+>
+	<Pas linia="1" text="`q` apunta al 3.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'a' }]} heap={[{ id: 'a', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="El segon `new` crea un 5, i `q` hi apunta. Ja ningú no apunta al 3 (la caixa discontínua): no el podrem alliberar mai. És una **fuita**.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	</Pas>
+</PasAPas>
+
+Per evitar-ho, alliberem la dada **abans** de perdre l'últim punter que hi arriba:
+
+<Costat>
+
+```cpp
+// ✗ Malament: el 3 es perd
+int* q = new int(3);
+q = new int(5);
+```
+
+```cpp
+// ✓ Bé: el 3 s'allibera abans
+int* q = new int(3);
+delete q;
+q = new int(5);
+```
+
+</Costat>
+
+Si encara necessitem el 3, la solució és una altra: el guardem en un altre punter abans de canviar `q` (`int* r = q;`), i l'alliberem quan ja no el necessitem.
+
+### Punters penjants
+
+L'error contrari: fer servir un punter després d'haver alliberat la dada a la qual apuntava.
+Amb [àlies](/pro2/implementacio-d-estructures-amb-punters/punters) passa sovint: quan fem `delete` a través d'un punter, la dada desapareix per a **tots** els seus àlies, però és fàcil continuar fent servir l'altre.
+
+<PasAPas
+	titol="Un punter penjant"
+	codi={`int* q = new int(3);
+int* r = q;
+delete q;
+cout << *r << endl;`}
+>
+	<Pas linia="1" text="`q` apunta a un 3.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="2" text="`r` és un àlies de `q`.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }, { nom: 'r', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="3" text="`delete q` allibera el 3. **Totes dues** fletxes apunten ara a memòria que ja no és nostra.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }, { nom: 'r', a: 'n' }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+	<Pas linia="4" text="Llegir `*r` és un error: `r` és un **punter penjant**. Pot escriure 3, un número qualsevol o petar.">
+		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }, { nom: 'r', a: 'n' }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} ressalta={['n']} titols={['pila de crides', 'memòria dinàmica']} />
+	</Pas>
+</PasAPas>
+
+`r` encara guarda l'adreça, però aquella memòria ja no és nostra.
+Llegir-la o escriure-hi té un **comportament indefinit**: pot semblar que funciona, pot donar valors estranys o pot petar.
+
+### Altres errors amb `delete`
+
+| Error | Exemple | Què passa |
+| --- | --- | --- |
+| Fer `delete` d'una variable normal | `int x = 5;`<br />`int* p = &x;`<br />`delete p;` | `delete` només retorna memòria dinàmica: comportament indefinit (sovint peta). |
+| Fer `delete` dues vegades de la mateixa dada | `delete q;`<br />`delete r;` (amb `r` àlies de `q`) | La segona vegada, la dada ja no existeix: comportament indefinit. |
+| Confondre `p = nullptr` amb `delete p` | `p = nullptr;` | Només canvia la fletxa: la dada es queda a la memòria. Si no hi arriba cap altre punter, és una fuita. |
+
+<IdeaClau titol="La regla">
+Cada `new` ha de tenir **exactament un** `delete`, i després del `delete` cap punter no ha de tornar a fer servir aquella dada.
+Quan una classe crea dades amb `new`, és ella la responsable d'alliberar-les: ho veurem al [capítol següent](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora).
+</IdeaClau>

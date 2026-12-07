@@ -1,0 +1,121 @@
+---
+// <DibuixTdg nodes={[['A', 4, 1, 0], ['B', 3, 0, 1]]} arestes={['A>B']} critic={['A', 'B']} />
+// Un graf de dependències de tasques (TDG). Cada node és [nom, cost, columna, fila]: el cost surt sota el nom.
+// arestes: «A>B» (B depèn d'A) o «B~C» (comparteixen un recurs: línia discontínua, sense punta).
+// critic: el camí crític, en ordre; els seus nodes i arestes es pinten de corall.
+// apaga: amb un camí crític, la resta de nodes surten discontinus perquè el camí destaqui.
+// textos: etiquetes lliures [x, y, text] en coordenades de graella (per dir «recurs compartit», etc.).
+// costFora: el «cost» va sota el cercle i no a dins (per a textos llargs, com «in a, b · out c»).
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, enumera, nouId } from './dibuix';
+
+type Node = [string, number | string, number, number];
+interface Props {
+	nodes: Node[];
+	arestes: string[];
+	critic?: string[];
+	apaga?: boolean;
+	costFora?: boolean;
+	textos?: [number, number, string][];
+	/** Separació entre columnes i entre files, en píxels */
+	dx?: number;
+	dy?: number;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	/** Només el dibuix, sense <Figura> (per posar-ne uns quants junts) */
+	nu?: boolean;
+}
+const { nodes, arestes, critic = [], apaga = false, costFora = false, textos = [], dx = 78, dy = 84, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const R = 25;
+const M = R + 6 + (costFora ? 18 : 0);
+const minC = Math.min(...nodes.map((n) => n[2]));
+const minF = Math.min(...nodes.map((n) => n[3]));
+const px = (c: number) => M + (c - minC) * dx;
+const py = (f: number) => M + (f - minF) * dy;
+const per = new Map(nodes.map((n) => [n[0], n]));
+const ample = Math.max(...nodes.map((n) => px(n[2]))) + M;
+const alt_ = Math.max(...nodes.map((n) => py(n[3]))) + M;
+const enCritic = (a: string, b: string) => critic.some((c, i) => c === a && critic[i + 1] === b);
+const id = nouId('tdg');
+
+const linies = arestes.map((ar) => {
+	const compartit = ar.includes('~');
+	const [a, b] = ar.split(/[>~]/).map((s) => s.trim());
+	const na = per.get(a);
+	const nb = per.get(b);
+	if (!na || !nb) throw new Error(`Aresta amb un node que no existeix: «${ar}»`);
+	const x1 = px(na[2]);
+	const y1 = py(na[3]);
+	const x2 = px(nb[2]);
+	const y2 = py(nb[3]);
+	const d = Math.hypot(x2 - x1, y2 - y1);
+	const ux = (x2 - x1) / d;
+	const uy = (y2 - y1) / d;
+	return { a, b, compartit, x1: x1 + ux * R, y1: y1 + uy * R, x2: x2 - ux * (R + 2), y2: y2 - uy * (R + 2), critica: enCritic(a, b) };
+});
+
+const descripcio =
+	alt ??
+	`Graf de tasques: ${enumera(nodes.map((n) => `${n[0]} (cost ${n[1]})`))}. Dependències: ${enumera(
+		linies.filter((l) => !l.compartit).map((l) => `${l.a} abans de ${l.b}`),
+	)}.` + (critic.length ? ` Camí crític: ${critic.join(' → ')}.` : '');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			linies.map((l) =>
+				l.compartit ? (
+					<line class="f-linia-suau" x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />
+				) : (
+					<line
+						class={l.critica ? 'f-linia-corall' : apaga && critic.length ? 'f-linia-suau' : 'f-linia'}
+						x1={l.x1}
+						y1={l.y1}
+						x2={l.x2}
+						y2={l.y2}
+						marker-end={`url(#${l.critica ? `${id}-corall` : id})`}
+					/>
+				),
+			)
+		}
+		{
+			nodes.map(([nom, cost, c, f]) => {
+				const cr = critic.includes(nom);
+				const apagat = apaga && critic.length > 0 && !cr;
+				return (
+					<g>
+						<circle class={cr ? 'f-ressalt' : apagat ? 'f-buit' : 'f-caixa'} cx={px(c)} cy={py(f)} r={R} />
+						<text class={cr ? 'f-text-ressalt' : 'f-text'} x={px(c)} y={py(f) - (costFora ? 0 : 7)} style={apagat ? 'opacity: 0.55' : undefined}>
+							{nom}
+						</text>
+						{/* Fora del cercle, el text porta el fons de la pàgina a sota perquè les arestes no el trepitgin */}
+						{costFora && <rect x={px(c) - ampladaText(String(cost), 12) / 2 - 3} y={py(f) + R + 3} width={ampladaText(String(cost), 12) + 6} height="16" style="fill: var(--fons)" />}
+						<text
+							class={cr && !costFora ? 'f-tt-corall' : costFora ? 'f-etiqueta' : 'f-tt0'}
+							x={px(c)}
+							y={py(f) + (costFora ? R + 11 : 10)}
+							style={`font-size: ${costFora ? 12 : 13}px; font-family: var(--font-codi)${apagat ? '; opacity: 0.55' : ''}`}
+						>
+							{cost}
+						</text>
+					</g>
+				);
+			})
+		}
+		{
+			textos.map(([c, f, t]) => (
+				<g>
+					<rect x={px(c) - ampladaText(t, 12) * 0.45 - 3} y={py(f) - 8} width={ampladaText(t, 12) * 0.9 + 6} height="16" style="fill: var(--fons)" />
+					<text class="f-etiqueta" x={px(c)} y={py(f)} style="font-size: 12px">
+						{t}
+					</text>
+				</g>
+			))
+		}
+	</svg>
+</Embolcall>

@@ -1,0 +1,9 @@
+---
+// <Exemple titol="…">text</Exemple>: un exemple resolt dins de la teoria.
+import Caixa from './Caixa.astro';
+interface Props {
+	titol?: string;
+}
+---
+
+<Caixa tipus="exemple" titol={Astro.props.titol}><slot /></Caixa>

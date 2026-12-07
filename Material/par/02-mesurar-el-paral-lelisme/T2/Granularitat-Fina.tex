@@ -1,0 +1,91 @@
+% Figures/Granularitat-Fina.tex
+\begin{tikzpicture}[
+  font=\small,
+  x=0.55cm, y=0.9cm,
+  lab/.style={anchor=east},
+]
+\def\Tmax{10}
+\def\rowh{0.55}
+\def\yPzero{0.2}
+\def\yPone{-1.0}
+\def\yPtwo{-2.2}
+\def\yPthree{-3.4}
+
+\def\Cwork{blue!25}
+\def\Cidle{black!12}
+\def\Coh{yellow!35} % overhead (creació/planificació)
+\def\tsetup{0.2}    % cost abans de cada tasca
+
+% Eix temps + graella
+\draw[->] (0,0.65) -- (\Tmax+0.7,0.65) node[right]{temps};
+\foreach \t in {0,1,...,\Tmax} {
+  \draw (\t,0.70) -- (\t,0.80);
+  \node[anchor=south, font=\scriptsize] at (\t,0.83) {\t};
+  \draw[black!12] (\t,0.65) -- (\t,-4.0);
+}
+
+% Etiquetes CPUs
+\node[lab] at (-0.25,\yPzero-\rowh/2) {P0};
+\node[lab] at (-0.25,\yPone -\rowh/2) {P1};
+\node[lab] at (-0.25,\yPtwo -\rowh/2) {P2};
+\node[lab] at (-0.25,\yPthree-\rowh/2) {P3};
+
+% Helpers
+\newcommand{\taskrect}[5]{% y, start, end, label, color
+  \coordinate (s) at (#2,#1);
+  \coordinate (e) at (#3,#1-\rowh);
+  \draw[draw=black, fill=#5] (s) rectangle (e);
+  \node[font=\scriptsize] at ($(s)!0.5!(e)$) {#4};
+}
+% Tasca petita amb overhead abans
+\newcommand{\smalltask}[5]{% y, start, end, label, color
+  \taskrect{#1}{#2}{#2+\tsetup}{}{ \Coh}
+  \taskrect{#1}{#2+\tsetup}{#3}{#4}{#5}
+}
+
+% Moltes tasques petites (més repartiment)
+% P0
+\smalltask{\yPzero}{0.0}{1.2}{t1}{\Cwork}
+\smalltask{\yPzero}{1.2}{2.5}{t5}{\Cwork}
+\smalltask{\yPzero}{2.5}{3.8}{t9}{\Cwork}
+\smalltask{\yPzero}{3.8}{5.1}{t13}{\Cwork}
+\smalltask{\yPzero}{5.1}{6.4}{t17}{\Cwork}
+\smalltask{\yPzero}{6.4}{7.7}{t21}{\Cwork}
+\smalltask{\yPzero}{7.7}{9.0}{t25}{\Cwork}
+
+% P1
+\smalltask{\yPone}{0.0}{1.3}{t2}{\Cwork}
+\smalltask{\yPone}{1.3}{2.6}{t6}{\Cwork}
+\smalltask{\yPone}{2.6}{3.9}{t10}{\Cwork}
+\smalltask{\yPone}{3.9}{5.2}{t14}{\Cwork}
+\smalltask{\yPone}{5.2}{6.5}{t18}{\Cwork}
+\smalltask{\yPone}{6.5}{7.8}{t22}{\Cwork}
+\smalltask{\yPone}{7.8}{9.1}{t26}{\Cwork}
+
+% P2
+\smalltask{\yPtwo}{0.0}{1.1}{t3}{\Cwork}
+\smalltask{\yPtwo}{1.1}{2.4}{t7}{\Cwork}
+\smalltask{\yPtwo}{2.4}{3.7}{t11}{\Cwork}
+\smalltask{\yPtwo}{3.7}{5.0}{t15}{\Cwork}
+\smalltask{\yPtwo}{5.0}{6.3}{t19}{\Cwork}
+\smalltask{\yPtwo}{6.3}{7.6}{t23}{\Cwork}
+\smalltask{\yPtwo}{7.6}{8.9}{t27}{\Cwork}
+
+% P3
+\smalltask{\yPthree}{0.0}{1.4}{t4}{\Cwork}
+\smalltask{\yPthree}{1.4}{2.7}{t8}{\Cwork}
+\smalltask{\yPthree}{2.7}{4.0}{t12}{\Cwork}
+\smalltask{\yPthree}{4.0}{5.3}{t16}{\Cwork}
+\smalltask{\yPthree}{5.3}{6.6}{t20}{\Cwork}
+\smalltask{\yPthree}{6.6}{7.9}{t24}{\Cwork}
+\smalltask{\yPthree}{7.9}{9.5}{t28}{\Cwork}
+
+% Idle final petit (residual)
+\taskrect{\yPzero}{9.0}{9.5}{}{\Cidle}
+\taskrect{\yPone}{9.1}{9.5}{}{\Cidle}
+\taskrect{\yPtwo}{8.9}{9.5}{}{\Cidle}
+
+% Contorn
+\draw[black!40] (0,0.65) rectangle (\Tmax,-4.0);
+
+\end{tikzpicture}

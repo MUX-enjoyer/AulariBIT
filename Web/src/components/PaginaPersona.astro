@@ -1,0 +1,188 @@
+---
+// Pàgina d'un autor. Les dades surten de src/content/persones/<id>.yaml.
+// Mentre no hi ha fotos, es veu el monograma (principal) i una il·lustració (seccions).
+import Base from '../layouts/Base.astro';
+import Illustracio from './Illustracio.astro';
+import type { Persona } from '../lib/contingut';
+import { textEnLinia } from '../lib/text';
+
+interface Props {
+	persona: Persona;
+}
+
+const { persona } = Astro.props;
+const d = persona.data;
+---
+
+<Base titol={d.nom} descripcio={d.resum}>
+	<div class="contenidor persona">
+		<header class="cap">
+			<div class="retrat">
+				{
+					d.foto ? (
+						<img class="tallat" src={d.foto} alt={d.textAlternatiu ?? d.nom} width="480" height="480" />
+					) : (
+						<div class="monograma tallat" role="img" aria-label={`Inicials de ${d.nom}`}>
+							{d.inicials}
+						</div>
+					)
+				}
+			</div>
+			<div class="presentacio">
+				<h1>{d.nom}</h1>
+				{d.presentacio.map((p) => <p>{p}</p>)}
+				{
+					d.enllacos.length > 0 && (
+						<ul class="enllacos">
+							{d.enllacos.map((e) => (
+								<li>
+									<a href={e.href}>{e.text}</a>
+								</li>
+							))}
+						</ul>
+					)
+				}
+			</div>
+		</header>
+
+		{
+			d.seccions.map((s, i) => (
+				<section class:list={['seccio', { inversa: i % 2 === 1 }]} aria-labelledby={`seccio-${i}`}>
+					<div class="imatge">
+						{s.foto ? (
+							<img class="tallat" src={s.foto} alt={s.textAlternatiu ?? ''} width="640" height="480" loading="lazy" />
+						) : (
+							<Illustracio tipus={s.illustracio} />
+						)}
+					</div>
+					<div class="text">
+						<h2 id={`seccio-${i}`}>{s.titol}</h2>
+						{s.blocs.map((b) => (
+							<div class="bloc">
+								{b.titol && <h3>{b.titol}</h3>}
+								<ul>
+									{b.elements.map((e) => (
+										<li set:html={textEnLinia(e, { sigles: true })} />
+									))}
+								</ul>
+							</div>
+						))}
+					</div>
+				</section>
+			))
+		}
+	</div>
+</Base>
+
+<style>
+	.persona {
+		padding-top: 3rem;
+	}
+	.cap {
+		display: grid;
+		grid-template-columns: 14rem minmax(0, 1fr);
+		gap: 3rem;
+		align-items: center;
+		margin-bottom: 4rem;
+	}
+	.retrat img,
+	.monograma {
+		display: block;
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		--tall: 1rem;
+	}
+	.monograma {
+		display: grid;
+		place-items: center;
+		background: var(--corall);
+		color: var(--sobre-corall);
+		font-family: var(--font-titol);
+		font-size: var(--mida-aparador);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+	}
+	h1 {
+		margin: 0 0 1rem;
+	}
+	.presentacio p {
+		max-width: 38rem;
+		margin: 0 0 0.75rem;
+		font-size: var(--mida-text);
+	}
+	.enllacos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.seccio {
+		display: grid;
+		grid-template-columns: 18rem minmax(0, 1fr);
+		gap: 3rem;
+		align-items: start;
+		padding: 3rem 0;
+		border-top: 1.5px solid var(--vora);
+	}
+	.inversa {
+		grid-template-columns: minmax(0, 1fr) 18rem;
+	}
+	.inversa .imatge {
+		order: 2;
+	}
+	.imatge {
+		position: sticky;
+		top: 6rem;
+	}
+	.imatge img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+	}
+	h2 {
+		margin: 0 0 1rem;
+	}
+	h3 {
+		margin: 1.5rem 0 0.5rem;
+		font-size: var(--mida-text);
+		color: var(--tinta-suau);
+	}
+	.bloc:first-of-type h3 {
+		margin-top: 0;
+	}
+	.text ul {
+		margin: 0;
+		padding-left: 1.25rem;
+	}
+	.text li {
+		margin-bottom: 0.5rem;
+	}
+	.text li::marker {
+		color: var(--accent-text);
+	}
+	/* Mòbil: la foto (o la il·lustració) passa a sobre del text */
+	@media (max-width: 48rem) {
+		.cap,
+		.seccio,
+		.inversa {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.5rem;
+		}
+		.retrat {
+			width: 10rem;
+		}
+		.inversa .imatge {
+			order: 0;
+		}
+		.imatge {
+			position: static;
+			max-width: 24rem;
+		}
+	}
+</style>

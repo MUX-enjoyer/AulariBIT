@@ -1,0 +1,216 @@
+---
+// Representació d'enters (IC): clica els bits i mira el valor com a natural, en complement a 2
+// i en hexadecimal. A sota, la suma de dos nombres de n bits amb el ròssec i el desbordament.
+---
+
+<figure class="interactiu bits tallat" data-bits>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Bits, naturals i complement a 2</strong>
+	</figcaption>
+	<div class="amplades" role="group" aria-label="Nombre de bits">
+		<button type="button" data-n="4">4 bits</button>
+		<button type="button" data-n="8" aria-pressed="true">8 bits</button>
+		<button type="button" data-n="16">16 bits</button>
+	</div>
+
+	<p class="ajuda suau">Clica un bit per canviar-lo. A sota de cada bit, el seu pes.</p>
+	<div class="fila-bits" data-fila="a"></div>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="nat"></span><span class="nom">natural</span></div>
+		<div><span class="valor" data-sortida="ca2"></span><span class="nom">enter en Ca2</span></div>
+		<div><span class="valor" data-sortida="hex"></span><span class="nom">hexadecimal</span></div>
+	</div>
+	<div class="entrada-bits">
+		<label>Escriu un enter: <input type="number" data-entrada="a" /></label>
+		<button type="button" data-accio="neg">Canvia de signe (Ca2)</button>
+	</div>
+	<p class="formula" data-rang></p>
+
+	<h4>Suma</h4>
+	<div class="fila-bits" data-fila="b"></div>
+	<div class="suma" data-suma></div>
+	<p class="formula" data-explicacio-suma></p>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-bits]').forEach((arrel) => {
+		let n = 8;
+		let a = 0b00101101;
+		let b = 0b01100100;
+		const mascara = () => (1 << n) - 1;
+		const ca2 = (v: number) => (v & (1 << (n - 1)) ? v - (1 << n) : v);
+		const hex = (v: number) => '0x' + v.toString(16).toUpperCase().padStart(n / 4, '0');
+		const bin = (v: number) => v.toString(2).padStart(n, '0');
+
+		function fila(nom: 'a' | 'b', valor: number) {
+			const cont = arrel.querySelector<HTMLElement>(`[data-fila=${nom}]`)!;
+			cont.innerHTML = Array.from({ length: n }, (_, k) => {
+				const pos = n - 1 - k;
+				const bit = (valor >> pos) & 1;
+				const pes = pos === n - 1 ? `−2<sup>${pos}</sup>` : `2<sup>${pos}</sup>`;
+				return `<button type="button" class="bit${bit ? ' u' : ''}${pos % 4 === 3 && pos !== n - 1 ? ' grup' : ''}" data-pos="${pos}" aria-label="Bit ${pos}: ${bit}" aria-pressed="${bit === 1}">${bit}<span class="pes">${pes}</span></button>`;
+			}).join('');
+			cont.querySelectorAll<HTMLButtonElement>('.bit').forEach((boto) =>
+				boto.addEventListener('click', () => {
+					const pos = Number(boto.dataset.pos);
+					if (nom === 'a') a ^= 1 << pos;
+					else b ^= 1 << pos;
+					pinta();
+				}),
+			);
+		}
+
+		function pinta() {
+			a &= mascara();
+			b &= mascara();
+			fila('a', a);
+			fila('b', b);
+			const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+			sortida('nat').textContent = String(a);
+			sortida('ca2').textContent = String(ca2(a));
+			sortida('hex').textContent = hex(a);
+			const entrada = arrel.querySelector<HTMLInputElement>('[data-entrada=a]')!;
+			if (document.activeElement !== entrada) entrada.value = String(ca2(a));
+			arrel.querySelector('[data-rang]')!.innerHTML =
+				`Amb ${n} bits: naturals de 0 a ${mascara()}; enters en Ca2 de −${1 << (n - 1)} a ${(1 << (n - 1)) - 1}. El bit de més pes val −2<sup>${n - 1}</sup> en Ca2.`;
+
+			// Suma bit a bit, amb els ròssecs
+			const s = (a + b) & mascara();
+			let rossecs = 0;
+			let c = 0;
+			for (let i = 0; i < n; i++) {
+				const t = ((a >> i) & 1) + ((b >> i) & 1) + c;
+				c = t >> 1;
+				if (c) rossecs |= 1 << (i + 1);
+			}
+			const cn = (a + b) >> n; // ròssec de sortida
+			const desbordaCa2 = ca2(a) + ca2(b) !== ca2(s);
+			const linia = (etiqueta: string, v: string, classe = '') => `<div class="linia-suma ${classe}"><span>${etiqueta}</span><code>${v}</code></div>`;
+			arrel.querySelector('[data-suma]')!.innerHTML =
+				linia('ròssecs', (rossecs & mascara()).toString(2).padStart(n, '0').replace(/0/g, '·'), 'rossecs') +
+				linia('a', bin(a)) +
+				linia('+ b', bin(b)) +
+				linia('= s', bin(s), 'resultat');
+			arrel.querySelector('[data-explicacio-suma]')!.innerHTML =
+				`Com a naturals: ${a} + ${b} = ${a + b}${cn ? ` → <strong>no hi cap en ${n} bits</strong> (ròssec de sortida = 1) i el resultat que queda és ${s}` : ', correcte'}. ` +
+				`En Ca2: ${ca2(a)} + ${ca2(b)} = ${ca2(a) + ca2(b)}${desbordaCa2 ? ` → <strong>desbordament</strong>: dos nombres del mateix signe donen un resultat de signe contrari (${ca2(s)})` : ', correcte'}.`;
+		}
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-n]').forEach((boto) =>
+			boto.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-n]').forEach((x) => x.setAttribute('aria-pressed', String(x === boto)));
+				const valorA = ca2(a);
+				const valorB = ca2(b);
+				n = Number(boto.dataset.n);
+				a = valorA & mascara();
+				b = valorB & mascara();
+				pinta();
+			}),
+		);
+		arrel.querySelector<HTMLInputElement>('[data-entrada=a]')!.addEventListener('input', (e) => {
+			const v = Math.trunc(Number((e.target as HTMLInputElement).value));
+			if (Number.isFinite(v)) {
+				a = v & mascara();
+				pinta();
+			}
+		});
+		arrel.querySelector('[data-accio=neg]')!.addEventListener('click', () => {
+			a = (~a + 1) & mascara();
+			pinta();
+		});
+		pinta();
+	});
+</script>
+
+<style>
+	.amplades {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.ajuda {
+		margin: 0.75rem 0 0.4rem;
+		font-size: var(--mida-s);
+	}
+	.fila-bits {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem;
+	}
+	.fila-bits :global(.bit) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: clamp(1.9rem, 8.5vw, 2.3rem);
+		padding: 0.35rem 0 0.2rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.fila-bits :global(.bit.grup) {
+		margin-left: 0.35rem;
+	}
+	.fila-bits :global(.bit.u) {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.fila-bits :global(.pes) {
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		opacity: 0.85;
+	}
+	.entrada-bits {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		align-items: center;
+		margin-top: 0.5rem;
+	}
+	.entrada-bits input {
+		width: 7rem;
+		margin-left: 0.25rem;
+		padding: 0.3rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	h4 {
+		margin: 1.5rem 0 0.5rem;
+		font-family: var(--font-titol);
+	}
+	.suma {
+		display: inline-flex;
+		flex-direction: column;
+		margin-top: 0.75rem;
+		font-family: var(--font-codi);
+	}
+	.suma :global(.linia-suma) {
+		display: grid;
+		grid-template-columns: 5rem auto;
+		align-items: baseline;
+	}
+	.suma :global(.linia-suma span) {
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		text-align: right;
+		padding-right: 0.75rem;
+	}
+	.suma :global(code) {
+		font-size: var(--mida-text);
+		letter-spacing: 0.25em;
+	}
+	.suma :global(.rossecs code) {
+		font-size: var(--mida-xs);
+		color: var(--accent-text);
+	}
+	.suma :global(.resultat) {
+		border-top: 2px solid var(--tinta);
+		font-weight: 700;
+	}
+</style>

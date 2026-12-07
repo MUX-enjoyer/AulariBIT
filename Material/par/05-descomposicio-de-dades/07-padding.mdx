@@ -1,0 +1,74 @@
+---
+titol: "Padding contra el false sharing"
+numero: 7
+resum: "A més d'alinear BS, pots afegir espai buit (padding) a les dades perquè el que escriu cada thread quedi en línies de cache separades. Veuràs com fer-ho en structs, en vectors i en matrius."
+estat: esborrany
+paginaPdf: 50
+autors:
+  - roger-bitlloch
+---
+
+A més d'alinear BS a la línia de cache, podem aplicar **padding** directament a les estructures de dades per garantir que elements de threads diferents ocupin línies separades. Recorda (tema 4) que el false sharing apareix quan threads diferents escriuen variables diferents que cauen a la mateixa línia.
+
+## Padding en structs
+
+L'objectiu és que cada instància d'struct ocupi exactament un múltiple de la línia de cache. S'afegeix un camp `padding` dins l'struct per omplir fins al proper múltiple:
+
+```c
+#define CL <cache_line_size_bytes>
+
+struct telem {
+    <camps_utils>
+    char padding[CL - (sizeof(<camps_utils>) % CL)];
+}; // Utilitzem char perquè ocupa 1 byte; així controlem els bytes de padding
+```
+
+<Figura peu="Un vector de 4 structs de 3 paraules, amb línies de 4 paraules, i cada thread escriu el seu arr[i]. Sense padding, arr[1] i arr[2] cauen entre dues línies, i les tres línies barregen threads (corall). Amb una paraula de padding (casella discontínua), cada struct ocupa una línia sencera.">
+<DibuixIteracions nu titol="Sense padding" n={12} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3]} textos={['', 'arr[0]', '', '', 'arr[1]', '', '', 'arr[2]', '', '', 'arr[3]', '']} linia={4} falsSharing indexs={false} ample={46} />
+<DibuixIteracions nu titol="Amb padding" n={16} propietaris={[0, 0, 0, null, 1, 1, 1, null, 2, 2, 2, null, 3, 3, 3, null]} textos={['', 'arr[0]', '', 'pad', '', 'arr[1]', '', 'pad', '', 'arr[2]', '', 'pad', '', 'arr[3]', '', 'pad']} linia={4} falsSharing indexs={false} ample={46} />
+</Figura>
+
+El padding intern alinea cada instància a una línia de cache, eliminant les zones de false sharing.
+
+<Compte>Si `sizeof(<camps_utils>)` ja és múltiple de `CL`, la fórmula afegeix una línia sencera de més (`CL - 0`). I el padding només funciona si el vector **comença** al principi d'una línia: cal demanar-ho, per exemple amb `__attribute__((aligned(CL)))` o amb `aligned_alloc`.</Compte>
+
+## Padding en vectors
+
+Quan threads escriuen a posicions contigües d'un vector compartit `type vec[nt]`, diversos elements poden caure en la mateixa línia de cache, causant false sharing. Per evitar-ho, es separen els elements amb un factor `PAD` igual al nombre d'elements per línia de cache.
+
+```c
+#define CL  <cache_line_size_bytes>
+#define PAD (CL / sizeof(type))
+type vec[nt * PAD];   // cada thread a una línia diferent
+
+// Accés: vec[id * PAD] en lloc de vec[id]
+```
+
+<Figura miniatura peu="Un comptador per thread. Sense padding, els quatre comptadors (vec[0]…vec[3]) són a la mateixa línia i tots quatre threads s'hi barallen. Amb PAD = 4, cada thread fa servir vec[id·4] i té una línia per a ell sol; la resta és espai buit.">
+<DibuixIteracions nu titol="vec[id]" n={4} propietaris={[0, 1, 2, 3]} textos={['[0]', '[1]', '[2]', '[3]']} linia={4} falsSharing indexs={false} ample={46} />
+<DibuixIteracions nu titol="vec[id*PAD]" n={16} propietaris={[0, null, null, null, 1, null, null, null, 2, null, null, null, 3, null, null, null]} textos={['[0]', '', '', '', '[4]', '', '', '', '[8]', '', '', '', '[12]', '', '', '']} linia={4} falsSharing indexs={false} ample={46} />
+</Figura>
+
+El padding augmenta l'ús de memòria (la major part de l'array és espai buit), però en vectors petits de control com comptadors o sumes parcials, el cost és negligible comparat amb la millora de rendiment.
+
+## Padding en matrius
+
+Quan el nombre de columnes no és múltiple de la línia de cache, el final d'una fila i l'inici de la següent comparteixen línia de cache en memòria (row-major), provocant false sharing entre threads que treballen sobre files adjacents. La solució és afegir columnes extra de padding perquè cada fila ocupi un nombre enter de línies de cache:
+
+```c
+#define CL       <cache_line_size_bytes>
+#define ELEM_CL  (CL / sizeof(type))  // elements per línia de cache
+#define PAD      ((COLS % ELEM_CL == 0) ? 0 : (ELEM_CL - COLS % ELEM_CL))
+
+type M[ROWS][COLS + PAD];  // cada fila = múltiple de CL bytes
+// Accés: només columnes [0..COLS-1], ignorar el padding
+```
+
+<Figura peu="Una matriu de 4 files i 6 columnes, amb 4 elements per línia de cache i una fila per thread. Sense padding, les files no comencen a principi de línia: hi ha línies amb el final d'una fila i l'inici de la següent (vora corall). Amb 2 columnes de padding, cada fila ocupa exactament dues línies.">
+<DibuixMatriu nu titol="Sense padding (6 columnes)" files={4} columnes={6} per="files" estrategia="block" nt={4} linia={4} mida={26} />
+<DibuixMatriu nu titol="Amb padding (6 + 2)" files={4} columnes={6} pad={2} per="files" estrategia="block" nt={4} linia={4} mida={26} />
+</Figura>
+
+El padding en matrius es combina amb qualsevol estratègia de descomposició. Per exemple, amb block-cyclic per columnes, `BS` pot servir alhora com a mida del bloc i com a unitat de padding, alineant cada bloc a una línia de cache sencera. El padding augmenta l'ús de memòria però pot millorar dràsticament el rendiment.
+
+<IdeaClau>Cada thread ha de tenir les seves línies de cache. Si les dades no hi encaixen soles, afegeix espai buit (padding) fins que cada tros d'un thread comenci i acabi en una frontera de línia.</IdeaClau>

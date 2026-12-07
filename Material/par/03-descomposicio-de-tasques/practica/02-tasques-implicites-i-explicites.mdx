@@ -1,0 +1,269 @@
+---
+titol: "Tasques implícites i explícites"
+numero: 2
+resum: "Comprova que saps distingir tasques implícites i explícites, per què cal el `single` per crear tasques, qui executa una tasca i què tornen les funcions de l'id fora de la regió."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Implícites o explícites?">
+Posa cada frase amb el tipus de tasca que descriu.
+
+<Grup nom="implicites">Tasques implícites</Grup>
+<Grup nom="explicites">Tasques explícites</Grup>
+
+<Peca va="implicites">
+Se'n crea una per thread en crear el team.
+
+<Explicacio si="explicites">
+Les explícites no es creen soles amb el team: les crees tu, una a una.
+</Explicacio>
+</Peca>
+
+<Peca va="implicites">
+Tu decideixes què fa cada thread a partir del seu id.
+
+<Explicacio si="explicites">
+Amb tasques explícites no tries quin thread fa cada tasca.
+Qui ho decideix, llavors?
+</Explicacio>
+</Peca>
+
+<Peca va="explicites">
+Es creen amb `#pragma omp task`.
+
+<Explicacio si="implicites">
+Les implícites no les escrius: són el cos del `parallel`, una per thread.
+</Explicacio>
+</Peca>
+
+<Peca va="explicites">
+Van a una pool, i les agafa el primer thread que queda lliure.
+
+<Explicacio si="implicites">
+Una tasca implícita ja és d'un thread des del principi: no ha d'esperar ningú a la pool.
+</Explicacio>
+</Peca>
+
+<Peca va="explicites">
+Es pot executar més tard, i en un thread diferent del que l'ha creada.
+
+<Explicacio si="implicites">
+La tasca implícita de cada thread la fa ell mateix, i comença en crear el team.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Les **implícites** són el cos del `parallel`: cada thread en fa una, i tu reparteixes la feina amb l'id.
+
+Les **explícites** les crees amb `task`. Van a la pool i el runtime les dona als threads que queden lliures. Crear-les i executar-les són dues coses separades.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="I sense single?" resposta="4">
+Algú s'ha oblidat el `single`:
+
+```c
+#pragma omp parallel num_threads(4)
+{
+    #pragma omp task
+    feina();
+}
+```
+
+Quantes vegades s'executa `feina()`?
+
+<Explicacio valor="1">
+Seria així amb un `single`.
+Sense, qui executa el bloc del `parallel`? I què hi ha al bloc?
+</Explicacio>
+
+<Explicacio valor="16">
+Cada tasca s'executa **una** vegada, la faci qui la faci.
+Compta quantes tasques es creen.
+</Explicacio>
+
+<Explicacio>
+Pensa-ho en dos passos: quants threads executen el bloc, i quantes tasques crea cadascun.
+</Explicacio>
+
+<Justificacio>
+El bloc del `parallel` el fan els **4** threads, i cadascun troba el `task`: es creen 4 tasques iguals, i `feina()` s'executa **4** vegades.
+
+Per això, per crear tasques es posa un `single`: així només **un** thread fa el bloc de creació, i cada tasca es crea una sola vegada.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Qui fa la feina?">
+Un `single` crea una tasca:
+
+```c
+#pragma omp parallel num_threads(4)
+#pragma omp single
+{
+    #pragma omp task
+    feina();
+}
+```
+
+Quin thread executa `feina()`?
+
+<Opcio bona>
+Qualsevol thread del team.
+</Opcio>
+
+<Opcio>
+El que ha executat el `single`, perquè és qui ha creat la tasca.
+
+<Explicacio>
+Crear una tasca no vol dir executar-la.
+On va a parar la tasca que es crea?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El master (id 0).
+
+<Explicacio>
+El `single` el fa **un** thread, no necessàriament el master.
+I, de tota manera, qui fa la tasca no ha de ser qui l'ha creada.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Tots quatre, cadascun una vegada.
+
+<Explicacio>
+Amb el `single`, la tasca només es crea una vegada.
+I una tasca s'executa una sola vegada.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El thread del `single` crea la tasca i la deixa a la **pool**.
+La pot agafar **qualsevol** thread lliure: els altres, que esperen a la barrera del `single`, o el mateix creador quan acaba de crear.
+</Justificacio>
+</Tria>
+
+<Tria titol="Single o master?">
+```c
+int x = 0;   // fora del parallel: la comparteixen tots
+#pragma omp parallel num_threads(4)
+{
+    #pragma omp single
+    {
+        x = 5;
+    }
+    printf("%d\n", x);
+}
+```
+
+Amb `single`, els quatre threads escriuen 5.
+Canvies el `single` per `master`. Què pot passar ara?
+
+<Opcio bona>
+Algun thread pot escriure 0: no espera que el master hagi fet `x = 5`.
+</Opcio>
+
+<Opcio>
+Res: tots escriuen 5, perquè `x = 5` el continua fent un sol thread.
+
+<Explicacio>
+Un sol thread, sí. Però, mentre el master fa `x = 5`, què fan els altres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Algun thread pot escriure 0, perquè el bloc el fa el primer que hi arriba i potser no és el master.
+
+<Explicacio>
+Amb `master`, el bloc el fa sempre el thread 0, arribi quan arribi.
+El 0 pot sortir, però per una altra raó: què passa al final del bloc?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Ara `x = 5` el fan els quatre threads.
+
+<Explicacio>
+`master` també fa que el bloc el faci un sol thread. La diferència amb `single` és una altra.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `single`, els altres threads esperen a la barrera del final: quan fan el `printf`, `x` ja val 5.
+Amb `master`, no hi ha barrera. Un thread que no és el 0 pot arribar al `printf` abans que el master hagi fet `x = 5`, i escriu 0.
+
+- `single`: el fa **el primer** thread que hi arriba, i els altres **l'esperen**.
+- `master`: el fa **sempre el thread 0**, i els altres **no l'esperen**.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Fora de la regió" resposta="1">
+```c
+int a = omp_get_num_threads();
+#pragma omp parallel num_threads(4)
+{
+    int b = omp_get_num_threads();
+}
+```
+
+Quant val `a`?
+
+<Explicacio valor="4">
+4 és el que val `b`, a dins.
+`a` es calcula abans del `parallel`. Quants threads té el team en aquell moment?
+</Explicacio>
+
+<Explicacio valor="0">
+0 és el que tornaria `omp_get_thread_num()` fora: l'id del master.
+Aquí es demana el nombre de threads.
+</Explicacio>
+
+<Explicacio>
+Fora del `parallel`, quants threads s'estan executant?
+</Explicacio>
+
+<Justificacio>
+Fora de la regió paral·lela, el team només té el master: `omp_get_num_threads()` torna **1** (i `omp_get_thread_num()`, 0).
+
+Per això aquestes funcions s'han de cridar **dins** del `parallel`: allà `b` val 4.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Feines desiguals">
+Has de fer 100 feines, i n'hi ha de molt curtes i de molt llargues.
+No saps quines són les llargues fins que les fas.
+Tens 4 threads.
+
+Quin enfocament reparteix millor la càrrega?
+
+<Opcio bona>
+Una tasca explícita per feina: cada thread n'agafa una altra quan acaba la que fa.
+</Opcio>
+
+<Opcio>
+Tasques implícites: cada thread fa 25 feines, triades amb el seu id.
+
+<Explicacio>
+Cada thread fa 25 feines, sí. Però tarden el mateix?
+Si a un li toquen les llargues, què fan mentrestant els altres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Tots dos igual: la feina total és la mateixa.
+
+<Explicacio>
+La feina total és la mateixa, però el temps el marca el thread que acaba l'últim.
+Quin enfocament pot corregir un mal repartiment mentre s'executa?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb tasques implícites, el repartiment es decideix **abans** de començar, amb l'id: si a un thread li toquen les feines llargues, els altres acaben i esperen.
+
+Amb tasques explícites, les feines són a la pool i qui queda lliure n'agafa una altra. El repartiment s'adapta sol: és el que vol dir que el model de tasques és més flexible.
+</Justificacio>
+</Tria>

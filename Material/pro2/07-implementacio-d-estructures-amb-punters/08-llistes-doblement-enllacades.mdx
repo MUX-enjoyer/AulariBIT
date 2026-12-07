@@ -1,0 +1,800 @@
+---
+titol: "Llistes doblement encadenades"
+numero: 8
+resum: "Una llista es fa amb nodes que tenen un punter al següent i un altre a l'anterior. A PRO2 la llista porta dins un punt d'interès, `act`, que fa la feina que feien els iteradors. `afegir` i `eliminar` treballen al punt d'interès i només toquen els seus veïns, però cal mirar els casos dels extrems."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Al tema 2 vam fer servir `list` i els seus [iteradors](/pro2/estructures-de-dades-lineals/llistes-i-iteradors): un iterador es mou endavant i enrere, i s'hi pot inserir i esborrar a qualsevol lloc en $\Theta(1)$.
+Ara veurem com es fa una llista per dins.
+
+A PRO2 no s'implementen els iteradors com a classe a part.
+La llista porta dins un **punt d'interès**: un sol «iterador» que forma part de la mateixa llista.
+Totes les operacions treballen allà: `afegir` hi posa un element a l'esquerra, `eliminar` treu l'element actual, i `avanca` i `retrocedeix` mouen el punt d'interès.
+
+<DibuixLlista llistes={[{ nom: 'la llista', elements: [5, 8, 2], iteradors: { act: 1 } }, { nom: 'afegir(6)', elements: [5, 6, 8, 2], iteradors: { act: 2 }, ressalta: [1] }, { nom: 'eliminar()', elements: [5, 2], iteradors: { act: 1 } }, { nom: 'avanca()', elements: [5, 8, 2], iteradors: { act: 2 } }]} peu="A partir de la mateixa llista, amb el punt d'interès sobre el 8: afegir(6) posa el 6 a l'esquerra del 8, eliminar() treu el 8 i el punt d'interès passa al 2, i avanca() el mou al 2." />
+
+A diferència de la pila i la cua, el punt d'interès pot ser **a qualsevol lloc** de la llista, i totes aquestes operacions han de ser $\Theta(1)$ igualment.
+
+## Dos punters per node
+
+Amb la cadena simple de les [piles](/pro2/implementacio-d-estructures-amb-punters/piles-enllacades) no n'hi ha prou: cada node només sap quin és el següent.
+Per treure un node del mig cal canviar el `seg` del node **anterior**, i per trobar-lo caldria recórrer la cadena des del principi.
+I anar enrere seria impossible.
+
+Per això cada node guarda un punter al **següent** i un altre a l'**anterior**:
+
+```cpp
+struct node_llista {
+    T info;
+    node_llista* seg;   // el següent, o nullptr si és l'últim
+    node_llista* ant;   // l'anterior, o nullptr si és el primer
+};
+```
+
+<DibuixEnllac elements={[5, 8, 2]} doble peu="Una cadena doblement encadenada. Des de qualsevol node es pot anar endavant (fletxes de dalt) i enrere (fletxes de baix)." />
+
+Des d'un node qualsevol s'arriba als seus dos veïns.
+Per això treure'l o afegir-hi un node al costat només toca els veïns.
+
+## La representació amb punt d'interès
+
+La classe guarda quatre atributs:
+
+- `primer_node` i `ultim_node`: punters als dos extrems, per arribar-hi de seguida (com a la cua).
+- `act`: el **punt d'interès**. Apunta a l'element **actual**, el que es consulta, es modifica o s'elimina.
+- `longitud`: quants elements hi ha, perquè `mida()` sigui $\Theta(1)$, com a la pila i la cua. No es diu `mida` perquè aquest nom ja el fa servir l'operació pública `mida()`.
+
+```cpp
+template <class T>
+class Llista {
+private:
+    struct node_llista {
+        T info;
+        node_llista* seg;
+        node_llista* ant;
+    };
+    int longitud;
+    node_llista* primer_node;
+    node_llista* ultim_node;
+    node_llista* act;        // el punt d'interès
+    ...
+};
+```
+
+<DibuixEnllac miniatura elements={[5, 8, 2]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'act', a: 1 }, { nom: 'ultim_node', a: 2 }, { nom: 'longitud', valor: 3 }]} peu="La llista [5, 8, 2] amb el punt d'interès sobre el 8." />
+
+`act == nullptr` vol dir que el punt d'interès és **a la dreta de tot**: a sobre d'un element imaginari que hi hauria després de l'últim.
+És l'equivalent de `end()`.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 2 }, { nom: 'act', a: null }, { nom: 'longitud', valor: 3 }]} peu="La mateixa llista amb el punt d'interès a la dreta de tot: act val nullptr." />
+
+<Nota titol="Al chuletari">
+Al chuletari, la llista amb punters té nodes amb `next` i `prev`. Són els `seg` i `ant` d'aquí, amb un altre nom.
+</Nota>
+
+## Els convenis
+
+Hi ha dos casos que cal fixar, i que formen part de l'**invariant**:
+
+- **La llista buida**: `longitud` val 0 i els tres punters (`primer_node`, `ultim_node` i `act`) valen `nullptr`.
+- **La llista d'un element**: `longitud` val 1, i `primer_node == ultim_node`. És l'únic cas, a part de la llista buida, en què el primer i l'últim són el mateix node.
+
+```cpp
+// Invariant: primer_node apunta a una cadena de longitud nodes, encadenada pels seg
+//            fins a ultim_node (que té seg = nullptr) i pels ant al revés (el primer
+//            té ant = nullptr); act és nullptr o apunta a un node d'aquesta cadena;
+//            si longitud = 0, els tres punters són nullptr; cap node no és compartit
+//            amb cap altra llista.
+```
+
+La constructora deixa la llista buida, tal com diu l'invariant:
+
+```cpp
+// Pre: cert. Post: una llista buida.
+Llista() {
+    longitud = 0;
+    primer_node = nullptr;
+    ultim_node = nullptr;
+    act = nullptr;
+}
+```
+
+Per parlar de direccions: «cap a la dreta» és cap a l'últim; «cap a l'esquerra», cap al primer.
+
+## Moure el punt d'interès
+
+Moure el punt d'interès és canviar on apunta `act`.
+Cap operació no recorre res: només segueixen una fletxa.
+
+### `inici` i `fi`
+
+`inici` posa el punt d'interès sobre el primer element, i `fi`, a la dreta de tot.
+
+```cpp
+// Pre: cert. Post: el punt d'interès és sobre el primer element
+//      (o a la dreta de tot, si la llista és buida).
+void inici() {
+    act = primer_node;
+}
+
+// Pre: cert. Post: el punt d'interès és a la dreta de tot.
+void fi() {
+    act = nullptr;
+}
+```
+
+Amb la llista buida, `primer_node` val `nullptr`, i `inici` deixa el punt d'interès a la dreta de tot, que és l'únic lloc on pot ser.
+
+### `avanca`
+
+`avanca` segueix el `seg` de l'actual.
+Si l'actual és l'últim, el seu `seg` és `nullptr`, i el punt d'interès queda a la dreta de tot.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'act', a: 2 }]} ressalta={[2]} peu="Amb act sobre el 2, l'últim, avanca() fa act = act->seg: act passa a valer nullptr, a la dreta de tot." />
+
+```cpp
+// Pre: el punt d'interès no és a la dreta de tot.
+// Post: el punt d'interès s'ha mogut una posició a la dreta.
+void avanca() {
+    act = act->seg;
+}
+```
+
+### `retrocedeix`
+
+`retrocedeix` segueix l'`ant` de l'actual.
+Però si el punt d'interès és a la dreta de tot, `act` val `nullptr` i no té cap `ant` per seguir.
+Aquell cas va a part: l'anterior de «la dreta de tot» és l'últim element, i ens el dona `ultim_node`.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'ultim_node', a: 2 }, { nom: 'act', a: null }]} ressalta={[2]} peu="Amb act a la dreta de tot, no hi ha cap act->ant: retrocedeix() fa act = ultim_node, i el punt d'interès passa al 2." />
+
+```cpp
+// Pre: el punt d'interès no és sobre el primer element.
+// Post: el punt d'interès s'ha mogut una posició a l'esquerra.
+void retrocedeix() {
+    if (act == nullptr) act = ultim_node;
+    else act = act->ant;
+}
+```
+
+## Consultar
+
+Les consultes no canvien res: només miren la llista.
+
+### `es_buida` i `mida`
+
+Una llista és buida quan no té cap node: `primer_node` val `nullptr`.
+`mida` retorna `longitud`, que `afegir` i `eliminar` mantenen al dia.
+
+```cpp
+// Pre: cert. Post: retorna si la llista és buida.
+bool es_buida() const {
+    return primer_node == nullptr;
+}
+
+// Pre: cert. Post: retorna el nombre d'elements.
+int mida() const {
+    return longitud;
+}
+```
+
+### `dreta_de_tot` i `sobre_el_primer`
+
+On és el punt d'interès ho diu `act`: a la dreta de tot, si val `nullptr`; sobre el primer, si apunta al mateix node que `primer_node`.
+
+```cpp
+// Pre: cert. Post: retorna si el punt d'interès és a la dreta de tot.
+bool dreta_de_tot() const {
+    return act == nullptr;
+}
+
+// Pre: cert. Post: retorna si el punt d'interès és sobre el primer element
+//      (amb la llista buida, si és a la dreta de tot).
+bool sobre_el_primer() const {
+    return act == primer_node;
+}
+```
+
+### `actual` i `modifica_actual`
+
+L'element actual és el camp `info` del node on apunta `act`: el llegim o l'escrivim seguint la fletxa.
+Per això el punt d'interès no pot ser a la dreta de tot: no hi hauria cap node on anar.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'act', a: 1 }]} ressalta={[1]} peu="actual() segueix la fletxa d'act i llegeix el 8; modifica_actual(x) hi escriu x." />
+
+```cpp
+// Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+// Post: retorna l'element actual.
+T actual() const {
+    return act->info;
+}
+
+// Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+// Post: l'element actual passa a ser x.
+void modifica_actual(const T& x) {
+    act->info = x;
+}
+```
+
+### Com els iteradors
+
+Cada operació té la seva equivalent amb els iteradors de `list`:
+
+| `Llista` | Amb un iterador `it` de `list` |
+|---|---|
+| `l.inici()` | `it = l.begin();` |
+| `l.fi()` | `it = l.end();` |
+| `l.avanca()` | `++it;` |
+| `l.retrocedeix()` | `--it;` |
+| `l.actual()` | `*it` |
+| `l.modifica_actual(x)` | `*it = x;` |
+| `l.dreta_de_tot()` | `it == l.end()` |
+| `l.sobre_el_primer()` | `it == l.begin()` |
+
+Per exemple, un recorregut que suma tots els elements:
+
+```cpp
+// Pre: cert. Post: retorna la suma dels elements de l; el punt d'interès queda a la dreta de tot.
+int suma(Llista<int>& l) {
+    int s = 0;
+    l.inici();
+    while (not l.dreta_de_tot()) {
+        s += l.actual();
+        l.avanca();
+    }
+    return s;
+}
+```
+
+<IdeaClau>
+El punt d'interès forma part de la llista. Moure'l és modificar la llista: per això `suma` rep la llista per referència, i no per referència constant.
+</IdeaClau>
+
+## Afegir: `afegir`
+
+`afegir(x)` posa `x` **a l'esquerra** del punt d'interès.
+El punt d'interès no es mou: continua sobre el mateix element (o a la dreta de tot).
+
+- *Amb [5, 8, 2] i el punt d'interès sobre el 8, per exemple, `afegir(6)` deixa [5, 6, 8, 2], amb el punt d'interès encara sobre el 8.*
+- *Si el punt d'interès és a la dreta de tot, l'element s'afegeix al final.*
+
+El node nou sempre té el mateix següent: `act`.
+El que canvia segons on és el punt d'interès és qui és el seu anterior i qui ha de passar a apuntar-hi:
+
+| Cas | Què passa |
+|---|---|
+| Al mig | El nou va entre l'anterior de `act` i `act`. |
+| `act == nullptr` | El nou va després de l'últim i passa a ser l'últim. |
+| `act == primer_node` | El nou va davant del primer i passa a ser el primer. |
+| Llista buida | El nou és el primer i l'últim. No té cap veí. |
+
+### Al mig
+
+El nou node s'enllaça primer cap enfora (el seu `seg` i el seu `ant`), i després els veïns hi passen a apuntar.
+
+<PasAPas
+	titol="afegir(6), al mig"
+	codi={`node_llista* aux = new node_llista;
+aux->info = x;
+aux->seg = act;
+aux->ant = act->ant;
+act->ant->seg = aux;
+act->ant = aux;
+++longitud;`}
+>
+	<Pas linia="1" text="La llista és [5, 8, 2], amb el punt d'interès sobre el 8. Hi afegim un 6, que ha d'anar entre el 5 i el 8.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n5', corba: -22 }]} />
+	</Pas>
+	<Pas linia="1" text="`new node_llista` crea un node, encara sense omplir, i `aux` hi apunta.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: '?', camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n5', corba: -22 }, { de: 'aux', a: 'n6', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux->info = x`: el node nou guarda el 6.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n5', corba: -22 }, { de: 'aux', a: 'n6', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`aux->seg = act`: el següent del nou és l'actual, el 8.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', tipus: 'nova', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n5', corba: -22 }, { de: 'aux', a: 'n6' }, { de: 'n6.seg', a: 'n8', corba: 8, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="4" text="`aux->ant = act->ant`: l'anterior del nou és l'anterior de l'actual, el 5. El nou ja apunta als seus veïns, però ells encara no hi apunten.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -22 }, { de: 'n8.ant', a: 'n5', corba: -22 }, { de: 'aux', a: 'n6' }, { de: 'n6.seg', a: 'n8', corba: 8 }, { de: 'n6.ant', a: 'n5', corba: 8, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="5" text="`act->ant->seg = aux`: des de l'actual anem enrere fins al 5, i el seu `seg` passa a ser el nou. Anant endavant, ja es passa pel 6.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n6', corba: -8, tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -22, tipus: 'vella' }, { de: 'n8.ant', a: 'n5', corba: -22 }, { de: 'aux', a: 'n6' }, { de: 'n6.seg', a: 'n8', corba: 8 }, { de: 'n6.ant', a: 'n5', corba: 8 }]} />
+	</Pas>
+	<Pas linia="6" text="`act->ant = aux`: l'`ant` del 8 també passa a ser el nou. Anant enrere, també.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n6', corba: -8 }, { de: 'n8.ant', a: 'n6', corba: -8, tipus: 'nova' }, { de: 'n8.ant', a: 'n5', corba: -22, tipus: 'vella' }, { de: 'aux', a: 'n6' }, { de: 'n6.seg', a: 'n8', corba: 8 }, { de: 'n6.ant', a: 'n5', corba: 8 }]} />
+	</Pas>
+	<Pas linia="7" text="`++longitud`. Quatre punters i cap recorregut: la llista és [5, 6, 8, 2], i el punt d'interès continua sobre el 8.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 4 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n6', corba: -8 }, { de: 'n8.ant', a: 'n6', corba: -8 }, { de: 'aux', a: 'n6' }, { de: 'n6.seg', a: 'n8', corba: 8 }, { de: 'n6.ant', a: 'n5', corba: 8 }]} />
+	</Pas>
+</PasAPas>
+
+L'ordre de les dues últimes assignacions importa: `act->ant->seg = aux` fa servir l'**antic** `act->ant`, el 5.
+Si abans féssim `act->ant = aux`, `act->ant` ja seria el nou, i la línia escriuria al `seg` del mateix nou.
+
+### A la dreta de tot
+
+Amb `act == nullptr` no hi ha cap actual per anar enrere: l'anterior del nou és l'últim, i ens el dona `ultim_node`.
+El nou passa a ser l'últim.
+
+<PasAPas
+	titol="afegir(6), a la dreta de tot"
+	codi={`node_llista* aux = new node_llista;
+aux->info = x;
+aux->seg = act;
+aux->ant = ultim_node;
+ultim_node->seg = aux;
+ultim_node = aux;
+++longitud;`}
+>
+	<Pas linia="1" text="La llista és [5, 8], amb el punt d'interès a la dreta de tot: `act` val `nullptr`. Hi afegim un 6, que anirà al final.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} />
+	</Pas>
+	<Pas linia="1" text="`new node_llista` crea el node, i `aux` hi apunta.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 2.8, y: 1, valor: '?', camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux->info = x`: el node nou guarda el 6.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`aux->seg = act`: com que `act` val `nullptr`, el nou no té següent. Serà l'últim.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6' }]} />
+	</Pas>
+	<Pas linia="4" text="`aux->ant = ultim_node`: no hi ha cap actual on anar enrere, però `ultim_node` ens dona l'anterior del nou: el 8.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', tipus: 'nova', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6' }, { de: 'n6.ant', a: 'n8', corba: -16, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="5" text="`ultim_node->seg = aux`: el `seg` del 8, que era `nullptr`, passa a ser el nou.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6' }, { de: 'n6.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n6', corba: -16, tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="6" text="`ultim_node = aux`: ara l'últim és el 6.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 2 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n6', tipus: 'nova', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', tipus: 'vella', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'aux', a: 'n6' }, { de: 'n6.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n6', corba: -16 }]} />
+	</Pas>
+	<Pas linia="7" text="`++longitud`. La llista és [5, 8, 6], i el punt d'interès continua a la dreta de tot: el 6 ha entrat just a la seva esquerra.">
+		<DibuixNodes marc={[4.8, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n6', x: 2.8, y: 1, valor: 6, camps: ['ant', 'seg'], ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 3.8, y: 0, valor: 3 }]} fletxes={[{ de: 'ultim_node', a: 'n6', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n6.ant', a: 'n8', corba: -16 }, { de: 'n8.seg', a: 'n6', corba: -16 }]} />
+	</Pas>
+</PasAPas>
+
+### L'operació sencera
+
+Els altres dos casos són el mateix sense algun dels veïns: davant del primer, el nou no té anterior i passa a ser el primer; amb la llista buida, no té cap veí i és el primer i l'últim alhora.
+
+```cpp
+// Pre: cert.
+// Post: x s'ha afegit a l'esquerra del punt d'interès; el punt d'interès no s'ha mogut.
+void afegir(const T& x) {
+    node_llista* aux = new node_llista;
+    aux->info = x;
+    aux->seg = act;
+    if (longitud == 0) {             // la llista era buida
+        aux->ant = nullptr;
+        primer_node = aux;
+        ultim_node = aux;
+    }
+    else if (act == nullptr) {       // a la dreta de tot: al final
+        aux->ant = ultim_node;
+        ultim_node->seg = aux;
+        ultim_node = aux;
+    }
+    else if (act == primer_node) {   // davant del primer
+        aux->ant = nullptr;
+        act->ant = aux;
+        primer_node = aux;
+    }
+    else {                           // al mig
+        aux->ant = act->ant;
+        act->ant->seg = aux;
+        act->ant = aux;
+    }
+    ++longitud;
+}
+```
+
+## Eliminar: `eliminar`
+
+`eliminar()` treu l'element actual, i el punt d'interès passa al **següent** (a la dreta de tot, si treus l'últim).
+
+- *Amb [5, 8, 2] i el punt d'interès sobre el 8, per exemple, `eliminar()` deixa [5, 2], amb el punt d'interès sobre el 2.*
+
+Com al `pop` de la pila, guardem el node a `aux` per poder-lo alliberar al final.
+Els veïns s'han d'apuntar l'un a l'altre, saltant-se el node que traiem; si és a un extrem, cal actualitzar també `primer_node` o `ultim_node`.
+
+### Al mig
+
+<PasAPas
+	titol="eliminar(), al mig"
+	codi={`node_llista* aux = act;
+act->ant->seg = act->seg;
+act->seg->ant = act->ant;
+act = act->seg;
+delete aux;
+--longitud;`}
+>
+	<Pas linia="1" text="La llista és [5, 8, 2], amb el punt d'interès sobre el 8. El traiem.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="1" text="`aux` guarda el node actual, el 8, per poder-lo alliberar al final.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 2.2, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n8', tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="2" text="`act->ant->seg = act->seg`: el 5 salta per sobre del 8, i el seu `seg` passa a ser el 2.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 2.2, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n8' }, { de: 'n5.seg', a: 'n2', corba: -80, tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -16, tipus: 'vella' }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="`act->seg->ant = act->ant`: l'`ant` del 2 passa a ser el 5. Ja cap node de la cadena no apunta al 8.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 2.2, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n8' }, { de: 'n5.seg', a: 'n2', corba: -80 }, { de: 'n2.ant', a: 'n5', corba: -80, tipus: 'nova' }, { de: 'n2.ant', a: 'n8', corba: -16, tipus: 'vella' }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="`act = act->seg`: el punt d'interès avança al 2. El `seg` del 8 encara es pot llegir, perquè encara no l'hem alliberat.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], ressalta: true }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 2.2, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', tipus: 'nova', costat: 'dalt' }, { de: 'act', a: 'n8', tipus: 'vella', costat: 'dalt' }, { de: 'aux', a: 'n8' }, { de: 'n5.seg', a: 'n2', corba: -80 }, { de: 'n2.ant', a: 'n5', corba: -80 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }]} />
+	</Pas>
+	<Pas linia="5" text="`delete aux` allibera el 8 (discontinu).">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], esborrat: true }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 3 }, { nom: 'aux', x: 2.2, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'aux', a: 'n8', tipus: 'nova' }, { de: 'n5.seg', a: 'n2', corba: -80 }, { de: 'n2.ant', a: 'n5', corba: -80 }, { de: 'n8.ant', a: 'n5', corba: -16, tipus: 'vella' }, { de: 'n8.seg', a: 'n2', corba: -16, tipus: 'vella' }]} />
+	</Pas>
+	<Pas linia="6" text="`--longitud`. La llista és [5, 2], amb el punt d'interès sobre el 2.">
+		<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'longitud', x: 3.6, y: 0, valor: 2 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'n5.seg', a: 'n2', corba: -80 }, { de: 'n2.ant', a: 'n5', corba: -80 }]} />
+	</Pas>
+</PasAPas>
+
+Fixa't en `act = act->seg`: es fa **abans** del `delete`, perquè després el node ja no es podria llegir.
+
+### L'últim
+
+Si traiem l'últim, no hi ha cap següent que hagi d'apuntar enrere: el que canvia és `ultim_node`, que passa al penúltim.
+
+<PasAPas
+	titol="eliminar(), l'últim"
+	codi={`node_llista* aux = act;
+ultim_node = act->ant;
+ultim_node->seg = nullptr;
+act = act->seg;
+delete aux;
+--longitud;`}
+>
+	<Pas linia="1" text="La llista és [5, 8, 2], amb el punt d'interès sobre el 2, l'últim. El traiem.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0 }, { nom: 'longitud', x: 4, y: 0, valor: 3 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="1" text="`aux` guarda el node actual, el 2.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0 }, { nom: 'longitud', x: 4, y: 0, valor: 3 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', costat: 'dalt' }, { de: 'aux', a: 'n2', tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="2" text="`ultim_node = act->ant`: com que traiem l'últim, el nou últim és el seu anterior, el 8.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0 }, { nom: 'longitud', x: 4, y: 0, valor: 3 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', tipus: 'nova', costat: 'dalt' }, { de: 'ultim_node', a: 'n2', tipus: 'vella', costat: 'dalt' }, { de: 'aux', a: 'n2' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }]} />
+	</Pas>
+	<Pas linia="3" text="`ultim_node->seg = nullptr`: el 8 ja no té següent. A la banda de fora d'un extrem sempre hi ha d'haver `nullptr`.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0 }, { nom: 'longitud', x: 4, y: 0, valor: 3 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n2' }, { de: 'n8.seg', a: 'n2', corba: -16, tipus: 'vella' }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} />
+	</Pas>
+	<Pas linia="4" text="`act = act->seg`: el `seg` del 2 és `nullptr`, i el punt d'interès queda a la dreta de tot.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 4, y: 0, valor: 3 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'act', a: 'n2', tipus: 'vella', costat: 'dalt' }, { de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n2' }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} />
+	</Pas>
+	<Pas linia="5" text="`delete aux` allibera el 2.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n2', x: 2.8, y: 1, valor: 2, camps: ['ant', 'seg'], nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 4, y: 0, valor: 3 }, { nom: 'aux', x: 2.8, y: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'aux', a: 'n2', tipus: 'nova' }, { de: 'n2.ant', a: 'n8', corba: -16, tipus: 'vella' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} />
+	</Pas>
+	<Pas linia="6" text="`--longitud`. La llista és [5, 8], i el punt d'interès és a la dreta de tot.">
+		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'], nuls: ['ant'] }, { id: 'n8', x: 1.4, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }]} variables={[{ nom: 'ultim_node', x: 1.4, y: 0 }, { nom: 'act', x: 2.8, y: 0, nul: true }, { nom: 'longitud', x: 4, y: 0, valor: 2 }]} fletxes={[{ de: 'ultim_node', a: 'n8', costat: 'dalt' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} />
+	</Pas>
+</PasAPas>
+
+`act = act->seg` funciona igual en tots els casos: si s'ha tret l'últim, el seu `seg` era `nullptr`, i el punt d'interès queda a la dreta de tot.
+
+### L'operació sencera
+
+Treure el primer és el mateix que treure l'últim, però a l'altra banda: `primer_node` passa al segon, i el seu `ant` a `nullptr`.
+I si era l'únic, la llista queda buida.
+
+```cpp
+// Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+// Post: s'ha tret l'element actual; el punt d'interès és sobre el que el seguia.
+void eliminar() {
+    node_llista* aux = act;          // per poder-lo alliberar al final
+    if (longitud == 1) {             // era l'únic
+        primer_node = nullptr;
+        ultim_node = nullptr;
+    }
+    else if (act == primer_node) {
+        primer_node = act->seg;
+        primer_node->ant = nullptr;
+    }
+    else if (act == ultim_node) {
+        ultim_node = act->ant;
+        ultim_node->seg = nullptr;
+    }
+    else {                           // al mig: els veïns s'apunten l'un a l'altre
+        act->ant->seg = act->seg;
+        act->seg->ant = act->ant;
+    }
+    act = act->seg;                  // el punt d'interès avança
+    delete aux;
+    --longitud;
+}
+```
+
+## Còpia, assignació i destrucció
+
+Com la pila i la cua, la llista crea nodes amb `new` i li cal la [regla dels tres](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora):
+
+| Operació | Què fa amb la cadena |
+| --- | --- |
+| Constructora de còpia | En crea una de nova, còpia de la de l'original, amb el punt d'interès al mateix lloc |
+| Assignació | Fa una còpia de la de l'original i allibera la que tenia |
+| Destructora | L'allibera sencera |
+
+La còpia d'una cadena de la llista ha de donar tres coses: el primer node de la còpia (el resultat), l'últim (`u`) i el node que correspon al punt d'interès de l'original (`a`):
+
+```cpp
+// Pre: cert.
+// Post: si m és nullptr, el resultat, u i a són nullptr. Si no, el resultat és el primer
+//       node d'una còpia de la cadena que comença a m; u apunta a l'últim node de la
+//       còpia; a apunta a la còpia del node oact, o és nullptr si oact no és de la cadena.
+static node_llista* copia_node_llista(node_llista* m, node_llista* oact,
+                                      node_llista*& u, node_llista*& a) {
+    if (m == nullptr) {
+        u = nullptr;
+        a = nullptr;
+        return nullptr;
+    }
+    node_llista* n = new node_llista;
+    n->info = m->info;
+    n->ant = nullptr;
+    n->seg = copia_node_llista(m->seg, oact, u, a);
+    if (n->seg == nullptr) u = n;    // n és l'últim de la còpia
+    else n->seg->ant = n;            // el següent apunta enrere cap a n
+    if (m == oact) a = n;            // n és la còpia de l'actual
+    return n;
+}
+```
+
+Cada node nou rep el seu `seg` de la crida recursiva, i llavors li diu al següent que el seu `ant` és ell.
+El primer node de la còpia es queda amb `ant = nullptr`.
+`u` el posa el node que no té següent; `a`, el node que és còpia de `oact`.
+Si el punt d'interès de l'original era a la dreta de tot (`oact == nullptr`), cap node no és la seva còpia, i `a` es queda a `nullptr`: també a la dreta de tot.
+
+`esborra_node_llista` és igual que a la pila.
+Amb totes dues, la llista també té `l_buida`, que l'allibera i la deixa buida.
+Les tens totes al codi sencer, a sota.
+
+## La variant amb sentinella
+
+<Nota titol="Una llista sense casos especials">
+Els casos especials d'`afegir` i `eliminar` surten perquè als extrems hi ha punters que valen `nullptr`.
+Una altra manera de fer la llista els elimina: afegir un node **sentinella**, que no guarda cap element, i tancar la cadena en **cercle**.
+El sentinella va «abans del primer» i «després de l'últim», i fa de «dreta de tot» (`act == sent`).
+
+<DibuixEnllac elements={[null, 5, 8, 2]} doble circular variables={[{ nom: 'sent', a: 0 }, { nom: 'longitud', valor: 3 }]} peu="La llista [5, 8, 2] amb sentinella (el node discontinu) i en cercle." />
+
+Així, tots els nodes amb element tenen sempre un anterior i un següent, i `afegir` és només el cas del mig, sense cap `if`.
+El preu és un node de més per llista.
+Al chuletari hi ha una altra variant: dos sentinelles (`iteminf` i `itemsup`), un a cada extrem.
+</Nota>
+
+## Iteradors o punt d'interès?
+
+Comparat amb els iteradors de `list`, el punt d'interès té una restricció i un avantatge:
+
+- **Només n'hi ha un per llista.** Amb `list` podem tenir dos iteradors alhora a la mateixa llista; aquí, no.
+- **Està dins de la classe.** Les operacions per consultar-lo i moure'l són de la mateixa `Llista`, i no hi ha cap objecte a part que pugui quedar apuntant a un element esborrat.
+
+I un efecte que cal tenir present: com que moure el punt d'interès modifica la llista, una funció que la recorre no la pot rebre per referència constant.
+Si no volem que la llista de qui crida canviï (tampoc el punt d'interès), l'hem de passar per valor.
+
+## Tot junt
+
+La llista sencera:
+
+```cpp
+template <class T>
+class Llista {
+private:
+    struct node_llista {
+        T info;
+        node_llista* seg;
+        node_llista* ant;
+    };
+    int longitud;
+    node_llista* primer_node;
+    node_llista* ultim_node;
+    node_llista* act;
+    // Invariant: primer_node apunta a una cadena de longitud nodes, encadenada pels seg
+    //            fins a ultim_node (que té seg = nullptr) i pels ant al revés (el primer
+    //            té ant = nullptr); act és nullptr o apunta a un node d'aquesta cadena;
+    //            si longitud = 0, els tres punters són nullptr; cap node no és compartit
+    //            amb cap altra llista.
+
+    // Pre: cert.
+    // Post: si m és nullptr, el resultat, u i a són nullptr. Si no, el resultat és el primer
+    //       node d'una còpia de la cadena que comença a m; u apunta a l'últim node de la
+    //       còpia; a apunta a la còpia del node oact, o és nullptr si oact no és de la cadena.
+    static node_llista* copia_node_llista(node_llista* m, node_llista* oact,
+                                          node_llista*& u, node_llista*& a) {
+        if (m == nullptr) {
+            u = nullptr;
+            a = nullptr;
+            return nullptr;
+        }
+        node_llista* n = new node_llista;
+        n->info = m->info;
+        n->ant = nullptr;
+        n->seg = copia_node_llista(m->seg, oact, u, a);
+        if (n->seg == nullptr) u = n;
+        else n->seg->ant = n;
+        if (m == oact) a = n;
+        return n;
+    }
+
+    // Pre: cert. Post: s'han alliberat tots els nodes de la cadena que comença a m.
+    static void esborra_node_llista(node_llista* m) {
+        if (m != nullptr) {
+            esborra_node_llista(m->seg);
+            delete m;
+        }
+    }
+
+public:
+    // Pre: cert. Post: una llista buida.
+    Llista() {
+        longitud = 0;
+        primer_node = nullptr;
+        ultim_node = nullptr;
+        act = nullptr;
+    }
+
+    // Pre: cert. Post: una còpia d'original, amb el punt d'interès al mateix lloc.
+    Llista(const Llista& original) {
+        longitud = original.longitud;
+        primer_node = copia_node_llista(original.primer_node, original.act, ultim_node, act);
+    }
+
+    // Pre: cert. Post: el p.i. passa a ser una còpia d'original; el contingut anterior s'ha alliberat.
+    Llista& operator=(const Llista& original) {
+        if (this != &original) {
+            node_llista* ultim_aux;
+            node_llista* act_aux;
+            node_llista* primer_aux = copia_node_llista(original.primer_node, original.act,
+                                                        ultim_aux, act_aux);
+            esborra_node_llista(primer_node);
+            longitud = original.longitud;
+            primer_node = primer_aux;
+            ultim_node = ultim_aux;
+            act = act_aux;
+        }
+        return *this;
+    }
+
+    // Destructora: s'executa sola quan la llista deixa d'existir.
+    ~Llista() {
+        esborra_node_llista(primer_node);
+    }
+
+    // Pre: cert. Post: la llista és buida; el contingut anterior s'ha alliberat.
+    void l_buida() {
+        esborra_node_llista(primer_node);
+        longitud = 0;
+        primer_node = nullptr;
+        ultim_node = nullptr;
+        act = nullptr;
+    }
+
+    // Pre: cert.
+    // Post: x s'ha afegit a l'esquerra del punt d'interès; el punt d'interès no s'ha mogut.
+    void afegir(const T& x) {
+        node_llista* aux = new node_llista;
+        aux->info = x;
+        aux->seg = act;
+        if (longitud == 0) {
+            aux->ant = nullptr;
+            primer_node = aux;
+            ultim_node = aux;
+        }
+        else if (act == nullptr) {
+            aux->ant = ultim_node;
+            ultim_node->seg = aux;
+            ultim_node = aux;
+        }
+        else if (act == primer_node) {
+            aux->ant = nullptr;
+            act->ant = aux;
+            primer_node = aux;
+        }
+        else {
+            aux->ant = act->ant;
+            act->ant->seg = aux;
+            act->ant = aux;
+        }
+        ++longitud;
+    }
+
+    // Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+    // Post: s'ha tret l'element actual; el punt d'interès és sobre el que el seguia.
+    void eliminar() {
+        node_llista* aux = act;
+        if (longitud == 1) {
+            primer_node = nullptr;
+            ultim_node = nullptr;
+        }
+        else if (act == primer_node) {
+            primer_node = act->seg;
+            primer_node->ant = nullptr;
+        }
+        else if (act == ultim_node) {
+            ultim_node = act->ant;
+            ultim_node->seg = nullptr;
+        }
+        else {
+            act->ant->seg = act->seg;
+            act->seg->ant = act->ant;
+        }
+        act = act->seg;
+        delete aux;
+        --longitud;
+    }
+
+    // Pre: cert. Post: el punt d'interès és sobre el primer element
+    //      (o a la dreta de tot, si la llista és buida).
+    void inici() {
+        act = primer_node;
+    }
+
+    // Pre: cert. Post: el punt d'interès és a la dreta de tot.
+    void fi() {
+        act = nullptr;
+    }
+
+    // Pre: el punt d'interès no és a la dreta de tot.
+    // Post: el punt d'interès s'ha mogut una posició a la dreta.
+    void avanca() {
+        act = act->seg;
+    }
+
+    // Pre: el punt d'interès no és sobre el primer element.
+    // Post: el punt d'interès s'ha mogut una posició a l'esquerra.
+    void retrocedeix() {
+        if (act == nullptr) act = ultim_node;
+        else act = act->ant;
+    }
+
+    // Pre: cert. Post: retorna si la llista és buida.
+    bool es_buida() const {
+        return primer_node == nullptr;
+    }
+
+    // Pre: cert. Post: retorna el nombre d'elements.
+    int mida() const {
+        return longitud;
+    }
+
+    // Pre: cert. Post: retorna si el punt d'interès és a la dreta de tot.
+    bool dreta_de_tot() const {
+        return act == nullptr;
+    }
+
+    // Pre: cert. Post: retorna si el punt d'interès és sobre el primer element
+    //      (amb la llista buida, si és a la dreta de tot).
+    bool sobre_el_primer() const {
+        return act == primer_node;
+    }
+
+    // Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+    // Post: retorna l'element actual.
+    T actual() const {
+        return act->info;
+    }
+
+    // Pre: la llista no és buida i el punt d'interès no és a la dreta de tot.
+    // Post: l'element actual passa a ser x.
+    void modifica_actual(const T& x) {
+        act->info = x;
+    }
+};
+```
+
+## Errors habituals
+
+<Compte titol="Consultar o avançar a la dreta de tot">
+`actual()`, `modifica_actual(x)` i `avanca()` segueixen `act`. Si el punt d'interès és a la dreta de tot, `act` val `nullptr`, i el programa peta. En un recorregut, la condició del bucle és `not l.dreta_de_tot()`.
+</Compte>
+
+<Compte titol="Actualitzar els punters en l'ordre equivocat">
+A `afegir`, si canviem `act->ant` abans de fer servir l'antic `act->ant`, perdem el veí. A `eliminar`, si fem `delete` abans de llegir `act->seg`, ja no hi podem accedir. Dibuixa les fletxes abans i després.
+</Compte>
+
+<Compte titol="Oblidar els extrems">
+Si `afegir` o `eliminar` toquen el primer o l'últim element, cal actualitzar també `primer_node` o `ultim_node`. Comprova sempre les operacions amb la llista buida, amb un element i amb el punt d'interès a cada extrem.
+</Compte>

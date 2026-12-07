@@ -1,0 +1,235 @@
+---
+titol: "Reduccions i quin mecanisme triar"
+numero: 8
+resum: "Comprova que saps quantes sincronitzacions t'estalvia acumular en local, ordenar els mecanismes pel seu sobrecost, escriure una `reduction` i saber quan no es pot fer servir."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quantes atòmiques?" resposta="4">
+Un producte escalar de $N = 1000$ elements amb 4 threads, fet amb la reducció manual del capítol:
+
+```c
+int total_local = 0;
+for (int i = id*BS; i < (id+1)*BS; i++)
+    total_local += v[i] * w[i];
+#pragma omp atomic
+total += total_local;
+```
+
+Quantes operacions atòmiques es fan en total?
+
+<Explicacio valor="1000">
+Això és el que costaria amb un `atomic` a **cada iteració**.
+Aquí, on és l'`atomic`: dins del bucle o fora?
+</Explicacio>
+
+<Explicacio valor="250">
+250 són les iteracions de cada thread.
+Però cada thread, quantes vegades arriba a l'`atomic`?
+</Explicacio>
+
+<Explicacio valor="1">
+Cada thread fa la seva suma local i després la combina amb el total.
+Quants threads n'hi ha?
+</Explicacio>
+
+<Explicacio>
+L'`atomic` és fora del bucle. Quantes vegades l'executa cada thread?
+</Explicacio>
+
+<Justificacio>
+Cada thread suma les seves 250 iteracions en `total_local`, que és privada: aquí no cal cap sincronització.
+Només en acabar fa **un** `atomic` per afegir-ho a `total`.
+
+Amb 4 threads, **4** operacions atòmiques en lloc de 1000.
+</Justificacio>
+</Escriu>
+
+<Ordena titol="De més car a més barat">
+Ordena els mecanismes per protegir una suma compartida, del que té **més** sobrecost al que en té **menys**.
+
+<Peca>
+`critical`
+
+<Explicacio>
+És el més general: serialitza el bloc sencer, hi hagi conflicte o no.
+</Explicacio>
+</Peca>
+
+<Peca>
+`atomic` a cada iteració
+
+<Explicacio si="abans">
+Una operació atòmica és més lleugera que un `critical`: només fa indivisible una operació simple.
+</Explicacio>
+
+<Explicacio si="despres">
+És barat cada vegada, però es fa a **cada** iteració. Quantes vegades es sincronitza, comparat amb una reducció?
+</Explicacio>
+</Peca>
+
+<Peca>
+`reduction`
+
+<Explicacio>
+Cada thread acumula en una còpia privada i només es combina al final. Hi ha res que sincronitzi menys?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+De més car a més barat: `critical` (molt alt), `atomic` (mitjà) i `reduction` (baix).
+
+Els dos primers es paguen **cada vegada** que es toca la variable compartida. La reducció, manual o amb `reduction`, acumula en local i només combina **una vegada per thread**: per això escala molt millor.
+
+I els **locks**? A la taula del capítol van entre `critical` i `atomic`, però brillen quan els threads toquen recursos **diferents** (una taula hash, per exemple). Per a una sola suma compartida no aporten res: tots esperarien el mateix lock.
+</Justificacio>
+</Ordena>
+
+<Omple
+	titol="Quina clàusula falta?"
+	llenguatge="c"
+	codi={`#pragma omp taskloop ___
+for (int i = 0; i < N; i++)
+    total += v[i];
+
+#pragma omp taskloop ___
+for (int i = 0; i < N; i++)
+    m = max(m, v[i]);`}
+>
+Tots dos `taskloop` són dins d'un `single`.
+`total` i `m` són compartides.
+Completa'ls perquè el resultat sigui correcte i eficient.
+
+<Peca va="1">
+`reduction(+:total)`
+
+<Explicacio si="2">
+El segon bucle no suma: es queda amb el més gran.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`reduction(max:m)`
+
+<Explicacio si="1">
+El primer bucle suma, no busca el màxim.
+</Explicacio>
+</Peca>
+
+<Peca>
+`shared(total)`
+
+<Explicacio>
+`total` ja és compartida. Si totes les tasques hi sumen directament, què passa?
+</Explicacio>
+</Peca>
+
+<Peca>
+`firstprivate(m)`
+
+<Explicacio>
+Cada tasca buscaria el màxim en la seva còpia, i la còpia es perd en acabar.
+`m` no canviaria mai.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Amb `reduction(op:var)`, OpenMP dona a cada tasca una **còpia privada** de la variable, i en acabar les **combina** amb l'operador: `+` per a la suma i `max` per al màxim.
+
+No hi ha data race i no cal cap `atomic`.
+</Justificacio>
+</Omple>
+
+<Tria titol="Aquest no es pot reduir">
+Quin d'aquests bucles **no** es pot paral·lelitzar amb una reducció?
+
+<Opcio bona>
+`for (i = 1; i < N; i++) v[i] = v[i-1] + w[i];`
+</Opcio>
+
+<Opcio>
+`for (i = 0; i < N; i++) s = s + v[i];`
+
+<Explicacio>
+És la suma de tota la vida: les iteracions són independents i `+` es pot fer en qualsevol ordre.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`for (i = 0; i < N; i++) p = p * v[i];`
+
+<Explicacio>
+`*` també és associativa i commutativa, i és un operador de `reduction`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`for (i = 0; i < N; i++) m = max(m, v[i]);`
+
+<Explicacio>
+`max` és un dels operadors de `reduction`: cada thread troba el seu màxim i després es combinen.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Una reducció acumula resultats parcials i els combina al final, en qualsevol ordre. Només funciona si les iteracions són **independents** i l'operació és associativa i commutativa.
+
+A `v[i] = v[i-1] + w[i]`, cada iteració necessita el resultat de l'anterior. No es pot partir en trossos que es fan alhora.
+</Justificacio>
+</Tria>
+
+<Tria titol="Reduccions amb task">
+Les tasques les crees tu, amb `task` (no amb `taskloop`), i totes sumen a `total`.
+
+```c
+#pragma omp taskgroup ___
+{
+    for (int t = 0; t < NT; t++) {
+        #pragma omp task ___
+        total += feina(t);
+    }
+}
+```
+
+Què hi ha d'anar als dos forats?
+
+<Opcio bona>
+`task_reduction(+:total)` al `taskgroup` i `in_reduction(+:total)` a cada `task`.
+</Opcio>
+
+<Opcio>
+`reduction(+:total)` a cada `task`.
+
+<Explicacio>
+Cada tasca té la seva clàusula, però qui sap quines tasques s'han de combinar entre elles, i quan?
+Amb `task` sola, la reducció es declara en dos llocs.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Res al `taskgroup` i `atomic` dins de cada `task`.
+
+<Explicacio>
+Seria correcte, però no és una reducció: fa una sincronització per tasca.
+I la pregunta demana les clàusules de reducció.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`in_reduction(+:total)` al `taskgroup` i `task_reduction(+:total)` a cada `task`.
+
+<Explicacio>
+Hi són les dues, però al revés.
+Quina diu «aquí comença la reducció» i quina diu «jo hi participo»?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `taskloop`, n'hi ha prou amb `reduction`. Amb tasques creades a mà, la reducció es declara en dos llocs:
+
+- `task_reduction(+:total)` al **`taskgroup`**: hi ha una reducció de `total`, i es combina en acabar el grup.
+- `in_reduction(+:total)` a **cada `task`** que hi participa.
+</Justificacio>
+</Tria>

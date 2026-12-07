@@ -1,0 +1,66 @@
+% Figures/Planificador-P3.tex
+\begin{tikzpicture}[
+  font=\small,
+  x=0.55cm, y=0.9cm,
+  box/.style={draw, rounded corners, minimum height=6mm, inner sep=1pt},
+  ghost/.style={draw, rounded corners, dashed, minimum height=6mm, inner sep=1pt},
+  lab/.style={anchor=east},
+  move/.style={->, thick, >=Stealth}
+]
+\def\Tmax{12}
+\def\rowh{0.55}
+\def\yPzero{0.2}
+\def\yPone{-1.0}
+\def\yPtwo{-2.2}
+
+% Eix temps + graella
+\draw[->] (0,0.65) -- (\Tmax+0.7,0.65);
+\foreach \t in {0,1,...,\Tmax} {
+  \draw (\t,0.70) -- (\t,0.80);
+  \node[anchor=north] at (\t,1.28) {\scriptsize \t};
+  \draw[black!15] (\t,0.65) -- (\t,-2.75);
+}
+
+% Etiquetes CPUs
+\node[lab] at (-0.2,\yPzero-\rowh/2) {P0};
+\node[lab] at (-0.2,\yPone -\rowh/2) {P1};
+\node[lab] at (-0.2,\yPtwo -\rowh/2) {P2};
+
+% Helper: (y, start, end, label, color)
+\newcommand{\taskrect}[5]{% y, start, end, label, color
+  \coordinate (s) at (#2,#1);
+  \coordinate (e) at (#3,#1-\rowh);
+  \draw[draw=black, fill=#5] (s) rectangle (e);
+  \node at ($(s)!0.5!(e)$) {\scriptsize #4};
+}
+% Helper "ghost" (dashed)
+\newcommand{\taskghost}[5]{% y, start, end, label, color
+  \coordinate (s) at (#2,#1);
+  \coordinate (e) at (#3,#1-\rowh);
+  \draw[ghost, draw=red, line width=0.8pt, sharp corners, fill=#5] (s) rectangle (e);
+  \node at ($(s)!0.5!(e)$) {\scriptsize #4};
+}
+
+% Tasques
+\taskrect{\yPzero}{0}{4}{A}{blue!25}
+\taskrect{\yPzero}{4}{10}{D}{cyan!25}
+\taskrect{\yPzero}{10}{11}{E}{red!25}
+
+\taskrect{\yPone}{4}{7}{B}{green!10}
+
+% C original a P2
+\taskrect{\yPtwo}{4}{7}{C}{orange!10}
+
+% C "moguda" a P1 (ghost)
+\taskghost{\yPone}{7}{10}{C$_2$}{orange!10}
+
+% Fletxa vermella indicant el trasllat C -> C2 (amb fletxa cap amunt al final)
+\draw[move, ->, red]
+  ($(7,\yPtwo-0.28)$) .. controls +(1.5,0) ..
+  ($(8.5,\yPone-0.56)$);
+
+
+% Contorn (opcional)
+\draw[black!40] (0,0.65) rectangle (\Tmax,-2.75);
+
+\end{tikzpicture}

@@ -1,0 +1,335 @@
+---
+titol: "Esquemes de recorregut i de cerca"
+numero: 3
+resum: "Els dos esquemes que resolen la majoria de problemes iteratius sobre seqüències: el recorregut, que tracta tots els elements, i la cerca, que s'atura quan troba el que busca. Amb els seus invariants, sobre vectors, llistes i l'entrada, i la cerca dicotòmica."
+estat: esborrany
+interactius:
+  - invariant
+autors:
+  - roger-bitlloch
+---
+
+## Per què esquemes?
+
+Si mires els bucles dels capítols anteriors, gairebé tots s'assemblen. Uns miren **tots** els elements d'una seqüència (sumar, comptar, trobar el màxim). Uns altres en busquen **un** que compleixi alguna cosa i s'aturen quan el troben (el primer negatiu, si hi ha un múltiple de 3…).
+
+Són els dos **esquemes** bàsics: **recorregut** i **cerca**. Si identifiques quin et cal, ja tens la forma del bucle i la forma de l'invariant; només cal omplir els detalls. Ja els vas veure amb [llistes](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes); aquí els formalitzem amb invariants i els apliquem a qualsevol seqüència.
+
+## Seqüències
+
+Una **seqüència** és qualsevol cosa que es pot mirar element a element, en ordre. N'hi ha de tres tipus, i a cadascuna «on sóc» i «avançar» s'escriuen diferent:
+
+| Seqüència | On sóc | Primer element | Avançar | S'ha acabat? |
+|---|---|---|---|---|
+| Vector `v` | un índex `i` | `i = 0` | `++i` | `i == v.size()` |
+| Llista `l` | un iterador `it` | `it = l.begin()` | `++it` | `it == l.end()` |
+| Entrada | l'últim valor llegit `x` | `cin >> x` | `cin >> x` | `x` és la marca final (o no es pot llegir) |
+
+Els esquemes són els mateixos per a totes tres. Els escrivim amb vectors i després en veurem les altres versions. A l'esquema, $n$ és `v.size()`.
+
+## L'esquema de recorregut
+
+Quan s'han de **tractar tots** els elements:
+
+```cpp
+inicialitzar el resultat per a una seqüència buida
+int i = 0;
+// Inv: 0 <= i <= n, el resultat és el de v[0..i-1]
+while (i < n) {
+    tractar v[i]: incorporar-lo al resultat
+    ++i;
+}
+// el resultat és el de v[0..n-1], tota la seqüència
+```
+
+<DibuixVector elements={['', '', '', '', '', '']} indexs={false} marques={{ i: 3 }} trams={[{ de: 0, fins: 3, text: 'tractat', ressalta: true }, { de: 3, fins: 6, text: 'per tractar' }]} alt="Un vector amb l'índex i a la posició 3: les posicions 0 a 2 ja estan tractades i de la 3 al final queden per tractar." peu="L'invariant d'un recorregut: tot el que hi ha a l'esquerra de i ja està tractat i el resultat ho reflecteix." />
+
+La justificació sempre té la mateixa forma: les inicialitzacions donen el resultat per al tros buit; el cos incorpora `v[i]` i avança; en sortir, `i = n` i el resultat és el de tot. La fita és `n - i`.
+
+```cpp
+// Pre: v no és buit. Post: retorna la mitjana de v.
+double mitjana(const vector<double>& v) {
+    double s = 0;
+    int i = 0;
+    // Inv: 0 <= i <= v.size(), s = suma de v[0..i-1]
+    while (i < int(v.size())) {
+        s += v[i];
+        ++i;
+    }
+    return s / v.size();
+}
+```
+
+Alguns recorreguts tenen un **tractament final** (aquí, dividir per la mida) i alguns comencen amb el primer element ja tractat, quan el resultat d'una seqüència buida no té sentit (com el [màxim](/pro2/disseny-iteratiu/invariants)).
+
+## L'esquema de cerca
+
+Quan es busca **el primer** element que compleix una propietat $P$, i quan es troba ja no cal continuar:
+
+```cpp
+int i = 0;
+bool trobat = false;
+// Inv: 0 <= i <= n, cap element de v[0..i-1] compleix P;
+//      si trobat, i < n i v[i] compleix P
+while (i < n and not trobat) {
+    if (P(v[i])) trobat = true;
+    else ++i;
+}
+// si trobat, v[i] és el primer que compleix P; si no, cap no la compleix
+```
+
+<DibuixVector elements={['', '', '', '', '', '']} indexs={false} marques={{ i: 3 }} trams={[{ de: 0, fins: 3, text: 'cap compleix P' }, { de: 3, fins: 4, text: 'P?', ressalta: true }]} alt="Un vector amb l'índex i a la posició 3: cap de les posicions 0 a 2 compleix la propietat P, i ara es mira la posició 3." peu="L'invariant d'una cerca: cap dels de l'esquerra de i compleix la propietat. Quan v[i] la compleix, ens aturem sense avançar." />
+
+Les dues coses que la distingeixen d'un recorregut:
+
+- **Dues maneres de sortir**: perquè l'hem trobat (`trobat`) o perquè s'ha acabat la seqüència (`i == n`). La justificació les ha de tractar totes dues.
+- **No s'avança quan es troba**: així `i` queda apuntant a l'element trobat.
+
+La cerca del [capítol de llistes](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes) posava la propietat directament a la condició: `while (it != l.end() and not P(*it)) ++it;`. És equivalent i més curta, però fa servir que l'`and` s'atura quan la primera part és falsa (si no, avaluaria `*it` amb `it == end()`). Amb la variable `trobat` no cal suposar-ho, i per això és la forma que fan servir els apunts de l'assignatura per justificar.
+
+### Cerques amb llistes i amb l'entrada
+
+Amb una llista, l'índex es canvia per un iterador:
+
+```cpp
+// Pre: k != 0. Post: retorna si algun element de l és múltiple de k.
+bool hi_ha_multiple(const list<int>& l, int k) {
+    list<int>::const_iterator it = l.begin();
+    bool trobat = false;
+    // Inv: cap element anterior a it és múltiple de k;
+    //      si trobat, it != end() i *it és múltiple de k
+    while (it != l.end() and not trobat) {
+        if (*it % k == 0) trobat = true;
+        else ++it;
+    }
+    return trobat;
+}
+```
+
+Amb l'entrada, «on sóc» és l'últim valor llegit, i la seqüència acaba amb una **marca** (un valor especial que no forma part de les dades, com un 0) o quan ja no es pot llegir més. L'esquema de recorregut queda així:
+
+```cpp
+cin >> x;
+// Inv: x és l'últim valor llegit (encara no tractat);
+//      el resultat és el dels valors llegits abans de x
+// Fita: quants valors queden per llegir fins a la marca
+while (x != MARCA) {
+    tractar x
+    cin >> x;
+}
+```
+
+Fixa't que la primera lectura es fa **abans** del bucle (és el «primer element») i l'última lectura de cada volta és l'«avançar». La fita és el nombre de valors que queden fins a la marca: cada `cin >> x` en gasta un. La Pre ha de garantir que la marca hi és.
+
+## La cerca dicotòmica
+
+Si la seqüència és un vector **ordenat**, es pot buscar molt més de pressa. Mires l'element del mig: si és més petit que el que busques, ja saps que no és a la meitat esquerra; si és més gran, no és a la dreta. Cada pas descarta la meitat del que queda.
+
+```cpp
+// Pre: v està ordenat de petit a gran.
+// Post: retorna una posició de v on hi ha x, o -1 si x no hi és.
+int dicotomica(const vector<int>& v, int x) {
+    int esq = 0;
+    int dre = int(v.size()) - 1;
+    int pos = -1;
+    // Inv: 0 <= esq <= dre + 1 <= v.size(), si x és a v, és a v[esq..dre];
+    //      si pos != -1, v[pos] = x
+    // Fita: dre - esq + 1, o 0 si pos != -1
+    while (esq <= dre and pos == -1) {
+        int mig = (esq + dre) / 2;
+        if (v[mig] < x) esq = mig + 1;
+        else if (v[mig] > x) dre = mig - 1;
+        else pos = mig;
+    }
+    return pos;
+}
+```
+
+<DibuixVector miniatura elements={[1, 3, 4, 7, 9, 12, 15]} marques={{ esq: 4, mig: 5, dre: 6 }} trams={[{ de: 0, fins: 4, text: 'descartat: < 9' }, { de: 4, fins: 7, text: 'x hi pot ser', ressalta: true }]} peu="Buscant el 9. Primer pas: el del mig (el 7) és més petit, i esq passa a 4. Segon pas: el del mig és el 12, més gran, i dre passarà a 4. Tercer pas: el 9." />
+
+La justificació, resumida:
+
+- **Inicialitzacions.** `esq = 0` i `dre = n - 1`: tot el vector, i $0 \le 0 \le n \le n$. Si `x` hi és, és a $v[0..n-1]$. Amb el vector buit, `dre = -1`: el tros és buit, el bucle no fa cap volta i es retorna $-1$.
+- **Cos.** Amb `esq <= dre`, `mig` és entre tots dos i és una posició vàlida. Si $v[mig] < x$, com que el vector està ordenat, tots els de $v[esq..mig]$ són $< x$: si `x` hi és, és a $v[mig+1..dre]$. Simètric si és més gran. Si és igual, l'hem trobat. En tots dos casos es manté $esq \le dre + 1$: `mig + 1 <= dre + 1` i `(mig - 1) + 1 = mig >= esq`.
+- **Sortida.** O bé `pos != -1` (trobat), o bé `esq > dre`: el tros on podria ser és buit, i per l'invariant `x` no hi és.
+- **Acabament.** Per l'invariant, `dre - esq + 1 >= 0`. Si no el trobem, disminueix com a mínim 1 (de fet, es divideix per 2). Si el trobem, la fita passa a 0.
+
+**Cost**: cada volta divideix el tros per 2. Amb $n$ elements, com a molt $\lfloor \log_2 n \rfloor + 1$ voltes: $\Theta(\log n)$ ($\Theta(\log n)$ vol dir que el temps creix com $\log n$. Ho veuràs amb calma a [cost d'algorismes](/pro2/eficiencia/cost-d-algorismes)). Amb un milió d'elements, 20 voltes; una cerca normal en podria fer un milió.
+
+<Compte titol="Els detalls de la dicotòmica">
+És un dels algorismes on és més fàcil equivocar-se en un +1. Les errades típiques: `esq = mig` en lloc de `mig + 1` (bucle infinit quan `esq = dre - 1`), `while (esq < dre)` quan el tros és `[esq..dre]` (no es mira l'últim element), o que `dre` comenci a `n` amb aquesta versió (accés fora del vector). L'invariant et diu quina és la versió correcta: si dius que el tros és `v[esq..dre]`, amb tots dos inclosos, tot ha de ser coherent amb això.
+</Compte>
+
+## Com triar l'esquema
+
+- Has de mirar **tots** els elements per saber la resposta? → **Recorregut**. (Sumar, comptar, el màxim, escriure-ho tot.)
+- La resposta pot quedar decidida **abans** del final? → **Cerca**. (Si n'hi ha algun que…, el primer que…, tots compleixen…?) «Tots compleixen $P$» és una cerca d'un element que **no** la compleix.
+- La seqüència és un vector **ordenat** i busques un valor? → **Cerca dicotòmica**.
+
+Una cerca que per error es fa com un recorregut és correcta però lenta (continua quan ja sap la resposta). Un recorregut que es fa com una cerca, en canvi, pot ser incorrecte: s'atura abans de mirar-ho tot.
+
+## Errors habituals
+
+<Compte titol="Recórrer quan cal cercar">
+```cpp
+bool hi_es = false;
+for (int i = 0; i < n; ++i) if (v[i] == x) hi_es = true;
+```
+Funciona, però continua mirant el vector sencer encara que trobi `x` a la primera posició. En una cerca, la condició del bucle ha d'incloure «encara no l'he trobat».
+</Compte>
+
+<Compte titol="Avançar quan es troba">
+Si el cos de la cerca fa `++i` també quan troba l'element, en sortir `i` apunta al següent, i l'invariant («si trobat, $v[i]$ compleix $P$») no es compleix.
+</Compte>
+
+<Compte titol="Oblidar el primer element de l'entrada">
+En un recorregut de l'entrada, la primera lectura va **abans** del bucle. Si la poses dins, la condició mira un valor que encara no has llegit, o tractes la marca final com si fos una dada.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Recorregut o cerca?">
+Digues quin esquema faries servir per a cada problema:
+
+1. Saber si un vector està ordenat de petit a gran.
+2. Calcular la nota mitjana d'una llista de notes.
+3. Saber en quina posició d'un vector ordenat hi ha el 42.
+4. Comptar quantes paraules d'un text comencen per vocal.
+5. Saber si totes les notes d'una llista són aprovats.
+6. Trobar l'última posició d'un vector on hi ha un zero.
+
+<Solucio>
+1. **Cerca**: busques una posició $i$ amb $v[i] > v[i+1]$. Si la trobes, no està ordenat i ja pots parar.
+2. **Recorregut**: per a la mitjana cal sumar-les totes.
+3. **Cerca dicotòmica**: el vector està ordenat.
+4. **Recorregut**: cal mirar totes les paraules per comptar-les.
+5. **Cerca**: d'una nota **suspesa**. «Totes compleixen $P$» és el mateix que «no n'hi ha cap que no la compleixi».
+6. **Cerca**, però **des del final**: recorrent el vector de dreta a esquerra, el primer zero que trobes és l'últim. Si ho fessis d'esquerra a dreta, hauries de mirar-ho tot (un recorregut que es va quedant l'últim zero vist).
+</Solucio>
+</Exercici>
+
+<Exercici titol="Dos consecutius iguals">
+Escriu una funció que digui si un vector té dos elements consecutius iguals, amb l'esquema de cerca i el seu invariant. Amb $[1, 2, 2, 3]$, sí; amb $[1, 2, 3]$, no.
+
+<Solucio>
+Cerquem una posició $i$ amb $v[i-1] = v[i]$. L'índex comença a 1, perquè cada posició es compara amb l'anterior.
+
+```cpp
+// Pre: cert. Post: retorna si v té dos elements consecutius iguals.
+bool consecutius_iguals(const vector<int>& v) {
+    int i = 1;
+    bool trobat = false;
+    // Inv: 1 <= i <= max(1, v.size()), cap j amb 1 <= j < i té v[j-1] = v[j];
+    //      si trobat, v[i-1] = v[i]
+    while (i < int(v.size()) and not trobat) {
+        if (v[i - 1] == v[i]) trobat = true;
+        else ++i;
+    }
+    return trobat;
+}
+```
+
+El límit de l'invariant té un detall: amb un vector **buit**, `i = 1` però `v.size() = 0`. Per això escrivim `max(1, v.size())`. En aquest cas la condició és falsa des del principi i es retorna fals, que és correcte.
+</Solucio>
+</Exercici>
+
+<Exercici titol="El primer que supera els anteriors">
+Escriu una funció que retorni la posició del primer element d'un vector que és **més gran que la suma de tots els anteriors** (el primer es compara amb 0), o $-1$ si no n'hi ha cap. Amb $[0, 0, 1, 1, 5]$, retorna 2. Fes servir un sol bucle i escriu-ne l'invariant.
+
+<Solucio>
+És una cerca, però mentre busquem hem d'anar acumulant la suma del que hem passat: una **cerca amb un recorregut a dins**.
+
+```cpp
+// Pre: v no és buit.
+// Post: retorna la posició del primer element més gran que la suma de tots els anteriors,
+//       o -1 si no n'hi ha cap.
+int mes_gran_que_anteriors(const vector<int>& v) {
+    int s = 0;
+    int i = 0;
+    bool trobat = false;
+    // Inv: 0 <= i <= v.size(), s = suma de v[0..i-1],
+    //      cap j < i té v[j] > suma de v[0..j-1]; si trobat, v[i] > s
+    while (i < int(v.size()) and not trobat) {
+        if (v[i] > s) trobat = true;
+        else {
+            s += v[i];
+            ++i;
+        }
+    }
+    int r = -1;
+    if (trobat) r = i;
+    return r;
+}
+```
+
+Fixa't que `s += v[i]` va **dins de l'`else`**: si el trobem, no l'afegim a la suma (no avancem, i l'invariant diu que `s` és la suma de $v[0..i-1]$). Calcular la suma dels anteriors des de zero per a cada element seria $\Theta(n^2)$; acumulant-la, $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="La primera posició no més petita">
+En un vector ordenat amb repetits, vols la **primera** posició $i$ tal que $v[i] \ge x$ (o $n$ si totes són més petites). Per exemple, amb $[2, 2, 2]$ i $x = 2$, la 0. Escriu-la amb una cerca dicotòmica i aquest invariant:
+
+```cpp
+// Inv: 0 <= esq <= dre <= v.size(), tots els de v[0..esq-1] són < x,
+//      tots els de v[dre..n-1] són >= x
+```
+
+<Solucio>
+L'invariant parteix el vector en tres trossos: a l'esquerra d'`esq`, segur que són $< x$; de `dre` endavant, segur que són $\ge x$; enmig, no ho sabem. Quan el tros del mig és buit (`esq == dre`), la resposta és `esq`.
+
+```cpp
+// Pre: v està ordenat de petit a gran.
+// Post: retorna la primera posició i tal que v[i] >= x, o v.size() si no n'hi ha cap.
+int primer_no_menor(const vector<int>& v, int x) {
+    int esq = 0;
+    int dre = v.size();
+    // Inv: 0 <= esq <= dre <= v.size(), v[0..esq-1] < x, v[dre..] >= x
+    // Fita: dre - esq
+    while (esq < dre) {
+        int mig = (esq + dre) / 2;
+        if (v[mig] < x) esq = mig + 1;
+        else dre = mig;
+    }
+    return esq;
+}
+```
+
+- **Inicialitzacions**: tots dos trossos dels extrems són buits, l'invariant es compleix.
+- **Cos**: amb `esq < dre`, $esq \le mig < dre$, i `v[mig]` és vàlid. Si $v[mig] < x$, tot $v[0..mig]$ és $< x$ (ordenat): `esq = mig + 1`. Si no, $v[mig] \ge x$ i tot $v[mig..]$ també: `dre = mig`.
+- **Sortida**: `esq == dre`, i tot el que hi ha abans és $< x$ i tot el que hi ha a partir d'allà és $\ge x$.
+- **Acabament**: `dre - esq` disminueix sempre, perquè `mig < dre` i `mig + 1 > esq`.
+
+Aquí `dre` comença a `n` (no a `n - 1`) i la condició és `<` (no `<=`), perquè el tros desconegut és $v[esq..dre-1]$. És el que fa `lower_bound` de la STL.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Una seqüència de l'entrada">
+Llegeixes enters fins a un 0 (que no compta). Escriu el fragment de codi que n'escrigui la mitjana i la llargada del **tram creixent més llarg** (elements seguits, cadascun més gran que l'anterior). Amb `3 5 2 4 6 8 1 9 0`: mitjana 4.75 i tram més llarg 4 (2, 4, 6, 8).
+
+<Solucio>
+Un recorregut de l'entrada amb diverses variables d'estat: la quantitat i la suma (per a la mitjana), l'anterior valor, la llargada del tram actual i la del més llarg.
+
+```cpp
+int x;
+cin >> x;
+int n = 0, s = 0;
+int llarg = 0, actual = 0, anterior = 0;
+// Inv: n i s són la quantitat i la suma dels nombres llegits abans de x;
+//      actual és la llargada del tram creixent que acaba a l'anterior, i llarg la del més llarg
+while (x != 0) {
+    ++n;
+    s += x;
+    if (actual > 0 and x > anterior) ++actual;
+    else actual = 1;
+    if (actual > llarg) llarg = actual;
+    anterior = x;
+    cin >> x;
+}
+if (n > 0) cout << double(s) / n << ' ' << llarg << endl;
+```
+
+- `actual > 0` vol dir «ja hi ha un anterior»: el primer nombre sempre comença un tram nou de llargada 1.
+- El tram creixent més llarg es pot acabar enmig de la seqüència, així que `llarg` s'actualitza a **cada** volta, no només quan es trenca un tram.
+- Si el primer valor ja és 0, no hi ha cap dada: no s'escriu res (dividir per $n = 0$ seria un error).
+</Solucio>
+</Exercici>

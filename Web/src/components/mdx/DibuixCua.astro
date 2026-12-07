@@ -1,0 +1,115 @@
+---
+// <DibuixCua elements={[4, 2, 9]} nom="c" />: una cua, d'esquerra (el primer, front) a dreta (l'últim, back).
+// Diverses cues, una a sota de l'altra: <DibuixCua cues={[{ nom: 'abans', elements: [4, 2] }, { nom: 'després', elements: [2] }]} />
+// ressalta: posicions (des del davant, començant per 0) que es pinten de corall.
+// Darrere de l'últim hi ha el final, una caixa discontínua: és a la memòria encara que no tingui dada (fi={false} per treure'l).
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Cua {
+	elements: Valor[];
+	nom?: string;
+	ressalta?: number[];
+}
+interface Props extends Partial<Cua> {
+	cues?: Cua[];
+	/** Dibuixa les fletxes «surt» i «entra» (per defecte, sí) */
+	fletxes?: boolean;
+	/** Llargada mínima, en elements (perquè totes les cues d'un <PasAPas> facin el mateix) */
+	capacitat?: number;
+	/** Dibuixa el final, una caixa discontínua darrere de l'últim (per defecte, sí) */
+	fi?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+}
+const { cues: llista, elements, nom, ressalta, fletxes = true, capacitat = 0, fi: ambFi = true, peu, alt, miniatura } = Astro.props;
+const cues: Cua[] = llista ?? [{ elements: elements ?? [], nom, ressalta }];
+
+const W = ampladaCaixa(cues.flatMap((c) => c.elements.map(text)), 40);
+const H = 34;
+const M = 5;
+const ESQ = fletxes ? 56 : 4;
+const DRE = fletxes ? 60 : 4;
+const maxN = Math.max(2, capacitat + (ambFi ? 1 : 0), ...cues.map((c) => c.elements.length + (ambFi ? 1 : 0)));
+const ampladaInterior = maxN * (W + M) + M;
+const ampladaTotal = ESQ + ampladaInterior + DRE;
+const ALT_NOM = cues.some((c) => c.nom) ? 20 : 0;
+const fila = ALT_NOM + H + 2 * M + (fletxes ? 30 : 14);
+const alcadaTotal = cues.length * fila;
+const id = nouId('cua');
+
+const descripcio =
+	alt ??
+	cues
+		.map(
+			(c) =>
+				`${c.nom ? `${c.nom}: ` : ''}${c.elements.length ? `cua amb ${enumera(c.elements.map(text))}; el primer (front) és ${text(c.elements[0])} i l'últim (back) és ${text(c.elements[c.elements.length - 1])}` : 'cua buida'}`,
+		)
+		.join('. ');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			cues.map((c, k) => {
+				const y0 = k * fila + ALT_NOM;
+				const yc = y0 + M + H / 2;
+				const fi = ESQ + ampladaInterior;
+				return (
+					<g>
+						{c.nom && (
+							<text class="f-etiqueta-forta f-inici" x={ESQ} y={y0 - 8}>
+								{c.nom}
+							</text>
+						)}
+						<line class="f-linia" x1={ESQ} y1={y0} x2={fi} y2={y0} />
+						<line class="f-linia" x1={ESQ} y1={y0 + H + 2 * M} x2={fi} y2={y0 + H + 2 * M} />
+						{ambFi && <rect class="f-buit" x={ESQ + M + c.elements.length * (W + M)} y={y0 + M} width={W} height={H} />}
+						{c.elements.length === 0 && (
+							<text class="f-etiqueta" x={ESQ + ampladaInterior / 2} y={yc}>
+								buida
+							</text>
+						)}
+						{c.elements.map((e, i) => {
+							const x = ESQ + M + i * (W + M);
+							const r = c.ressalta?.includes(i);
+							return (
+								<g>
+									<rect class={r ? 'f-ressalt' : 'f-caixa'} x={x} y={y0 + M} width={W} height={H} />
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={x + W / 2} y={yc}>
+										{text(e)}
+									</text>
+								</g>
+							);
+						})}
+						{fletxes && (
+							<g>
+								<line class="f-linia" x1={ESQ - 4} y1={yc} x2={8} y2={yc} marker-end={`url(#${id})`} />
+								<text class="f-etiqueta" x={ESQ / 2 + 2} y={yc + 16}>
+									surt
+								</text>
+								{c.elements.length > 0 && (
+									<text class="f-etiqueta-forta" x={ESQ + M + W / 2} y={y0 + H + 2 * M + 13}>
+										front
+									</text>
+								)}
+								{c.elements.length > 1 && (
+									<text class="f-etiqueta-forta" x={ESQ + M + (c.elements.length - 1) * (W + M) + W / 2} y={y0 + H + 2 * M + 13}>
+										back
+									</text>
+								)}
+								<line class="f-linia" x1={ampladaTotal - 6} y1={yc} x2={fi + 4} y2={yc} marker-end={`url(#${id})`} />
+								<text class="f-etiqueta" x={fi + DRE / 2} y={yc + 16}>
+									entra
+								</text>
+							</g>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

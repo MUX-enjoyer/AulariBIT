@@ -1,0 +1,67 @@
+---
+// «Tens un dubte de PAR?»: una franja ampla a sobre dels temes que porta al Fòrum, amb els dubtes
+// d'aquesta assignatura ja filtrats (/forum?a=<slug>&t=dubte) o amb el formulari obert per preguntar.
+import Icona from './Icona.astro';
+import type { AssignaturaAmbTemes } from '../lib/contingut';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+}
+
+const { a } = Astro.props;
+const dubtes = `/forum?a=${a.slug}&t=dubte`;
+const pregunta = `/forum?tipus=dubte&assignatura=${a.slug}`;
+---
+
+<div class="franja targeta tallat">
+	<span class="icona-franja"><Icona nom="dubte" /></span>
+	<p class="text-franja">
+		<strong>Tens un dubte de {a.sigla}?</strong>
+		<span class="suau">Mira què han preguntat els altres o pregunta-ho tu al Fòrum.</span>
+	</p>
+	<div class="botons-franja">
+		<a class="boto boto-secundari" href={dubtes}>Mira els dubtes <Icona nom="fletxaDreta" /></a>
+		<a class="boto" href={pregunta}>Pregunta <Icona nom="fletxaDreta" /></a>
+	</div>
+</div>
+
+<style>
+	.franja {
+		display: flex;
+		align-items: center;
+		gap: 1rem 1.25rem;
+		margin: 0 0 2rem;
+		padding: 1rem 1.5rem;
+	}
+	.icona-franja {
+		display: flex;
+		color: var(--tinta);
+	}
+	.icona-franja :global(.icona) {
+		width: 2.25rem;
+		height: 2.25rem;
+		stroke-width: 1.5;
+	}
+	.text-franja {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		flex: 1 1 auto;
+		margin: 0;
+	}
+	.botons-franja {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	/* Al mòbil, sense la icona: el text i, a sota, els botons */
+	@media (max-width: 40rem) {
+		.franja {
+			flex-wrap: wrap;
+			padding: 1rem 1.25rem;
+		}
+		.icona-franja {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,461 @@
+---
+titol: "Piles enllaçades"
+numero: 6
+resum: "Comprova que saps moure el cim d'una pila sense perdre cap node, per què l'assignació copia abans d'alliberar, i com es giren les fletxes d'una cadena."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Omple
+	titol="Completa el pop"
+	codi={`void pop() {
+    node_pila* aux = ___;
+    cim = ___;
+    delete ___;
+    --mida;
+}`}
+>
+Completa el `pop` de la `stack` enllaçada.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`cim`
+
+<Explicacio si="2">
+`cim = cim` no mou res: la pila quedaria igual, i el `delete` de després destruiria un node que encara hi és.
+</Explicacio>
+
+<Explicacio si="3">
+Quan s'arriba al `delete`, `cim` ja ha canviat de node.
+Quin node destruiria `delete cim`? I quin es quedaria sense cap punter?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`cim->seg`
+
+<Explicacio si="1">
+`aux` ha de guardar el node que acabarà alliberat.
+Quin node treu un `pop`: el del cim o el de sota?
+</Explicacio>
+
+<Explicacio si="3">
+Quan s'arriba al `delete`, `cim` ja ha canviat.
+Quin node és ara `cim->seg`? Encara és a la pila?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`aux`
+
+<Explicacio si="1">
+`node_pila* aux = aux` no guarda res: en aquesta línia, `aux` encara no val res.
+</Explicacio>
+
+<Explicacio si="2">
+Si `aux` és el cim vell, `cim = aux` deixa `cim` on era, i el `delete` de després destruiria un node que encara és a la pila.
+Desempilar vol dir que `cim` passi a un altre node: a quin?
+</Explicacio>
+</Peca>
+
+<Peca>
+`cim`
+
+<Explicacio si="2">
+`cim = cim` no mou res: la pila quedaria igual, i el `delete` de després destruiria un node que encara hi és.
+</Explicacio>
+
+<Explicacio si="3">
+Quan s'arriba al `delete`, `cim` ja ha canviat de node.
+Quin node destruiria `delete cim`? I quin es quedaria sense cap punter?
+</Explicacio>
+</Peca>
+
+<Peca>
+`nullptr`
+
+<Explicacio>
+`nullptr` no és cap node.
+`cim = nullptr` buidaria la pila sencera (i els nodes de sota es quedarien sense punter), i `delete nullptr` no allibera res.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Primer es guarda el cim, després s'avança `cim` i, al final, s'allibera el que s'ha guardat.
+
+<PasAPas
+	titol="pop()"
+	codi={`node_pila* aux = cim;
+cim = cim->seg;
+delete aux;
+--mida;`}
+>
+	<Pas linia="1" text="`aux` guarda el node del cim, l'1.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 1, y: 0 }, { nom: 'aux', x: 1, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'aux', a: 'n1' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="2" text="`cim` avança al node de sota. L'1 encara és accessible per `aux`.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 1, y: 0 }, { nom: 'aux', x: 1, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'aux', a: 'n1' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="3-4" text="Ara sí: `delete aux` allibera l'1. La pila és el 7 i el 3.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 1, y: 0 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+</PasAPas>
+
+```cpp
+void pop() {
+    node_pila* aux = cim;
+    cim = cim->seg;
+    delete aux;
+    --mida;
+}
+```
+</Justificacio>
+</Omple>
+
+<Tria titol="Com queda la pila?">
+Una `stack<int>` buida fa, en aquest ordre:
+
+```cpp
+p.push(5);
+p.push(2);
+p.pop();
+p.push(8);
+```
+
+Com queden els nodes i els atributs?
+
+<Opcio bona>
+<DibuixEnllac elements={[8, 5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 2 }]} alt="cim apunta al 8, que apunta al 5; mida val 2." />
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[5, 8]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 2 }]} alt="cim apunta al 5, que apunta al 8; mida val 2." />
+
+<Explicacio>
+Això passaria si cada `push` enganxés el node al final de la cadena.
+Mira el `push` del capítol: on posa el node nou, i a quin node apunta `cim` després?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[8, 2]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 2 }]} alt="cim apunta al 8, que apunta al 2; mida val 2." />
+
+<Explicacio>
+Seria així si `pop` tragués el que va entrar primer, com una cua.
+Quan es fa el `pop`, quin node apunta `cim`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[8, 2, 5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 3 }]} alt="cim apunta al 8, que apunta al 2, que apunta al 5; mida val 3." />
+
+<Explicacio>
+Aquí el `pop` no hauria tret res.
+Mira les tres línies del `pop`: què passa amb el node del cim, i amb `mida`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cada `push` posa el node nou **davant** de la cadena, i `cim` hi passa a apuntar. El `pop` treu el primer node, que és el del cim.
+
+<DibuixEnllac elements={[5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 1 }]} peu="push(5)" />
+<DibuixEnllac elements={[2, 5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 2 }]} peu="push(2): el 2 va davant del 5" />
+<DibuixEnllac elements={[5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 1 }]} peu="pop(): el node del 2 s'allibera" />
+<DibuixEnllac elements={[8, 5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 2 }]} peu="push(8)" />
+
+S'han fet tres `new` (un per `push`) i un `delete` (el `pop`).
+Quan la pila deixi d'existir, la destructora en farà dos més, un per cada node que queda: cada `new` acaba tenint el seu `delete`.
+</Justificacio>
+</Tria>
+
+<Tria titol="Una assignació que allibera primer">
+Un company ha escrit l'assignació de la `stack` alliberant primer els nodes vells, i sense la comprovació `if (this != &original)`:
+
+```cpp
+stack& operator=(const stack& original) {
+    esborra_node_pila(cim);
+    cim = copia_node_pila(original.cim);
+    mida = original.mida;
+    return *this;
+}
+```
+
+Què passa si es fa `p = p;`?
+
+<Opcio bona>
+`copia_node_pila` llegeix nodes que ja s'han alliberat.
+</Opcio>
+
+<Opcio>
+Res: `p` es queda amb els mateixos elements.
+
+<Explicacio>
+Això passaria si cada línia treballés amb una pila diferent.
+Amb `p = p`, qui és `original`? I què li ha passat a la cadena de `original.cim` després de la primera línia?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Una fuita: els nodes vells no s'alliberen.
+
+<Explicacio>
+La primera línia allibera la cadena vella sencera: no se'n perd cap node sense `delete`.
+Mira què fa la segona línia amb aquells nodes.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Les dues piles es queden compartint els nodes.
+
+<Explicacio>
+Amb `p = p` només hi ha una pila.
+I `copia_node_pila` sempre crea nodes nous: no en comparteix cap amb ningú.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb `p = p`, `original` és el mateix `p`: `original.cim` i `cim` són el mateix punter.
+
+<PasAPas
+	titol="p = p, alliberant primer"
+	codi={`esborra_node_pila(cim);
+cim = copia_node_pila(original.cim);`}
+>
+	<Pas text="Abans: la pila té l'1 i el 7. `original` és `p`, i per tant `original.cim` és aquest mateix `cim`.">
+		<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 1, y: 0 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }]} />
+	</Pas>
+	<Pas linia="1" text="`esborra_node_pila(cim)` destrueix tots els nodes de `p`… que són també els d'`original`.">
+		<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 2, y: 1, valor: 7, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'cim', x: 1, y: 0 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }]} />
+	</Pas>
+	<Pas linia="2" text="`copia_node_pila(original.cim)` segueix aquests punters i llegeix nodes que ja no existeixen: **comportament indefinit**.">
+		<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, esborrat: true, ressalta: true }, { id: 'n7', x: 2, y: 1, valor: 7, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'cim', x: 1, y: 0 }]} fletxes={[{ de: 'cim', a: 'n1', tipus: 'nova', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }]} />
+	</Pas>
+</PasAPas>
+
+L'assignació del capítol evita el problema de dues maneres: la comprovació `if (this != &original)` i, a més, l'ordre: primer copia en un auxiliar i després allibera.
+
+```cpp
+stack& operator=(const stack& original) {
+    if (this != &original) {
+        node_pila* aux = copia_node_pila(original.cim);
+        esborra_node_pila(cim);
+        mida = original.mida;
+        cim = aux;
+    }
+    return *this;
+}
+```
+</Justificacio>
+</Tria>
+
+<Ordena titol="Gira la pila">
+Aquesta operació inverteix l'ordre dels elements de la `stack` sense crear ni destruir cap node: gira les fletxes una a una.
+
+```cpp
+void inverteix() {
+    node_pila* ant = nullptr;
+    node_pila* act = cim;
+    while (act != nullptr) {
+        // aquí van les quatre línies
+    }
+    cim = ant;
+}
+```
+
+Posa en ordre les quatre línies de dins del `while`.
+
+<Peca>
+`node_pila* seg = act->seg;`
+
+<Explicacio>
+Quan ja has girat la fletxa, `act->seg` ja no porta a la resta de la cadena.
+Abans de tocar-la, què cal tenir guardat?
+</Explicacio>
+</Peca>
+
+<Peca>
+`act->seg = ant;`
+
+<Explicacio si="abans">
+Si la fletxa es gira abans de guardar on és la resta de la cadena, aquella adreça es perd: ja no la podràs recórrer.
+</Explicacio>
+
+<Explicacio si="despres">
+Si `ant` o `act` ja han canviat quan arriba aquesta línia, la fletxa que gires ja no és la del node que toca.
+</Explicacio>
+</Peca>
+
+<Peca>
+`ant = act;`
+
+<Explicacio si="abans">
+Si `ant` ja és `act` quan es gira la fletxa, el node acabaria apuntant a si mateix.
+</Explicacio>
+
+<Explicacio si="despres">
+Si `act` ja ha avançat, `ant = act` guarda un node que encara no has girat.
+</Explicacio>
+</Peca>
+
+<Peca>
+`act = seg;`
+
+<Explicacio>
+Si `act` avança abans d'hora, les línies que queden treballen amb un node que no és el que estàs girant.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+A cada volta: guarda on és la resta, gira la fletxa, i avança tots dos punters.
+
+<PasAPas
+	titol="inverteix(), primera volta"
+	codi={`node_pila* ant = nullptr;
+node_pila* act = cim;
+while (act != nullptr) {
+    node_pila* seg = act->seg;
+    act->seg = ant;
+    ant = act;
+    act = seg;
+}
+cim = ant;`}
+>
+	<Pas linia="1-2" text="`ant` val `nullptr` i `act` apunta al cim.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'act', x: 1, y: 0 }, { nom: 'ant', x: 0, y: 2, nul: true }]} fletxes={[{ de: 'act', a: 'n1' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="4" text="`seg` guarda on és la resta de la cadena, el 7.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'act', x: 1, y: 0 }, { nom: 'ant', x: 0, y: 2, nul: true }, { nom: 'seg', x: 2, y: 2 }]} fletxes={[{ de: 'act', a: 'n1' }, { de: 'seg', a: 'n7' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="5" text="Gira la fletxa: el `seg` de l'1 passa a ser `ant`, `nullptr`. La resta no es perd: hi arriba `seg`.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'act', x: 1, y: 0 }, { nom: 'ant', x: 0, y: 2, nul: true }, { nom: 'seg', x: 2, y: 2 }]} fletxes={[{ de: 'act', a: 'n1' }, { de: 'seg', a: 'n7' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="6" text="`ant` passa a l'1: és la part ja girada.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'act', x: 1, y: 0 }, { nom: 'ant', x: 1, y: 2 }, { nom: 'seg', x: 2, y: 2 }]} fletxes={[{ de: 'act', a: 'n1' }, { de: 'ant', a: 'n1', tipus: 'nova' }, { de: 'seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="7" text="`act` avança al 7. La volta següent farà el mateix amb el 7, i després amb el 3.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'act', x: 2, y: 0 }, { nom: 'ant', x: 1, y: 2 }]} fletxes={[{ de: 'act', a: 'n7', tipus: 'nova' }, { de: 'ant', a: 'n1' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="9" text="Al final, `ant` és l'últim node de la cadena original: el nou cim.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3 }]} variables={[{ nom: 'cim', x: 3, y: 0 }]} fletxes={[{ de: 'cim', a: 'n3', costat: 'dalt' }, { de: 'n3.seg', a: 'n7', corba: -16 }, { de: 'n7.seg', a: 'n1', corba: -16 }]} />
+	</Pas>
+</PasAPas>
+
+```cpp
+while (act != nullptr) {
+    node_pila* seg = act->seg;
+    act->seg = ant;
+    ant = act;
+    act = seg;
+}
+```
+</Justificacio>
+</Ordena>
+
+<Ordena titol="Les línies del push">
+Posa en ordre les línies del `push` de la `stack` enllaçada.
+
+<Peca>
+`node_pila* aux = new node_pila;`
+
+<Explicacio>
+Les altres línies fan servir `aux`: abans, ha d'apuntar a algun node.
+</Explicacio>
+</Peca>
+
+<Peca>
+`aux->info = x;`
+
+<Explicacio>
+Per posar el valor al node nou, el node ja ha d'existir.
+</Explicacio>
+</Peca>
+
+<Peca>
+`aux->seg = cim;`
+
+<Explicacio si="despres">
+Si `cim` ja apunta al node nou, `aux->seg = cim` fa que el node apunti a si mateix, i la resta de la pila es perd.
+</Explicacio>
+
+<Explicacio>
+Per enllaçar el node nou, el node ja ha d'existir.
+</Explicacio>
+</Peca>
+
+<Peca>
+`cim = aux;`
+
+<Explicacio si="abans">
+Si `cim` passa al node nou abans d'enllaçar-lo, ja no queda cap punter a l'antic cim.
+On apuntaria el `seg` del node nou?
+</Explicacio>
+</Peca>
+
+<Peca>
+`++mida;`
+
+<Explicacio>
+Pot anar en qualsevol moment després de crear el node, però el costum és deixar-ho per al final, quan la pila ja és correcta.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Primer es crea i s'omple el node nou, que apunta a l'antic cim; només després `cim` hi passa a apuntar.
+
+```cpp
+void push(const T& x) {
+    node_pila* aux = new node_pila;
+    aux->info = x;
+    aux->seg = cim;
+    cim = aux;
+    ++mida;
+}
+```
+</Justificacio>
+</Ordena>
+
+<Tria titol="Una pila sense mida">
+Un company fa la `stack` sense l'atribut `mida`, només amb `cim`.
+Quant costa ara `size()` en una pila de $n$ elements?
+
+<Opcio bona>
+$\Theta(n)$: ha de recórrer la cadena comptant els nodes.
+</Opcio>
+
+<Opcio>
+$\Theta(1)$, com abans.
+
+<Explicacio>
+Sense `mida`, d'on treu `size()` el nombre d'elements?
+Recorda què ha de fer `llargada` al capítol de nodes enllaçats.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No es pot fer: sense `mida`, no hi ha manera de saber quants elements té la pila.
+
+<Explicacio>
+Els nodes continuen a la cadena, i la cadena s'acaba en `nullptr`.
+Es pot saber, però a quin preu?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Sense `mida`, `size()` ha de fer el recorregut de `llargada`: un pas per node.
+
+```cpp
+int size() const {
+    int n = 0;
+    node_pila* p = cim;
+    while (p != nullptr) {
+        ++n;
+        p = p->seg;
+    }
+    return n;
+}
+```
+
+Amb `mida`, `push` i `pop` fan una suma o una resta més, i `size()` només la retorna: $\Theta(1)$.
+</Justificacio>
+</Tria>

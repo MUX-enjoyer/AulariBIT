@@ -1,0 +1,231 @@
+% !TeX program = xelatex
+% Aspecte AulariBIT dels apunts en LaTeX: portada, índex, capçaleres, peus i contraportada.
+% Es carrega al final del preàmbul (després de fancyhdr, tikz, tocloft i hyperref), des
+% de Material/<sigla>/extres/preambul.tex:   \input{../../comu/aularibit-dossier.tex}
+% Abans cal definir \Autor, \Assignatura i \MainTitle. Cal XeLaTeX (o Tectonic) per la lletra.
+% Els PDF són per baixar i llegir en pantalla: una sola cara, sense pàgines en blanc, i el
+% número de pàgina és el de la pàgina del PDF (el «paginaPdf» dels capítols).
+\usepackage{fontspec}
+\usetikzlibrary{shapes.misc}
+
+% Les Chakra Petch són a Docus/marca/fonts/. Els apunts es compilen des de Material/<sigla>/extres/ o de la carpeta del tema.
+\providecommand{\directoriFonts}{../../../Docus/marca/fonts/}
+\newfontfamily\fontchakra{ChakraPetch-SemiBold.ttf}[Path=\directoriFonts, BoldFont=ChakraPetch-Bold.ttf]
+\newfontfamily\fontchakraespaiada{ChakraPetch-SemiBold.ttf}[Path=\directoriFonts, LetterSpace=4]
+% La ela geminada de babel s'encavalca amb el punt volat de la Chakra: aquí va sense ajustos.
+\newcommand{\lgemsencer}{\def\lgem{l\textperiodcentered l}\def\LGEM{L\textperiodcentered L}}
+% Perquè l'índex i les marques la guardin sense desplegar, la de babel passa a ser robusta.
+\AddToHook{begindocument/end}{\let\lgembabel\lgem\DeclareRobustCommand{\lgem}{\lgembabel}}
+\newcommand{\fonttitols}{\fontchakra\lgemsencer}
+\newcommand{\fontetiqueta}{\fontchakraespaiada\lgemsencer}
+% IBM Plex Sans per als textos curts de les pàgines de marca: pel nom si és al sistema;
+% si no, pels fitxers de TeX Live (Tectonic). El cos dels temes no canvia de lletra.
+\IfFontExistsTF{IBM Plex Sans}{%
+  \newfontfamily\fonttext{IBM Plex Sans}
+}{%
+  \newfontfamily\fonttext{IBMPlexSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,
+    ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+}
+
+% Colors de marca (Docus/marca.md). Res més.
+\definecolor{indi}{HTML}{2E2A6B}
+\definecolor{corall}{HTML}{FF6C4A}
+\definecolor{crema}{HTML}{FBF7F2}
+\definecolor{nit}{HTML}{1E1B4B}
+\definecolor{tintaclara}{HTML}{F6F1FF}
+
+% Versió fosca dels logos: l'indi passa a tinta clara i el corall no canvia (com al manual).
+\newcommand{\versiofosca}[1]{{\colorlet{indi}{tintaclara}#1}}
+\newcommand{\NomMarca}{\mbox{AulariBIT}}
+% Subratllat corall, com els enllaços de la marca. Va en em perquè valgui per a qualsevol mida.
+\newcommand{\subratllat}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt] (t) {#1};
+  \draw[corall,line width=.11em] ([yshift=-.26em]t.base west) -- ([yshift=-.26em]t.base east);}}
+% Caixa amb les cantonades tallades per destacar una paraula, com al manual de marca.
+% Colors: fonslema i textlema (indi i crema en clar; a la contraportada, corall i nit).
+\colorlet{fonslema}{indi}
+\colorlet{textlema}{crema}
+\newcommand{\caixa}[1]{\tikz[baseline=(e.base)]{\node[chamfered rectangle,fill=fonslema,text=textlema,
+  chamfered rectangle corners={north west,south east},chamfered rectangle xsep=1.4mm,chamfered rectangle ysep=1.4mm,
+  inner xsep=1mm,inner ysep=1.2mm] (e) {#1};}}
+\newcommand{\Lema}{Coneixement de \caixa{qualitat,} en \textbf{català} i \subratllat{accessible a tothom}.}
+\newcommand{\Independent}{\NomMarca{} és un projecte independent de la FIB i la UPC.}
+% L'adreça de la web, sempre clicable i subratllada perquè es vegi que ho és.
+\newcommand{\Web}{\href{https://aularibit.cat}{\subratllat{aularibit.cat}}}
+% Un logo que enllaça a la web. Amb XeTeX, \href només fa clicable el text, no els dibuixos:
+% aquí la zona de l'enllaç es posa a mida de la caixa del logo.
+\newcommand{\LogoWeb}[1]{\leavevmode\setbox0\hbox{#1}%
+  \special{pdf:ann width \the\wd0 \space height \the\ht0 \space depth \the\dp0 \space
+    << /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (https://aularibit.cat) >> >>}%
+  \box0}
+\hypersetup{urlcolor=indi, linkcolor=indi}
+\pdfstringdefDisableCommands{\def\lgem{l·l}}
+
+% Etiqueta amb la cantonada tallada, com les del manual de marca.
+\newcommand{\etiqueta}[3]{\tikz[baseline=(e.base)]{\node[chamfered rectangle,fill=#1,text=#2,
+  chamfered rectangle corners={north west,south east},chamfered rectangle xsep=1.4mm,chamfered rectangle ysep=1.4mm,
+  inner xsep=1mm,inner ysep=1.2mm] (e) {\fontetiqueta\MakeUppercase{#3}};}}
+
+% Els traçats els escriu Docus/marca/generador/prepara-manual.mjs a partir dels SVG originals.
+% INICI LOGOS
+\newcommand{\Isotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,33.6) rectangle (145.5,125);
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (100,40) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\end{tikzpicture}}}
+
+\newcommand{\Imagotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,10.26) rectangle (772.637,140.4);
+\begin{scope}[shift={(-6.05,-11.9)},scale=1.1]
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (99,42) -- (101,42) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=none,draw=indi,line width=2.2pt] (100,44) -- (100,33.6);
+\path[fill=none,draw=indi,line width=2.2pt] (100,30.1) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,117) -- (69.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,128.5) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,117) -- (130.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,128.5) circle[radius=3.5];
+\end{scope}
+\begin{scope}[shift={(151.4,119)},scale=0.113429]
+\path[fill=indi,draw=none] (55,-105) -- (55,-498) -- (187,-498) -- (187,-146) -- (221,-112) -- (301,-112) -- (399,-210) -- (399,-498) -- (531,-498) -- (531,0) -- (409,0) -- (409,-85) -- (323,0) -- (160,0) -- (55,-105) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(218.436,119)},scale=0.113429]
+\path[fill=indi,draw=none] (65,-714) -- (197,-714) -- (197,0) -- (65,0) -- (65,-714) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(248.155,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(313.376,119)},scale=0.113429]
+\path[fill=indi,draw=none] (60,-498) -- (182,-498) -- (182,-415) -- (262,-498) -- (404,-498) -- (404,-386) -- (289,-386) -- (192,-286) -- (192,0) -- (60,0) -- (60,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(359.768,119)},scale=0.113429]
+\path[fill=indi,draw=none] (70,-498) -- (202,-498) -- (202,0) -- (70,0) -- (70,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(390.621,119)},scale=0.113429]
+\path[fill=corall,draw=none] (65,-700) -- (504,-700) -- (604,-600) -- (604,-404) -- (564,-363) -- (635,-291) -- (635,-108) -- (527,0) -- (65,0) -- (65,-700) -- cycle (434,-407) -- (470,-443) -- (470,-551) -- (435,-586) -- (198,-586) -- (198,-407) -- (434,-407) -- cycle (458,-114) -- (501,-157) -- (501,-255) -- (458,-298) -- (198,-298) -- (198,-114) -- (458,-114) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(466.618,119)},scale=0.113429]
+\path[fill=corall,draw=none] (70,-700) -- (206,-700) -- (206,0) -- (70,0) -- (70,-700) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(497.924,119)},scale=0.113429]
+\path[fill=corall,draw=none] (224,-585) -- (15,-585) -- (15,-700) -- (569,-700) -- (569,-585) -- (360,-585) -- (360,0) -- (224,0) -- (224,-585) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(591.163,119)},scale=0.113429]
+\path[fill=indi,draw=none] (50,-102) -- (50,-396) -- (151,-498) -- (425,-498) -- (528,-394) -- (528,-302) -- (396,-302) -- (396,-351) -- (361,-386) -- (217,-386) -- (182,-351) -- (182,-147) -- (217,-112) -- (361,-112) -- (396,-147) -- (396,-196) -- (528,-196) -- (528,-104) -- (425,0) -- (151,0) -- (50,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(654.456,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(719.677,119)},scale=0.113429]
+\path[fill=indi,draw=none] (105,-102) -- (105,-387) -- (15,-387) -- (15,-498) -- (107,-498) -- (107,-660) -- (237,-660) -- (237,-498) -- (389,-498) -- (389,-386) -- (237,-386) -- (237,-145) -- (271,-112) -- (389,-112) -- (389,0) -- (208,0) -- (105,-102) -- cycle ;
+\end{scope}
+\path[fill=none,draw=indi,line width=4pt] (375.195,64.013) -- (375.195,53.086);
+\path[fill=none,draw=indi,line width=4pt] (375.195,47.086) circle[radius=6];
+\path[fill=none,draw=indi,line width=4pt] (577.665,111) circle[radius=6];
+\end{tikzpicture}}}
+% FI LOGOS
+
+% --- CAPÇALERA I PEU ---
+% Capçalera: la secció a l'esquerra i l'isotip sol a la dreta (enllaça a la web).
+% Peu: la web a l'esquerra i el número de pàgina a la dreta.
+\newcommand{\MarcaCap}{\LogoWeb{\raisebox{-9pt}{\Isotip{28pt}}}}
+\newcommand{\SeccioCap}{{\fonttitols\small\color{indi}\leftmark}}
+\newcommand{\NumeroPagina}{\etiqueta{corall}{indi}{\thepage}}
+% La ela geminada es desfà en guardar la marca, abans que la capçalera la posi en majúscules.
+% Davant hi va el número del tema: «T1 · INTRODUCCIÓ AL PARAL·LELISME».
+\renewcommand{\sectionmark}[1]{{\lgemsencer\markboth{T\thesection\ \textperiodcentered\ \MakeUppercase{#1}}{}}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\SeccioCap}
+\fancyhead[R]{\MarcaCap}
+% El peu va en una sola línia perquè les dues peces comparteixin la línia de base.
+\fancyfoot[C]{\makebox[\headwidth]{{\color{indi}\fonttitols\small\Web}\hfill\NumeroPagina}}
+% Sense línia sota la capçalera.
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{}
+
+% --- PORTADA ---
+% \PortadaAulariBIT{etiqueta}{contingut}: fons crema, l'imagotip gran amb el lema, l'assignatura,
+% l'etiqueta («Tema 2», «Teoria completa») i el contingut; a baix, l'autor i la web.
+\newcommand{\PortadaAulariBIT}[2]{%
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[crema] (current page.south west) rectangle (current page.north east);
+    \fill[nit] (current page.south west) rectangle ([yshift=22mm]current page.south east);
+    \fill[corall] ([yshift=22mm]current page.south west) rectangle ([yshift=24mm]current page.south east);
+    \node[anchor=center,text=tintaclara,font=\fonttext\small] at ([yshift=11mm]current page.south)
+      {\Independent};
+  \end{tikzpicture}%
+  \color{indi}
+  \raggedright
+  \LogoWeb{\Imagotip{\linewidth}}\par
+  \vspace{5mm}
+  {\fonttext\Large \Lema\par}
+  \vfill
+  {\color{corall}\rule{22mm}{2mm}}\par
+  \vspace{5mm}
+  {\fonttitols\fontsize{110}{100}\selectfont\bfseries \MainTitle\par}
+  \vspace{3mm}
+  {\fonttitols\fontsize{28}{32}\selectfont \Assignatura\par}
+  \vspace{9mm}
+  \etiqueta{indi}{crema}{#1}\par
+  \vspace{5mm}
+  #2
+  \vfill
+  \makebox[\linewidth]{%
+    \begin{minipage}[b]{.6\linewidth}
+      {\fonttext\small Apunts de\par}
+      \vspace{1mm}
+      {\fonttitols\fontsize{26}{30}\selectfont\bfseries \Autor\par}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{.38\linewidth}
+      \raggedleft
+      {\fonttext\small Teoria oberta i gratuïta a\par}
+      \vspace{1mm}
+      {\fonttitols\fontsize{22}{26}\selectfont\bfseries \Web\par}
+    \end{minipage}}\par
+  \vspace{24mm}
+\end{titlepage}%
+% La portada és la pàgina 1: així el número de cada pàgina és el de la pàgina del PDF.
+\setcounter{page}{2}}
+
+% --- ÍNDEX ---
+% Just després de la portada. Les entrades dels temes no es queden soles a final de pàgina.
+\newcommand{\IndexAulariBIT}{%
+  \addtocontents{toc}{\protect\interlinepenalty=10000}%
+  \tableofcontents
+  \thispagestyle{fancy}
+  \newpage}
+\renewcommand{\cftsecfont}{\fonttitols\color{indi}}
+\renewcommand{\cftsecpagefont}{\fonttitols\color{indi}}
+\renewcommand{\cfttoctitlefont}{\fonttitols\Huge\bfseries\color{indi}}
+\renewcommand{\cftbeforesecskip}{3.2mm}
+\renewcommand{\cftsecpresnum}{T}
+\renewcommand{\cftsecaftersnum}{.}
+
+% --- CONTRAPORTADA ---
+% \ContraportadaAulariBIT{document}: fons nit, l'imagotip en versió fosca, el lema i la web.
+\newcommand{\ContraportadaAulariBIT}[1]{%
+  \clearpage
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[nit] (current page.south west) rectangle (current page.north east);
+    \fill[corall] (current page.north west) rectangle ([yshift=-2mm]current page.north east);
+    \node[anchor=center] at ([yshift=40mm]current page.center)
+      {\LogoWeb{\versiofosca{\Imagotip{.6\paperwidth}}}};
+    \node[anchor=north,text width=.8\paperwidth,align=center,text=tintaclara,font=\fonttext\Large]
+      at ([yshift=8mm]current page.center) {\colorlet{fonslema}{corall}\colorlet{textlema}{nit}\Lema};
+    \node[anchor=north] at ([yshift=-14mm]current page.center)
+      {\color{corall}\rule{22mm}{2mm}};
+    \node[anchor=north,text=corall,font=\fonttitols\fontsize{30}{34}\selectfont\bfseries]
+      at ([yshift=-24mm]current page.center) {\hypersetup{urlcolor=corall}\Web};
+    \node[anchor=south,text width=.7\paperwidth,align=center,text=tintaclara,font=\fonttext\small]
+      at ([yshift=24mm]current page.south)
+      {{\fonttitols\MainTitle\ \textperiodcentered\ \Assignatura\ \textperiodcentered\ #1}\\[1.5mm]
+       Apunts de \Autor. Teoria oberta i gratuïta.\\[1.5mm]
+       \Independent};
+  \end{tikzpicture}%
+  \null}

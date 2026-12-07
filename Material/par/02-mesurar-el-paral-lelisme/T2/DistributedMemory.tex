@@ -1,0 +1,54 @@
+% Figures/DistributedMemory-Examples.tex
+\begin{tikzpicture}[
+  font=\small,
+  p/.style={circle,draw,minimum size=10mm,inner sep=0pt},
+  req1/.style={->,>=Stealth,thick,draw=blue!70!black},
+  req2/.style={->,>=Stealth,thick,draw=red!70!black},
+]
+
+% ---------- (a) Incorrecte: P3 fa 2 accessos alhora ----------
+\begin{scope}[xshift=0cm]
+  \node[p] (p1) at (0,0.8) {P1};
+  \node[p] (p2) at (0,-0.8) {P2};
+  \node[p] (p3) at (2,0) {P3};
+
+  \draw[req2]  (p3) -- (p1);
+  \draw[req2]  (p3) -- (p2);
+
+  \node[font=\bfseries] at (1,1.45) {(a)};
+  \node[font=\bfseries] at (1,-1.6) {Incorrecte};
+  \node[font=\scriptsize, align=center] at (1,-2.15)
+    {P3 \textbf{NO} pot fer dos\\accessos simultanis.};
+\end{scope}
+
+% ---------- (b) Incorrecte: P3 serveix 2 accessos alhora ----------
+\begin{scope}[xshift=5cm]
+  \node[p] (p1) at (0,0.8) {P1};
+  \node[p] (p2) at (0,-0.8) {P2};
+  \node[p] (p3) at (2,0) {P3};
+
+  \draw[req2]  (p1) -- (p3);
+  \draw[req2]  (p2) -- (p3);
+
+  \node[font=\bfseries] at (1,1.45) {(b)};
+  \node[font=\bfseries] at (1,-1.6) {Incorrecte};
+  \node[font=\scriptsize, align=center] at (1,-2.15)
+    {P3 \textbf{NO} pot estar servint dues\\peticions al mateix instant.};
+\end{scope}
+
+% ---------- (c) Correcte: un processador pot accedir i servir alhora ----------
+\begin{scope}[xshift=10cm]
+  \node[p] (p1) at (0,0) {P1};
+  \node[p] (p2) at (2,0) {P2};
+  \node[p] (p3) at (4,0) {P3};
+
+  \draw[req1]  (p2) -- (p3);
+  \draw[req1]  (p1) -- (p2);
+
+  \node[font=\bfseries] at (2,1.45) {(c)};
+  \node[font=\bfseries] at (2,-1.6) {Correcte};
+  \node[font=\scriptsize, align=center] at (2,-2.15)
+    {P2 \textbf{POT} accedir a P3 i\\alhora estar servint P1.};
+\end{scope}
+
+\end{tikzpicture}

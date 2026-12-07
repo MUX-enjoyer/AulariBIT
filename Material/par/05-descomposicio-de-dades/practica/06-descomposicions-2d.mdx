@@ -1,0 +1,197 @@
+---
+titol: "Descomposicions 2D (matrius)"
+numero: 6
+resum: "Comprova que saps reconèixer una descomposició de matriu, quin thread fa cada element, per què repartir per files té millor localitat i quina estratègia triar si el cost de les files és irregular."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Quina descomposició és?">
+Una matriu de 8×8 repartida entre 4 threads.
+Cada color és un thread, i a la vora surt quin.
+
+<DibuixMatriu files={8} columnes={8} per="columnes" estrategia="block" nt={4} mida={22} alt="Matriu de 8×8 amb les columnes 0 i 1 a P0, la 2 i la 3 a P1, la 4 i la 5 a P2, i la 6 i la 7 a P3." />
+
+Quina és?
+
+<Opcio bona>
+Block per columnes.
+</Opcio>
+
+<Opcio>
+Block per files.
+
+<Explicacio>
+Mira on surten els P0…P3: a la dreta de cada fila o a sota de cada columna?
+Cada thread, què té: unes quantes files senceres o unes quantes columnes senceres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cyclic per columnes.
+
+<Explicacio>
+Amb cyclic, el thread canviaria a cada columna: P0, P1, P2, P3, P0…
+Aquí cada thread té dues columnes seguides.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cyclic per files.
+
+<Explicacio>
+Fixa't primer en què es reparteix: les files o les columnes?
+I després, si cada thread té un tros seguit o va per torns.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cada thread té **columnes** senceres, i les seves són **seguides** (P0 la 0 i la 1, P1 la 2 i la 3…): block per columnes.
+
+A 2D, fes-te dues preguntes: es reparteixen files o columnes? I cada thread en té un tros contigu (block), una per torn (cyclic) o blocs de `BS` per torns (block-cyclic)?
+</Justificacio>
+</Tria>
+
+<Escriu titol="Qui fa M[6][1]?" resposta="3">
+Una matriu `M` de 8×8 es reparteix amb **block per files** entre 4 threads (P0…P3).
+
+Quin thread fa l'element `M[6][1]`?
+
+<Explicacio valor="0">
+Has mirat la columna 1. Però es reparteix **per files**: quina fila és?
+</Explicacio>
+
+<Explicacio valor="2">
+$6 \bmod 4 = 2$ seria cyclic per files.
+Amb block, cada thread té unes quantes files **seguides**. Quantes?
+</Explicacio>
+
+<Explicacio>
+Cada thread té $8 / 4 = 2$ files seguides. De qui és la fila 6?
+</Explicacio>
+
+<Justificacio>
+Per files, només compta la fila: el 6 de `M[6][1]`.
+Cada thread té 2 files seguides: P0 la 0 i la 1, P1 la 2 i la 3, P2 la 4 i la 5, i **P3 la 6 i la 7**.
+
+<DibuixMatriu files={8} columnes={8} per="files" estrategia="block" nt={4} mida={22} alt="Matriu de 8×8 per files en block: files 0 i 1 a P0, 2 i 3 a P1, 4 i 5 a P2, 6 i 7 a P3." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Per què per files?">
+Per què repartir una matriu per files té millor localitat que repartir-la per columnes?
+
+<Opcio bona>
+Perquè la matriu es guarda fila a fila: els elements d'una fila són seguits a memòria.
+</Opcio>
+
+<Opcio>
+Perquè les matrius es guarden columna a columna.
+
+<Explicacio>
+És al revés: en C, la matriu es guarda **per files** (row-major).
+Si fos per columnes, quina descomposició tindria millor localitat?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè una matriu sempre té més files que columnes.
+
+<Explicacio>
+Una matriu pot tenir les files i les columnes que vulgui, i l'efecte hi és igual en una de quadrada.
+La clau és **com** es guarden els elements a memòria.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Perquè repartint per files hi ha menys threads.
+
+<Explicacio>
+El nombre de threads és el mateix en tots dos casos.
+Pensa en com recorre la memòria un thread que té una fila sencera, i un que té una columna.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Les matrius es guarden **per files** (*row-major*): `M[i][0]`, `M[i][1]`, `M[i][2]`… són seguits a memòria.
+Un thread que té files senceres recorre memòria contigua.
+Un que té columnes ha de saltar una fila sencera d'un element al següent, i comparteix cada fila (i les seves línies) amb els altres threads.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Quants threads per línia?" resposta="4">
+Una matriu de 8×8 es reparteix amb **cyclic per columnes** entre 4 threads.
+A cada línia de cache hi caben 4 elements, i cada fila comença al principi d'una línia.
+
+Quants threads diferents escriuen a cada línia de cache?
+
+<Explicacio valor="1">
+Això passaria repartint per files: cada línia és d'un tros d'una fila, i la fila és d'un sol thread.
+Però aquí es reparteix per columnes. Una línia, de quina fila és, i de quines columnes?
+</Explicacio>
+
+<Explicacio valor="2">
+Mira la primera línia: `M[0][0]` a `M[0][3]`. Les columnes 0, 1, 2 i 3, de quin thread són?
+</Explicacio>
+
+<Explicacio>
+Una línia té 4 elements seguits d'una fila, és a dir, de 4 columnes seguides. Amb cyclic, de quants threads són?
+</Explicacio>
+
+<Justificacio>
+Cada línia són 4 elements seguits d'una fila: 4 columnes seguides.
+Amb cyclic per columnes, cada columna és d'un thread diferent: **4** threads per línia.
+Totes les línies tenen false sharing.
+
+<DibuixMatriu files={8} columnes={8} per="columnes" estrategia="cyclic" nt={4} linia={4} marcaFiles={1} mida={22} peu="Cyclic per columnes, amb línies de 4 elements (les ratlles gruixudes). A la primera fila, amb vora corall, les dues línies que comparteixen tots quatre threads; a les altres files passa igual." alt="Matriu de 8×8 en cyclic per columnes entre 4 threads: cada línia de cache de 4 elements té elements dels 4 threads." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Files de cost diferent">
+Processes una matriu fila a fila, i les últimes files costen molt més que les primeres.
+Quina descomposició tries?
+
+<Opcio bona>
+Cyclic per files.
+</Opcio>
+
+<Opcio>
+Block per files.
+
+<Explicacio>
+Bona localitat, sí, però l'últim thread s'emportaria totes les files cares.
+Com està el balanceig en temps?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Cyclic per columnes.
+
+<Explicacio>
+Cyclic equilibra, però per columnes la localitat és molt dolenta i hi ha false sharing a totes les línies.
+Hi ha una opció que equilibra igual i recorre memòria seguida.
+</Explicacio>
+</Opcio>
+
+<Opcio acceptable>
+Block per columnes.
+
+<Explicacio>
+Com que cada thread té un tros de **totes** les files, el temps quedaria força equilibrat.
+Però per columnes cada thread salta d'una fila a l'altra: la localitat és dolenta.
+Hi ha una opció que equilibra i, a més, recorre memòria seguida.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cyclic per files reparteix les files cares i les barates per torns: **bon balanceig en temps**.
+I com que cada thread fa files senceres, la localitat és acceptable i el false sharing, baix.
+
+Cyclic va molt millor per files que per columnes: allà cada fila (contigua a memòria) la toquen tots els threads.
+
+\* **Block per columnes** tampoc no seria del tot dolenta, però només en aquest cas, perquè el cost va per files: cada thread té un tros de totes les files, i el temps queda equilibrat.
+Si el tros de cada thread dins de cada fila és prou llarg (unes quantes línies de cache), també aprofita força les línies i només comparteix les de les fronteres.
+Amb trossos curts, en canvi, cada thread porta línies senceres per fer-ne servir una mica.
+</Justificacio>
+</Tria>

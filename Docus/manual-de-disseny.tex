@@ -1,0 +1,919 @@
+% !TeX program = xelatex
+% Manual de disseny d'AulariBIT: com és la web i per què. Va amb el manual de marca.
+% Compilar des d'aquesta carpeta, dues vegades: xelatex manual-de-disseny.tex
+\documentclass[11pt,a4paper]{article}
+\input{normes-comu}
+\renewcommand{\nomdocument}{Manual de disseny}
+\hypersetup{pdftitle={AulariBIT · Manual de disseny},pdfsubject={Manual de disseny · Versió 1.0}}
+
+% Opcions d'un exercici (encara no són així a la web)
+\newcommand{\QBuit}{\tikz[baseline=0]\draw[tk-tinta,line width=.8pt] (0,0) rectangle (2.6mm,2.6mm);}
+\newcommand{\QPle}{\tikz[baseline=0]{\fill[tk-tinta] (0,0) rectangle (2.6mm,2.6mm);\draw[tk-fons,line width=.7pt] (.55mm,1.35mm)--(1.1mm,.7mm)--(2.1mm,2mm);}}
+\newcommand{\Tic}{\tikz[baseline=0]\draw[corall,line width=1.4pt,line cap=round] (0,1.3mm)--(.9mm,.3mm)--(2.6mm,2.5mm);}
+\newcommand{\Creu}{\tikz[baseline=0]{\draw[corall,line width=1.4pt,line cap=round] (0,0)--(2.4mm,2.4mm) (0,2.4mm)--(2.4mm,0);}}
+\newcommand{\Opc}[4][draw=tk-vora]{\tikz[baseline=(t.base)]{\node[fill=tk-fons,#1,line width=.9pt,minimum width=56mm,minimum height=6.5mm,inner sep=0] (r) {};
+  \node[anchor=west,inner sep=0] at ([xshift=2mm]r.west) {#2};
+  \node[anchor=west,font=\px{12},text=tk-tinta] (t) at ([xshift=6mm]r.west) {#3};
+  \node[anchor=east,inner sep=0] at ([xshift=-2mm]r.east) {#4};}}
+
+% ---------------------------------------------------------------- Peces dibuixades per al manual
+% No són captures: cada peça es dibuixa per ensenyar la regla i prou, totes a la mateixa escala (\px).
+\usetikzlibrary{arrows.meta}
+\newcommand{\IcD}[1]{\tikz[baseline=-.6ex]{\path (0,-4.8pt) rectangle (9.6pt,4.8pt);\begin{scope}[shift={(0,4.8pt)},scale=.4,yscale=-1]\draw[line width=.85pt,line cap=round,line join=round] svg {#1};\end{scope}}}
+\newcommand{\Ic}[1]{\expandafter\IcD\expandafter{#1}}
+\newcommand{\icFletxaDreta}{M5 12h14M13 6l6 6-6 6}
+\newcommand{\icFletxaEsq}{M19 12H5M11 6l-6 6 6 6}
+\newcommand{\icFora}{M7 17L17 7M8 7h9v9}
+\newcommand{\icBaixa}{M12 4v11M7 10l5 5 5-5M5 20h14}
+\newcommand{\icPuja}{M12 20V6M6 12l6-6 6 6}
+\newcommand{\icPopUp}{M7 17L17 7M8 7h9v9}
+\newcommand{\icEnvia}{M21 3L10 14M21 3l-7 18-4-7-7-4z}
+\newcommand{\icCerca}{M4 11c0-3.87 3.13-7 7-7c3.87 0 7 3.13 7 7c0 3.87-3.13 7-7 7c-3.87 0-7-3.13-7-7zM20 20l-4-4}
+\newcommand{\icPersona}{M12 12c-2.2 0-4-1.8-4-4c0-2.2 1.8-4 4-4c2.2 0 4 1.8 4 4c0 2.2-1.8 4-4 4zM4 21c0-4.4 3.6-7 8-7c4.4 0 8 2.6 8 7}
+\newcommand{\icDubte}{M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17v.01}
+\newcommand{\icPassos}{M3 20h5v-5h5v-5h5V5h3}
+\newcommand{\icPlega}{M15 6l-6 6 6 6}
+\newcommand{\icPantalla}{M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5}
+\newcommand{\icExemple}{M8 7l-5 5 5 5M16 7l5 5-5 5}
+\newcommand{\icConclusio}{M4 12l5 5L20 6}
+\newcommand{\icNotaQ}{M2 12c0-5.52 4.48-10 10-10c5.52 0 10 4.48 10 10c0 5.52-4.48 10-10 10c-5.52 0-10-4.48-10-10zM12 11v6M12 7.5v.01}
+% Botons i peces petites
+% Una peça dins d'una altra hereta les opcions del node de fora: per això el contingut es compon
+% abans, en una caixa, i el node només la col·loca.
+\newsavebox{\bxBoto}\newsavebox{\bxIc}\newsavebox{\bxDos}
+\newcommand{\NodeB}[2]{\sbox{\bxBoto}{#2}\tikz[baseline=(b.base)]\node[#1] (b) {\usebox{\bxBoto}};}
+\renewcommand{\BotoP}[1]{\NodeB{tallat=1mm,fill=corall,text=tk-sobre,lletraboto,inner xsep=3.6mm,inner ysep=1.9mm}{\color{tk-sobre}\fonttitols\px{15}\bfseries #1}}
+\renewcommand{\BotoS}[1]{\NodeB{tallat=1mm,fill=tk-targeta,inner xsep=3.6mm,inner ysep=1.9mm}{\color{tk-tinta}\fonttitols\px{15}\bfseries #1}}
+\newcommand{\BotoSFosc}[1]{\NodeB{tallat=1mm,fill=tk-tinta!12!tk-targeta,inner xsep=3.6mm,inner ysep=1.9mm}{\color{tk-tinta}\fonttitols\px{15}\bfseries #1}}
+\renewcommand{\BotoDesac}[1]{\NodeB{tallat=1mm,fill=tk-tinta!10!tk-fons,inner xsep=3.6mm,inner ysep=1.9mm}{\color{tk-suau}\fonttitols\px{15}\bfseries #1}}
+\newcommand{\BotoText}[1]{\NodeB{inner xsep=1mm,inner ysep=1.9mm}{\color{tk-tinta}\fonttitols\px{15}\bfseries #1}}
+\newcommand{\BotoPetit}[1]{\NodeB{tallat=.7mm,fill=tk-targeta,inner xsep=2.2mm,inner ysep=1.4mm}{\color{tk-tinta}\fonttitols\px{13}\bfseries #1}}
+\newcommand{\BotoPAvanca}[1]{\NodeB{tallat=1mm,fill=corall,inner xsep=3.6mm,inner ysep=1.9mm}{\color{tk-sobre}\fonttitols\px{15}\bfseries #1\hspace{2.4mm}$\rightarrow$\hspace{-1.2mm}}}
+\renewcommand{\BotoEina}[1]{\NodeB{tallat=.7mm,fill=tk-targeta,minimum width=6.5mm,minimum height=6.5mm,inner sep=1.4mm}{\color{tk-tinta}#1}}
+\renewcommand{\Filtre}[1]{\NodeB{draw=tk-vora,line width=.9pt,inner xsep=2mm,inner ysep=1.2mm}{\color{tk-tinta}\fonttitols\px{14}\bfseries #1}}
+\renewcommand{\FiltrePremut}[1]{\NodeB{draw=tk-tinta,line width=.9pt,fill=tk-tinta,inner xsep=2mm,inner ysep=1.2mm}{\color{tk-fons}\fonttitols\px{14}\bfseries #1}}
+% Els controls del pas a pas: quadrats amb contorn; per sobre, contorn corall (i, en fosc, la icona)
+\newcommand{\ControlPas}[1]{\NodeB{draw=tk-vora,line width=.9pt,fill=tk-fons,minimum width=6.5mm,minimum height=6.5mm,inner sep=1.2mm}{\color{tk-tinta}#1}}
+\newcommand{\ControlPasSobre}[1]{\NodeB{draw=corall,line width=.9pt,fill=tk-fons,minimum width=6.5mm,minimum height=6.5mm,inner sep=1.2mm}{\color{tk-accent}#1}}
+\newcommand{\FiltreSobre}[1]{\NodeB{draw=corall,line width=.9pt,inner xsep=2mm,inner ysep=1.2mm}{\color{tk-tinta}\fonttitols\px{14}\bfseries #1}}
+\renewcommand{\EtiquetaWeb}[1]{\NodeB{draw=tk-vora,line width=.9pt,inner xsep=1.4mm,inner ysep=.6mm}{\color{tk-suau}\fonttitols\px{12}\bfseries\addfontfeature{LetterSpace=4}#1}}
+\renewcommand{\Destacat}[1]{\NodeB{tallat=.5mm,fill=tk-tinta,inner xsep=1mm,inner ysep=.6mm}{\color{tk-fons}\bfseries #1}}
+\renewcommand{\Pindola}[1]{\NodeB{rounded corners=3.2mm,draw=tk-vora,line width=.9pt,minimum height=6.5mm,inner xsep=2.8mm}{\color{tk-tinta}\fonttitols\px{15}\bfseries #1}}
+\renewcommand{\BotoPorta}[1]{\NodeB{tallat=1mm,fill=corall,inner xsep=2.6mm,inner ysep=1.7mm}{\color{tk-sobre}\fonttitols\px{15}\bfseries\makebox[34mm][l]{#1\hfill$\rightarrow$}}}
+% La icona d'usuari sense sessió: corall, perquè convida a entrar (amb sessió, invertida)
+\newcommand{\Usuari}{\tikz[baseline=-.75ex]{\fill[corall] (0,0) circle (3.25mm);\draw[tk-sobre,line width=.85pt] (0,.75mm) circle (.95mm);\draw[tk-sobre,line width=.85pt,line cap=round] (-1.7mm,-1.9mm) arc (180:0:1.7mm and 1.3mm);}}
+% La fletxa que avança: tres fotogrames sobreposats (el primer, esvaït)
+\newcommand{\BotoPAnim}[1]{\sbox{\bxBoto}{\color{tk-sobre}\fonttitols\px{15}\bfseries #1\hspace{1.2mm}\phantom{$\rightarrow$}\hspace{2.4mm}}\tikz[baseline=(b.base)]{\node[tallat=1mm,fill=corall,inner xsep=3.6mm,inner ysep=1.9mm] (b) {\usebox{\bxBoto}};
+  \foreach \d/\o in {0/.25,1.2/.55,2.4/1}{\node[anchor=base west,inner sep=0,text=tk-sobre,opacity=\o,font=\fonttitols\px{15}\bfseries] at ([xshift=-9.6mm+\d mm]b.base east) {$\rightarrow$};}}}
+% Una fila de mostres en clar i, a sota, en fosc
+\newcommand{\EnModes}[1]{\begin{tabular}{@{}r@{\hspace{3mm}}l@{}}{\scriptsize clar} & {\modeclar\setlength{\fboxsep}{2mm}\colorbox{c-fons}{#1}}\\[1mm]{\scriptsize fosc} & {\modefosc\setlength{\fboxsep}{2mm}\colorbox{f-fons}{#1}}\modeclar\\\end{tabular}}
+% L'arbre de carpetes (com al manual de marca)
+\newenvironment{arbre}[1]{\begingroup\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1}%
+  \begin{tabular}[t]{@{}>{\ttfamily\scriptsize}p{#1}>{\raggedright\arraybackslash\footnotesize}p{\dimexpr\linewidth-#1\relax}@{}}}
+  {\end{tabular}\endgroup}
+\newcommand{\filaA}[2]{\rule[-2.2mm]{0pt}{7.5mm}\mbox{#1} & #2\tabularnewline}
+% Pestanyes: [quina està per sobre: 0, 2 o 3]. La primera és la que està oberta.
+% \noms i \ampladapest canvien els textos i l'amplada de cada pestanya.
+\def\noms{Teoria/1,Pràctica/2,Dubtes/3}\def\ampladapest{22}
+\newcommand{\Pestanyes}[1][0]{\begin{tikzpicture}[x=1mm,y=1mm,font=\fonttitols\px{15}\bfseries]
+  \pgfmathsetmacro{\pw}{\ampladapest}\pgfmathsetmacro{\pt}{3*(\ampladapest+1)}
+  \fill[tk-vora] (0,-.35) rectangle (\pt,0);
+  \foreach \t/\i in \noms {
+    \pgfmathsetmacro{\x}{(\i-1)*(\pw+1)}
+    \ifnum\i=1
+      \fill[tk-fons] (\x,-.35) -- (\x,6.5) -- (\x+1.6,8.1) -- (\x+\pw,8.1) -- (\x+\pw,-.35) -- cycle;
+      \draw[tk-vora,line width=.6pt] (\x,-.35) -- (\x,6.5) (\x+\pw,8.1) -- (\x+\pw,-.35);
+      \fill[corall] (\x,6.5) -- (\x+1.6,8.1) -- (\x+\pw,8.1) -- (\x+\pw,7.4) -- (\x+1.6,7.4) -- (\x,5.8) -- cycle;
+      \node[text=tk-tinta] at (\x+\pw/2,3.6) {\t};
+    \else\ifnum\i=#1
+      \fill[tk-fons,draw=corall,line width=.6pt] (\x,0) -- (\x,7.3) -- (\x+1.6,8.9) -- (\x+\pw,8.9) -- (\x+\pw,0);
+      \node[text=tk-tinta] at (\x+\pw/2,4.4) {\t};
+    \else
+      \fill[tk-targeta,draw=tk-vora,line width=.6pt] (\x,0) -- (\x,6.5) -- (\x+1.6,8.1) -- (\x+\pw,8.1) -- (\x+\pw,0);
+      \node[text=tk-suau] at (\x+\pw/2,3.6) {\t};
+    \fi\fi}
+\end{tikzpicture}}
+% Una fila del temari: [on | sobre | buit]{cercle}{text}
+\newcommand{\FilaT}[3][]{\begin{tikzpicture}[x=1mm,y=1mm]
+  \path (0,0) rectangle (52,7);
+  \ifstrequal{#1}{on}{\fill[tk-targeta] (0,0) rectangle (52,7);\fill[corall] (0,0) rectangle (.9,7);}{}
+  \ifstrequal{#1}{sobre}{\fill[tk-targeta] (0,0) rectangle (52,7);}{}
+  \node[anchor=center] at (4,3.5) {#2};
+  \node[anchor=west,font=\px{14},text=tk-tinta,inner sep=0] at (7.5,3.5) {#3};
+\end{tikzpicture}}
+% Camp: [vora]{nom}{exemple}
+\newcommand{\Camp}[3][]{\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[anchor=south west,font=\fonttitols\px{12}\bfseries,text=tk-tinta,inner sep=0] at (0,8.6) {#2};
+  \fill[tk-fons] (0,0) rectangle (52,7.4);
+  \ifstrequal{#1}{focus}{\draw[corall,line width=1.3pt] (0,0) rectangle (52,7.4);}{\ifstrequal{#1}{escriu}{\draw[tk-tinta,line width=1.3pt] (0,0) rectangle (52,7.4);}{\draw[tk-vora,line width=.9pt] (0,0) rectangle (52,7.4);}}
+  \node[anchor=west,font=\px{14},text=tk-suau,inner sep=0] at (2.2,3.7) {#3};
+\end{tikzpicture}}
+\newcommand{\CampPetit}{\tikz[baseline=(b.base)]\node[draw=tk-vora,line width=.9pt,fill=tk-fons,text=tk-suau,font=\px{14},minimum width=26mm,inner xsep=2mm,inner ysep=1.6mm,align=left] (b) {nom@upc.edu\hfill};}
+% Targetes d'assignatura: \TargetaA{sigla}{nom}{dada} i \TargetaApagada{sigla}{nom}
+\newcommand{\TargetaA}[3]{\sbox{\bxDos}{\Travesser{#1}}\tikz\node[tallat=1.6mm,fill=tk-targeta,text width=27mm,inner sep=2.6mm,align=left,text=tk-tinta]
+  {\usebox{\bxDos}\par\vspace{2mm}{\px{14}\bfseries #2\par}{\px{12}\color{tk-suau}#3}};}
+\newcommand{\TargetaApagada}[2]{\sbox{\bxDos}{\EtiquetaWeb{PROPERAMENT}}\tikz\node[tallat=1.6mm,fill=tk-targeta,text width=27mm,inner sep=2.6mm,align=left,text=tk-suau]
+  {{\fonttitols\px{24}\bfseries #1}\par\vspace{2.2mm}{\px{14}\bfseries #2\par}\vspace{1mm}\usebox{\bxDos}};}
+% Files del Fòrum
+\newcommand{\FilaFil}[4]{\sbox{\bxIc}{\color{tk-tinta}\IcD{M3 4h12v8H8l-3 3v-3H3zM18 9h3v8h-2v3l-3-3h-6v-2}}\sbox{\bxDos}{#3}\begin{tikzpicture}[x=1mm,y=1mm]
+  \path (0,0) rectangle (120,11);
+  \node[inner sep=0] at (4,5.5) {\usebox{\bxIc}};
+  \node[anchor=west,font=\px{15}\bfseries,text=tk-tinta,inner sep=0] at (9,7) {#1};
+  \node[anchor=west,font=\px{12},text=tk-suau,inner sep=0] at (9,3.2) {#2};
+  \node[anchor=east,inner sep=0] at (100,5.5) {\usebox{\bxDos}};
+  \node[anchor=east,font=\px{12},text=tk-suau,inner sep=0] at (119,5.5) {#4};
+\end{tikzpicture}}
+\newcommand{\FilesForum}{\begin{minipage}{120mm}\FilaFil{Com funciona \texttt{delete}?}{PRO2 · 7.2 · fa 2 hores}{\EtiquetaWeb{RESOLT}}{3 respostes}\par\nointerlineskip
+  {\color{tk-vora}\rule{120mm}{.4pt}}\par\nointerlineskip
+  \FilaFil{Per què el punter val \texttt{nullptr}?}{PRO2 · 7.1 · ahir}{\EtiquetaWeb{OBERT}}{1 resposta}\end{minipage}}
+% Cercador i desplegable
+\newcommand{\Cerca}{\sbox{\bxIc}{\color{tk-suau}\Ic{\icCerca}}\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[tk-fons] (0,0) rectangle (90,7.4);\draw[tk-vora,line width=.9pt] (0,0) rectangle (90,7.4);
+  \node[inner sep=0] at (4,3.7) {\usebox{\bxIc}};
+  \node[anchor=west,font=\px{14},text=tk-suau,inner sep=0] at (8,3.7) {Busca un dubte};
+  \node[anchor=south west,font=\fonttitols\px{12}\bfseries,text=tk-tinta,inner sep=0] at (93,8.6) {Assignatura};
+  \fill[tk-fons] (93,0) rectangle (123,7.4);\draw[tk-vora,line width=.9pt] (93,0) rectangle (123,7.4);
+  \node[anchor=west,font=\px{14},text=tk-tinta,inner sep=0] at (95.2,3.7) {Totes};
+  \draw[tk-tinta,line width=.8pt,line cap=round,line join=round] (118.5,4.5) -- (119.8,3.2) -- (121.1,4.5);
+\end{tikzpicture}}
+% Una finestra (pop-up): {títol}{cos (codi TikZ, dins de 46×14 mm)}{botó}
+\newcommand{\FinestraM}[3]{\sbox{\bxDos}{#3}\begin{tikzpicture}[x=1mm,y=1mm,font=\px{12}]
+  \fill[c-tinta!14] (1.2,-1.2) -- (51.2,-1.2) -- (51.2,-35.2) -- (1.2,-35.2) -- cycle;
+  \fill[tk-fons,draw=tk-vora,line width=.5pt] (0,0) -- (48,0) -- (50,-2) -- (50,-34) -- (2,-34) -- (0,-32) -- cycle;
+  \node[anchor=west,text=tk-tinta,font=\fonttitols\px{14}\bfseries] at (2.5,-5) {#1};
+  \draw[tk-suau,line width=1pt,line cap=round] (44.5,-3.5) -- (47.5,-6.5) (44.5,-6.5) -- (47.5,-3.5);
+  \begin{scope}[shift={(3,-9)}]#2\end{scope}
+  \node[anchor=south east,inner sep=0] at (47.5,-31.5) {\usebox{\bxDos}};
+\end{tikzpicture}}
+\newcommand{\Linia}[2]{\fill[tk-vora] (0,#1) rectangle (#2,#1-1.1);}
+\newcommand{\CasellaD}[3]{\draw[tk-tinta,line width=.7pt] (0,#1) rectangle (2.4,#1-2.4);
+  \ifstrequal{#3}{x}{\fill[tk-tinta] (0,#1) rectangle (2.4,#1-2.4);}{}
+  \node[anchor=west,font=\px{12},text=tk-tinta,inner sep=0] at (3.6,#1-1.2) {#2};}
+% El marc del pas a pas, en esquema
+\newcommand{\EsquemaPas}{\sbox{\bxIc}{\color{tk-tinta}\Ic{\icPassos}}\sbox{\bxDos}{\BotoEina{\Ic{\icFletxaEsq}}\hspace{2mm}{\fonttitols\px{14}\bfseries\color{tk-tinta}2 / 4}\hspace{2mm}\BotoEina{\Ic{\icFletxaDreta}}}\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[tk-targeta] (2,0) -- (130,0) -- (130,-61) -- (128,-63) -- (0,-63) -- (0,-2) -- cycle;
+  \node[anchor=west,inner sep=0] at (3,-4.5) {\usebox{\bxIc}};
+  \node[anchor=west,font=\fonttitols\px{12}\bfseries,text=tk-tinta,inner sep=0] at (7.5,-4.5) {\addfontfeature{LetterSpace=5}PAS A PAS};
+  \node[anchor=west,font=\px{15}\bfseries,text=tk-tinta,inner sep=0] at (3,-11) {Pas 2. El punter guarda l'adreça de \texttt{x}};
+  \fill[tk-fons] (3,-15) rectangle (60,-40);
+  \fill[tk-vora] (3,-22.5) rectangle (60,-27);
+  \foreach \y/\t in {-19/{int x = 5;},-24.7/{int* p = \&x;},-30.4/{*p = 7;}}{\node[anchor=west,font=\ttfamily\px{13},text=tk-tinta,inner sep=0] at (5,\y) {\t};}
+  \fill[tk-fons] (63,-15) rectangle (127,-40);
+  \node[draw=tk-tinta,line width=.8pt,minimum width=12mm,minimum height=7mm,font=\ttfamily\px{14},text=tk-tinta] (x) at (78,-27.5) {5};
+  \node[anchor=south,font=\px{12},text=tk-suau] at (x.north) {x};
+  \node[draw=tk-tinta,line width=.8pt,minimum width=12mm,minimum height=7mm] (p) at (110,-27.5) {};
+  \node[anchor=south,font=\px{12},text=tk-suau] at (p.north) {p};
+  \fill[corall] (p.center) circle (.7mm);
+  \draw[corall,line width=1.2pt,-{Stealth[length=2mm]}] (p.center) -- (x.east);
+  \fill[tk-tinta] (3,-43) rectangle (127,-51);
+  \node[anchor=west,font=\ttfamily\px{13},text=tk-fons,inner sep=0] at (5,-47) {\$ ./punters};
+  \node[inner sep=0] at (65,-57.5) {\usebox{\bxDos}};
+  \begin{scope}[font=\fonttitols\px{11}\bfseries,text=corall]
+    \node[anchor=east] at (-1,-11) {Explicació};\node[anchor=east] at (-1,-27.5) {Codi};
+    \node[anchor=west] at (131,-27.5) {Dibuix};\node[anchor=east] at (-1,-47) {Terminal};\node[anchor=east] at (-1,-57.5) {Controls};
+  \end{scope}
+\end{tikzpicture}}
+% Una combinació que s'ha d'evitar i, a sota, com es fa: {no}{contrast}{sí}{contrast}{què vol dir}
+\newcommand{\Evita}[5]{\begin{minipage}[t]{.235\linewidth}\centering
+  \EnClar{#1}\par\vspace{1.5mm}{\small\Creu\hspace{1.5mm}#2\par}\vspace{1.5mm}
+  {\color{c-suau}\px{18}$\downarrow$\par}\vspace{1mm}
+  \EnClar{#3}\par\vspace{1.5mm}{\small\Tic\hspace{1.5mm}#4\par}\vspace{3mm}
+  {\raggedright\footnotesize #5\par}\end{minipage}}
+% El pop-up: un avís que surt sol i tapa la pàgina (plantilla de src/lib/avisos/plantilla.ts)
+\newsavebox{\bxPop}
+\newcommand{\PuntP}[3]{\begin{scope}[shift={(#1,#2+1.7)},scale=.4,yscale=-1]\draw[corall,line width=.85pt,line cap=round,line join=round] svg {#3};\end{scope}}
+\newcommand{\PopUpM}{\sbox{\bxDos}{\BotoP{\Ic{\icPersona}\hspace{1.5mm}Crea un compte}}\begin{tikzpicture}[x=1mm,y=1mm]
+  \useasboundingbox (0,0) rectangle (150,-66);
+  % La pàgina, enfosquida
+  \fill[c-tinta!62!c-fons] (0,0) rectangle (112,-66);
+  \foreach \y/\w in {-5/30,-12/80,-16/70,-55/90,-59/60}{\fill[c-tinta!48!c-fons] (6,\y) rectangle (6+\w,\y-1.6);}
+  % L'ombra i el pop-up, tallat i centrat
+  \fill[black,opacity=.22] (13,-11) -- (100,-11) -- (102,-13) -- (102,-61) -- (15,-61) -- (13,-59) -- cycle;
+  \fill[c-fons] (11,-9) -- (98,-9) -- (100,-11) -- (100,-59) -- (13,-59) -- (11,-57) -- cycle;
+  % Títol curt, amb el tros destacat en corall
+  \node[anchor=base west,inner sep=0,font=\fonttitols\px{22}\bfseries,text=c-tinta] (t) at (17,-19) {Crea't un {\color{corall}compte}};
+  % La creu, sola i fixa a la cantonada: del color del text, sense corall
+  \draw[c-tinta,line width=1pt,line cap=round] (92.3,-14.3) -- (94.7,-16.7) (92.3,-16.7) -- (94.7,-14.3);
+  % Icona gran
+  \fill[c-tinta] (79,-25) -- (93,-25) -- (93,-38.5) -- (91.5,-40) -- (79,-40) -- cycle;
+  \begin{scope}[shift={(80.94,-27.44)},scale=1.2,yscale=-1]\draw[corall,line width=1.3pt,line cap=round,line join=round] svg {M12 12c-2.2 0-4-1.8-4-4c0-2.2 1.8-4 4-4c2.2 0 4 1.8 4 4c0 2.2-1.8 4-4 4zM4 21c0-4.4 3.6-7 8-7c4.4 0 8 2.6 8 7M19 3v6M16 6h6};\end{scope}
+  % Quatre punts amb icona
+  \begin{scope}[font=\px{11},text=c-tinta]
+  \PuntP{17}{-29}{M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z}\node[anchor=west,inner sep=0] at (21.5,-29) {Desa els capítols};
+  \PuntP{46}{-29}{M5 12l4 4 10-10}\node[anchor=west,inner sep=0] at (50.5,-29) {Segueix per on vas};
+  \PuntP{17}{-37}{M3 4h12v8H8l-3 3v-3H3zM18 9h3v8h-2v3l-3-3h-6v-2}\node[anchor=west,inner sep=0] at (21.5,-37) {Pregunta al Fòrum};
+  \PuntP{46}{-37}{M4 20l1-5L16 4l4 4L9 19z}\node[anchor=west,inner sep=0] at (50.5,-37) {Proposa millores};
+  \end{scope}
+  % El principal, a baix a la dreta
+  \node[anchor=south east,inner sep=0] (b) at (93,-53) {\usebox{\bxDos}};
+  \node[anchor=east,tallat=1mm,fill=c-targeta,text=c-tinta,font=\fonttitols\px{14}\bfseries,inner xsep=3.2mm,inner ysep=1.9mm] at ([xshift=-3mm]b.west) {Inicia sessió};
+  % Què és cada cosa: un número a la peça i la llegenda a la dreta
+  \begin{scope}[every node/.style={circle,fill=corall,text=indi,draw=c-fons,line width=.6pt,font=\fonttitols\px{10}\bfseries,inner sep=0pt,minimum size=4mm}]
+    \node at (98.5,-12) {1};\node at (60,-17) {2};\node at (95.5,-27) {3};\node at (14.5,-33) {4};\node at (95.5,-50) {5};
+  \end{scope}
+  \begin{scope}[font=\px{11}]
+    \foreach \n/\t [count=\k] in {1/{Creu sola, fixa},2/Títol curt,3/Icona gran,4/Punts amb icona,5/{El principal, a baix}}{
+      \node[circle,fill=corall,text=indi,font=\fonttitols\px{10}\bfseries,inner sep=0pt,minimum size=4mm] at (118,-14-\k*7) {\n};
+      \node[anchor=west,inner sep=0,text=c-tinta] at (121.5,-14-\k*7) {\t};}
+  \end{scope}
+\end{tikzpicture}}
+% Una mostra sobre el fons d'un mode: \EnClar{…} i \EnFosc{…}
+\newcommand{\EnClar}[1]{{\modeclar\sbox{\bxDos}{\color{tk-tinta}#1}\tikz[baseline=(m.base)]\node[fill=tk-fons,minimum width=34mm,minimum height=10mm] (m) {\usebox{\bxDos}};}}
+\newcommand{\EnFosc}[1]{{\modefosc\sbox{\bxDos}{\color{tk-tinta}#1}\tikz[baseline=(m.base)]\node[fill=tk-fons,minimum width=34mm,minimum height=10mm] (m) {\usebox{\bxDos}};}}
+% Sí / No, amb la marca dins del quadre i la mateixa alçada als dos costats
+\newcommand{\panellsino}[4]{\begingroup\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.4pt}%
+  \fcolorbox{indi}{tk-fons}{\begin{minipage}{\dimexpr\linewidth-.8pt\relax}\vspace{2.5mm}%
+    \hspace*{3mm}#1\par\vspace{1mm}%
+    \parbox[c][#2][c]{\linewidth}{\centering\color{tk-tinta}#3}\par\vspace{1mm}%
+    \hspace*{3mm}\begin{minipage}[t][5mm][t]{\dimexpr\linewidth-6mm\relax}\small\raggedright #4\end{minipage}\par\vspace{1mm}%
+  \end{minipage}}\endgroup}
+\renewcommand{\sino}[5][17mm]{\par\vspace{1mm}\noindent\begingroup\setlength{\parskip}{0pt}%
+  \begin{minipage}[t]{.485\linewidth}\panellsino{\No}{#1}{#2}{#4}\end{minipage}\hfill
+  \begin{minipage}[t]{.485\linewidth}\panellsino{\Si}{#1}{#3}{#5}\end{minipage}\par\endgroup\vspace{2mm}}
+
+% Apartats numerats X.Y: \apartat{0.1 — Grup}{Títol}. A l'índex, el grup una vegada (amb una
+% ratlla a sobre) i, a sota, cada apartat amb el seu número.
+\makeatletter
+\def\separaapartat#1 — #2\relax{\def\numara{#1}\def\grupara{#2}}
+\def\capde#1.#2\relax{#1}
+\def\capitolanterior{}
+\newcommand{\grupindex}[2]{\par\vspace{4mm}%
+  \noindent{\fonttitols\bfseries\makebox[8mm][l]{#1}#2\par}\vspace{.8mm}}
+\newcommand{\entradaindex}[2]{\makebox[10mm][l]{#1}#2}
+\renewcommand{\apartat}[2]{\separaapartat#1\relax
+  \edef\capitolara{\expandafter\capde\numara\relax}%
+  \clearpage
+  \pagecolor{crema}\color{indi}\colorlet{fonspagina}{crema}\colorlet{tintapagina}{indi}\colorlet{titolpagina}{indi}%
+  \ifx\capitolara\capitolanterior\else
+    \edef\x{\noexpand\addtocontents{toc}{\noexpand\grupindex{\capitolara}{\unexpanded\expandafter{\grupara}}}}\x\fi
+  \let\capitolanterior\capitolara
+  \phantomsection
+  \edef\x{\noexpand\addcontentsline{toc}{section}{\noexpand\entradaindex{\numara}{\unexpanded{#2}}}}\x
+  \pdfbookmark[1]{#2}{apartat.\thepage}%
+  {\color{corall}\rule{12mm}{1.2mm}}\hspace{3mm}{\small\bfseries #1}\par
+  \nobreak\vspace{4mm}
+  {\color{titolpagina}\fonttitols\LARGE\bfseries #2\par}
+  \nobreak\vspace{4mm}}
+\makeatother
+
+\begin{document}
+% ================================================================ Portada
+\thispagestyle{portada}
+\pdfbookmark[0]{AulariBIT · Manual de disseny}{manual}
+\vspace*{8mm}
+{\small\bfseries DISSENY WEB}\par
+\vspace{9mm}
+\Imagotip{.92\linewidth}\par
+\vfill
+{\color{corall}\rule{22mm}{2mm}}\par
+\vspace{4mm}
+{\fonttitols\fontsize{64}{68}\selectfont\bfseries Manual\\de disseny\par}
+\vspace{2mm}
+{\Large\itshape Design System\par}
+\vspace{7mm}
+{\Large\setlength{\baselineskip}{24pt}Coneixement de \etiqueta{qualitat,}\\en \textbf{català} i \subratllat{accessible a tothom}.\par}
+\vfill
+\begin{minipage}[t]{.57\linewidth}
+  \textbf{Una guia dels elements de la web}\par
+  \small Fes servir el conveni de disseny: mantén la coherència\\i la forma i el color de cada element.
+\end{minipage}\hfill
+\begin{minipage}[t]{.37\linewidth}
+  \raggedleft\small\textbf{Versió 1.0}\par Desembre de 2026\par
+\end{minipage}\par
+\vspace{5mm}
+
+% ================================================================ Índex
+\clearpage
+{\color{corall}\rule{12mm}{1.2mm}}\hspace{3mm}{\small\bfseries Índex}\par
+\vspace{4mm}
+{\fonttitols\LARGE\bfseries Què hi trobaràs\par}
+\vspace{2mm}
+{\small Els principis i la web d'un cop d'ull; els colors i la lletra; les peces, de la més petita a la més gran, i on és cada una.\par}
+\vspace{2mm}
+{\makeatletter\renewcommand{\l@section}[2]{\par\noindent\hspace*{8mm}{\small\fonttitols #1\dotfill #2\par}\vspace{.6mm}}\makeatother
+\tableofcontents}
+
+% ================================================================ 00
+\apartat{0.1 — Cop d'ull}{Principis}
+% Un principi en una targeta: el número en corall, el títol i el text
+% Com \regla, però amb més lloc per al text i menys per a l'exemple
+\newcommand{\reglaesq}[3]{\par\noindent\begin{minipage}[t]{.6\linewidth}\vspace{0pt}\raggedright
+  {\fonttitols\bfseries #1\par}\vspace{.8mm}{\small #2\par}\end{minipage}\hfill
+  \begin{minipage}[t]{.37\linewidth}\vspace{0pt}\centering #3\end{minipage}\par
+  \nopagebreak\vspace{1.5mm}\nopagebreak\noindent{\color{c-vora}\rule{\linewidth}{.4pt}}\par\vspace{1.5mm}}
+\newcommand{\principi}[3]{\par\noindent\begin{tikzpicture}
+  \node[tallat=1.6mm,fill=c-targeta,text=indi,text width=\dimexpr\linewidth-10mm\relax,inner sep=5mm,align=left] {%
+    \begin{minipage}[c]{12mm}{\color{corall}\fonttitols\fontsize{26}{26}\selectfont\bfseries #1}\end{minipage}%
+    \begin{minipage}[c]{\dimexpr\linewidth-12mm\relax}{\fonttitols\large\bfseries #2\par}\vspace{1mm}{\small #3\par}\end{minipage}};
+\end{tikzpicture}\par\vspace{3.5mm}}
+\vspace{2mm}
+\principi{1}{El corall, amb mesura.}{És el color que ens distingeix, i per això no pot sobrar ni faltar.\newline
+Marca el que importa i res més: el que volem que facis i on ets.\newline
+Una cosa destaca quan la resta calla: abans de fer-ne una de més visible, apaga les del costat.}
+\principi{2}{Una cosa, una forma, un lloc.}{Una mateixa peça es veu, funciona i és al mateix lloc a tota la web.\newline
+El que aprens en una pàgina et serveix a totes: en veure una peça, ja saps què fa i on trobar-la.}
+\principi{3}{Estil tecnològic i net.}{Línies rectes i cantonades tallades a 45°.\newline
+Sense degradats ni ombres (exceptuant el que surt per sobre de la pàgina i el que arrossegues).\newline
+Com un circuit: traços d'un sol gruix, angles de 45° i 90°, i lletres que semblen de màquina.}
+\principi{4}{La prioritat és el contingut.}{El focus és aprendre: que es pugui llegir còmodament.\newline
+Tot el que pugui fer soroll visual o molestar s'ha de poder apartar.}
+\principi{5}{Tot surt d'un sol lloc.}{Cada decisió es pren una vegada i es fa servir a tot arreu.\newline
+Així la web és coherent, i un canvi arriba a tot arreu de cop.}
+
+\apartat{0.2 — Cop d'ull}{La web en una pàgina}
+\begingroup\setlength{\parskip}{3pt}
+\begin{minipage}[t]{.46\linewidth}\raggedright
+{\fonttitols\bfseries Colors\par}\vspace{2mm}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\scriptsize]
+  \foreach \c/\n/\x in {indi/Indi/0,corall/Corall/11,crema/Crema/25,nit/Nit/36,tintaclara/Tinta clara/50}{
+    \fill[\c] (\x,0) rectangle (\x+9,5);\draw[c-vora,line width=.3pt] (\x,0) rectangle (\x+9,5);
+    \node[anchor=north] at (\x+4.5,-.6) {\n};}
+  \draw[corall,line width=.8pt] (0,7) -- (20,7);\node[anchor=south] at (10,7.3) {\bfseries marca};
+  \draw[indi,line width=.8pt] (25,7) -- (45,7);\node[anchor=south] at (35,7.3) {\bfseries fons};
+  \draw[indi,line width=.8pt] (50,7) -- (59,7);\node[anchor=south] at (54.5,7.3) {\bfseries tinta fosc};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{.5\linewidth}\raggedright
+{\fonttitols\bfseries Lletres\par}\vspace{1.5mm}
+\begingroup\renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{0pt}
+\begin{tabular}{@{}l@{\hspace{6mm}}l@{}}
+{\fonttitols\px{22}\bfseries Chakra Petch} & {\footnotesize títols, botons i etiquetes}\\
+{\px{17}IBM Plex Sans} & {\footnotesize el text}\\
+{\ttfamily\px{15}JetBrains Mono} & {\footnotesize el codi}\\
+\end{tabular}\endgroup
+\end{minipage}\par
+\vspace{6mm}
+{\fonttitols\bfseries Com destaca cada cosa\par}\vspace{2mm}
+\begingroup\small\renewcommand{\arraystretch}{1}\renewcommand{\tabularxcolumn}[1]{m{#1}}\newcommand{\fq}[1]{\parbox[c][12mm][c]{40mm}{\raggedright #1}}
+\begin{tabularx}{\linewidth}{@{}m{40mm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}m{62mm}@{}}
+\textbf{Què} & \textbf{Com} & \textbf{Exemple}\capcalera
+\fq{Acció principal} & Corall ple. Una per zona. & \BotoP{Envia}\\
+\fq{Acció secundària} & Fons de targeta. & \BotoS{Cancel·la}\\
+\fq{Ratolí sobre el que té contorn} & El contorn es fa corall. & \Filtre{Filtre}\hspace{3mm}\FiltreSobre{Ratolí a sobre}\\
+\fq{Ratolí sobre el que té fons} & El fons s'enfosqueix. & \BotoS{Torna}\hspace{3mm}\BotoSFosc{Ratolí a sobre}\\
+\fq{Triat} & Invertit: fons de tinta. & \Filtre{Sense triar}\hspace{3mm}\FiltrePremut{Triat}\\
+\fq{El que estàs veient} & Una línia corall. & \FilaT[on]{\CercleBuit}{El capítol que llegeixes}\\
+\fq{Paraula important} & Invertida, dins del text. & {\px{15}Un punter guarda \Destacat{l'adreça}.}\\
+\end{tabularx}\endgroup
+\par\vspace{4mm}
+{\fonttitols\bfseries Formes\par}\vspace{2mm}
+\begin{minipage}[t]{.31\linewidth}\centering\parbox[c][12mm][c]{\linewidth}{\centering\BotoP{Botó}}\par{\footnotesize\textbf{Plena, tallada}\\botons, targetes, caixes}\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}\centering\parbox[c][12mm][c]{\linewidth}{\centering\Filtre{Filtre}\hspace{2mm}\CampPetit}\par{\footnotesize\textbf{De contorn, quadrada}\\camps, filtres, etiquetes}\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}\centering\parbox[c][12mm][c]{\linewidth}{\centering\CercleFet\hspace{2mm}\CercleBuit}\par{\footnotesize\textbf{Rodona}\\estats}\end{minipage}\par
+\vspace{5mm}
+{\fonttitols\bfseries Mesures\par}\vspace{2mm}
+\newcommand{\mesura}[3]{\begin{minipage}[t]{.31\linewidth}{\small\textbf{#1}\par}\vspace{1mm}{\small\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}l@{\hspace{2.5mm}}l@{}}#2\end{tabular}\par}\vspace{1mm}{\footnotesize\color{c-suau}#3\par}\end{minipage}}
+\mesura{Talls}{0,35\,rem & eines i insígnies\\0,5\,rem & botons\\0,75\,rem & targetes i caixes\\1\,rem & eines interactives\\}{El tall creix amb la peça.}\hfill
+\mesura{Gruixos}{1,5\,px & vores\\2\,px & focus\\4\,px & la línia d'on ets\\}{Com més important, més gruix.}\hfill
+\mesura{Amplades}{68\,rem & la pàgina\\44\,rem & el text\\54\,rem & el text sense laterals\\1,25\,rem & el marge\\}{44\,rem: unes 80 lletres per línia.}\par
+\endgroup
+
+% ================================================================ 01
+\apartat{1.1 — Colors}{Els colors i les variables}
+\begingroup\setlength{\parskip}{4pt}
+Dos colors de marca i, per a cada mode, un fons i una tinta.
+\par\vspace{2mm}
+\newcommand{\mostra}[2][]{\tikz[baseline=-.6ex]{\fill[#2] (0,-3.5mm) rectangle (12mm,3.5mm);\draw[c-vora,line width=.3pt] (0,-3.5mm) rectangle (12mm,3.5mm);}}
+\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.9}\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{@{}m{26mm} m{13mm} m{18mm} L@{}}
+\textbf{Indi} & \mostra{indi} & \texttt{\#2E2A6B} & La tinta del mode clar: text, icones, títols.\\
+\textbf{Corall} & \mostra{corall} & \texttt{\#FF6C4A} & L'accent. Ple, l'acció; en una línia, on ets; petit, un senyal.\\
+\textbf{Crema} & \mostra{crema} & \texttt{\#FBF7F2} & El fons del mode clar.\\
+\textbf{Nit} & \mostra{nit} & \texttt{\#1E1B4B} & El fons del mode fosc.\\
+\textbf{Tinta clara} & \mostra{tintaclara} & \texttt{\#F6F1FF} & La tinta del mode fosc.\\\noalign{\vspace{1mm}\color{c-vora}\hrule\vspace{1mm}}
+\textbf{Paper} & \mostra{p-fons} & \texttt{\#F4ECDE} & Per llegir estona en clar: més càlid. La tinta és l'indi.\\
+\textbf{Confort} & \mostra{k-fons} & \texttt{\#16162E} & Per llegir estona en fosc: menys contrast.\\
+\textbf{Tinta confort} & \mostra{k-tinta} & \texttt{\#D8D7E7} & La tinta de confort.\\
+\end{tabularx}\endgroup
+\par\vspace{5mm}\titolet{A la web: les variables}
+\begingroup\small\setlength{\tabcolsep}{1.6mm}\renewcommand{\arraystretch}{1}\renewcommand{\tabularxcolumn}[1]{m{#1}}\newcommand{\fv}[1]{\rule[-4.9mm]{0pt}{9.5mm}\texttt{#1}}
+\begin{tabularx}{\linewidth}{@{}m{27mm} *{4}{>{\centering\arraybackslash}m{11mm}} L@{}}
+\textbf{Variable} & \textbf{Clar} & \textbf{Fosc} & \textbf{Confort} & \textbf{Paper} & \textbf{On s'usa}\capcalera
+\fv{--fons} & \mostrapetita{c-fons} & \mostrapetita{f-fons} & \mostrapetita{k-fons} & \mostrapetita{p-fons} & El fons de la pàgina.\\
+\fv{--fons-targeta} & \mostrapetita{c-targeta} & \mostrapetita{f-targeta} & \mostrapetita{k-targeta} & \mostrapetita{p-targeta} & Targetes, caixes, botons secundaris, codi.\\
+\fv{--tinta} & \mostrapetita{c-tinta} & \mostrapetita{f-tinta} & \mostrapetita{k-tinta} & \mostrapetita{p-tinta} & Text, icones, títols.\newline El fons del que és invertit.\\
+\fv{--tinta-suau} & \mostrapetita{c-suau} & \mostrapetita{f-suau} & \mostrapetita{k-suau} & \mostrapetita{p-suau} & Metadades, etiquetes, peus.\\
+\fv{--vora} & \mostrapetita{c-vora} & \mostrapetita{f-vora} & \mostrapetita{k-vora} & \mostrapetita{p-vora} & Vores, cercles buits, separadors, el desactivat.\\
+\fv{--corall} & \mostrapetita{corall} & \mostrapetita{corall} & \mostrapetita{corall} & \mostrapetita{corall} & Botó principal, on ets, travesser.\newline Senyals (\Tic\ \Creu, avís, fet, focus), mai sols.\\
+\fv{--accent-text} & \mostrapetita{indi} & \mostrapetita{f-tinta} & \mostrapetita{k-tinta} & \mostrapetita{indi} & Text i icones que destaquen.\newline En fosc no és corall; «BIT», sempre corall.\\
+\fv{--corall-clar} & \mostrapetita{corall!12!c-targeta} & \mostrapetita{corall!12!f-targeta} & \mostrapetita{corall!12!k-targeta} & \mostrapetita{corall!12!p-targeta} & Només de fons: ressalta el que és teu\newline (els teus fils, les respostes d'AulariBIT).\\
+\fv{--sobre-corall} & \mostrapetita{indi} & \mostrapetita{nit} & \mostrapetita{k-fons} & \mostrapetita{indi} & Text i icones dins d'una peça corall:\newline el botó principal.\\
+\end{tabularx}\endgroup
+\endgroup
+
+\apartat{1.2 — Colors}{Text sobre color}
+\begingroup\setlength{\parskip}{4pt}
+Contrast mínim entre el text i el seu fons:
+\par\vspace{2mm}
+\begingroup\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}r@{\hspace{5mm}}l@{}}
+{\fonttitols\px{26}\bfseries 4,5:1} & Text normal.\\
+{\fonttitols\px{26}\bfseries 3:1} & Text gran: des de 24\,px, o 19\,px en negreta.\\
+{\fonttitols\px{26}\bfseries 3:1} & Icones.\\
+\end{tabular}\endgroup
+\par\vspace{1mm}
+{\footnotesize\color{c-suau}Va d'1:1 (el mateix color) a 21:1 (negre sobre blanc).\par}
+\titolet{Com sí i com no}
+% Una combinació: el que s'evita (amb el contrast), com es fa en clar i en fosc, i per què
+\newcommand{\NoAixi}[2]{\EnClar{#1}\par\vspace{1mm}{\footnotesize\Creu\hspace{1mm}#2}}
+\newcommand{\Aixi}[2]{#1\par\vspace{1mm}{\footnotesize\Tic\hspace{1mm}#2}}
+\begingroup\small\setlength{\tabcolsep}{1.5mm}\renewcommand{\arraystretch}{1.2}\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}m{35mm} >{\centering\arraybackslash}m{35mm} >{\centering\arraybackslash}m{35mm} @{\hspace{4mm}}L@{}}
+\textbf{No} & \textbf{Sí, en clar} & \textbf{Sí, en fosc} & \textbf{Per què}\capcalera
+\NoAixi{{\fonttitols\px{20}\bfseries\color{corall}Corall}}{2,6:1} & \Aixi{\EnClar{\fonttitols\px{20}\bfseries\color{tk-accent}Apunts nous}}{11,9:1} & \Aixi{\EnFosc{\fonttitols\px{20}\bfseries\color{tk-tinta}Apunts nous}}{14,4:1} & \textbf{El que destaca: \texttt{--accent-text}.}\newline En clar, indi i no corall: el corall és línia, fons o icona gran. Qualsevol mida.\\\noalign{\vspace{3mm}}
+\NoAixi{\BotoP{\color{white}Blanc}}{2,8:1} & \Aixi{\EnClar{\BotoP{Envia}}}{4,5:1} & \Aixi{\EnFosc{\BotoP{Envia}}}{5,7:1} & \textbf{Dins del corall: \texttt{--sobre-corall}.}\newline Indi en clar i nit en fosc, mai blanc. Millor en negreta.\\\noalign{\vspace{3mm}}
+\NoAixi{{\px{15}\color{c-vora}Vora}}{1,4:1} & \Aixi{\EnClar{\px{14}\color{tk-suau}36 min de teoria}}{6,0:1} & \Aixi{\EnFosc{\px{14}\color{tk-suau}36 min de teoria}}{8,1:1} & \textbf{El que no destaca: \texttt{--tinta-suau}.}\newline Mai del color de la vora. De 12\,px en amunt.\\\noalign{\vspace{3mm}}
+\NoAixi{\BotoDesac{Envia}}{5,0:1} & \Aixi{\EnClar{\BotoS{Envia}}}{10,9:1} & \Aixi{\EnFosc{\BotoS{Envia}}}{12,6:1} & \textbf{Un botó que funciona: secundari.}\newline Aquest aspecte és només el del desactivat.\\\noalign{\vspace{3mm}}
+\NoAixi{\px{15}Guarda \tikz[baseline=(b.base)]\node[tallat=.5mm,fill=tk-tinta,inner xsep=1mm,inner ysep=.6mm] (b) {\color{tk-suau}\bfseries l'adreça};}{2,0:1} & \Aixi{\EnClar{\px{15}Guarda \Destacat{l'adreça}}}{11,9:1} & \Aixi{\EnFosc{\px{15}Guarda \Destacat{l'adreça}}}{14,4:1} & \textbf{Sobre tinta: \texttt{--fons}.}\newline Una peça invertida porta el text del color del fons.\\
+\end{tabularx}\endgroup
+\endgroup
+
+% ================================================================ 02
+\apartat{2.1 — Tipografia}{Una lletra per a cada cosa}
+\begingroup\setlength{\parskip}{4pt}
+\newcommand{\lletra}[2]{\par\vspace{7mm}\noindent{#1}\par\vspace{1mm}{\small #2\par}\vspace{2.5mm}}
+\newcommand{\taulalletra}[1]{\begingroup\small\setlength{\tabcolsep}{1.6mm}\renewcommand{\arraystretch}{1}\renewcommand{\tabularxcolumn}[1]{m{##1}}%
+\begin{tabularx}{\linewidth}{@{}m{36mm} >{\centering\arraybackslash}X >{\raggedright\arraybackslash}m{30mm}@{}}
+\rule{0pt}{4mm}\textbf{On} & \textbf{Exemple, a la seva mida} & \textbf{Mida}\\[1.2mm]\hline\noalign{\vspace{2mm}} #1
+\end{tabularx}\endgroup}
+\newcommand{\fl}[4]{\rule[\dimexpr-#4*35/100-.9mm\relax]{0pt}{\dimexpr#4+1.8mm\relax}#1 & #2 & #3\\}
+\lletra{\fonttitols\px{32}\bfseries Chakra Petch}{\textbf{Títols, menú, botons i etiquetes.} Destaca: recta i tallada com el logo.}
+\taulalletra{
+\fl{Títol de pàgina}{{\fonttitols\px{40}\bfseries Punters}}{\texttt{h1} · 32–44 px}{9.3mm}
+\fl{Títol de secció}{{\fonttitols\px{28}\bfseries Per què punters?}}{\texttt{h2} · 24–30 px}{7.6mm}
+\fl{Subtítol}{{\fonttitols\px{20}\bfseries La memòria i les adreces}}{\texttt{h3} · 20 px}{6.8mm}
+\fl{Botons i menú}{\BotoP{Pregunta $\rightarrow$}\hspace{3mm}\Pindola{Assignatures}}{\texttt{m} · 15 px}{7.6mm}
+\fl{Etiquetes}{{\fonttitols\px{12}\bfseries\addfontfeature{LetterSpace=6}TEMA 7}\hspace{4mm}\EtiquetaWeb{Q1}}{\texttt{xs} · 12 px}{6.0mm}
+\fl{Xifres de la portada}{{\fonttitols\px{40}\bfseries 173}\hspace{1.5mm}{\px{14}capítols}}{\texttt{xifra} · 28–40 px}{9.3mm}
+}
+\lletra{\px{26}IBM Plex Sans}{\textbf{El text.} És la que millor es llegeix en un tros llarg: oberta i tranquil·la.}
+\taulalletra{
+\fl{Text dels capítols}{{\px{17}Un punter guarda l'adreça d'una dada.}}{\texttt{text} · 17 px}{6.0mm}
+\fl{Pàgines i formularis}{{\px{15}Mira què han preguntat els altres.}}{\texttt{m} · 15 px}{6.0mm}
+\fl{Metadades}{{\px{14}\color{c-suau}36 min de teoria · Esborrany}}{\texttt{s} · 14 px}{6.0mm}
+\fl{Comptadors}{{\px{12}\color{c-suau}3 exercicis · 0/22}}{\texttt{xs} · 12 px}{6.0mm}
+}
+\lletra{\ttfamily\px{24}JetBrains Mono}{\textbf{El codi.} La lletra dels programadors: el codi es veu com a l'editor on l'escriuràs.}
+\taulalletra{
+\fl{Codi dins del text}{{\px{17}Amb {\ttfamily\px{15.3}\&x} obtens l'adreça.}}{90\,\% del text}{6.0mm}
+\fl{Blocs i terminal}{{\ttfamily\px{15.3}int* p = \&x;}}{90\,\% · 15,3 px}{6.0mm}
+}
+\vspace{6mm}
+{\footnotesize\color{c-suau} Les tres tenen llicència SIL Open Font License: es poden fer servir i passar lliurement. Són a \path{Docus/marca/fonts/}.\par}
+\endgroup
+
+\apartat{2.2 — Tipografia}{L'escala i el text}
+\begingroup\setlength{\parskip}{4pt}
+Nou graons, i no n'hi ha cap més. Es fan servir pel nom: si un graó no hi va bé, es canvia l'escala, no la pàgina.
+\par\vspace{2mm}
+\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}l l L@{}}
+\textbf{Variable} & \textbf{Mida} & \textbf{Per a}\capcalera
+\texttt{--mida-aparador} & 48–88 px & La sigla gran de l'assignatura, el 404, les fitxes de persona.\\
+\texttt{--mida-xifra} & 28–40 px & Les xifres de la portada i la sigla de les targetes.\\
+\texttt{--mida-h1} & 32–44 px & Títol de pàgina. Creix amb la finestra.\\
+\texttt{--mida-h2} & 24–30 px & Títols de secció.\\
+\texttt{--mida-h3} & 20 px & Subtítols.\\
+\texttt{--mida-text} & 17 px & El text dels capítols.\\
+\texttt{--mida-m} & 15 px & Menú, botons, formularis, text de pàgina.\\
+\texttt{--mida-s} & 14 px & Metadades, botons petits.\\
+\texttt{--mida-xs} & 12 px & Etiquetes, comptadors. Res més petit.\\
+\end{tabularx}\endgroup
+\par\vspace{1mm}
+{\footnotesize Els dibuixos tenen les seves classes \texttt{f-…}.\par}
+\titolet{El text}
+\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.2}\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{@{}m{18mm} >{\raggedright\arraybackslash}m{38mm} L >{\centering\arraybackslash}m{40mm}@{}}
+\textbf{Què} & \textbf{Com} & \textbf{Per què} & \textbf{Exemple}\capcalera
+Títols & Chakra Petch\newline \texttt{h1}–\texttt{h3}\newline \texttt{--tinta} & Mai en color:\newline distrauria del que diuen.\newline Destaquen amb la mida i la lletra. & {\fonttitols\px{22}\bfseries Per què punters?}\\\noalign{\vspace{2.5mm}}
+Text & Plex Sans\newline \texttt{text}\newline \texttt{--tinta} & El que es llegeix llarg:\newline tranquil, sense res que el talli. & {\px{17}Hem fet servir piles.}\\\noalign{\vspace{2.5mm}}
+Text suau & Plex Sans\newline \texttt{s}, \texttt{xs}\newline \texttt{--tinta-suau} & No destaca, i no volem que destaqui:\newline és de passada.\newline Mai per al que cal per entendre la pàgina. & {\px{15}\color{c-suau}36 min · Esborrany}\\\noalign{\vspace{2.5mm}}
+Enllaç & La lletra del costat\newline \texttt{--tinta}\newline Subratllat corall de 2\,px & Per sobre, tot corall:\newline avisa que et porta a un altre lloc. & {\px{17}Al \Enllac{Fòrum}}\hspace{3mm}{\px{17}\color{corall}Al \underline{Fòrum}}\\\noalign{\vspace{2.5mm}}
+Codi & JetBrains Mono\newline 90\,\%\newline Fons de targeta & Es distingeix del text\newline sense trencar la línia. & {\px{17}Amb {\ttfamily\px{15.3}\colorbox{c-targeta}{\&x}}}\\\noalign{\vspace{2.5mm}}
+Travesser & Chakra Petch\newline Aparador\newline Barra corall & La marca de l'assignatura:\newline només hi va allà. & \Travesser{PRO2}\\
+\end{tabularx}\endgroup
+\endgroup
+
+% ================================================================ 03
+\apartat{3.1 — Peces}{Formes}
+\begingroup\setlength{\parskip}{4pt}
+{\centering
+\begin{minipage}[t]{.3\linewidth}\centering{\small\textbf{Plena, tallada}\par}\vspace{1mm}\parbox[c][12mm][c]{\linewidth}{\centering\BotoP{Botó}}\end{minipage}\hfill
+\begin{minipage}[t]{.3\linewidth}\centering{\small\textbf{De contorn, quadrada}\par}\vspace{1mm}\parbox[c][12mm][c]{\linewidth}{\centering\Filtre{Filtre}}\end{minipage}\hfill
+\begin{minipage}[t]{.3\linewidth}\centering{\small\textbf{Estat, rodona}\par}\vspace{1mm}\parbox[c][12mm][c]{\linewidth}{\centering\CercleFet\hspace{2mm}\CercleBuit}\end{minipage}\par}
+\vspace{9mm}
+\regla{Plena: tallada}{Botons, targetes, caixes i pop-ups.\newline Dalt a l'esquerra i baix a la dreta, a 45°.}{\BotoP{Botó principal}\hspace{4mm}\BotoS{Secundari}}
+\regla{De contorn: quadrada}{Camps, etiquetes i filtres.\newline Una vora no pot seguir la diagonal del tall:\newline per això no es tallen.}{\CampPetit\hspace{3mm}\Filtre{Filtre}\hspace{3mm}\Filtre{Etiqueta}}
+\regla{Pestanya: tall a dalt a l'esquerra}{Enganxada al contingut que obre, sense vora a baix.\newline La de la pàgina on ets porta la línia corall a dalt.}{\Pestanyes}
+\regla{Rodona: estats}{Els cercles diuen com està una cosa.\newline Es reconeixen perquè no són res més.}{\begingroup\setlength{\tabcolsep}{3mm}\renewcommand{\arraystretch}{1.4}\begin{tabular}{@{}cc@{}}\CercleFet & \CercleBuit\\{\scriptsize fet} & {\scriptsize pendent}\\\end{tabular}\endgroup}
+\reglaesq{La capçalera: rodona}{La capçalera porta a tota la web, no a la pàgina que mires: per això té una forma pròpia. Així, els seus botons no es confonen amb els de la pàgina.}{\Pindola{Assignatures}\hspace{2mm}\Pindola{Fòrum}\hspace{2mm}\Usuari}
+\endgroup
+
+% ================================================================ 04
+\apartat{3.2 — Peces}{Botons}
+\begingroup\setlength{\parskip}{4pt}
+Tots surten d'una plantilla: tallats i en lletra de títols. Només canvia el pes.
+\par\vspace{3mm}
+\regla{Principal}{El que volem que facis, i el que més\newline s'ha de fer servir: per això destaca.\newline Corall, amb icona o fletxa. La fletxa avança.\newline Un per zona: si n'hi ha dos, no hi ha camí.}{\BotoP{Pregunta $\rightarrow$}\hspace{3mm}\BotoP{\Ic{\icEnvia}\hspace{1.5mm}Envia}}
+\regla{Secundari}{L'alternativa, al costat del principal.\newline Fons de targeta. Damunt d'una targeta, el fons de la pàgina:\newline es posa fosc en passar-hi el ratolí.\newline Amb icona o fletxa; la fletxa també avança.}{\BotoS{Cancel·la}\hspace{3mm}\BotoS{Mira els dubtes $\rightarrow$}}
+\regla{Petit}{Les eines del marge, només amb icona:\newline tornar a dalt, plegar, pantalla completa.\newline Dins d'una fila o d'un fil, amb text curt.}{\BotoEina{\Ic{\icFletxaEsq}}\hspace{2mm}\BotoEina{\Ic{\icPlega}}\hspace{2mm}\BotoEina{\Ic{\icPantalla}}\hspace{3mm}\BotoPetit{Inicia sessió}}
+\endgroup
+
+\apartat{3.3 — Peces}{Estats}
+\begingroup\setlength{\parskip}{2pt}
+\newcommand{\estat}[2]{\par\vspace{1.5mm}\noindent{\fonttitols\large\bfseries #1\par}\vspace{.3mm}{\small #2\par}\vspace{1mm}}
+\estat{Triat}{El que has activat tu: invertit, amb fons de tinta. No és corall: el corall és on ets.}
+\estat{On ets}{La pàgina que mires: una línia corall.\newline És fixa: a la fila del temari, a la pestanya oberta, a «Continua on ho vas deixar».\newline A la capçalera, el contorn corall de la píndola, igual en clar i en fosc;\newline per sobre, contorn i text corall.}
+\estat{Ratolí per sobre}{És de passada. Depèn de la forma de la peça: si té fons, el fons s'enfosqueix;\newline si té contorn, el contorn es fa corall. La pestanya, que té contorn, també.}
+\regla{Peça de contorn}{Filtres, opcions i controls del pas a pas.\newline En passar el ratolí per sobre, el contorn es fa corall.\newline Quan la tries, s'inverteix.}{\EnModes{\Filtre{Sense triar}\hspace{2mm}\FiltreSobre{Ratolí a sobre}\hspace{2mm}\FiltrePremut{Triat}}}
+\regla{Botó secundari}{En passar el ratolí per sobre, el fons s'enfosqueix\newline (en fosc, s'aclareix). Si porta fletxa, avança.}{\BotoS{$\leftarrow$ Torna}\hspace{3mm}\BotoSFosc{$\leftarrow$ Ratolí a sobre}}
+\regla{Botó principal}{En passar el ratolí per sobre, la fletxa avança.\newline El fons no canvia: ja és corall.}{\BotoPAnim{Exercicis 7.1}}
+\regla{Pestanya}{En passar el ratolí per sobre, creix 3\,px cap amunt\newline sense desenganxar-se de la línia, agafa el fons\newline de la pàgina i el contorn es fa corall.\newline On ets, a més, porta la línia corall gruixuda.}{{\def\noms{On ets/1,Ratolí a sobre/2,Una altra/3}\def\ampladapest{27}\Pestanyes[2]}}
+\regla{Fila}{En passar el ratolí per sobre (sigui on sigui),\newline el fons de tota la fila s'enfosqueix\newline i el títol es fa corall, com un enllaç.\newline La fila on ets, a més, porta la línia corall.}{\begin{minipage}{52mm}\FilaT[on]{\CercleFet}{7.1 On ets}\par\FilaT[sobre]{\CercleBuit}{7.2 Ratolí a sobre}\par\FilaT{\CercleBuit}{7.3 Una altra}\end{minipage}}
+\clearpage
+\par\noindent\begin{minipage}{\linewidth}
+{\fonttitols\LARGE\bfseries Altres estats\par}\vspace{4mm}
+\regla{Opció d'un exercici}{Es clica la barra sencera.\newline Per sobre, contorn corall.\newline Triada, fons de targeta, contorn de tinta i la marca plena: cercle si n'hi ha una de bona, quadre si n'hi pot haver diverses.}{\Opc{\QBuit}{Sense triar}{}\par\vspace{1mm}\Opc[draw=corall]{\QBuit}{Ratolí a sobre}{}\par\vspace{1mm}\Opc[draw=tk-tinta,fill=tk-targeta]{\QPle}{Triada}{}}
+\end{minipage}
+\regla{Després de Comprova}{La marca triada es queda com estava, per veure què havies triat.\newline El senyal, a la dreta i en corall: el volem destacar.}{\Opc[draw=tk-tinta,fill=tk-targeta]{\QPle}{Triada i bona}{\Tic}\par\vspace{1mm}\Opc[draw=corall,fill=tk-targeta]{\QPle}{Triada i dolenta}{\Creu}\par\vspace{1mm}\Opc[draw=tk-tinta,dashed]{\QBuit}{No triada, era bona}{{\px{11}\color{tk-suau}Faltava}\ \Tic}\par\vspace{1mm}\Opc{\QBuit}{\color{tk-suau}No triada ni bona}{}}
+\regla{Focus del teclat}{Contorn corall de 2\,px, sempre visible.\newline Qui navega amb el teclat ha de saber on és.\newline Als camps, de tinta (vegeu «Escrivint»).}{\tikz[baseline=(b.base)]\node[draw=corall,line width=1.3pt,inner sep=1mm] (b) {\BotoS{Cancel·la}};}
+\regla{Desactivat}{El fons de la pàgina enfosquit (en fosc, aclarit) i text \texttt{--tinta-suau}, sense resposta. Igual per al principal i el secundari: el corall esvaït semblaria trencat.\newline Surt poc: sobretot, a les fletxes del pas a pas quan arribes al final.}{\EnClar{\BotoDesac{Comprova}}\hspace{2mm}\EnFosc{\BotoDesac{Comprova}}}
+\endgroup
+
+% ================================================================ 05
+\apartat{3.4 — Peces}{Fletxes i icones}
+\begingroup\setlength{\parskip}{4pt}
+La fletxa va al final del botó i diu què passarà en prémer-lo.\newline
+En passar el ratolí per sobre, avança.\newline
+La icona va al principi i diu què fa.
+\par\vspace{3mm}
+\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1}\renewcommand{\tabularxcolumn}[1]{p{#1}}\newcommand{\vc}[1]{\parbox[c][13mm][c]{\linewidth}{#1}}
+\begin{tabularx}{\linewidth}{@{}p{10mm} p{26mm} L >{\centering\arraybackslash}p{48mm}@{}}
+\vc{\centering } & \vc{Icona al principi} & \vc{\raggedright Què fa: envia, paperera, llapis.\newline Els botons principals, si no porten fletxa.} & \vc{\centering \BotoP{\Ic{\icEnvia}\hspace{1.5mm}Envia}}\\
+\vc{\centering \Ic{\icFletxaDreta}} & \vc{Al final} & \vc{\raggedright Canvia de pàgina dins d'AulariBIT,\newline o gairebé tota la pantalla (Següent).} & \vc{\centering \BotoS{Exercicis 7.1 $\rightarrow$}}\\
+\vc{\centering \Ic{\icFletxaEsq}} & \vc{Al principi} & \vc{\raggedright Torna enrere: per això apunta enrere.\newline Sempre amb el text: sola, no s'entén.} & \vc{\centering \BotoS{$\leftarrow$ Torna a PRO2}}\\
+\vc{\centering \Ic{\icFora}} & \vc{Al final} & \vc{\raggedright Surt d'AulariBIT: YouTube, una altra web.} & \vc{\centering \BotoS{Mira el vídeo \Ic{\icFora}}}\\
+\vc{\centering \Ic{\icBaixa}} & \vc{Al final} & \vc{\raggedright Baixa un fitxer. La fletxa, amb la barra a sota.} & \vc{\centering \BotoS{Baixa el PDF \Ic{\icBaixa}}}\\
+\vc{\centering \Ic{\icPopUp}} & \vc{Al final} & \vc{\raggedright Obre un pop-up.\newline De moment, la fletxa en diagonal.} & \vc{\centering \BotoS{Escriu al Fòrum \Ic{\icPopUp}}}\\
+\vc{\centering } & \vc{Sense fletxa} & \vc{\raggedright Fa una acció dins de la mateixa pàgina.} & \vc{\centering \BotoS{Comprova}}\\
+\end{tabularx}\endgroup
+\par\vspace{3mm}
+{\small Les icones, sempre de \path{icones.ts}: totes del mateix traç.\par}
+\endgroup
+
+% ================================================================ 06
+\apartat{3.5 — Peces}{Targetes, files i pop-ups}
+\begingroup\setlength{\parskip}{4pt}
+\begin{claus}
+\item \textbf{Targeta}: el que es mira sol.
+\item \textbf{Fila}: el que es compara.
+\item \textbf{Pop-up}: un avís que surt sol i tapa la pàgina.
+\end{claus}
+\par\vspace{3mm}
+\regla{Targeta}{Una assignatura a la portada.\newline Fons de targeta, tallada.\newline \textbf{Apagada}, el que encara no hi és:\newline es veu, però no sembla disponible.}{\TargetaA{PRO2}{Programació 2}{7 temes · 42 capítols}\hspace{3mm}\TargetaApagada{PAR}{Paral·lelisme}}
+\reglaample{Fila}{Els capítols d'un tema, els fils del Fòrum.\newline L'ull baixa per la mateixa columna, i hi caben les portes de vídeo i de pràctica.}{\FilesForum}
+\sbox{\bxPop}{\PopUpM}
+\reglaample{Pop-up}{Un avís que surt sol, per sobre de la pàgina enfosquida. Porta ombra: és l'únic. El que sura sense tapar la pàgina (el desplegable, l'ajuda, la peça que arrossegues) porta un contorn de 1,5\,px que segueix el tall. Molt visual i poc text: un títol curt, quatre punts amb icona i un sol botó principal.}{\usebox{\bxPop}}
+\endgroup
+
+% ================================================================ 07
+\apartat{3.6 — Peces}{Formularis}
+\begingroup\setlength{\parskip}{4pt}
+Escriure ha de ser tranquil: el camp es veu, diu què hi va i avisa on ets.
+\par\vspace{3mm}
+\regla{Camp}{El nom a sobre, en lletra de títols petita.\newline Quadrat, vora de 1,5\,px, fons de la pàgina.\newline Un exemple a dins, en gris, perquè se sàpiga el format.}{\Camp{Correu}{nom@upc.edu}}
+\regla{Escrivint}{La vora es fa de tinta i més gruixuda.\newline El corall queda per a l'error.}{\Camp[escriu]{Correu}{nom@upc.edu}}
+\regla{Errors}{Ha de destacar: qui s'ha equivocat\newline ha de veure de seguida què passa.\newline La vora es fa corall i, a sota,\newline el missatge en negreta amb l'avís en corall.\newline El text, en tinta: el corall no es llegeix.}{\begin{minipage}{52mm}\Camp[focus]{Correu}{nom}\par\vspace{1.5mm}{\px{13}\bfseries\color{c-tinta}{\color{corall}\Ic{\icCompte}}\ Falta la part de després de l'@.}\end{minipage}}
+\reglaample{Cercador i desplegable}{El cercador ocupa l'espai que queda a la fila: la seva amplada no és important.\newline El desplegable, al costat, amb el seu nom.}{\Cerca}
+\endgroup
+
+% ================================================================ 08
+\apartat{3.7 — Peces}{Caixes i figures}
+\begingroup\setlength{\parskip}{4pt}
+El marc és igual a totes les assignatures. El que hi ha dins, cada assignatura el dibuixa com vulgui.
+\par\vspace{3mm}
+\reglaample{Caixes dels apunts}{Capçalera invertida amb la icona i el tipus: destaca sense confondre's amb la línia d'on ets. El títol, si n'hi ha, a la primera línia, en negreta i més gran que el text. Totes iguals, també «Compte!».}{%
+\CaixaInv[44mm]{\icDefinicio}{Definició}{{\px{17}\bfseries Punter\par}\vspace{.6mm}Una variable que guarda una adreça.}{tk-tinta}{tk-fons}\hfill
+\CaixaInv[44mm]{\icIdea}{Idea clau}{Un punter no és la dada: és on és.}{tk-tinta}{tk-fons}\hfill
+\CaixaInv[44mm]{\icCompte}{Compte!}{\texttt{delete} no posa el punter a \texttt{nullptr}.}{tk-tinta}{tk-fons}\par\vspace{3mm}
+\CaixaInv[44mm]{\icExemple}{Exemple}{Amb \texttt{\&x} obtens l'adreça de \texttt{x}.}{tk-tinta}{tk-fons}\hfill
+\CaixaInv[44mm]{\icNotaQ}{Nota}{A la pràctica, mira la 7.3.}{tk-tinta}{tk-fons}\hfill
+\CaixaInv[44mm]{\icConclusio}{Què n'has de treure}{Cada \texttt{new}, el seu \texttt{delete}.}{tk-tinta}{tk-fons}}
+\titolet{Figures}
+\begin{fitxa}[.16]
+Amplada & Com a molt, la del text: \textbf{44\,rem} (704\,px); \textbf{54\,rem} amb els laterals tancats.\newline Si és més ampla, llisca dins del seu marc.\\
+Lletra & La de la web.\newline Res per sota de \textbf{12\,px} (\texttt{--mida-xs}).\\
+Colors & Les variables o les classes \texttt{f-…}.\newline Així surt bé a totes les aparences.\\
+Color sol & Res que es distingeixi només pel color.\newline Un número a dins o una línia discontínua.\\
+Miniatura & Una figura amb \texttt{miniatura} és la que surt a la llista del tema.\\
+\end{fitxa}
+\endgroup
+
+% Les pantalles de la web: aquí no, perquè canvien massa. Aniran en un altre document.
+\iffalse
+% ================================================================ 09
+\apartat{04.1 — Parts}{Capçalera i peu}
+\begingroup\setlength{\parskip}{4pt}
+La capçalera porta a tota la web i és igual a totes les pàgines. No destaca, però és a tot arreu: el que hi ha ha de ser útil des de qualsevol lloc.\newline Hi ha dues menes de botons: el que més es fa servir (Assignatures, el cercador, el compte) i els de la nostra web (El projecte, Llegat fiber, Fòrum), que no són tan importants però són a mà des de qualsevol pàgina.
+\par\vspace{3mm}
+\captura{capcalera}{1/.147/.62/.147/9,2/.238/.62/.238/9,3/.339/.62/.339/9,4/.436/.62/.436/9,5/.51/.62/.51/9,6/.75/.62/.75/9,7/.806/.62/.806/9,8/.855/.62/.855/9}
+\par\vspace{3mm}
+\begin{numeros}
+\nn{1}{Isotip}{Porta a la portada. L'isotip i no l'imagotip: a mida petita, la marca demana el símbol sol.}
+\nn{2}{Assignatures}{El que més es fa servir: entrar als apunts. La secció on ets porta el contorn corall.}
+\nn{3}{El projecte}{Què és AulariBIT, qui el fa i com col·laborar. Pot canviar per una altra cosa.}
+\nn{4}{Llegat fiber}{Material d'altres bandes que val la pena. També pot canviar.}
+\nn{5}{Cercador}{Ocupa l'espai que queda. També s'obre amb «/», des de qualsevol pàgina.}
+\nn{6}{Fòrum}{Separat del menú, a la dreta: així no es confon amb els llocs on hi ha la informació. Les respostes es miren aquí: no arriba cap correu.}
+\nn{7}{Mode}{Clar o fosc d'un toc. Va per parelles: clar ↔ fosc i paper ↔ confort.}
+\nn{8}{Usuari}{Entrar o crear un compte, en corall: convida a entrar. Amb sessió, el teu compte, invertida.}
+\end{numeros}
+\vspace{8mm}
+\titolet{Peu}
+{\centering\resizebox{.85\linewidth}{!}{\includegraphics{captures/peu-centre}}\par}
+\vspace{2mm}
+{\small Els enllaços que no cal tenir sempre a mà, i la frase que no pot faltar: AulariBIT és un projecte independent de la FIB i la UPC.\par}
+\endgroup
+
+\apartat{04.2 — Parts}{Portada}
+\begingroup\setlength{\parskip}{4pt}
+La portada és l'aparador: la marca en gran i, just a sota, les assignatures.
+\par\vspace{2mm}
+{\centering\captura[110mm]{portada}{1/.052/.03/-9/.03,2/.215/.16/.17/.16,3/.163/.25/.10/.25,4/.018/.487/-9/.487,5/.024/.56/-9/.56,6/.313/.573/.253/.573,7/.41/.64/.361/.64,8/.024/.937/-9/.937}
+\par}\vspace{3mm}
+\begingroup\small\setlength{\tabcolsep}{1.2mm}\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}c L@{}}
+\numero{1} & \textbf{Continua on ho vas deixar.} Amb sessió: d'un clic, al capítol on eres. Porta la línia corall perquè és on ets.\\
+\numero{2} & \textbf{Les xifres.} Omplen l'aparador i diuen la mida del projecte d'un cop d'ull.\\
+\numero{3} & \textbf{L'imagotip i el lema.} La marca en gran. Deixa veure el principi de les targetes, perquè es vegi que a sota n'hi ha més.\\
+\numero{4} & \textbf{Quatre pestanyes} amb adreça pròpia: Assignatures, Què és AulariBIT?, Qui ho fa possible?, Col·labora. En prémer-ne una, la pàgina baixa fins al contingut, i es poden enllaçar.\\
+\numero{5} & \textbf{La targeta d'una assignatura.} Sigla amb travesser, nom, quadrimestre i els temes.\\
+\numero{6} & \textbf{Continua}, el corall de la targeta: l'únic.\\
+\numero{7} & \textbf{Els temes}, amb el teu progrés al costat.\\
+\numero{8} & \textbf{Properament.} Apagades: es veu què vindrà sense semblar disponible.\\
+\end{tabularx}\endgroup\par
+\titolet{Les altres pestanyes}
+Són per ensenyar el projecte, i volen ser vistoses: per això tenen un estil propi, diferent de la resta de la web.
+\par\vspace{2mm}
+\newcommand{\miniatura}[2]{\begin{minipage}[t]{.315\linewidth}\centering\resizebox{\linewidth}{!}{\pantalla[90mm]{#1}}\par\vspace{1mm}{\small\textbf{#2}\par}\end{minipage}}
+\noindent\miniatura{portada-que-es-dalt}{Què és AulariBIT?}\hfill\miniatura{portada-qui}{Qui ho fa possible?}\hfill\miniatura{portada-col-labora}{Col·labora}\par
+\endgroup
+
+\apartat{04.3 — Parts}{Assignatura i tema}
+\begingroup\setlength{\parskip}{4pt}
+L'assignatura i el tema són la mateixa pàgina: cada pestanya obre un tema i té la seva adreça.
+\par\vspace{2mm}
+{\centering\captura[120mm]{tema-video}{1/.02/.016/-9/.016,2/.01/.093/-9/.093,3/.01/.178/-9/.178,14/.02/.225/-9/.225,4/.73/.13/.67/.13,15/.88/.17/9/.17,5/.0/.316/-9/.316,6/.0/.408/-9/.408,7/.0/.486/-9/.486,8/.175/.597/-9/.597,9/.015/.663/-9/.663,10/.10/.759/-9/.759,11/.45/.939/.50/.939,16/.66/.666/.56/.666,12/.84/.663/9/.663,13/.92/.854/.92/.854}
+\par}\vspace{3mm}
+\begingroup\small\setlength{\tabcolsep}{1.2mm}\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}c L@{}}
+\numero{1} & \textbf{Torna a les assignatures}, a dalt a l'esquerra, com a totes les pàgines.\\
+\numero{2} & \textbf{La sigla}, en gran i amb el travesser: és com la coneixes.\\
+\numero{3} & \textbf{El nom.}\\
+\numero{14} & \textbf{Les dades}: quadrimestre, temes i capítols. En text suau: es miren de passada.\\
+\numero{4} & \textbf{Els apunts}, a mà: el PDF sencer. Si hi ha enllaços d'interès, van en un quadre al costat.\\
+\numero{15} & \textbf{L'autor}, sota els apunts, amb l'enllaç a la seva fitxa.\\
+\numero{5} & \textbf{El Fòrum de l'assignatura.} «Pregunta» és el principal; «Mira els dubtes», l'alternativa.\\
+\numero{6} & \textbf{Les pestanyes dels temes.} En prémer-ne una, la pàgina baixa fins a la llista. La triada diu el nom.\\
+\numero{7} & \textbf{El tema}: número, nom, resum i el teu progrés.\\
+\numero{8} & \textbf{Columnes}: capítol, vídeo i pràctica. Sempre al mateix lloc.\\
+\numero{9} & \textbf{L'estat}, rodó: fet o pendent. Es pot marcar aquí mateix.\\
+\numero{10} & \textbf{La miniatura}: una figura del capítol, per reconèixer-lo.\\
+\numero{11} & \textbf{Títol, minuts i estat} de la redacció.\\
+\numero{16} & \textbf{El vídeo}, quan n'hi hagi: encara no n'hi ha cap. Va entre el capítol i la pràctica.\\
+\numero{12} & \textbf{La porta a la pràctica}, amb quants exercicis té.\\
+\numero{13} & \textbf{Sense pràctica, en blanc}: les columnes no es mouen.\\
+\end{tabularx}\endgroup
+\endgroup
+
+\apartat{04.4 — Parts}{Capítol}
+\begingroup\setlength{\parskip}{4pt}
+Mentre llegeixes, el text mana. Tot és a mà, però res no molesta:
+\begin{claus}
+\item El que pots necessitar és als marges: el temari, el sumari, les eines. El centre és per llegir.
+\item El que fa soroll es pot plegar, i el text s'eixampla fins a 54\,rem.
+\item El que toca després és sempre a la vista: la porta als exercicis, a dalt i al final.
+\item No cal fer res per guardar el progrés: el capítol es marca com a fet en arribar al final.
+\end{claus}
+\par\vspace{2mm}
+{\centering\captura[136mm]{capitol-sencer}{1/0.05/0/0.05/-9,2/0.2/0/0.2/-9,6/0.28/0/0.28/-9,7/0.59/0/0.59/-9,8/0.893/0/0.893/-9,9/0.96/0.0818/9/0.0818,3/0.012/0.2181/-9/0.2181,4/0.196/0.2138/0.25/0.2138,10/0.49/0.0883/0.52/0.0883,11/0.36/0.1189/0.335/0.1189,12/0.36/0.169/0.335/0.169,13/0.37/0.259/0.335/0.259,14/0.79/0.2672/0.84/0.2672,16/0.358/0.5201/0.335/0.5201,21/0.196/0.6674/0.245/0.6674,17/0.365/0.711/0.335/0.711,18/0.38/0.7764/0.335/0.7764,19/0.37/0.8555/0.335/0.8555,20/0.818/0.8555/0.845/0.8555,15/0.96/0.9209/9/0.9209,5/0.025/0.9766/-9/0.9766,22/.88/0.4577/9/0.4577}
+\par}
+\begin{numeros}
+\nn{1}{Temari}{Tota l'assignatura a mà: pots anar al capítol que vulguis per consultar el que et calgui.}
+\nn{2}{Plegar el temari}{Mentre llegeixes fa soroll: es pot tancar, i el text s'eixampla.}
+\nn{3}{On ets}{La fila del capítol, amb la línia corall i fons.}
+\nn{4}{Portes de la fila}{Pràctica i estat de cada capítol, sense sortir del temari.}
+\nn{5}{Edita el capítol}{Per proposar una millora o, si ets editor, per editar-lo.}
+\nn{6}{Torna a PRO2}{A dalt a l'esquerra, sempre amb el text. Porta a l'assignatura amb el tema obert.}
+\nn{7}{El capítol}{«7.1 Teo – Punters», entre dues fletxes per anar a l'anterior i al següent.}
+\nn{8}{Dalt i pantalla completa}{Tornar a dalt, gris si ja hi ets. La pantalla completa amaga la capçalera per concentrar-te.}
+\nn{9}{Sumari}{Els apartats, per saltar d'un a l'altre. També es pot plegar.}
+\nn{10}{Títol i estrella}{L'estrella el guarda com a preferit. «Ho vull a mà» no és «fet».}
+\nn{11}{Fet per}{Qui l'ha escrit.}
+\nn{12}{Resum}{Una o dues frases: què veurem i per a què serveix.}
+\nn{13}{En aquest capítol}{Els apartats, abans de començar.}
+\nn{14}{Practica-ho}{La porta als exercicis: què hi trobaràs i el botó. És el principal de la pàgina.}
+\nn{15}{Error, dubte, col·labora}{Al marge dret, sempre a la vista: porten al Fòrum amb el capítol ja posat.}
+\nn{16}{Pas a pas}{Dins del text, amb el seu marc (04.6).}
+\nn{17}{Fet}{Es marca sol en arribar al final. Un sol botó diu l'estat i el canvia: «Marca'l com a fet» o «Marcat com a fet».}
+\nn{18}{Practica-ho}{Al final, la porta als exercicis una altra vegada: és el que toca després de llegir.}
+\nn{19}{Anterior}{Secundari.}
+\nn{20}{Següent}{Principal. Salta la pràctica: «Practica-ho» ja és just a sobre.}
+\nn{21}{Fet al temari}{El cercle s'omple al mateix temps.}
+\nn{22}{Tornar a dalt}{Ara és actiu.}
+\end{numeros}
+\endgroup
+
+\apartat{04.5 — Parts}{Pràctica}
+\begingroup\setlength{\parskip}{4pt}
+La mateixa estructura que la teoria: temari a l'esquerra, el que fas al mig i el sumari a la dreta. Així no s'ha d'aprendre res de nou.
+\par\vspace{2mm}
+\captura{practica}{1/.05/.0/.05/-9,2/.26/.0/.26/-9,3/.495/.0/.495/-9,4/.727/.0/.727/-9,5/.86/.0/.86/-9,6/.37/.145/.40/.145,7/.50/.205/.53/.205,8/.252/.305/.236/.36,9/.27/.977/.236/.977,10/.74/.977/.755/.977,11/.86/.833/.89/.833,12/.86/.175/.90/.175}
+\par\vspace{3mm}
+\begin{numeros}
+\nn{1}{Temari}{El mateix de la teoria, amb les pràctiques fetes.}
+\nn{2}{Torna a la teoria}{Al marge esquerre, el mateix botó que «Torna a PRO2».}
+\nn{3}{7.1 Pra – Punters}{«Pra» al costat de «Teo»: el mateix número, l'altra peça.}
+\nn{4}{Pantalla completa}{Al marge dret.}
+\nn{5}{Exercicis}{Quants n'has fet.}
+\nn{6}{Mecànica i lletra}{Què has de fer (Relaciona, Tria…) i quin exercici és: 7.1a.}
+\nn{7}{Enunciat}{S'entén sense tornar a la teoria.}
+\nn{8}{L'exercici}{Un per pantalla: tota l'atenció en un.}
+\nn{9}{Reinicia i Mostra la solució}{Secundaris: hi són, però no són el camí.}
+\nn{10}{Comprova}{Principal. Després de comprovar, «Següent».}
+\nn{11}{Sobre l'exercici 7.1a}{Error, dubte i col·labora, amb l'exercici ja posat.}
+\nn{12}{Llista d'exercicis}{a, b, c, amb el seu estat. Es pot saltar a qualsevol.}
+\end{numeros}
+\endgroup
+
+\apartat{04.6 — Parts}{Prova-ho i pas a pas}
+\begingroup\setlength{\parskip}{4pt}
+\reglaample{Prova-ho}{Un capítol amb una eina interactiva, just després de la teoria que la fa entendre. Té la forma d'un capítol (temari, barra, sumari): aquí només en surt l'eina.}{\pantalla[70mm]{prova-ho-eina}}
+\titolet{Pas a pas}
+Tots surten del mateix marc, amb cada part sempre al mateix lloc. Tres menes, cadascuna amb la seva insígnia: \textbf{Pas a pas} (codi fix), \textbf{Prova-ho} (codi que pots canviar) i \textbf{Mira-ho} (sense codi).
+\par\vspace{2mm}
+{\centering\captura[120mm]{../peces/pas-a-pas-clar}{1/.894/.051/.894/-9,2/.5/.234/.75/.2,3/.3/.537/.3/.44,4/.12/.706/-9/.706,5/.82/.66/9/.66,6/.12/.919/.12/9,7/.33/.919/.33/9,8/.79/.919/.79/9,9/.96/.919/9/.919}\par}
+\begin{numeros}
+\nn{1}{Insígnia}{Quina mena és: Pas a pas i Prova-ho, invertides; Mira-ho, de contorn.}
+\nn{2}{Dibuix}{La mateixa mida a tots els passos: si salta, no es veu què ha canviat. Va al costat del codi; si no hi cap, passa a dalt, a tota l'amplada, i no s'encongeix.}
+\nn{3}{Explicació}{Una frase per pas: què acaba de passar.}
+\nn{4}{Codi}{Com a molt 40 caràcters d'ample. La línia que s'executa, ressaltada.}
+\nn{5}{Terminal}{Al costat del codi. Sense terminal, el codi ocupa tota l'amplada.}
+\nn{6}{Moure's}{Al principi, enrere, endavant i al final, també amb el teclat (Inici, ←, →, Fi). Per sobre, contorn corall (03.2).}
+\nn{7}{Els passos}{Un punt per pas; el corall és el pas on ets. Amb més de 30 passos, una barra.}
+\nn{8}{Reprodueix}{Avança sol, un pas cada 2,4\,s. Els que tenen molts passos porten un botó de velocitat.}
+\nn{9}{Comptador}{Sempre al costat dels punts: «1 / 3».}
+\end{numeros}
+{\small En un marc estret (menys de 600\,px), tot va un sota l'altre.\par}
+\endgroup
+
+\apartat{04.7 — Parts}{Fòrum}
+\begingroup\setlength{\parskip}{4pt}
+Una sola pàgina per a tot: es filtra, es llegeix i es contesta sense canviar de lloc.
+\par\vspace{2mm}
+{\centering\captura[120mm]{forum-obert}{1/.03/.031/-9/.031,2/.99/.031/9/.031,3/.005/.111/-9/.111,4/.005/.171/-9/.171,5/.005/.226/-9/.226,6/.02/.313/-9/.313,7/.40/.296/.62/.275,8/.49/.325/.62/.345,9/.85/.31/.80/.31,10/.995/.325/9/.325,11/.002/.61/-9/.61,12/.855/.838/.80/.838}
+\par}\vspace{3mm}
+\begingroup\small\setlength{\tabcolsep}{1.2mm}\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}c L@{}}
+\numero{1} & \textbf{Fòrum}, amb la icona.\\
+\numero{2} & \textbf{Escriu al Fòrum}, a dalt a la dreta: és el que més es fa després de llegir. Obre un pop-up.\\
+\numero{3} & \textbf{Assignatura i cerca}: el primer filtre és l'assignatura.\\
+\numero{4} & \textbf{Tipus}: dubtes, errors, calaix de sastre, propostes.\\
+\numero{5} & \textbf{Estat}: pendent, en curs, resolta, tancada.\\
+\numero{6} & \textbf{La rajola del tipus}, amb el nom a sota.\\
+\numero{7} & \textbf{L'assignatura i el capítol} del fil.\\
+\numero{8} & \textbf{El títol}, que porta al fil sol (\path{/forum/27}).\\
+\numero{9} & \textbf{L'estat} i les respostes.\\
+\numero{10} & \textbf{Obrir} el fil aquí mateix.\\
+\numero{11} & \textbf{El fil obert}, marcat com a on ets.\\
+\numero{12} & \textbf{Contesta}: tothom amb compte. Gris fins que escrius.\\
+\end{tabularx}\endgroup\par
+\vspace{3mm}
+{\small Els filtres i el fil obert es guarden a l'adreça (\texttt{?t=}, \texttt{?e=}, \texttt{?a=}, \texttt{?q=}, \texttt{?id=}): es poden enllaçar. El correu de qui escriu no surt mai: l'àlies o «anònim».\par}
+\endgroup
+
+\apartat{04.8 — Parts}{Fòrum: escriure i moderar}
+\begingroup\setlength{\parskip}{4pt}
+\reglaample{Escriu al Fòrum}{El pop-up demana primer què vols fer: dubte, error, material, col·laborar o calaix de sastre. Per a qualsevol altra cosa, un correu.}{\mida{captures/forum-escriu}}
+\reglaample{El fil sol}{\path{/forum/<id>} és la mateixa safata amb un sol fil, sempre obert: es veu igual que a la llista.}{\pantalla[60mm]{fil-centre}}
+\titolet{Què veu cadascú}
+\begingroup\small\setlength{\tabcolsep}{1.6mm}\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}P{34mm} L L@{}}
+ & \textbf{Usuari} & \textbf{Editor}\capcalera
+Tipus & Els públics: dubtes, errors, calaix de sastre, propostes i avisos. & També els privats: col·laborar, material i correus.\\
+Fils & Els seus i els públics. & Tots.\\
+Respondre & Amb el seu àlies. & Com a AulariBIT, amb l'isotip.\\
+Estat & — & El canvia (pendent, en curs, resolta, tancada).\\
+Moderar & — & Amaga, torna a mostrar o esborra respostes. Canvia el tipus i l'assignatura d'un fil («Categoria»).\\
+Sense compte & Pot escriure deixant un correu. & Ho veu com a «sense compte», amb «Respon per correu».\\
+\end{tabularx}\endgroup
+\endgroup
+
+\apartat{04.9 — Parts}{Entrar i el teu compte}
+\begingroup\setlength{\parskip}{4pt}
+\reglaample{Entrar i crear un compte}{Dues pàgines germanes, sense contrasenya: un codi al correu. Si el correu no hi toca, la pàgina et porta a l'altra amb el correu ja escrit.}{\begin{minipage}{.48\linewidth}\pantalla[70mm]{login}\end{minipage}\hfill\begin{minipage}{.48\linewidth}\pantalla[70mm]{login-nou}\end{minipage}}
+\reglaample{Benvinguda}{El primer cop que entres: àlies, avisos per correu i assignatures que cursaves. Tot opcional: es pot saltar.}{\pantalla[80mm]{benvinguda}}
+\reglaample{El teu compte}{A dalt, les teves assignatures amb el progrés. A sota, tres pestanyes: Compte (àlies, correu, avisos, aparença, esborrar), Missatges i Dades.}{\pantalla[95mm]{compte}}
+\reglaample{Compte esborrat}{Una pàgina sola que diu què s'ha esborrat i torna a la portada.}{\pantalla[50mm]{compte-esborrat}}
+\endgroup
+
+\apartat{04.10 — Parts}{Editor i taulell}
+\begingroup\setlength{\parskip}{4pt}
+\reglaample{Editor}{Per a ordinador. Els fitxers a l'esquerra; el text i la vista prèvia al costat, que segueix el text. No hi ha «Desa»: es guarda sol al navegador. Els editors «Publiquen»; la resta «Envia a revisió».}{\pantalla[70mm]{editor}}
+\reglaample{Proposa}{El mateix editor, per a qui no és editor: «Proposa un canvi».}{\pantalla[70mm]{editor-proposa}}
+\reglaample{Taulell}{Només editors. Propostes, usuaris, contribucions del Fòrum i estat i visites, en pestanyes.}{\pantalla[70mm]{admin}}
+\reglaample{Estat i visites}{Les visites per dia, per tipus de persona i per assignatura. Sense galetes ni cap dada de qui mira.}{\pantalla[80mm]{estat}}
+\endgroup
+
+\apartat{04.11 — Parts}{La resta}
+\begingroup\setlength{\parskip}{4pt}
+\reglaample{Llegat fiber}{Material d'altres bandes, en pestanyes. Cada peça, una fila amb la seva miniatura i el botó per sortir (↗).}{\pantalla[80mm]{llegat}}
+\reglaample{Article del llegat}{Una pàgina de lectura, amb el text en una columna.}{\pantalla[80mm]{llegat-especialitat}}
+\reglaample{Privacitat}{Un text, amb el títol de pàgina de sempre.}{\pantalla[60mm]{privacitat}}
+\reglaample{404 i sense connexió}{L'isotip gran, una frase i el botó a la portada. Res més: només cal sortir-ne.}{\begin{minipage}{.48\linewidth}\pantalla[45mm]{error404}\end{minipage}\hfill\begin{minipage}{.48\linewidth}\pantalla[45mm]{sense-connexio}\end{minipage}}
+\endgroup
+
+\apartat{04.12 — Parts}{Pop-ups}
+\begingroup\setlength{\parskip}{4pt}
+Tots tenen la mateixa forma: títol curt amb icona, poc text, la creu a dalt a la dreta (sola i en indi; per sobre, un quadrat de fons de targeta al darrere), i el principal a baix a la dreta, que fa l'acció directament.
+\par\vspace{3mm}
+\reglaample{Cercador}{S'obre amb la lupa o amb «/». Busca a tots els capítols; amb les fletxes et mous, amb Enter obres i amb Esc tanques.}{\mida[72mm]{captures/pop-cerca}}
+\par\noindent\begin{minipage}[t]{.48\linewidth}{\fonttitols\bfseries Descarrega\par}\vspace{.8mm}{\small Tries què vols baixar. Si en tries més d'un, te'ls dona en un zip.\par}\vspace{3mm}{\centering\mida{captures/pop-descarrega}\par}\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}{\fonttitols\bfseries Cal un compte\par}\vspace{.8mm}{\small Quan fas una cosa que necessita compte (l'estrella, proposar). Entra o crea'l, i tornes on eres.\par}\vspace{3mm}{\centering\mida{captures/pop-cal-compte}\par}\end{minipage}\par
+\endgroup
+
+\fi
+
+% ================================================================ 04
+\apartat{4.1 — On és}{La carpeta de la web}
+\begingroup\setlength{\parskip}{4pt}
+Abans de fer una peça nova, mira aquí si ja existeix.
+\par\vspace{1mm}
+% Mostres de l'arbre de la carpeta: dibuixos simplificats, tots dins d'un marc de 16 × 5 mm
+\newcommand{\Mini}[1]{\begin{tikzpicture}[x=1mm,y=1mm,baseline=1.6mm]\useasboundingbox (0,0) rectangle (16,5);#1\end{tikzpicture}}
+\newcommand{\tallatm}[5]{\fill[#5] (#1,#2) -- (#1,#4-.6) -- (#1+.6,#4) -- (#3,#4) -- (#3,#2+.6) -- (#3-.6,#2) -- cycle;}
+\newcommand{\MiniBase}{\Mini{\foreach \c [count=\i] in {c-fons,c-targeta,indi,c-suau,c-vora,corall}{\fill[\c] (\i*2.6-2.6,.5) rectangle +(2.2,4);\draw[c-vora,line width=.2pt] (\i*2.6-2.6,.5) rectangle +(2.2,4);}}}
+\newcommand{\MiniColumnes}{\Mini{\fill[c-vora] (0,0) rectangle (3.5,5);\fill[c-targeta] (4.5,0) rectangle (11.5,5);\fill[c-vora] (12.5,0) rectangle (16,5);}}
+\newcommand{\MiniUnaColumna}{\Mini{\fill[c-targeta] (3,0) rectangle (13,5);\foreach \y in {3.6,2.4,1.2}{\fill[c-vora] (4,\y) rectangle (12,\y+.5);}}}
+\newcommand{\MiniIcones}{\Mini{\node[anchor=west,inner sep=0] at (0,2.5) {\Ic{\icFletxaDreta}\hspace{.6mm}\Ic{\icEnvia}\hspace{.6mm}\Ic{\icCerca}\hspace{.6mm}\Ic{\icBaixa}};}}
+\newcommand{\MiniAparences}{\Mini{\foreach \c [count=\i] in {c-fons,f-fons,k-fons,p-fons}{\fill[\c] (\i*4-4,.5) rectangle +(3.4,4);\draw[c-vora,line width=.2pt] (\i*4-4,.5) rectangle +(3.4,4);}}}
+\newcommand{\MiniFinestra}{\Mini{\tallatm{0}{0}{16}{5}{c-targeta}\fill[indi] (1.5,3.2) rectangle (8,3.8);\fill[corall] (14.4,3.6) circle (.6);\fill[corall] (10,.8) rectangle (15,1.9);}}
+\newcommand{\MiniControls}{\Mini{\foreach \x in {0,5.5}{\draw[c-vora,line width=.4pt] (\x,.3) rectangle +(4.4,4.4);}\draw[corall,line width=.4pt] (11,.3) rectangle +(4.4,4.4);
+  \draw[indi,line width=.4pt,->] (1,2.5) -- (3.4,2.5);\draw[indi,line width=.4pt,->] (8.9,2.5) -- (6.5,2.5);\fill[indi] (12.5,1.5) -- (12.5,3.5) -- (14.2,2.5) -- cycle;}}
+\newcommand{\MiniOpcio}{\Mini{\fill[c-targeta] (0,.5) rectangle (16,4.5);\draw[indi,line width=.4pt] (0,.5) rectangle (16,4.5);\fill[indi] (1,1.6) rectangle (2.8,3.4);\fill[indi] (4,2.3) rectangle (11,2.7);\draw[corall,line width=.5pt] (13.2,2.5) -- (13.9,1.8) -- (15,3.2);}}
+\newcommand{\MiniCapcalera}{\Mini{\draw[c-vora,line width=.4pt,rounded corners=1.6mm] (0,.8) rectangle (10,4.2);\fill[indi] (2,2.3) rectangle (8,2.7);\draw[c-vora,line width=.4pt] (13.5,2.5) circle (1.8);\fill[indi] (13.5,3) circle (.5);}}
+\newcommand{\MiniPestanyes}{\Mini{\fill[c-vora] (0,0) rectangle (16,.3);\fill[c-fons] (0,0) rectangle (5,4.5);\draw[c-vora,line width=.3pt] (0,0) -- (0,4.5) (5,4.5) -- (5,0);\fill[corall] (0,4) rectangle (5,4.5);
+  \foreach \x in {5.5,11}{\fill[c-targeta] (\x,0) rectangle +(4.5,4);\draw[c-vora,line width=.3pt] (\x,0) -- (\x,4) -- (\x+4.5,4) -- (\x+4.5,0);}}}
+\newcommand{\MiniTargeta}{\Mini{\tallatm{1}{0}{15}{5}{c-targeta}\node[anchor=west,inner sep=0,font=\fonttitols\px{9}\bfseries,text=indi] at (2.2,3.3) {PRO2};\fill[corall] (2.2,2) rectangle (7.2,2.3);\fill[c-suau] (2.2,1) rectangle (10,1.3);}}
+\newcommand{\MiniFilaTema}{\Mini{\draw[c-vora,line width=.4pt] (1,2.5) circle (.9);\fill[c-targeta] (2.6,.8) rectangle (6,4.2);\fill[indi] (7,2.3) rectangle (11.5,2.7);\fill[corall] (12.5,1) rectangle (16,4);}}
+\newcommand{\MiniTemari}{\Mini{\fill[c-targeta] (0,.5) rectangle (16,4.5);\fill[corall] (0,.5) rectangle (.6,4.5);\draw[c-vora,line width=.4pt] (2.2,2.5) circle (.9);\fill[indi] (4,2.3) rectangle (12,2.7);}}
+\newcommand{\MiniForum}{\Mini{\fill[indi] (0,3.2) rectangle (9,3.7);\fill[c-suau] (0,1.6) rectangle (6,2);\draw[c-vora,line width=.4pt] (10.5,1.3) rectangle (16,3.7);\fill[c-suau] (11.3,2.3) rectangle (15.2,2.7);}}
+\newcommand{\MiniCercador}{\Mini{\draw[c-vora,line width=.4pt] (0,.6) rectangle (16,4.4);\draw[indi,line width=.4pt] (1.9,2.7) circle (.7);\draw[indi,line width=.4pt] (2.4,2.2) -- (3,1.6);\fill[c-suau] (4,2.3) rectangle (10,2.7);}}
+\newcommand{\MiniCaixa}{\Mini{\fill[c-targeta] (0,0) -- (0,3.4) -- (16,3.4) -- (16,.6) -- (15.4,0) -- cycle;
+  \fill[indi] (0,3.4) -- (0,4.4) -- (.6,5) -- (16,5) -- (16,3.4) -- cycle;\fill[c-fons] (1.2,4) rectangle (6,4.4);
+  \fill[indi] (1.2,2) rectangle (12,2.3);\fill[indi] (1.2,1) rectangle (9,1.3);}}
+\newcommand{\MiniFigura}{\Mini{\draw[indi,line width=.5pt] (0,1) rectangle (5,4);\draw[corall,line width=.7pt,->] (5,2.5) -- (11,2.5);\draw[indi,line width=.5pt] (11,1) rectangle (16,4);}}
+\newcommand{\MiniMecaniques}{\Mini{\draw[c-vora,line width=.4pt] (0,.8) rectangle (7.5,4.2);\draw[c-vora,line width=.4pt] (8.5,.8) rectangle (16,4.2);\fill[indi] (1.2,2.3) rectangle (6.3,2.7);\fill[indi] (9.7,2.3) rectangle (14.8,2.7);}}
+\newcommand{\MiniPasAPas}{\Mini{\tallatm{0}{0}{16}{5}{c-targeta}\fill[c-fons] (1,1.8) rectangle (8,4.2);\draw[indi,line width=.4pt] (10,2) rectangle (12,3.5);\draw[corall,line width=.5pt,->] (13.6,2.8) -- (12.1,2.8);\foreach \x in {1,2.4,3.8}{\fill[c-vora] (\x,.5) rectangle +(1,.9);}}}
+\newcommand{\MiniInteractiu}{\Mini{\foreach \x/\h in {0/2,2.4/4,4.8/1.5,7.2/3,9.6/4.5,12/2.5,14.4/3.6}{\fill[c-vora] (\x,0) rectangle +(1.6,\h);}\fill[corall] (9.6,0) rectangle +(1.6,4.5);}}
+\newcommand{\pv}[1]{#1}
+\newcommand{\Mostres}[1]{\tikz{\foreach \c [count=\i] in {#1}{\fill[\c] (\i*3.2mm,0) rectangle +(2.8mm,4mm);\draw[c-vora,line width=.2pt] (\i*3.2mm,0) rectangle +(2.8mm,4mm);}}}
+\newcommand{\Columnes}[1]{\tikz[x=1mm,y=1mm]{\foreach \x/\w/\c in {#1}{\fill[\c] (\x,0) rectangle +(\w,6);}}}
+\newcommand{\filaO}[3]{\rule[-1.6mm]{0pt}{5.8mm}\mbox{\ttfamily\scriptsize #1} & \ifx&#2&\else\pv{#2}\fi & {\footnotesize #3}\tabularnewline}
+\begingroup\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1}\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{@{}m{64mm} m{44mm} >{\raggedright\arraybackslash}X@{}}
+\filaO{\textbf{Web/src/}}{}{}
+\filaO{├─ \textbf{layouts/}}{}{}
+\filaO{│~~├─ Base.astro}{\MiniBase}{Variables, escala i peces comunes.}
+\filaO{│~~├─ PaginaAssignatura.astro}{\MiniColumnes}{Capítol i pràctica.}
+\filaO{│~~└─ PaginaText.astro}{\MiniUnaColumna}{Pàgines d'una columna.}
+\filaO{├─ \textbf{lib/}}{}{}
+\filaO{│~~├─ icones.ts}{\MiniIcones}{Totes les icones.}
+\filaO{│~~├─ aparenca.ts}{\MiniAparences}{Les aparences.}
+\filaO{│~~├─ avisos/plantilla.ts}{\MiniFinestra}{La plantilla dels pop-ups.}
+\filaO{│~~├─ pas-a-pas/definicio.ts}{\MiniControls}{Mides, botons i tecles.}
+\filaO{│~~└─ exercicis/}{\MiniOpcio}{El jugador de la pràctica.}
+\filaO{├─ \textbf{styles/}}{}{}
+\filaO{│~~└─ exercicis.css}{}{Els estils de la pràctica.}
+\filaO{└─ \textbf{components/}}{}{}
+\filaO{~~~~├─ Capcalera.astro · Peu.astro}{\MiniCapcalera}{La capçalera i el peu.}
+\filaO{~~~~├─ Pestanyes.astro}{\MiniPestanyes}{Les pestanyes.}
+\filaO{~~~~├─ TargetaAssignatura.astro}{\MiniTargeta}{La targeta d'una assignatura.}
+\filaO{~~~~├─ TemesAssignatura.astro}{\MiniFilaTema}{Els temes i les files de capítols.}
+\filaO{~~~~├─ BarraTemari.astro}{\MiniTemari}{El temari del capítol.}
+\filaO{~~~~├─ SafataForum.astro}{\MiniForum}{La llista del Fòrum i el fil.}
+\filaO{~~~~├─ Cercador.astro · CalCompte.astro}{\MiniCercador}{Els pop-ups.}
+\filaO{~~~~├─ \textbf{mdx/}}{}{}
+\filaO{~~~~│~~├─ Caixa.astro}{\MiniCaixa}{Les caixes dels apunts.}
+\filaO{~~~~│~~├─ Figura.astro · Dibuix*.astro}{\MiniFigura}{Les figures i els dibuixos.}
+\filaO{~~~~│~~└─ exercicis/}{\MiniMecaniques}{Les mecàniques dels exercicis.}
+\filaO{~~~~├─ \textbf{pas-a-pas/}}{}{}
+\filaO{~~~~│~~└─ MarcPasAPas.astro}{\MiniPasAPas}{El marc del pas a pas.}
+\filaO{~~~~└─ \textbf{interactius/}}{\MiniInteractiu}{Les eines del Prova-ho.}
+\end{tabularx}\endgroup
+\vspace{6mm}
+{\small La marca (logos i favicon) és a \path{Web/public/marca/}: surt del manual de marca.\par}
+{\small \textbf{Per als agents}: la xuleta d'aquest manual és a \path{Docus/disseny-web.md}.\par}
+\endgroup
+
+\end{document}

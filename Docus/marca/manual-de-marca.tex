@@ -1,0 +1,952 @@
+% !TeX program = xelatex
+% Manual de marca d'AulariBIT. Document viu. Versió 2.5.
+% Els logos vectorials i els apunts de construcció s'insereixen amb node Docus/marca/generador/prepara-manual.mjs.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[catalan]{babel}
+% Totes les lletres són a fonts/, al costat del manual (Docus/marca/fonts/), perquè compili
+% igual a qualsevol ordinador. A Prism, si no hi ha la carpeta, es busquen entre els fitxers pujats.
+\newcommand{\directoriFonts}{fonts/}
+\IfFileExists{\directoriFonts ChakraPetch-SemiBold.ttf}{}{%
+  \IfFileExists{prism-uploads/ChakraPetch-SemiBold.ttf}
+    {\renewcommand{\directoriFonts}{prism-uploads/}}
+    {\renewcommand{\directoriFonts}{../prism-uploads/}}
+}
+\setmainfont{IBMPlexSans}[Path=\directoriFonts,Extension=.ttf,UprightFont=*-Regular,
+  BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setsansfont{IBMPlexSans}[Path=\directoriFonts,Extension=.ttf,UprightFont=*-Regular,
+  BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\newfontfamily\seminegreta{IBMPlexSans-SemiBold.ttf}[Path=\directoriFonts]
+\setmonofont{JetBrainsMono-Regular.ttf}[Path=\directoriFonts,Scale=MatchLowercase,
+  Ligatures=NoCommon,BoldFont=JetBrainsMono-Bold.ttf]
+\newfontfamily\fonttitols{ChakraPetch-SemiBold.ttf}[
+  Path=\directoriFonts,
+  BoldFont=ChakraPetch-Bold.ttf
+]
+\newfontfamily\fontetiqueta{ChakraPetch-SemiBold.ttf}[
+  Path=\directoriFonts,
+  LetterSpace=4
+]
+\usepackage[
+  left=22mm,right=22mm,top=31mm,bottom=34mm,
+  headheight=14pt,headsep=9.5mm,footskip=15mm
+]{geometry}
+\usepackage{xcolor,tikz,graphicx,array,etoolbox}
+\usetikzlibrary{shapes.misc}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}% \path parteix les rutes llargues a qualsevol caràcter
+\hypersetup{pdftitle={AulariBIT · Brand Book},pdfsubject={Manual de marca · Versió 2.5}}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{indi}{HTML}{2E2A6B}
+\definecolor{corall}{HTML}{FF6C4A}
+\definecolor{crema}{HTML}{FBF7F2}
+\definecolor{nit}{HTML}{1E1B4B}
+\definecolor{tintaclara}{HTML}{F6F1FF}
+% Anotacions tècniques del dibuix de construcció. No són colors de marca.
+\definecolor{guia}{HTML}{1D9E75}
+\definecolor{guiatext}{HTML}{1D7A5C}
+% Colors de pestanya del navegador, per als exemples del favicon. No són colors de marca.
+\definecolor{pestblanca}{HTML}{FFFFFF}
+\definecolor{pestgris}{HTML}{DEE1E6}
+\definecolor{pestblava}{HTML}{C2DBFF}
+\definecolor{pestgrisfosc}{HTML}{35363A}
+\definecolor{pestnegra}{HTML}{202124}
+\definecolor{pestlila}{HTML}{4A3B7A}
+\colorlet{fonspagina}{crema}
+\colorlet{tintapagina}{indi}
+\colorlet{titolpagina}{indi}
+\newcommand{\NomMarca}{\mbox{Aulari{\color{titolpagina}BIT}}}
+% A la capçalera i al peu, el nom va sense negreta.
+\newcommand{\NomMarcaCap}{\mbox{Aulari{\color{titolpagina}BIT}}}
+% Al peu, «BIT» va del mateix color que la resta del peu: indi a les pàgines clares.
+\newcommand{\NomMarcaPeu}{\mbox{AulariBIT}}
+\pagecolor{crema}\color{indi}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\nomdocument}{Brand Book}
+\fancyhead[L]{\color{tintapagina}\small\nomdocument}
+\fancyhead[R]{\color{tintapagina}\small\href{https://aularibit.cat}{\NomMarcaCap{}.cat}}
+\fancyfoot[C]{\color{tintapagina}\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{portada}{
+  \fancyhf{}
+  \fancyfoot[C]{\color{indi}\small\NomMarcaPeu{} és un projecte independent de la FIB i la UPC.}
+  \renewcommand{\headrulewidth}{0pt}
+}
+\newcommand{\apartattema}[4]{
+  \clearpage
+  \pagecolor{#1}\color{#2}
+  \colorlet{fonspagina}{#1}
+  \colorlet{tintapagina}{#2}
+  \ifstrequal{#1}{nit}{\colorlet{titolpagina}{corall}}{\colorlet{titolpagina}{#2}}
+  \pdfbookmark[1]{#4}{apartat.\thepage}
+  {\color{corall}\rule{12mm}{1.2mm}}\hspace{3mm}{\small\bfseries #3}\par
+  \nobreak\vspace{4mm}
+  {\color{titolpagina}\fonttitols\LARGE\bfseries #4\par}
+  \nobreak\vspace{4mm}
+}
+\newcommand{\apartat}[2]{\apartattema{crema}{indi}{#1}{#2}}
+\newcommand{\nota}[2]{
+  \par\begingroup
+  \setlength{\fboxsep}{3.5mm}
+  \fcolorbox{tintapagina}{fonspagina}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      \small\textbf{#1}\par #2\par
+    \end{minipage}%
+  }\par\endgroup
+}
+\newcommand{\versiofosca}[1]{{\colorlet{indi}{tintaclara}#1}}
+\newcommand{\versiomono}[1]{{\colorlet{corall}{indi}#1}}
+\newcommand{\versioblanca}[1]{{\colorlet{indi}{white}\colorlet{corall}{white}#1}}
+\newcommand{\mostraicona}[1]{\parbox[c][36mm][c]{\linewidth}{\centering #1}}
+\newcommand{\mostrafons}[3][25mm]{
+  \begingroup\setlength{\fboxsep}{2mm}
+  \colorbox{#2}{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep\relax}{\centering #3}}
+  \endgroup
+}
+\newcommand{\Si}{\mbox{\tikz[x=1mm,y=1mm,baseline=-.65ex]{\draw[line width=1.4pt,line cap=round,line join=round] (0,1.7) -- (1.5,0) -- (4.1,4);}\hspace{1.2mm}{\fontsize{12}{14}\selectfont\bfseries Sí}}}
+\newcommand{\No}{\mbox{\tikz[x=1mm,y=1mm,baseline=-.65ex]{\draw[line width=1.4pt,line cap=round] (0,0) -- (3.6,3.6) (0,3.6) -- (3.6,0);}\hspace{1.2mm}{\fontsize{12}{14}\selectfont\bfseries No}}}
+\newcommand{\celcontrast}[4]{%
+  \begingroup\setlength{\fboxsep}{0pt}%
+  \setlength{\fboxrule}{.3pt}%
+  \fcolorbox{tintapagina}{fonspagina}{%
+    \begin{minipage}[t]{\dimexpr\linewidth-2\fboxrule\relax}
+      \setlength{\parskip}{0pt}
+      \colorbox{#2}{\parbox[c][14mm][c]{\linewidth}{%
+        \centering\color{#3}\fontsize{14}{16}\selectfont\bfseries Aa\par
+      }}\par
+      \nointerlineskip
+      \colorbox{fonspagina}{\parbox[c][13mm][c]{\linewidth}{%
+        \centering\color{tintapagina}
+        {\fontsize{10}{12}\selectfont\bfseries #4:1\par}
+        \vspace{.4mm}
+        \scalebox{.85}{#1}\par
+      }}
+    \end{minipage}%
+  }%
+  \endgroup%
+}
+\newcommand{\celdiagonal}{\phantom{\celcontrast{\No}{crema}{crema}{1,00}}}
+\newcommand{\boto}[1]{
+  \tikz[baseline=(boto.base)]{
+    \node[chamfered rectangle,fill=corall,text=#1,
+      chamfered rectangle corners={north west,south east},
+      chamfered rectangle xsep=1.5mm,chamfered rectangle ysep=1.5mm,
+      inner xsep=4mm,inner ysep=2.5mm,
+      font=\fonttitols\small\bfseries] (boto) {Consulta els apunts};
+  }
+}
+\newcommand{\mostraenllacclar}[1]{
+  \begin{minipage}{.90\linewidth}
+    \raggedright\small\color{indi}
+    Fes servir els apunts en català. Consulta #1 per començar.\par
+  \end{minipage}
+}
+\newcommand{\mostratitolclar}[2]{
+  \begin{minipage}{.90\linewidth}
+    \raggedright
+    #2
+    {\color{#1}\fonttitols\fontsize{15}{18}\selectfont\bfseries Aprèn al teu ritme\par}
+  \end{minipage}
+}
+\newcommand{\mostratargeta}[1]{
+  \begingroup\setlength{\fboxsep}{3mm}
+  \colorbox{corall}{%
+    \begin{minipage}{\dimexpr.90\linewidth-2\fboxsep\relax}
+      \raggedright\color{#1}\setlength{\parskip}{2pt}
+      {\fonttitols\fontsize{13}{16}\selectfont\bfseries Apunts nous\par}
+      {\small Ja pots consultar els apunts de paral·lelisme.\par}
+    \end{minipage}%
+  }%
+  \endgroup
+}
+\newcommand{\mostraparagraf}[2]{
+  \begin{minipage}{.90\linewidth}
+    \raggedright\small\color{#1}
+    Aprèn al teu ritme amb els apunts en català. Consulta {\color{#2}\underline{les assignatures}} i tria per on vols començar.\par
+  \end{minipage}
+}
+\newcommand{\comparacorreccio}[7][18mm]{
+  \par\noindent
+  \begin{minipage}[t]{.44\linewidth}
+    \raggedright
+    {\No\quad\small\textbf{Contraexemple}\par}
+    \vspace{1mm}
+    \mostrafons[#1]{#2}{#4}\par
+    \vspace{2mm}
+    {\small #6\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.08\linewidth}
+    \centering\vspace*{\dimexpr#1/2+3mm\relax}
+    \tikz{\draw[->,>=stealth,line width=1.4pt,draw=tintapagina] (0,0) -- (10mm,0);}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.44\linewidth}
+    \raggedright
+    {\Si\quad\small\textbf{Correcció}\par}
+    \vspace{1mm}
+    \mostrafons[#1]{#2}{#3}\par
+    \vspace{2mm}
+    {\small #5\par}
+  \end{minipage}\par
+  {\small\textbf{Com ho soluciones:} #7\par}
+  \vspace{1.5mm}
+}
+\newcommand{\mostracolor}[6]{
+  \begin{minipage}[t]{.30\linewidth}
+    \raggedright\setlength{\parskip}{3pt}
+    {\small\bfseries #1\par}
+    \vspace{2mm}
+    \begingroup\setlength{\fboxsep}{0pt}
+    \fcolorbox{tintapagina}{#2}{\rule{0pt}{27mm}\rule{\dimexpr\linewidth-2\fboxrule\relax}{0pt}}\par
+    \endgroup
+    \vspace{2mm}
+    {\fonttitols\fontsize{17}{20}\selectfont\bfseries #3\par}
+    {\small\ttfamily #4\par}
+    {\small RGB #5\par}
+    {\small #6\par}
+  \end{minipage}
+}
+\newcommand{\enllacmostra}[1]{
+  \tikz[baseline=(enllac.base)]{
+    \node[inner sep=0pt,text=tintapagina] (enllac) {#1};
+    \draw[corall,line width=.7pt] ([yshift=-1.2pt]enllac.south west) -- ([yshift=-1.2pt]enllac.south east);
+  }%
+}
+\newcommand{\mostraweb}[3]{
+  \par\begingroup\setlength{\fboxsep}{5mm}
+  \fcolorbox{tintapagina}{fonspagina}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      \setlength{\parskip}{5pt}
+      \color{tintapagina}
+      #1\hfill{\small\enllacmostra{Apunts}\quad El projecte}\par
+      \vspace{2mm}
+      {\color{tintapagina}\rule{\linewidth}{.3pt}}\par
+      \vspace{2mm}
+      {\color{#2}\fonttitols\fontsize{22}{26}\selectfont\bfseries Aprèn al teu ritme\par}
+      Apunts clars, en català i oberts a tothom.\par
+      Tria l'assignatura i \enllacmostra{troba el teu pròxim recurs}.\par
+      \vspace{2mm}
+      \boto{#3}\par
+    \end{minipage}%
+  }\par\endgroup
+  \vspace{2mm}
+}
+\newcommand{\reglescontrast}{
+  \par\begingroup\setlength{\parskip}{4pt}
+  {\small\Si: passa AA per a text normal i gran.\quad\No: falla també en gran.\par}
+  {\small Text normal: \textbf{4,50:1}. Text gran: \textbf{3,00:1}, a partir de 18 pt regular o 14 pt en negreta (24 px o 18,7 px en CSS). Cap parell de les dues paletes queda entre 3,00:1 i 4,50:1: fer la lletra més gran no salva cap «No».\par}
+  {\small La ràtio no canvia en invertir text i fons. Els veredictes es calculen sense arrodonir; les ràtios es mostren amb dos decimals.\par}
+  {\footnotesize Referència: \href{https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html}{W3C / WCAG 2.2, criteri 1.4.3}. Luminància sRGB; ràtio \texttt{(Lmax + 0,05)/(Lmin + 0,05)}.\par}
+  \endgroup
+}
+% Una fila de l'escala tipogràfica: nivell, família, pes, mida, interlineat, mostra.
+\newcommand{\filaescala}[6]{#1 & #2 & #3 & #4 & #5 & #6\tabularnewline[3mm]}
+% Mostres de l'escala: 1 px = 0,6 pt, amb la mida gran de cada rang.
+\newcommand{\mostrapx}[1]{\fontsize{\fpeval{#1*0.6}}{\fpeval{#1*0.72}}\selectfont}
+% INICI LOGOS
+\newcommand{\Isotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,33.6) rectangle (145.5,125);
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (100,40) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\end{tikzpicture}}}
+
+\newcommand{\Imagotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,10.26) rectangle (772.637,140.4);
+\begin{scope}[shift={(-6.05,-11.9)},scale=1.1]
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (99,42) -- (101,42) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=none,draw=indi,line width=2.2pt] (100,44) -- (100,33.6);
+\path[fill=none,draw=indi,line width=2.2pt] (100,30.1) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,117) -- (69.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,128.5) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,117) -- (130.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,128.5) circle[radius=3.5];
+\end{scope}
+\begin{scope}[shift={(151.4,119)},scale=0.113429]
+\path[fill=indi,draw=none] (55,-105) -- (55,-498) -- (187,-498) -- (187,-146) -- (221,-112) -- (301,-112) -- (399,-210) -- (399,-498) -- (531,-498) -- (531,0) -- (409,0) -- (409,-85) -- (323,0) -- (160,0) -- (55,-105) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(218.436,119)},scale=0.113429]
+\path[fill=indi,draw=none] (65,-714) -- (197,-714) -- (197,0) -- (65,0) -- (65,-714) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(248.155,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(313.376,119)},scale=0.113429]
+\path[fill=indi,draw=none] (60,-498) -- (182,-498) -- (182,-415) -- (262,-498) -- (404,-498) -- (404,-386) -- (289,-386) -- (192,-286) -- (192,0) -- (60,0) -- (60,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(359.768,119)},scale=0.113429]
+\path[fill=indi,draw=none] (70,-498) -- (202,-498) -- (202,0) -- (70,0) -- (70,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(390.621,119)},scale=0.113429]
+\path[fill=corall,draw=none] (65,-700) -- (504,-700) -- (604,-600) -- (604,-404) -- (564,-363) -- (635,-291) -- (635,-108) -- (527,0) -- (65,0) -- (65,-700) -- cycle (434,-407) -- (470,-443) -- (470,-551) -- (435,-586) -- (198,-586) -- (198,-407) -- (434,-407) -- cycle (458,-114) -- (501,-157) -- (501,-255) -- (458,-298) -- (198,-298) -- (198,-114) -- (458,-114) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(466.618,119)},scale=0.113429]
+\path[fill=corall,draw=none] (70,-700) -- (206,-700) -- (206,0) -- (70,0) -- (70,-700) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(497.924,119)},scale=0.113429]
+\path[fill=corall,draw=none] (224,-585) -- (15,-585) -- (15,-700) -- (569,-700) -- (569,-585) -- (360,-585) -- (360,0) -- (224,0) -- (224,-585) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(591.163,119)},scale=0.113429]
+\path[fill=indi,draw=none] (50,-102) -- (50,-396) -- (151,-498) -- (425,-498) -- (528,-394) -- (528,-302) -- (396,-302) -- (396,-351) -- (361,-386) -- (217,-386) -- (182,-351) -- (182,-147) -- (217,-112) -- (361,-112) -- (396,-147) -- (396,-196) -- (528,-196) -- (528,-104) -- (425,0) -- (151,0) -- (50,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(654.456,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(719.677,119)},scale=0.113429]
+\path[fill=indi,draw=none] (105,-102) -- (105,-387) -- (15,-387) -- (15,-498) -- (107,-498) -- (107,-660) -- (237,-660) -- (237,-498) -- (389,-498) -- (389,-386) -- (237,-386) -- (237,-145) -- (271,-112) -- (389,-112) -- (389,0) -- (208,0) -- (105,-102) -- cycle ;
+\end{scope}
+\path[fill=none,draw=indi,line width=4pt] (375.195,64.013) -- (375.195,53.086);
+\path[fill=none,draw=indi,line width=4pt] (375.195,47.086) circle[radius=6];
+\path[fill=none,draw=indi,line width=4pt] (577.665,111) circle[radius=6];
+\end{tikzpicture}}}
+
+\newcommand{\Xarxes}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (31.552,10.852) rectangle (168.449,147.749);
+\path[fill=crema,draw=none] (31.552,10.852) rectangle ++(136.897,136.897);
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (100,40) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\end{tikzpicture}}}
+
+\newcommand{\ConstruccioCaixa}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (0,2) rectangle (272,178);
+\begin{scope}[transparency group,opacity=0.45]
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (99,42) -- (101,42) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=none,draw=indi,line width=2pt] (100,44) -- (100,33.6);
+\path[fill=none,draw=indi,line width=2pt] (100,30.1) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2pt] (69.5,117) -- (69.5,125);
+\path[fill=none,draw=indi,line width=2pt] (69.5,128.5) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2pt] (130.5,117) -- (130.5,125);
+\path[fill=none,draw=indi,line width=2pt] (130.5,128.5) circle[radius=3.5];
+\end{scope}
+\path[fill=none,draw=guia,line width=0.4pt,dash pattern=on 0.8pt off 1.2pt] (22,39.6) -- (150,39.6)(22,76) -- (150,76)(22,119) -- (150,119);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (2,41.2) {39,6};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (2,77.6) {76};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (2,120.6) {119};
+\path[fill=none,draw=guia,line width=0.6pt] (104,32) -- (56.5,127)(96,32) -- (143.5,127);
+\path[fill=none,draw=guia,line width=0.6pt,dash pattern=on 2pt off 1.4pt] (100,76) -- (74.5,127)(100,76) -- (125.5,127);
+\path[fill=none,draw=guia,line width=0.6pt] (65,100) -- (70,100) -- (65,110) -- cycle ;
+\node[anchor=base east,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (62,107) {1:2};
+\path[fill=none,draw=guia,line width=0.6pt] (60.5,14) -- (139.5,14)(60.5,11) -- (60.5,17)(139.5,11) -- (139.5,17);
+\node[anchor=base,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (100,11) {79};
+\path[fill=none,draw=guia,line width=0.6pt] (158,39.6) -- (158,119)(155,39.6) -- (161,39.6)(155,119) -- (161,119);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (162,101) {79,4};
+\path[fill=none,draw=guia,line width=0.6pt] (60.5,142) -- (78.5,142)(60.5,139) -- (60.5,145)(78.5,139) -- (78.5,145)(121.5,142) -- (139.5,142)(121.5,139) -- (121.5,145)(139.5,139) -- (139.5,145);
+\node[anchor=base,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (69.5,151) {18};
+\node[anchor=base,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (130.5,151) {18};
+\node[anchor=base east,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (56,144) {gruix de la pota};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,74) {punta del forat:};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,80) {40 + 2 × 18 = 76};
+\path[fill=none,draw=guia,line width=0.6pt] (138,50) -- (170,50);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,48) {marc: gruix 3};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,54) {quadrat i tancat};
+\path[fill=none,draw=guia,line width=0.6pt] (100,117.6) -- (100,160);
+\node[anchor=base,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (100,166) {costat de baix: només es veu};
+\node[anchor=base,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (100,172) {dins del forat, sota les potes};
+\path[fill=none,draw=guia,line width=0.6pt] (139.5,119) circle[radius=3];
+\path[fill=none,draw=guia,line width=0.6pt] (142.5,120) -- (170,125);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,124) {cantonades del triangle =};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,130) {cantonades de la caixa};
+\path[fill=none,draw=guia,line width=0.6pt] (104,30.1) -- (170,26.1);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,24.1) {pin: anella r 3,5 · traç 2 · tija 6};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,30.1) {neix de la punta, que fa 2};
+\path[fill=none,draw=guia,line width=0.6pt] (134.5,128.5) -- (170,140.5);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,142.5) {pins d'entrada: sota el};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{5}{6}\selectfont] at (172,148.5) {centre de cada pota};
+\end{tikzpicture}}}
+
+\newcommand{\ConstruccioImagotip}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (0,10) rectangle (866.637,182);
+\begin{scope}[transparency group,opacity=0.45]
+\begin{scope}[shift={(-6.05,-11.9)},scale=1.1]
+\path[fill=corall,draw=none] (60.5,39.6) -- (63.5,39.6) -- (63.5,116) -- (136.5,116) -- (136.5,39.6) -- (139.5,39.6) -- (139.5,118.5) -- (121.25,118.5) -- (121.5,119) -- (78.5,119) -- (78.75,118.5) -- (60.5,118.5) -- cycle ;
+\path[fill=corall,draw=none] (60.5,39.6) -- (139.5,39.6) -- (139.5,42.6) -- (60.5,42.6) -- cycle ;
+\path[fill=indi,draw=none,even odd rule] (99,42) -- (101,42) -- (139.5,119) -- (60.5,119) -- cycle (100,76) -- (78.5,119) -- (121.5,119) -- cycle ;
+\path[fill=none,draw=indi,line width=2.2pt] (100,44) -- (100,33.6);
+\path[fill=none,draw=indi,line width=2.2pt] (100,30.1) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,117) -- (69.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (69.5,128.5) circle[radius=3.5];
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,117) -- (130.5,125);
+\path[fill=none,draw=indi,line width=2.2pt] (130.5,128.5) circle[radius=3.5];
+\end{scope}
+\begin{scope}[shift={(151.4,119)},scale=0.113429]
+\path[fill=indi,draw=none] (55,-105) -- (55,-498) -- (187,-498) -- (187,-146) -- (221,-112) -- (301,-112) -- (399,-210) -- (399,-498) -- (531,-498) -- (531,0) -- (409,0) -- (409,-85) -- (323,0) -- (160,0) -- (55,-105) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(218.436,119)},scale=0.113429]
+\path[fill=indi,draw=none] (65,-714) -- (197,-714) -- (197,0) -- (65,0) -- (65,-714) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(248.155,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(313.376,119)},scale=0.113429]
+\path[fill=indi,draw=none] (60,-498) -- (182,-498) -- (182,-415) -- (262,-498) -- (404,-498) -- (404,-386) -- (289,-386) -- (192,-286) -- (192,0) -- (60,0) -- (60,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(359.768,119)},scale=0.113429]
+\path[fill=indi,draw=none] (70,-498) -- (202,-498) -- (202,0) -- (70,0) -- (70,-498) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(390.621,119)},scale=0.113429]
+\path[fill=corall,draw=none] (65,-700) -- (504,-700) -- (604,-600) -- (604,-404) -- (564,-363) -- (635,-291) -- (635,-108) -- (527,0) -- (65,0) -- (65,-700) -- cycle (434,-407) -- (470,-443) -- (470,-551) -- (435,-586) -- (198,-586) -- (198,-407) -- (434,-407) -- cycle (458,-114) -- (501,-157) -- (501,-255) -- (458,-298) -- (198,-298) -- (198,-114) -- (458,-114) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(466.618,119)},scale=0.113429]
+\path[fill=corall,draw=none] (70,-700) -- (206,-700) -- (206,0) -- (70,0) -- (70,-700) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(497.924,119)},scale=0.113429]
+\path[fill=corall,draw=none] (224,-585) -- (15,-585) -- (15,-700) -- (569,-700) -- (569,-585) -- (360,-585) -- (360,0) -- (224,0) -- (224,-585) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(591.163,119)},scale=0.113429]
+\path[fill=indi,draw=none] (50,-102) -- (50,-396) -- (151,-498) -- (425,-498) -- (528,-394) -- (528,-302) -- (396,-302) -- (396,-351) -- (361,-386) -- (217,-386) -- (182,-351) -- (182,-147) -- (217,-112) -- (361,-112) -- (396,-147) -- (396,-196) -- (528,-196) -- (528,-104) -- (425,0) -- (151,0) -- (50,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(654.456,119)},scale=0.113429]
+\path[fill=indi,draw=none] (45,-92) -- (45,-206) -- (137,-298) -- (390,-298) -- (390,-361) -- (359,-392) -- (209,-392) -- (179,-361) -- (179,-333) -- (49,-333) -- (49,-390) -- (156,-498) -- (413,-498) -- (520,-390) -- (520,0) -- (401,0) -- (401,-71) -- (327,0) -- (137,0) -- (45,-92) -- cycle (318,-102) -- (390,-171) -- (390,-204) -- (202,-204) -- (175,-177) -- (175,-127) -- (200,-102) -- (318,-102) -- cycle ;
+\end{scope}
+\begin{scope}[shift={(719.677,119)},scale=0.113429]
+\path[fill=indi,draw=none] (105,-102) -- (105,-387) -- (15,-387) -- (15,-498) -- (107,-498) -- (107,-660) -- (237,-660) -- (237,-498) -- (389,-498) -- (389,-386) -- (237,-386) -- (237,-145) -- (271,-112) -- (389,-112) -- (389,0) -- (208,0) -- (105,-102) -- cycle ;
+\end{scope}
+\path[fill=none,draw=indi,line width=4pt] (375.195,64.013) -- (375.195,53.086);
+\path[fill=none,draw=indi,line width=4pt] (375.195,47.086) circle[radius=6];
+\path[fill=none,draw=indi,line width=4pt] (577.665,111) circle[radius=6];
+\end{scope}
+\path[fill=none,draw=guia,line width=1.2pt,dash pattern=on 2.4pt off 3.6pt] (8,31.66) -- (776.637,31.66)(8,39.6) -- (776.637,39.6)(8,119) -- (776.637,119);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (780.637,30.66) {caixa: 110 \%};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (780.637,47.6) {majúscules};
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (780.637,122.5) {línia de base};
+\path[fill=none,draw=guia,line width=1.2pt] (48.5,31.66) -- (48.5,119)(43.5,31.66) -- (53.5,31.66)(43.5,119) -- (53.5,119);
+\node[anchor=base east,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (42.5,84) {110 \%};
+\path[fill=none,draw=guia,line width=1.2pt] (147.4,166) -- (151.4,166)(147.4,161) -- (147.4,171)(151.4,161) -- (151.4,171);
+\path[fill=none,draw=guia,line width=1.2pt,dash pattern=on 4pt off 2.8pt] (147.4,119) -- (147.4,171)(151.4,119) -- (151.4,171);
+\node[anchor=base west,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (159.4,170) {4: de la caixa a la «u»};
+\path[fill=none,draw=guia,line width=1.2pt] (367.195,41.086) -- (345.195,25.086);
+\node[anchor=base east,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (342.195,25.086) {«i»: tija + anella r 6, traç 4};
+\path[fill=none,draw=guia,line width=1.2pt] (577.665,120) -- (577.665,164);
+\node[anchor=base east,inner sep=0pt,text=guiatext,font=\ttfamily\fontsize{10}{12}\selectfont] at (571.665,170) {«.»: anella r 6, traç 4, sobre la base};
+\end{tikzpicture}}}
+% FI LOGOS
+% El favicon antic, amb l'interior de la caixa pintat de crema: el contraexemple del favicon.
+\newcommand{\IsotipAmbFons}[1]{\makebox[0pt][l]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=-1pt]
+\path[use as bounding box] (54.5,33.6) rectangle (145.5,125);
+\fill[crema] (60.5,39.6) rectangle (139.5,118.5);
+\end{tikzpicture}}}\Isotip{#1}}
+% Una pestanya: el favicon a 16, 32 i 48 px sobre el color #1.
+\newcommand{\pestanya}[2]{{\setlength{\fboxsep}{1.5mm}\colorbox{#1}{#2{\Isotip{12pt}\hspace{3mm}\Isotip{24pt}\hspace{3mm}\Isotip{36pt}}}}}
+
+% Nom d'una fila de la taula de la pàgina «A mà», centrat amb l'alçada de les caselles.
+\newcommand{\nomfila}[2]{\parbox[c][24.6mm][c]{\linewidth}{\raggedright{\small\bfseries #1\par}{\footnotesize #2\par}}}
+% Una casella de la taula de la pàgina «A mà»: fons de la versió i un marc fi.
+\newcommand{\casella}[3][30mm]{%
+  \begingroup\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{tintapagina}{#2}{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxrule\relax}{\centering #3}}%
+  \endgroup
+}
+\newcommand{\XarxesFosca}[1]{{\colorlet{crema}{nit}\versiofosca{\Xarxes{#1}}}}
+% Eslògan de la portada: cada atribut es destaca d'una manera, sense cursiva.
+% Subratllat corall, com els enllaços de la web.
+\newcommand{\subratllat}[1]{\tikz[baseline=(t.base)]{\node[inner sep=0pt] (t) {#1};
+  \draw[corall,line width=1.6pt] ([yshift=-3.6pt]t.base west) -- ([yshift=-3.6pt]t.base east);}}
+% Etiqueta indi amb el text en crema i les cantonades tallades, com els botons.
+% La caixa s'ajusta a l'alçada de les lletres altes («l», «t») i queda centrada més amunt
+% que les minúscules del costat: la base de referència es puja 1,5 pt perquè baixi.
+\newcommand{\etiqueta}[1]{\tikz[baseline={([yshift=1.5pt]e.base)}]{\node[chamfered rectangle,fill=indi,text=crema,
+  chamfered rectangle corners={north west,south east},chamfered rectangle xsep=1.4mm,chamfered rectangle ysep=1.4mm,
+  inner xsep=1mm,inner ysep=1.2mm] (e) {#1};}}
+% Llista de «A tenir en compte», amb un quadradet corall.
+\newenvironment{claus}{\begin{list}{{\color{corall}\rule[.25ex]{1.4mm}{1.4mm}}}{%
+  \setlength{\leftmargin}{5mm}\setlength{\labelsep}{2.5mm}\setlength{\itemsep}{1.6mm}%
+  \setlength{\parsep}{0pt}\setlength{\topsep}{1mm}}}{\end{list}}
+% Una mostra de color per a la taula de colors dels logos.
+\newcommand{\mostrapetita}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.3pt}\fcolorbox{tintapagina}{#1}{\rule{0pt}{7mm}\rule{12mm}{0pt}}}}
+% Icona de xarxes amb un contorn fi, quadrada o retallada en rodó. Sense contorn, el fons
+% crema no es distingiria de la pàgina.
+\newcommand{\xarxesquadrat}[2][.4pt]{\tikz{\node[inner sep=0pt,outer sep=0pt] (n) {#2};
+  \ifdim#1>0pt\draw[tintapagina,line width=#1] (n.south west) rectangle (n.north east);\fi}}
+\newcommand{\xarxesrodo}[3][.4pt]{\tikz{\begin{scope}\clip (0,0) circle (#2/2);
+  \node[inner sep=0pt] at (0,0) {#3};\end{scope}
+  \ifdim#1>0pt\draw[tintapagina,line width=#1] (0,0) circle (#2/2);\fi}}
+% Multiplexor redibuixat a partir de «Multiplekser.svg» (Wikimedia Commons; Wojciech mula i
+% Skrzeczu; CC BY-SA 3.0 i GFDL 1.2 o posterior), girat 90° perquè la sortida quedi a dalt,
+% com al logo. Mateixes coordenades que l'original, amb y cap amunt.
+\newcommand{\Multiplexor}[1]{\resizebox{#1}{!}{\begin{tikzpicture}[x=1pt,y=1pt,line width=2pt,
+    every node/.style={text=tintapagina,font=\fontsize{40}{48}\selectfont,inner sep=3pt}]
+  \path[use as bounding box] (-20,30) rectangle (480,460);
+  \begin{scope}[draw=tintapagina]
+  \draw (92.9,153) rectangle (340.7,334);
+  \draw (92.6,154.4) -- (208.8,333.2) -- (339.1,154.4);
+  \draw (208.5,333.9) -- (208.5,395) (208.5,399.5) circle (4.5);
+  \draw (42,241) -- (92.5,241) (37.5,241) circle (4.5);
+  \draw (135.7,96) -- (135.7,153) (135.7,91.5) circle (4.5);
+  \draw (289.3,96) -- (289.3,153) (289.3,91.5) circle (4.5);
+  \draw (340,201) -- (390,201) (394.5,201) circle (4.5);
+  \draw (340,289.6) -- (390,289.6) (394.5,289.6) circle (4.5);
+  \end{scope}
+  \node[anchor=south] at (208.5,404) {$y$};
+  \node[anchor=east] at (33,241) {$S$};
+  \node[anchor=north] at (135.7,87) {$x_{k-1}$};
+  \node[anchor=north] at (289.3,87) {$x_0$};
+  \node at (212.5,80) {$\cdots$};
+  \node[anchor=west] at (399,201) {$a_0$};
+  \node[anchor=west] at (399,289.6) {$a_{n-1}$};
+  \node at (372,248) {$\vdots$};
+\end{tikzpicture}}}
+% Ruta d'un fitxer centrada sota la seva peça, encara que sigui més ampla que la columna.
+\newcommand{\ruta}[1]{\makebox[\linewidth][c]{\scriptsize\ttfamily #1}}
+% Targeta de «Quina peça faig servir?»: [aire sota la imatge], amplada (fracció de línia),
+% alçada, imatge, títol i text. La imatge va en una franja d'alçada fixa perquè els títols de
+% les targetes quedin alineats.
+\newcommand{\targeta}[6][1.5mm]{\begingroup\setlength{\fboxsep}{3mm}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{tintapagina}{fonspagina}{\begin{minipage}[t][#3][t]{\dimexpr#2\linewidth-2\fboxsep-2\fboxrule\relax}
+    \raggedright\small
+    \parbox[c][12mm][c]{\linewidth}{\raggedright #4}\par\vspace{#1}
+    {\fonttitols\bfseries #5\par}\vspace{1mm}
+    #6
+  \end{minipage}}\endgroup}
+% Taula de colors d'un mode: fons, tinta i files (mostra, color, codi, al logo, contrast).
+\newcommand{\taulacolors}[3]{%
+  \begingroup\colorlet{fonspagina}{#1}\colorlet{tintapagina}{#2}%
+  \setlength{\fboxsep}{4mm}\setlength{\fboxrule}{.3pt}%
+  \fcolorbox{indi}{#1}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \color{#2}\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.2}%
+    \begin{tabular}{@{}m{13mm}>{\raggedright\arraybackslash}m{.21\linewidth}>{\raggedright\arraybackslash}m{.12\linewidth}>{\raggedright\arraybackslash}m{\dimexpr.55\linewidth-13mm-8\tabcolsep\relax}>{\raggedright\arraybackslash}m{.12\linewidth}@{}}
+     & \textbf{Color} & \textbf{Codi} & \textbf{Al logo} & \textbf{Contrast}\\[-.5mm]
+    \multicolumn{5}{@{}l@{}}{\color{#2}\rule{\linewidth}{.4pt}}\\[.5mm]
+    #3
+    \end{tabular}%
+  \end{minipage}}\endgroup}
+% Dues mostres juntes, per al contrast entre dos colors del logo.
+\newcommand{\mostradoble}[2]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.3pt}\fcolorbox{tintapagina}{#1}{\rule{0pt}{7mm}\rule{6mm}{0pt}}\hspace{-.3pt}\fcolorbox{tintapagina}{#2}{\rule{0pt}{7mm}\rule{6mm}{0pt}}}}
+% Espai de protecció: peça, amplada, viewBox de l'SVG (amplada i alçada) i x, en unitats.
+% Els SVG porten 6 unitats de marge: el dibuix comença a 6 de la vora del fitxer.
+\newcommand{\protegit}[5]{\begin{tikzpicture}
+  \pgfmathsetlengthmacro{\u}{#2/#3}
+  \pgfmathsetlengthmacro{\ax}{(6-#5)*\u}\pgfmathsetlengthmacro{\ay}{(6-#5)*\u}
+  \pgfmathsetlengthmacro{\bx}{(#3-6+#5)*\u}\pgfmathsetlengthmacro{\by}{(#4-6+#5)*\u}
+  \pgfmathsetlengthmacro{\cx}{6*\u}\pgfmathsetlengthmacro{\cy}{6*\u}
+  \pgfmathsetlengthmacro{\dx}{(#3-6)*\u}\pgfmathsetlengthmacro{\dy}{(#4-6)*\u}
+  \fill[guia!14,even odd rule] (\ax,\ay) rectangle (\bx,\by) (\cx,\cy) rectangle (\dx,\dy);
+  \node[anchor=south west,inner sep=0pt] at (0,0) {#1{#2}};
+  \draw[guia,line width=.5pt,dash pattern=on 1.6pt off 1.2pt] (\ax,\ay) rectangle (\bx,\by);
+  \draw[guia,line width=.3pt] (\cx,\cy) rectangle (\dx,\dy);
+  % Cota de x a l'esquerra i a dalt.
+  \draw[guiatext,line width=.4pt,|-|] (\ax,{(\cy+\dy)/2}) -- (\cx,{(\cy+\dy)/2});
+  \node[anchor=south,inner sep=1pt,text=guiatext,font=\ttfamily\scriptsize] at ({(\ax+\cx)/2},{(\cy+\dy)/2}) {x};
+  \draw[guiatext,line width=.4pt,|-|] ({(\cx+\dx)/2},\dy) -- ({(\cx+\dx)/2},\by);
+  \node[anchor=west,inner sep=1pt,text=guiatext,font=\ttfamily\scriptsize] at ({(\cx+\dx)/2},{(\dy+\by)/2}) {x};
+\end{tikzpicture}}
+% Un contraexemple de «Usos incorrectes»: [fons], dibuix i peu.
+\newcommand{\malament}[3][crema]{\begin{minipage}[t]{.235\linewidth}
+  \casella[24mm]{#1}{#2}\par\vspace{1.5mm}
+  \No\par\vspace{.5mm}
+  {\footnotesize\raggedright #3\par}
+\end{minipage}}
+% Contraexemples fets a partir dels logos originals.
+% Sense contrast: la versió clara sobre nit i la fosca sobre blanc, en la mateixa casella.
+\newcommand{\sensecontrast}[1]{\tikz{\path[use as bounding box] (-.5\linewidth,-12mm) rectangle (.5\linewidth,12mm);
+  \fill[nit] (-.5\linewidth,0) rectangle (.5\linewidth,12mm);
+  \node[inner sep=0pt] at (0,6mm) {\Imagotip{#1}};
+  \node[inner sep=0pt] at (0,-6mm) {\versiofosca{\Imagotip{#1}}};}}
+\newcommand{\colorsgirats}[1]{{\colorlet{aux}{indi}\colorlet{indi}{corall}\colorlet{corall}{aux}#1}}
+\newcommand{\ambombra}[1]{\tikz{\node[inner sep=0pt] at (.9mm,-.9mm) {\colorlet{indi}{indi!28!crema}\colorlet{corall}{indi!28!crema}#1};
+  \node[inner sep=0pt] at (0,0) {#1};}}
+\newcommand{\ambcontorn}[1]{\tikz{\foreach \a in {0,22.5,...,337.5}{\node[inner sep=0pt] at (\a:.7mm) {\versiomono{#1}};}
+  \node[inner sep=0pt] at (0,0) {#1};}}
+% El símbol amb pins, retallat de l'imagotip: de x = 54,5 a 152 del viewBox, que fa 718,137.
+\newcommand{\isotipambpins}[1]{\tikz{\pgfmathsetlengthmacro{\u}{#1/97.5}
+  \pgfmathsetlengthmacro{\amp}{718.137*\u}\pgfmathsetlengthmacro{\alt}{130.14*\u}
+  \clip (0,0) rectangle (#1,\alt);
+  \node[anchor=south west,inner sep=0pt] at (0,0) {\Imagotip{\amp}};}}
+% L'imagotip tallat pel mig de la caixa (x = 104 del viewBox, 49,5 unitats des de la vora).
+\newcommand{\imagotipretallat}[1]{\tikz{\pgfmathsetlengthmacro{\u}{#1/668.637}
+  \pgfmathsetlengthmacro{\amp}{718.137*\u}\pgfmathsetlengthmacro{\alt}{130.14*\u}
+  \pgfmathsetlengthmacro{\tall}{-49.5*\u}
+  \clip (0,0) rectangle (#1,\alt);
+  \node[anchor=south west,inner sep=0pt] at (\tall,0) {\Imagotip{\amp}};}}
+% Mitja columna de l'arbre de la carpeta: amplada per als noms dels fitxers. Els noms no es
+% parteixen; la resta de la columna és per a la previsualització o la nota.
+\newenvironment{arbre}[1]{\begingroup\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1}%
+  \begin{tabular}[t]{@{}>{\ttfamily\scriptsize}p{#1}>{\raggedright\arraybackslash\footnotesize}p{\dimexpr\linewidth-#1\relax}@{}}}
+  {\end{tabular}\endgroup}
+% Una fila de l'arbre de la carpeta, amb la previsualització o la nota al costat.
+\newcommand{\fila}[2]{\rule[-1mm]{0pt}{3.8mm}\mbox{#1} & #2\tabularnewline}
+\newcommand{\previa}[2]{{\setlength{\fboxsep}{.35mm}\colorbox{#1}{#2}}}
+\begin{document}
+\thispagestyle{portada}
+\pdfbookmark[0]{AulariBIT · Brand Book}{manual}
+\vspace*{8mm}
+{\small\bfseries IDENTITAT VISUAL}\par
+\vspace{9mm}
+\Imagotip{.92\linewidth}\par
+\vfill
+{\color{corall}\rule{22mm}{2mm}}\par
+\vspace{4mm}
+{\fonttitols\fontsize{64}{68}\selectfont\bfseries Manual\\de marca\par}
+\vspace{2mm}
+{\Large\itshape Brand Book\par}
+\vspace{7mm}
+{\Large\setlength{\baselineskip}{24pt}Coneixement de \etiqueta{qualitat,}\\en \textbf{català} i \subratllat{accessible a tothom}.\par}
+\vfill
+\begin{minipage}[t]{.57\linewidth}
+  \textbf{Una guia per fer servir la marca}\par
+  \small Tria la peça adequada, respecta els originals\\i adapta-la al fons on la poses.
+\end{minipage}\hfill
+\begin{minipage}[t]{.37\linewidth}
+  \raggedleft\small\textbf{Versió 2.5}\par Desembre de 2026\par
+\end{minipage}\par
+\vspace{5mm}
+
+\apartat{00 / A mà}{La marca d'un cop d'ull}
+\begingroup
+\setlength{\parskip}{3pt}
+Dues peces, una per a cada mida. Tria la fila pel fons. Rutes dins de \path{Docus/marca/}.
+\par\vspace{2mm}
+\begingroup
+\setlength{\tabcolsep}{3mm}\renewcommand{\arraystretch}{1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}m{.12\linewidth}>{\centering\arraybackslash}m{.25\linewidth}>{\centering\arraybackslash}m{\dimexpr.63\linewidth-4\tabcolsep\relax}@{}}
+ & {\small\bfseries Isotip\par}{\footnotesize mida petita\par} & {\small\bfseries Imagotip\par}{\footnotesize mida gran\par}\\[1.5mm]
+\nomfila{Mode clar}{sobre crema} & \casella[24mm]{crema}{\Isotip{18mm}} & \casella[24mm]{crema}{\Imagotip{.86\linewidth}}\\[.5mm]
+ & \ruta{isotip/aularibit-isotip-clar.svg} & \ruta{imagotip/aularibit-imagotip-clar.svg}\\[3mm]
+\nomfila{Mode fosc}{sobre nit} & \casella[24mm]{nit}{\versiofosca{\Isotip{18mm}}} & \casella[24mm]{nit}{\versiofosca{\Imagotip{.86\linewidth}}}\\[.5mm]
+ & \ruta{isotip/aularibit-isotip-fosc.svg} & \ruta{imagotip/aularibit-imagotip-fosc.svg}\\[3mm]
+\nomfila{Una tinta}{indi} & \casella[24mm]{crema}{\versiomono{\Isotip{18mm}}} & \casella[24mm]{crema}{\versiomono{\Imagotip{.86\linewidth}}}\\[.5mm]
+ & \ruta{isotip/aularibit-isotip-mono.svg} & \ruta{imagotip/aularibit-imagotip-mono.svg}\\
+\end{tabular}\par
+\endgroup
+\vspace{8mm}
+\begin{minipage}[t]{.62\linewidth}
+  \raggedright\small
+  {\bfseries Colors\par}\vspace{1mm}
+  \begingroup\setlength{\tabcolsep}{1mm}
+  \begin{tabular}{@{}*{5}{c}@{}}
+  \mostrapetita{indi} & \mostrapetita{corall} & \mostrapetita{crema} & \mostrapetita{nit} & \mostrapetita{tintaclara}\\
+  {\footnotesize Indi} & {\footnotesize Corall} & {\footnotesize Crema} & {\footnotesize Nit} & {\footnotesize Tinta clara}\\
+  {\scriptsize\ttfamily 2E2A6B} & {\scriptsize\ttfamily FF6C4A} & {\scriptsize\ttfamily FBF7F2} & {\scriptsize\ttfamily 1E1B4B} & {\scriptsize\ttfamily F6F1FF}\\
+  \end{tabular}\endgroup
+\end{minipage}\hfill
+\begin{minipage}[t]{.34\linewidth}
+  \raggedright\small
+  {\bfseries Tipografia dels logos\par}\vspace{1mm}
+  {\fonttitols\bfseries\large Chakra Petch Bold\par}
+\end{minipage}\par
+\vspace{5mm}
+{\fonttitols\large\bfseries A tenir en compte\par}
+\begin{claus}\small
+\item L'isotip no porta pins; l'imagotip, sí.
+\item En gran, l'imagotip. Per sota de 128 px, l'isotip.
+\item Tria la versió del mode clar o del mode fosc segons el fons.
+\item Fes servir els SVG originals: no els retallis, no els deformis i no hi afegeixis peces.
+\item Als logos, el color corall és només en el marc i a «BIT»; a la resta, el color indi.
+\item Dins d'un text, «BIT» va sempre en majúscules.\\ Només en algunes excepcions va en minúscula, com a les adreces (\mbox{\textit{aularibit.cat}}) o a les xarxes (\mbox{\textit{@aularibit}}).
+\end{claus}
+\endgroup
+
+\apartat{01 / Identitat}{Una A que és un multiplexor}
+\begingroup
+\setlength{\parskip}{5pt}
+\begin{minipage}[t]{.40\linewidth}
+  \centering
+  {\footnotesize Multiplexor, girat com el logo\par}\vspace{2mm}
+  \parbox[c][46mm][c]{\linewidth}{\centering\Multiplexor{.9\linewidth}}\par
+  \vspace{1mm}
+  {\scriptsize Esquema basat en \href{https://commons.wikimedia.org/wiki/File:Multiplekser.svg}{\underline{«Multiplekser.svg»}}\\(Wojciech mula i Skrzeczu,\\Wikimedia Commons, CC BY-SA 3.0)\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{.10\linewidth}
+  \centering\vspace*{27mm}
+  \tikz{\draw[->,>=stealth,line width=1.4pt,draw=corall] (0,0) -- (11mm,0);}
+\end{minipage}\hfill
+\begin{minipage}[t]{.36\linewidth}
+  \centering
+  {\footnotesize Isotip\par}\vspace{2mm}
+  \parbox[c][46mm][c]{\linewidth}{\centering\Isotip{.62\linewidth}}\par
+\end{minipage}\par
+\vspace{6mm}
+L'isotip fa referència a un \textbf{multiplexor}: un circuit digital que tria quin dels senyals d'entrada passa a la sortida. Tot i que normalment es dibuixa com un trapezi, de vegades es dibuixa com un triangle dins d'una caixa. El símbol agafa aquest dibuix perquè faci de A d'«Aulari».
+
+Els \textbf{pins} de l'imagotip representen els terminals del circuit: dues entrades a sota i una sortida a dalt.
+\par\vspace{6mm}
+\textbf{D’on surt el nom}\par
+\begin{claus}
+\item «Aulari» fa referència a l'aula, on es fan les classes.
+\item «BIT» juga amb un doble sentit: és la peça més petita d'informació i també les tres primeres lletres del cognom Bitlloch.
+\item «.cat» indica que \NomMarca{} és una pàgina web i que és en català.
+\end{claus}
+Així, el nom explica el que fa la web: explicar informàtica, en línia i en català.
+\endgroup
+
+\apartat{02 / Peces}{Dues peces per reconèixer la marca}
+\begingroup
+\setlength{\parskip}{4pt}
+\begin{minipage}[t]{.30\linewidth}
+  \centering
+  {\small\bfseries Isotip\par}
+  \mostraicona{\Isotip{25mm}}\par
+\end{minipage}\hfill
+\begin{minipage}[t]{.64\linewidth}
+  \centering
+  {\small\bfseries Imagotip\par}
+  \mostraicona{\Imagotip{\linewidth}}\par
+\end{minipage}\par
+\vspace{3mm}
+\begingroup
+\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}p{.14\linewidth}p{.50\linewidth}p{\dimexpr.36\linewidth-4\tabcolsep\relax}@{}}
+\textbf{Peça} & \textbf{Què conté} & \textbf{Mida}\\\hline
+Isotip & El símbol sol: la caixa amb la A, \textbf{sense pins}. & Petita: de 16 a 128 px.\\
+Imagotip & «\NomMarca{}.cat», amb el símbol fent d'A i \textbf{amb pins}. & Gran: 128 px o més.\\
+\end{tabular}\par
+\endgroup
+\par\vspace{3mm}
+\nota{Separar no és retallar}{
+  A l'imagotip, el símbol és la primera lletra del nom: no la separis!\par
+  Si vols tenir el símbol sol, agafa millor l'isotip.
+}
+\par\vspace{5mm}
+\textbf{Quina peça faig servir?}\par
+L'imagotip, a partir de \textbf{128 px}. Per sota, l'isotip, fins als \textbf{16 px} del favicon. Més petit, no.\par
+\vspace{2mm}
+\targeta{.48}{30mm}{\Isotip{11mm}}{Petit o quadrat $\rightarrow$ isotip}{Favicon, avatar de xarxes, miniatures de vídeo i segells.}\hfill
+\targeta{.48}{30mm}{\Imagotip{48mm}}{Gran i ample $\rightarrow$ imagotip}{Capçalera de la web, portades d'apunts i diapositives i correus.}\par
+\vspace{5mm}
+\textbf{I quina versió?}\par
+\vspace{2mm}
+\targeta[4mm]{.235}{27mm}{\Isotip{9mm}}{Fons clar}{\texttt{-clar}}\hfill
+\targeta[4mm]{.235}{27mm}{\colorbox{nit}{\versiofosca{\Isotip{9mm}}}}{Fons fosc}{\texttt{-fosc}}\hfill
+\targeta[4mm]{.235}{27mm}{\versiomono{\Isotip{9mm}}}{Una sola tinta}{\texttt{-mono}, en indi}\hfill
+\targeta[4mm]{.235}{27mm}{\colorbox{nit}{\versioblanca{\Isotip{9mm}}}}{Foto o vídeo}{\texttt{-blanc}}\par
+\endgroup
+
+\apartat{02 / Formats}{Icona de xarxes i favicon}
+\begingroup
+\setlength{\parskip}{4pt}
+\textbf{Icona de xarxes}\par
+Perquè l'isotip càpiga sencer quan la xarxa retalla l'avatar en rodó, la icona el posa al \textbf{58 \%} del costat d'un quadrat amb fons crema o nit.
+\par\vspace{3mm}
+\begin{minipage}[t]{.47\linewidth}
+  \centering
+  \xarxesquadrat{\Xarxes{28mm}}\hspace{5mm}\xarxesrodo{28mm}{\Xarxes{28mm}}\par
+  \vspace{1mm}{\small Clar: quadrat i retallat en rodó\par}
+  {\scriptsize\ttfamily xarxes/aularibit-xarxes-clar.png\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{.47\linewidth}
+  \centering
+  \xarxesquadrat[0pt]{\XarxesFosca{28mm}}\hspace{5mm}\xarxesrodo[0pt]{28mm}{\XarxesFosca{28mm}}\par
+  \vspace{1mm}{\small Fosc: quadrat i retallat en rodó\par}
+  {\scriptsize\ttfamily xarxes/aularibit-xarxes-fosc.png\par}
+\end{minipage}\par
+\vspace{2mm}
+{\small Els PNG fan 1080 × 1080, la mida que demanen la majoria de xarxes.\par
+Al costat hi ha els SVG, amb el mateix nom.\par}
+\vspace{7mm}
+\textbf{Favicon}\par
+L'isotip sense pins i sense fons.\par
+Cada navegador pinta la pestanya d'un color, i una caixa plena hi queda enganxada al damunt.\par
+Perquè es vegi sobre qualsevol color, el triangle canvia de tinta\newline
+amb el mode del navegador: indi en clar i clar en fosc.\par
+Com que \texttt{favicon.ico} no pot canviar de mode i no sabem sobre quin fons\newline
+sortirà (navegadors antics, cercadors), porta l'interior de la caixa\newline
+pintat de crema perquè es vegi sobre qualsevol color.
+\par\vspace{3mm}
+\begin{minipage}[c]{.7\linewidth}
+{\small Mode clar\par}\vspace{.5mm}
+\pestanya{pestblanca}{}\hspace{3mm}\pestanya{pestgris}{}\hspace{3mm}\pestanya{pestblava}{}\par
+\vspace{1.5mm}
+{\small Mode fosc\par}\vspace{.5mm}
+\pestanya{pestgrisfosc}{\versiofosca}\hspace{3mm}\pestanya{pestnegra}{\versiofosca}\hspace{3mm}\pestanya{pestlila}{\versiofosca}
+\end{minipage}\hfill
+\begin{minipage}[c]{.25\linewidth}
+\begingroup\setlength{\fboxsep}{1.5mm}\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1}
+\begin{tabular}{@{}m{18mm}m{14mm}@{}}
+\No & \colorbox{pestgris}{\IsotipAmbFons{24pt}}\\
+\noalign{\vspace{3mm}}
+\Si & \colorbox{pestgris}{\Isotip{24pt}}\\
+\end{tabular}
+\endgroup
+\end{minipage}\par
+\vspace{1mm}
+{\small 16, 32 i 48 px, sobre pestanyes de colors diferents. Comprova-ho a la pantalla on es farà servir.\par}
+\vspace{2mm}
+\begingroup\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\ttfamily\footnotesize}l l@{}}
+favicon/favicon.svg & Canvia sol de tinta amb el mode. És el que enllaça la pàgina.\\
+favicon/favicon-\{clar,fosc\}.svg & Cada mode fix. Chrome no torna a pintar l'SVG si el mode canvia:\\
+ & la web tria el bo amb JavaScript.\\
+favicon/favicon.ico & 16, 32 i 48 px, versió clara amb fons crema.\\
+favicon/favicon-32.png & 32 px, versió clara amb fons crema.\\
+\end{tabular}\par
+\endgroup
+\endgroup
+
+\apartat{02 / Construcció}{La caixa, la A i el text}
+\begingroup
+\setlength{\parskip}{3pt}
+Mides en \textbf{unitats del generador}: mantén les proporcions quan escalis.\par
+\textit{Les guies verdes són anotacions, no colors de marca.}
+\par\vspace{2mm}
+{\fonttitols\large\bfseries La caixa\par}
+\begin{center}
+  \ConstruccioCaixa{.53\linewidth}
+\end{center}
+\vspace{-3mm}
+\begingroup
+\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}p{.18\linewidth}p{\dimexpr.82\linewidth-2\tabcolsep\relax}@{}}
+Caixa & \textbf{79 × 79,4}, marc corall de gruix \textbf{3}, quadrat i tancat.\\
+Triangle & Punta teòrica a \texttt{(100, 40)}, pendent \textbf{1:2}. Les cantonades de baix són les de la caixa.\\
+Potes i forat & Potes de \textbf{18}, el traç de la Chakra Petch Bold. Forat des de \texttt{40 + 2 × 18 = 76}.\\
+Pins & Anella r \textbf{3,5}, traç \textbf{2}, tija \textbf{6}. Sortida des de la punta; entrades sota cada pota.\\
+Juntes & Les formes s'encavalquen, mai no es toquen al límit: si no, surten fils en monocolor.\\
+\end{tabular}\par
+\endgroup
+\vspace{9mm}
+{\fonttitols\large\bfseries L'imagotip\par}
+\vspace{2mm}
+\ConstruccioImagotip{\linewidth}\par
+\vspace{1mm}
+\begingroup
+\small\setlength{\tabcolsep}{2mm}\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}p{.18\linewidth}p{\dimexpr.82\linewidth-2\tabcolsep\relax}@{}}
+Símbol & \textbf{110 \%} de les majúscules, amb la base a la línia de base. Al 100 \%, el triangle faria just l'alçada d'una majúscula; el 10 \% de més fa que la caixa, que és buida, no es vegi més petita que les lletres.\\
+Espai & \textbf{4} fins a l'inici de la «u» i \textbf{10,2} fins al traç, com si fos una «B», en lloc dels 6,8 que tocarien entre la A i la «u»: la caixa té el costat recte, no en diagonal.\\
+Lletra & Chakra Petch Bold, vectoritzada, amb les lletres «ulariBIT.cat».\\
+Colors & «ulari» i «.cat» en indi; «BIT» en corall.\\
+«i» i «.» & Anelles de r \textbf{6} i traç \textbf{4}: la «i» és un pin i el punt seu sobre la línia de base.\\
+\end{tabular}\par
+\endgroup
+\endgroup
+
+\apartat{02 / Colors}{Els colors dels logos}
+\begingroup
+\setlength{\parskip}{4pt}
+Cinc colors: dos de marca, dos fons i una tinta per al mode fosc. Cada mode té la seva taula, i el contrast es mesura sobre el fons d'aquell mode.
+\par\vspace{4mm}
+{\fonttitols\large\bfseries Mode clar\par}
+\vspace{1mm}
+\taulacolors{crema}{indi}{
+\mostrapetita{crema} & \textbf{Crema} & \texttt{\#FBF7F2} & El fons. & —\\[2.5mm]
+\mostrapetita{indi} & \textbf{Indi} & \texttt{\#2E2A6B} & Triangle, pins, «ulari» i «.cat». & \textbf{11,86:1}\\[2.5mm]
+\mostrapetita{corall} & \textbf{Corall} & \texttt{\#FF6C4A} & El marc i «BIT». & \textbf{2,63:1}\\[2.5mm]
+\mostradoble{indi}{corall} & \textbf{Indi / corall} & — & Entre ells: el triangle contra el marc. & \textbf{4,52:1}\\
+}
+\par\vspace{6mm}
+{\fonttitols\large\bfseries Mode fosc\par}
+\vspace{1mm}
+\taulacolors{nit}{tintaclara}{
+\mostrapetita{nit} & \textbf{Nit} & \texttt{\#1E1B4B} & El fons. & —\\[2.5mm]
+\mostrapetita{tintaclara} & \textbf{Tinta clara} & \texttt{\#F6F1FF} & Substitueix l'indi: triangle, pins, «ulari» i «.cat». & \textbf{14,42:1}\\[2.5mm]
+\mostrapetita{corall} & \textbf{Corall} & \texttt{\#FF6C4A} & El marc i «BIT». No canvia de mode. & \textbf{5,71:1}\\[2.5mm]
+\mostradoble{tintaclara}{corall} & \textbf{Tinta clara / corall} & — & Entre ells: el triangle contra el marc. & \textbf{2,53:1}\\
+}
+\par\vspace{5mm}
+{\small En mode clar, el marc es distingeix bé del triangle. En mode fosc, el que els separa és sobretot el to.\par}
+\endgroup
+
+\apartat{03 / Ús}{Espai de protecció}
+\begingroup
+\setlength{\parskip}{4pt}
+Deixa al voltant de cada peça, com a mínim, el gruix d'una pota de la A: és la mida \textbf{x}. Compta-la des del dibuix, no des de la vora del fitxer. Dins d'aquest espai no hi va res: ni text, ni altres logos, ni la vora del suport.
+\par\vspace{4mm}
+\begin{minipage}[b]{.30\linewidth}
+  \centering
+  \protegit{\Isotip}{30mm}{91}{91.4}{18}\par
+  \vspace{2mm}{\footnotesize Isotip: x = 18 unitats\par}
+\end{minipage}\hfill
+\begin{minipage}[b]{.66\linewidth}
+  \centering
+  \protegit{\Imagotip}{.86\linewidth}{718.137}{130.14}{19.8}\par
+  \vspace{2mm}{\footnotesize Imagotip: x = 19,8 unitats (la caixa és al 110 \%)\par}
+\end{minipage}\par
+\vspace{4mm}
+{\small A les dues peces, x fa gairebé un quart de l'amplada de la caixa (23 \%). Si l'isotip fa 32 px, x fa uns 7 px; si l'imagotip fa 128 px d'amplada, uns 4 px (arrodoneix sempre cap amunt).\par}
+\vspace{7mm}
+{\color{titolpagina}\fonttitols\LARGE\bfseries Usos incorrectes\par}
+\vspace{2mm}
+Fes servir els SVG tal com són. Aquests canvis no es fan mai.
+\par\vspace{3mm}
+\malament{\scalebox{1}[2]{\Imagotip{30mm}}}{No el deformis: escala'l sempre en proporció.}\hfill
+\malament{\rotatebox{18}{\Isotip{13mm}}}{No el giris.}\hfill
+\malament{\colorsgirats{\Imagotip{30mm}}}{No en canviïs els colors.}\hfill
+\malament{\isotipambpins{14mm}}{No afegeixis pins a l'isotip.}\par
+\vspace{4mm}
+\malament{\ambombra{\Isotip{13mm}}}{Sense ombres.}\hfill
+\malament{\ambcontorn{\Isotip{13mm}}}{Sense contorns.}\hfill
+\malament{\imagotipretallat{30mm}}{No retallis l'imagotip.}\hfill
+\malament[white]{\sensecontrast{30mm}}{No el posis en un fons sense contrast.}\par
+\endgroup
+
+\apartat{04 / Notes}{La carpeta de la marca}
+\begingroup
+\setlength{\parskip}{4pt}
+Aquest manual és un document viu.\par
+Tot el que cal per fer servir la marca és en aquesta carpeta.
+\par\vspace{1mm}
+\begin{minipage}[t]{82mm}
+\begin{arbre}{65.5mm}
+\fila{\textbf{marca/}}{}
+\fila{├─ manual-de-marca.tex}{En LaTeX.}
+\fila{├─ manual-de-marca.pdf}{Compilat.}
+\fila{├─ \textbf{isotip/}}{}
+\fila{│~~├─ aularibit-isotip-clar.svg}{\previa{crema}{\Isotip{2.6mm}}}
+\fila{│~~├─ aularibit-isotip-fosc.svg}{\previa{nit}{\versiofosca{\Isotip{2.6mm}}}}
+\fila{│~~├─ aularibit-isotip-mono.svg}{\previa{crema}{\versiomono{\Isotip{2.6mm}}}}
+\fila{│~~└─ aularibit-isotip-blanc.svg}{\previa{nit}{\versioblanca{\Isotip{2.6mm}}}}
+\fila{├─ \textbf{imagotip/}}{}
+\fila{│~~├─ aularibit-imagotip-clar.png}{\previa{crema}{\Imagotip{14.4mm}}}
+\fila{│~~├─ aularibit-imagotip-clar.svg}{\previa{crema}{\Imagotip{14.4mm}}}
+\fila{│~~├─ aularibit-imagotip-fosc.png}{\previa{nit}{\versiofosca{\Imagotip{14.4mm}}}}
+\fila{│~~├─ aularibit-imagotip-fosc.svg}{\previa{nit}{\versiofosca{\Imagotip{14.4mm}}}}
+\fila{│~~├─ aularibit-imagotip-mono.svg}{\previa{crema}{\versiomono{\Imagotip{14.4mm}}}}
+\fila{│~~└─ aularibit-imagotip-blanc.svg}{\previa{nit}{\versioblanca{\Imagotip{14.4mm}}}}
+\fila{├─ \textbf{construccio/}}{}
+\fila{│~~├─ aularibit-construccio-caixa.svg}{\previa{crema}{\ConstruccioCaixa{3.7mm}}}
+\fila{│~~└─ aularibit-construccio-imagotip.svg}{\previa{crema}{\ConstruccioImagotip{16mm}}}
+\end{arbre}
+\end{minipage}\hfill
+\begin{minipage}[t]{82mm}
+\begin{arbre}{52mm}
+\fila{├─ \textbf{xarxes/}}{1080 × 1080}
+\fila{│~~├─ aularibit-xarxes-clar.png}{\previa{crema}{\Xarxes{2.6mm}}}
+\fila{│~~├─ aularibit-xarxes-clar.svg}{\previa{crema}{\Xarxes{2.6mm}}}
+\fila{│~~├─ aularibit-xarxes-fosc.png}{\previa{nit}{\XarxesFosca{2.6mm}}}
+\fila{│~~└─ aularibit-xarxes-fosc.svg}{\previa{nit}{\XarxesFosca{2.6mm}}}
+\fila{├─ \textbf{favicon/}}{}
+\fila{│~~├─ favicon.svg}{\previa{crema}{\Isotip{2.6mm}}\,\previa{nit}{\versiofosca{\Isotip{2.6mm}}}\enspace clar i fosc}
+\fila{│~~├─ favicon-clar.svg}{\previa{crema}{\Isotip{2.6mm}}\enspace clar}
+\fila{│~~├─ favicon-fosc.svg}{\previa{nit}{\versiofosca{\Isotip{2.6mm}}}\enspace fosc}
+\fila{│~~├─ favicon.ico}{\previa{crema}{\Isotip{2.6mm}}\enspace 16, 32 i 48 px}
+\fila{│~~└─ favicon-32.png}{\previa{crema}{\Isotip{2.6mm}}\enspace 32 px}
+\fila{├─ \textbf{fonts/}}{}
+\fila{│~~├─ ChakraPetch-Bold.ttf}{{\fonttitols\bfseries Aa Bold}}
+\fila{│~~├─ ChakraPetch-SemiBold.ttf}{{\fonttitols Aa SemiBold}}
+\fila{│~~├─ IBMPlexSans-*.ttf}{Aa \textbf{Aa} \textit{Aa} {\seminegreta Aa}}
+\fila{│~~├─ JetBrainsMono-*.ttf}{{\ttfamily Aa \textbf{Aa}}}
+\fila{│~~└─ OFL*.txt}{Les llicències.}
+\fila{└─ \textbf{generador/}}{}
+\fila{~~~~├─ genera.py}{SVG, PNG i ICO.}
+\fila{~~~~├─ prepara-manual.mjs}{Logos als \texttt{.tex}.}
+\fila{~~~~└─ ttf.py}{Llegeix el TTF.}
+\end{arbre}
+\end{minipage}\par
+\vspace{7mm}
+\begingroup\small\setlength{\parskip}{3pt}
+% Enllaç en lletra de codi, amb el subratllat una mica separat del text.
+\newcommand{\enllac}[2]{\href{#1}{\tikz[baseline=(e.base)]{\node[inner sep=0pt] (e) {\ttfamily\footnotesize #2};
+  \draw[tintapagina,line width=.4pt] ([yshift=-1.8pt]e.base west) -- ([yshift=-1.8pt]e.base east);}}}
+{\bfseries On és la carpeta\par}
+Al repositori del projecte, a GitHub: \enllac{https://github.com/MUX-enjoyer/AulariBIT/tree/main/Docus/marca}{github.com/MUX-enjoyer/AulariBIT/tree/main/Docus/marca}\par
+\vspace{4mm}
+{\bfseries Com es refà tot\par}
+Des de l'arrel del repositori:\par
+\hspace*{5mm}{\footnotesize\ttfamily python Docus/marca/generador/genera.py}\par
+\hspace*{5mm}{\footnotesize\ttfamily node Docus/marca/generador/prepara-manual.mjs}\par
+La primera fa els SVG, els PNG i l'ICO. La segona posa els logos dins d'aquest manual i de la guia de la web. Cal Python 3, Node.js i el Chrome de l'ordinador, per als PNG i l'ICO (\texttt{CHROME=} si és en un altre lloc). Els SVG no s'editen a mà: es canvia el generador i es torna a executar.\par
+\vspace{4mm}
+{\bfseries La lletra\par}
+\textbf{Chakra Petch}, de Cadson Demak, amb llicència \href{https://openfontlicense.org}{\underline{SIL Open Font License 1.1}} (\texttt{fonts/OFL.txt}): es pot fer servir i passar lliurement.\par
+Google Fonts: \enllac{https://fonts.google.com/specimen/Chakra+Petch}{fonts.google.com/specimen/Chakra+Petch}\par
+Font original: \enllac{https://github.com/cadsondemak/Chakra-Petch}{github.com/cadsondemak/Chakra-Petch}\par
+Per compilar el manual cal XeLaTeX. Totes les lletres les agafa de \texttt{fonts/}.\par
+\endgroup
+\endgroup
+\end{document}

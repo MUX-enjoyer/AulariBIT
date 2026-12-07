@@ -1,0 +1,62 @@
+---
+titol: "Speedup, paral·lelisme ideal i processadors mínims"
+numero: 2
+resum: "Amb el TDG pots saber quant guanyaràs com a màxim i quants processadors et calen per aconseguir-ho. Aquí veuràs el speedup, l'eficiència, el paral·lelisme ideal $T_1/T_\\infty$ i com es troba $P_{min}$."
+estat: esborrany
+interactius:
+  - tdg
+paginaPdf: 7
+autors:
+  - roger-bitlloch
+---
+
+## Speedup i eficiència
+
+Per dir quant guanyem en paral·lelitzar comparem el temps seqüencial amb el temps amb $P$ processadors:
+
+$$
+S_P = \frac{T_1}{T_P} \qquad\qquad E_P = \frac{S_P}{P}
+$$
+
+- El **speedup** $S_P$ diu quantes vegades més ràpid va el programa amb $P$ processadors. L'ideal és $S_P = P$.
+- L'**eficiència** $E_P$ diu quina part dels processadors estem aprofitant. L'ideal és $E_P = 1$ (el 100%).
+
+## Paral·lelisme ideal
+
+**Paral·lelisme ideal/màxim**: $\dfrac{T_1}{T_\infty}$. És el major speedup que podem obtenir amb aquesta estratègia, perquè $T_P$ mai no pot baixar de $T_\infty$.
+
+A l'exemple del capítol anterior, $T_1 = 17$ i $T_\infty = 11$: el paral·lelisme ideal és $17/11 \approx 1{,}55$.
+
+Les dues idees juntes donen una cota que va molt bé als exercicis: amb $P$ processadors no pots baixar ni del repartiment perfecte ni del camí crític,
+
+$$
+T_P \ge \max\left(\frac{T_1}{P},\ T_\infty\right)
+$$
+
+## Processadors mínims
+
+$P_{min}$: és el nombre *mínim* de processadors necessaris per assolir el **paral·lelisme ideal** (*és a dir*, executar el programa en $T_\infty$).
+
+Per trobar $P_{min}$, distribueix les tasques en una línia de temps entre varis processadors:
+
+1. Assigna el **camí crític** a un processador (fixa el temps mínim possible, $T_\infty$).
+2. Reparteix la resta de tasques en altres processadors, respectant dependències i sense excedir $T_\infty$.
+3. Si no hi caben, incrementa $P$ i repeteix. Si en canvi pots compactar tasques i alliberar algun processador, decrementa $P$.
+
+<DibuixCronograma miniatura files={['P0', 'P1', 'P2']} fins={12} trams={[{ f: 0, de: 0, a: 4, text: 'A', tipus: 'ressalt' }, { f: 0, de: 4, a: 10, text: 'D', tipus: 'ressalt' }, { f: 0, de: 10, a: 11, text: 'E', tipus: 'ressalt' }, { f: 1, de: 4, a: 7, text: 'B' }, { f: 2, de: 4, a: 7, text: 'C' }, { f: 1, de: 7, a: 10, text: 'C', tipus: 'fantasma' }]} fletxes={[{ de: [2, 7], a: [1, 8.5] }]} marques={[{ t: 11, text: 'T∞ = 11' }]} noms={{ fantasma: 'C es pot moure a P1' }} peu="Planificador amb 3 processadors. El camí crític (corall) va a P0. B i C poden començar quan acaba A, però C també hi cap a P1 just després de B, sense passar de T∞." />
+
+Movent C a P1, P2 queda buit: amb **dos** processadors també acabem en $T_\infty = 11$.
+
+<DibuixCronograma files={['P0', 'P1']} fins={12} trams={[{ f: 0, de: 0, a: 4, text: 'A', tipus: 'ressalt' }, { f: 0, de: 4, a: 10, text: 'D', tipus: 'ressalt' }, { f: 0, de: 10, a: 11, text: 'E', tipus: 'ressalt' }, { f: 1, de: 4, a: 7, text: 'B' }, { f: 1, de: 7, a: 10, text: 'C' }]} marques={[{ t: 11, text: 'T∞ = 11' }]} peu="Amb P = 2 totes les tasques caben dins de T∞: per tant, Pmin = 2." />
+
+Quan totes les tasques caben dins $T_\infty$, el valor de $P$ és $P_{min}$. A l'exemple, $P_{min} = 2$, i amb dos processadors $S_2 = 17/11 \approx 1{,}55$ i $E_2 \approx 0{,}77$.
+
+<Eina nom="tdg">
+
+- $T_\infty$ és el camí **més llarg** del graf (sumant costos), no el nombre de nivells. Si encongeixes una tasca que no és al camí crític, no hi guanyes res.
+- $P_{min}$ és el mínim de processadors per acabar en $T_\infty$, i sovint són **menys** que les tasques que poden començar alhora: les que tenen marge es poden endarrerir sense allargar el total.
+- Prova de fer més cara una tasca de fora del camí crític: arriba un moment que passa a ser ella la crítica.
+
+</Eina>
+
+<IdeaClau>$T_1/T_\infty$ és el sostre del speedup d'una descomposició, i $P_{min}$ és quants processadors et calen per tocar-lo. Afegir-ne més no fa anar més de pressa.</IdeaClau>

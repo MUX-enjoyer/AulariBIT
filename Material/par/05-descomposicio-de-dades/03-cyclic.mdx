@@ -1,0 +1,37 @@
+---
+titol: "Cyclic"
+numero: 3
+resum: "Amb cyclic, les iteracions es reparteixen per torns: una per a cada thread. Equilibra molt bé la feina encara que el cost no sigui uniforme, però destrueix la localitat i omple les línies de cache de false sharing."
+estat: esborrany
+paginaPdf: 47
+autors:
+  - roger-bitlloch
+---
+
+Dividim el rang d'iteracions assignant-les de manera saltejada: cada thread executa les iteracions `id`, `id+nt`, `id+2*nt`, … fins a sobrepassar `N`.
+
+```c
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+
+    for (int i = id; i < N; i += nt) {
+        ...
+    }
+}
+```
+
+<DibuixIteracions miniatura n={16} nt={4} estrategia="cyclic" linia={4} falsSharing peu="Cyclic amb 4 threads i 4 elements per línia de cache. Cada thread salta de 4 en 4, i dins de cada línia hi escriuen els quatre threads: totes les línies tenen false sharing (corall)." />
+
+## Propietats de l'estratègia Cyclic
+
+- **Localitat**: molt dolenta. Cada thread salta de `nt` en `nt` elements, destruint la localitat espacial i gairebé mai reutilitzant una línia de cache ja carregada.
+- **Coherència / false sharing**: molt alt. Els elements consecutius pertanyen a threads diferents, de manera que dins de cada línia de cache hi escriuen múltiples processadors, provocant invalidacions constants.
+- **Load balance**:
+  - **En elements**: diferència ≤ 1 iteració sense cap correcció de residu.
+  - **En temps de còmput**: les iteracions es reparteixen intercalades, barrejant les cares amb les barates i equilibrant la càrrega total.
+
+<DibuixIteracions n={12} nt={4} estrategia="cyclic" cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} peu="El mateix bucle triangular del capítol anterior, amb cyclic: cada thread agafa iteracions barates i cares. Els totals queden entre 15 i 24, molt més igualats que el 6–33 del block." />
+
+<IdeaClau>Cyclic equilibra el temps fins i tot amb costos molt irregulars, perquè cada thread rep iteracions de tot arreu. El preu és la pitjor localitat possible i false sharing a totes les línies.</IdeaClau>

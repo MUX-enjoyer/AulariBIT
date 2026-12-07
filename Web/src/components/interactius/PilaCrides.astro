@@ -1,0 +1,196 @@
+---
+// Recursivitat (PRO1, PRO2): la pila de crides pas a pas. Cada crida apila un marc amb els
+// seus paràmetres; quan arriba al cas base, retorna i es desapila. Amb Fibonacci es veu que
+// la versió ingènua torna a calcular moltes vegades el mateix.
+// Fa servir el marc comú dels pas a pas («Pas a pas»): el codi a l'esquerra; la funció i la n, a les opcions.
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+---
+
+<div class="crides" data-crides>
+	<MarcPasAPas tipus="pas-a-pas" titol="La pila de crides" interval={0.7} velocitat>
+		<Fragment slot="opcions">
+			<div class="funcions" role="group" aria-label="Funció">
+				<button type="button" data-funcio="factorial" aria-pressed="true">factorial(n)</button>
+				<button type="button" data-funcio="potencia">potència(x, n)</button>
+				<button type="button" data-funcio="fib">fib(n)</button>
+			</div>
+			<label><span><var>n</var> = <output data-sortida="n">4</output></span><input type="range" min="0" max="7" value="4" data-control="n" /></label>
+		</Fragment>
+		<pre slot="esquerra" class="codi-crides" data-codi></pre>
+		<div class="pila" data-pila aria-live="polite"></div>
+		<div class="sota-pila">
+			<p class="explicacio-pas fixa" data-pas></p>
+			<div class="xifres-int">
+				<div><span class="valor" data-sortida="crides">0</span><span class="nom">crides fetes</span></div>
+				<div><span class="valor" data-sortida="fondaria">0</span><span class="nom">fondària màxima de la pila</span></div>
+				<div><span class="valor" data-sortida="resultat">—</span><span class="nom">resultat</span></div>
+			</div>
+			<p class="formula" data-explicacio></p>
+		</div>
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+
+	type Funcio = 'factorial' | 'potencia' | 'fib';
+	interface Marc {
+		etiqueta: string;
+		retorn: number | null;
+	}
+	interface Pas {
+		pila: Marc[];
+		text: string;
+		crides: number;
+		fondaria: number;
+		resultat: number | null;
+	}
+
+	const CODI: Record<Funcio, string> = {
+		factorial: 'int factorial(int n) {\n  if (n == 0) return 1;         // cas base\n  return n * factorial(n - 1);  // cas recursiu\n}',
+		potencia: '// x^n amb exponenciació ràpida\nint potencia(int x, int n) {\n  if (n == 0) return 1;\n  int y = potencia(x, n / 2);\n  if (n % 2 == 0) return y * y;\n  return x * y * y;\n}',
+		fib: 'int fib(int n) {\n  if (n <= 1) return n;\n  return fib(n - 1) + fib(n - 2);\n}',
+	};
+
+	function passos(f: Funcio, n: number): Pas[] {
+		const r: Pas[] = [];
+		const pila: Marc[] = [];
+		let crides = 0;
+		let fondaria = 0;
+		const apunta = (text: string, resultat: number | null = null) =>
+			r.push({ pila: pila.map((m) => ({ ...m })), text, crides, fondaria, resultat });
+		const crida = (etiqueta: string) => {
+			crides++;
+			pila.push({ etiqueta, retorn: null });
+			fondaria = Math.max(fondaria, pila.length);
+			apunta(`Crido ${etiqueta}: s'apila un marc nou amb els seus paràmetres.`);
+		};
+		const retorna = (v: number, motiu: string) => {
+			pila[pila.length - 1].retorn = v;
+			apunta(`${pila[pila.length - 1].etiqueta} retorna ${v} (${motiu}).`);
+			pila.pop();
+			return v;
+		};
+		const fac = (k: number): number => {
+			crida(`factorial(${k})`);
+			if (k === 0) return retorna(1, 'cas base');
+			const v = fac(k - 1);
+			return retorna(k * v, `${k} · ${v}`);
+		};
+		const pot = (x: number, k: number): number => {
+			crida(`potència(${x}, ${k})`);
+			if (k === 0) return retorna(1, 'cas base');
+			const y = pot(x, Math.floor(k / 2));
+			return k % 2 === 0 ? retorna(y * y, `${y} · ${y}`) : retorna(x * y * y, `${x} · ${y} · ${y}`);
+		};
+		const fib = (k: number): number => {
+			crida(`fib(${k})`);
+			if (k <= 1) return retorna(k, 'cas base');
+			const a = fib(k - 1);
+			const b = fib(k - 2);
+			return retorna(a + b, `${a} + ${b}`);
+		};
+		const resultat = f === 'factorial' ? fac(n) : f === 'potencia' ? pot(2, n) : fib(n);
+		apunta(`Fet! La pila torna a ser buida i el resultat és ${resultat}.`, resultat);
+		return r;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-crides]').forEach((arrel) => {
+		const control = arrel.querySelector<HTMLInputElement>('[data-control=n]')!;
+		const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+		let funcio: Funcio = 'factorial';
+		// El pas 0 és abans de la primera crida (null); després, els de la funció
+		let llista: (Pas | null)[] = [null];
+
+		function pinta(p: Pas | null) {
+			const pila = arrel.querySelector<HTMLElement>('[data-pila]')!;
+			pila.innerHTML = p?.pila.length
+				? [...p.pila]
+						.reverse()
+						.map((m, k) => `<div class="marc${k === 0 ? ' cim' : ''}"><code>${m.etiqueta}</code>${m.retorn !== null ? `<span class="retorn">→ ${m.retorn}</span>` : ''}</div>`)
+						.join('')
+				: '<p class="buida suau">pila buida</p>';
+			arrel.querySelector('[data-pas]')!.textContent = p?.text ?? 'Encara no s’ha cridat res.';
+			sortida('crides').textContent = String(p?.crides ?? 0);
+			sortida('fondaria').textContent = String(p?.fondaria ?? 0);
+			sortida('resultat').textContent = p?.resultat != null ? String(p.resultat) : '—';
+		}
+
+		const pasAPas = controlaPasAPas(arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!, {
+			total: 1,
+			pinta: (i) => pinta(llista[i] ?? null),
+		});
+
+		function reinicia() {
+			const n = Number(control.value);
+			sortida('n').textContent = String(n);
+			arrel.querySelector('[data-codi]')!.textContent = CODI[funcio];
+			const calculats = passos(funcio, n);
+			llista = [null, ...calculats];
+			pasAPas.canviaTotal(llista.length);
+			const total = calculats.at(-1)!.crides;
+			arrel.querySelector('[data-explicacio]')!.textContent =
+				funcio === 'factorial'
+					? `factorial(${n}) fa ${total} crides i la pila arriba a ${total} marcs: cost lineal, Θ(n).`
+					: funcio === 'potencia'
+						? `Calcula 2^${n} amb ${total} crides: cada vegada l'exponent es parteix per la meitat, cost Θ(log n). La versió de multiplicar n vegades en faria ${n + 1}.`
+						: `fib(${n}) fa ${total} crides, però la pila no passa mai de ${Math.max(1, n)} marcs. Moltes crides calculen el mateix (fib(${Math.max(0, n - 2)}) es calcula més d'una vegada): el cost creix exponencialment. Amb un vector de resultats ja calculats seria lineal.`;
+		}
+		control.addEventListener('input', reinicia);
+		arrel.querySelectorAll<HTMLButtonElement>('[data-funcio]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-funcio]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				funcio = b.dataset.funcio as Funcio;
+				reinicia();
+			}),
+		);
+		reinicia();
+	});
+</script>
+
+<style>
+	.funcions button {
+		font-family: var(--font-codi);
+	}
+	.codi-crides {
+		margin: 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+	.pila {
+		align-self: center;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		min-height: 6rem;
+		max-height: 18rem;
+		overflow-y: auto;
+		padding: 0.5rem;
+		background: var(--fons);
+		border: 2px solid var(--tinta);
+		border-top: 0;
+	}
+	.pila :global(.marc) {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.35rem 0.6rem;
+		background: var(--vora);
+		font-size: var(--mida-s);
+	}
+	.pila :global(.marc.cim) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.pila :global(.retorn) {
+		font-family: var(--font-codi);
+		font-weight: 700;
+	}
+	.pila :global(.buida) {
+		margin: auto;
+		font-size: var(--mida-s);
+	}
+</style>

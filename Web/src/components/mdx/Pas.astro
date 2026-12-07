@@ -1,0 +1,81 @@
+---
+// Un moment d'un <PasAPas>: el dibuix (dins) i el text que l'explica.
+// linia: la línia (o línies, "2,4" o "3-5") del codi del <PasAPas> que s'acaba d'executar.
+// surt: el que escriu aquesta línia al terminal (un cout). El <PasAPas> ho ensenya en un terminal sota el codi, que
+// va acumulant el que surt a cada pas; sense JavaScript (o en imprimir), surt aquí, sota l'explicació.
+interface Props {
+	text?: string;
+	linia?: number | string;
+	surt?: string;
+}
+import { TEXTOS, formataCurt } from '../../lib/pas-a-pas/definicio';
+
+const { text, linia, surt } = Astro.props;
+---
+
+<div class="pas" data-linia={linia !== undefined ? String(linia) : undefined} data-surt={surt}>
+	<div class="dibuix-pas"><slot /></div>
+	{text && <p class="text-pas explicacio-pas" set:html={formataCurt(text)} />}
+	{
+		surt !== undefined && (
+			<div class="terminal-pas">
+				<span class="cap-terminal">{TEXTOS.terminal}</span>
+				<pre>{surt}</pre>
+			</div>
+		)
+	}
+</div>
+
+<style>
+	.pas {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.dibuix-pas {
+		flex: 1;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-content: flex-start;
+		align-items: flex-start;
+		gap: var(--pap-escena-separacio-dibuixos);
+	}
+	.dibuix-pas > :global(.figura) {
+		margin: var(--pap-escena-marge-dibuix);
+		zoom: var(--escala, 1);
+	}
+	.text-pas {
+		align-self: stretch;
+	}
+	.terminal-pas {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		margin: 0.4rem 0 0;
+		padding: var(--pap-terminal-farciment);
+		background: var(--pap-terminal-fons);
+		color: var(--fons);
+	}
+	.cap-terminal {
+		font-size: var(--mida-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		opacity: 0.75;
+	}
+	.terminal-pas pre {
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		color: inherit;
+		font-family: var(--font-codi);
+		font-size: var(--pap-terminal-mida);
+		white-space: pre-wrap;
+	}
+	:global(:root[data-mode='fosc']) .terminal-pas {
+		background: var(--fons);
+		color: var(--tinta);
+		border: var(--pap-marc-linia) solid var(--vora);
+	}
+</style>

@@ -1,0 +1,154 @@
+% Figures/Overheads-Planificador.tex
+% Preàmbul:
+% \usepackage{tikz}
+% \usetikzlibrary{calc,arrows.meta,decorations.pathreplacing}
+
+\begin{tikzpicture}[
+  font=\small,
+  % --- TDG styles ---
+  task/.style={circle,draw,minimum size=10mm,align=center,inner sep=1pt},
+  dep/.style={->,>=Stealth,thick},
+  res/.style={<->,>=Stealth,dashed,thick,draw=black!60},
+]
+
+% =========================
+% (A) TDG a l'esquerra
+% =========================
+\begin{scope}[shift={(-0.4cm,0.75cm)}, scale=0.90]
+  \node[task, fill=blue!20]   (A) at (0,  0)     {A\\\scriptsize 4};
+
+  \node[task, fill=green!20]  (B) at (-2,-1.6)   {B\\\scriptsize 3};
+  \node[task, fill=orange!25] (C) at ( 0,-1.6)   {C\\\scriptsize 3};
+  \node[task, fill=cyan!20]   (D) at ( 2,-1.6)   {D\\\scriptsize 6};
+
+  \node[task, fill=teal!20]   (F) at (-1,-3.8)   {F\\\scriptsize 1};
+  \node[task, fill=red!20]    (E) at ( 1,-3.8)   {E\\\scriptsize 1};
+
+  \draw[dep] (A) -- (B);
+  \draw[dep] (A) -- (C);
+  \draw[dep] (A) -- (D);
+
+  \draw[dep] (D) -- (E);
+  \draw[dep] (D) -- (F);
+
+  \draw[res] (B) -- (C);
+  \node[font=\scriptsize, anchor=south] at ($(B)!0.5!(C) + (0,-1.15)$) {recurs compartit};
+\end{scope}
+
+% =========================
+% (B) Planificador a la dreta
+% =========================
+\begin{scope}[shift={(3.6cm,0cm)}, x=0.70cm, y=0.9cm]
+
+\def\Tmax{13}       % <-- s'allarga perquè afegim 0.2 abans de cada tasca
+\def\rowh{0.55}
+\def\yPzero{0.2}
+\def\yPone{-1.0}
+\def\yPtwo{-2.2}
+
+% Colors tasques
+\def\cA{blue!25}
+\def\cB{green!10}
+\def\cC{orange!10}
+\def\cD{cyan!25}
+\def\cE{red!25}
+\def\cF{teal!20}
+
+% Colors overheads
+\def\Ccreate{yellow!45} % creació/gestió
+\def\Cres{purple!52}    % accés recurs (secció crítica)
+\def\CwaitR{orange!65}  % espera recurs
+\def\Cdep{red!20}       % espera per dependències
+\def\Cidle{black!12}    % idleness
+
+% --- Etiquetes tipus "figura original" (brace + fletxes) ---
+\draw[->, thick]
+  (0.5,1.15) -- (0.5,0.3)
+  node[pos=-0.05, above, font=\scriptsize] {creació de threads i tasques};
+
+\draw[->, thick]
+  (6.7,-3.4) -- (6.7,-2.85)
+  node[pos=-0.85, above, font=\scriptsize]
+  {accés exclusiu a dades compartides};
+
+\draw[->, thick]
+  (10.5,1.15) -- (10.5,-0.85)
+  node[pos=-0.05, above, font=\scriptsize] {espera per dependències};
+
+% Eix temps + graella
+\draw[->] (0,0.65) -- (\Tmax+0.9,0.65) node[right]{};
+\foreach \t in {0,1,...,\Tmax} {
+  \draw (\t,0.70) -- (\t,0.80);
+  \node[anchor=south, font=\scriptsize] at (\t,0.83) {\t};
+  \draw[black!12] (\t,0.65) -- (\t,-2.75);
+}
+
+% Etiquetes CPUs
+\node[anchor=east] at (-0.25,\yPzero-\rowh/2) {P0};
+\node[anchor=east] at (-0.25,\yPone -\rowh/2) {P1};
+\node[anchor=east] at (-0.25,\yPtwo -\rowh/2) {P2};
+
+% Helper
+\newcommand{\taskrect}[5]{%
+  \coordinate (s) at (#2,#1);
+  \coordinate (e) at (#3,#1-\rowh);
+  \draw[draw=black, fill=#5] (s) rectangle (e);
+  \node[font=\scriptsize] at ($(s)!0.5!(e)$) {#4};
+}
+
+% --- Creació inicial (threads) ---
+\taskrect{\yPzero}{0}{1}{}{\Ccreate}
+\taskrect{\yPone }{0}{1}{}{\Ccreate}
+\taskrect{\yPtwo }{0}{1}{}{\Ccreate}
+
+% --- Espera fins que acabi A (dependència) ---
+% (A acabarà a 5.2 amb setup)
+\taskrect{\yPone}{1.0}{5.2}{wait dep}{\Cdep}
+\taskrect{\yPtwo}{1.0}{5.2}{wait dep}{\Cdep}
+
+% --- P0: setup + A + setup + D + setup + E ---
+\taskrect{\yPzero}{1.0}{1.2}{}{\Ccreate}
+\taskrect{\yPzero}{1.2}{5.2}{A}{\cA}
+
+\taskrect{\yPzero}{5.2}{5.4}{}{\Ccreate}
+\taskrect{\yPzero}{5.4}{11.4}{D}{\cD}
+
+\taskrect{\yPzero}{11.4}{11.6}{}{\Ccreate}
+\taskrect{\yPzero}{11.6}{12.6}{E}{\cE}
+
+% --- P1: setup + B (tallada per recurs) + espera dep + setup + F ---
+\taskrect{\yPone}{5.2}{5.4}{}{\Ccreate}
+
+\taskrect{\yPone}{5.4}{6.4}{B}{\cB}
+\taskrect{\yPone}{6.4}{6.7}{R}{\Cres}
+\taskrect{\yPone}{6.7}{7.6}{B}{\cB}
+\taskrect{\yPone}{7.6}{7.9}{}{\CwaitR}
+\taskrect{\yPone}{7.9}{8.2}{R}{\Cres}
+\taskrect{\yPone}{8.2}{9.0}{B}{\cB}
+
+\taskrect{\yPone}{9.0}{11.4}{wait dep}{\Cdep}
+
+\taskrect{\yPone}{11.4}{11.6}{}{\Ccreate}
+\taskrect{\yPone}{11.6}{12.6}{F}{\cF}
+
+% --- P2: setup + C (tallada + espera recurs) + idle ---
+\taskrect{\yPtwo}{5.2}{5.4}{}{\Ccreate}
+
+\taskrect{\yPtwo}{5.4}{6.4}{C}{\cC}
+\taskrect{\yPtwo}{6.4}{6.7}{}{\CwaitR}
+\taskrect{\yPtwo}{6.7}{7.0}{R}{\Cres}
+\taskrect{\yPtwo}{7.0}{7.6}{C}{\cC}
+\taskrect{\yPtwo}{7.6}{7.9}{R}{\Cres}
+\taskrect{\yPtwo}{7.9}{9.0}{C}{\cC}
+
+\taskrect{\yPtwo}{9.0}{12.6}{idle}{\Cidle}
+
+% Marca "dep resolta" (final de D)
+\draw[densely dashed, thick, black!60] (12.6,0.65) -- (12.6,-2.75);
+
+% Contorn
+\draw[black!40] (0,0.65) rectangle (\Tmax,-2.75);
+
+\end{scope}
+
+\end{tikzpicture}

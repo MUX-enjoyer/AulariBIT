@@ -1,0 +1,65 @@
+---
+titol: "Sincronització de baix nivell"
+numero: 12
+resum: "Locks i barreres necessiten instruccions atòmiques del hardware. Veuràs per què el test-and-set satura el bus, com ho arregla el test-and-test-and-set, i què són LL/SC i les barreres."
+estat: esborrany
+interactius:
+  - sincronitzacio
+paginaPdf: 42
+autors:
+  - roger-bitlloch
+---
+
+Per implementar primitives com *locks* i *barreres*, el software necessita **instruccions atòmiques** que el hardware garanteixi indivisibles.
+
+## Implementació de locks: Test-and-Set
+
+La instrucció ***Test-and-Set*** (`t&s`) llegeix el valor d'una adreça i, en un sol pas indivisible, hi escriu un 1. Un *spinlock* bàsic s'implementa:
+
+```asm
+lock:   t&s   r1, flag     // r1 = flag; flag = 1 (atòmicament)
+        bnez  r1, lock     // si el lock estava pres, torna a intentar-ho
+        // ... (Secció crítica) ...
+unlock: st    flag, #0     // allibera el lock
+```
+
+**Problema:** com que `t&s` inclou una escriptura, cada intent fallit genera una petició d'exclusivitat (`BusRdX`/`WrReq`) i invalida les còpies de la resta. Amb molts threads en espera, el bus o el directori queden **saturats** de tràfic inútil.
+
+## Optimització: Test-and-Test-and-Set
+
+```asm
+lock:   ld    r1, flag     // 1r TEST: lectura normal
+        bnez  r1, lock     // spin mentre el lock està ocupat
+        t&s   r1, flag     // 2n TEST: intenta agafar-lo
+        bnez  r1, lock     // si algú se l'ha avançat, comença de nou
+```
+
+Mentre el lock és ocupat, els threads fan `ld`: hit local a la cache (línia en estat **S**), **sense cap tràfic de bus**. Quan el propietari allibera el lock, les caches s'invaliden i tots els threads intenten el `t&s` una vegada.
+
+<Figura miniatura peu="Core 0 té el lock i Cores 1 i 2 esperen. A dalt, amb test-and-set, cada intent és una escriptura que surt al bus (corall): el bus no para. A baix, amb test-and-test-and-set, mentre esperen llegeixen la seva còpia en S (sense bus), i només hi ha trànsit quan el lock s'allibera: el ld que ara falla (la línia s'ha invalidat) i el t&s de qui guanya.">
+<DibuixCronograma nu titol="Test-and-Set" files={['Core 0', 'Core 1', 'Core 2', 'bus']} fins={12} pas={0} escala={34} trams={[{ f: 0, de: 0, a: 9, text: 'secció crítica', tipus: 't1' }, { f: 0, de: 9, a: 9.6, text: 'st', tipus: 'feina' }, { f: 1, de: 0, a: 9.6, text: 't&s, t&s, t&s…', tipus: 'espera' }, { f: 2, de: 0, a: 12, text: 't&s, t&s, t&s…', tipus: 'espera' }, { f: 3, de: 0.5, a: 1.3, tipus: 'recurs' }, { f: 3, de: 1.5, a: 2.3, tipus: 'recurs' }, { f: 3, de: 2.5, a: 3.3, tipus: 'recurs' }, { f: 3, de: 3.5, a: 4.3, tipus: 'recurs' }, { f: 3, de: 4.5, a: 5.3, tipus: 'recurs' }, { f: 3, de: 5.5, a: 6.3, tipus: 'recurs' }, { f: 3, de: 6.5, a: 7.3, tipus: 'recurs' }, { f: 3, de: 7.5, a: 8.3, tipus: 'recurs' }, { f: 3, de: 8.5, a: 9.3, tipus: 'recurs' }, { f: 3, de: 9.6, a: 10.4, tipus: 'recurs' }, { f: 1, de: 9.6, a: 12, text: 'té el lock', tipus: 't1' }]} noms={{ recurs: 'BusRdX (invalida tothom)', espera: 'esperant' }} />
+<DibuixCronograma nu titol="Test-and-Test-and-Set" files={['Core 0', 'Core 1', 'Core 2', 'bus']} fins={12} pas={0} escala={34} trams={[{ f: 0, de: 0, a: 9, text: 'secció crítica', tipus: 't1' }, { f: 0, de: 9, a: 9.6, text: 'st', tipus: 'feina' }, { f: 1, de: 0, a: 9.6, text: 'ld (hit en S)', tipus: 'espera' }, { f: 2, de: 0, a: 9.6, text: 'ld (hit en S)', tipus: 'espera' }, { f: 3, de: 9.6, a: 10.4, text: 'ld', tipus: 'recurs' }, { f: 3, de: 10.4, a: 11.2, text: 't&s', tipus: 'recurs' }, { f: 1, de: 10.4, a: 12, text: 'lock', tipus: 't1' }, { f: 2, de: 9.6, a: 12, text: 'ld (S)', tipus: 'espera' }]} noms={{ recurs: 'trànsit al bus', espera: 'esperant' }} />
+</Figura>
+
+## Load-Linked / Store-Conditional (LL/SC)
+
+Alternativa preferida en arquitectures modernes (ARM, RISC-V) que evita bloquejar el bus:
+
+- **LL** (*Load-Linked*): llegeix una adreça i **marca** la línia com a vigilada.
+- **SC** (*Store-Conditional*): escriu a la mateixa adreça **només si** cap altre core l'ha modificada des del LL; retorna 1 si té èxit, 0 si falla.
+
+Si el SC falla, es torna a executar el LL. Delega el control de l'exclusió mútua al seguiment local de la cache, sense operacions pesades al bus.
+
+## Barreres de sincronització
+
+Una **barrera** fa que $P$ threads esperin fins que tots hi han arribat. S'implementa amb un *lock* que protegeix un comptador d'arribades i un *flag* d'alliberament: quan l'últim thread porta el comptador a $P$, activa el *flag* i desperta la resta. Mentre esperen, els threads fan spin sobre el *flag* en lectura (hits locals en **S**, sense tràfic de bus), aprofitant el mateix principi que el TT&S.
+
+<Eina nom="sincronitzacio">
+
+- Amb test-and-set, cada intent és una escriptura que invalida tothom, encara que el lock estigui agafat: com més processadors esperen, més trànsit.
+- Amb test-and-test-and-set esperes llegint la teva còpia en S, sense bus. El trànsit només apareix quan s'allibera el lock.
+- La idea val per a qualsevol espera activa: espera **llegint**, i escriu només quan tens possibilitats de guanyar.
+
+</Eina>
+
+<IdeaClau>Fes spin llegint, no escrivint. Una lectura d'una línia en S és un hit local i no molesta ningú; una escriptura (com `t&s`) invalida totes les còpies cada vegada.</IdeaClau>

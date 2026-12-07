@@ -1,0 +1,65 @@
+---
+titol: "Procés, thread i processador"
+numero: 2
+resum: "Abans de paral·lelitzar cal tenir clar el vocabulari: què és un programa, un procés, un thread i un processador, i què comparteixen entre ells. També veuràs quant pots guanyar, en el millor dels casos, repartint la feina entre CPUs."
+estat: esborrany
+paginaPdf: 4
+autors:
+  - roger-bitlloch
+---
+
+## Els elements de l'execució paral·lela
+
+**Programa / aplicació**: és el codi escrit i emmagatzemat en memòria. Quan el sistema operatiu el posi en marxa, es convertirà en un **procés**.
+
+**Procés**: programa en execució. Cada procés té el seu propi **espai de memòria** i s'executa sobre la CPU.
+
+**Thread** (*hilo* / fil d'execució): és una **línia d'execució** dins d'un procés. Els threads d'un mateix procés **comparteixen el mateix codi i la mateixa memòria**, però cada thread manté la seva **pila i registres propis**.
+
+**Processador / CPU / core**: unitat física capaç d'executar instruccions. Per aquesta assignatura, quan parlem de *processador*, *CPU* o *core* ens referirem a una **unitat d'execució independent**.
+
+<Figura miniatura peu="Un procés amb tres threads. El que és en corall (el codi, les dades globals i el heap) ho comparteixen tots; la pila i els registres són de cada thread.">
+	<svg viewBox="0 0 470 236" width="470" role="img" aria-label="Un procés amb tres threads. El codi, les dades globals i el heap són compartits per tots els threads; cada thread té la seva pila i els seus registres.">
+		<rect class="f-buit" x="4" y="4" width="462" height="228" />
+		<text class="f-etiqueta-forta f-inici" x="16" y="20" style="font-family: var(--font-text)">Procés (el seu propi espai de memòria)</text>
+		<rect class="f-ressalt" x="20" y="36" width="430" height="44" />
+		<text class="f-text-ressalt" x="235" y="58" style="font-size: 14px">codi · dades globals · heap</text>
+		<text class="f-etiqueta" x="235" y="96">compartit per tots els threads</text>
+		<rect class="f-t0" x="30" y="112" width="120" height="44" />
+		<text class="f-text" x="90" y="134" style="font-size: 13px">pila T0</text>
+		<rect class="f-t0" x="30" y="160" width="120" height="30" />
+		<text class="f-text" x="90" y="175" style="font-size: 13px">registres T0</text>
+		<rect class="f-t1" x="175" y="112" width="120" height="44" />
+		<text class="f-text" x="235" y="134" style="font-size: 13px">pila T1</text>
+		<rect class="f-t1" x="175" y="160" width="120" height="30" />
+		<text class="f-text" x="235" y="175" style="font-size: 13px">registres T1</text>
+		<rect class="f-t2" x="320" y="112" width="120" height="44" />
+		<text class="f-tt2" x="380" y="134" style="font-size: 13px">pila T2</text>
+		<rect class="f-t2" x="320" y="160" width="120" height="30" />
+		<text class="f-tt2" x="380" y="175" style="font-size: 13px">registres T2</text>
+		<text class="f-etiqueta" x="235" y="212">propi de cada thread</text>
+	</svg>
+</Figura>
+
+## Execució seqüencial vs execució paral·lela
+
+En **execució seqüencial**, un procés avança amb un únic **thread**: hi ha un sol flux d'instruccions i, en cada instant, la feina recau sobre una única CPU.
+
+En canvi, en l'**execució paral·lela**, el **mateix únic procés** es divideix en diversos **threads** que poden executar-se alhora en diferents CPUs. Com que tots els threads formen part del mateix procés, comparteixen el mateix codi i el mateix espai de memòria, però cada thread conserva pila i registres propis. Al tenir varis threads podem usar múltiples processadors alhora, per executar el codi de forma simultània.
+
+Per comparar-ho, posem nom als temps:
+
+- $T_1$: el temps d'execució amb **un sol** processador (seqüencial).
+- $T_P$: el temps d'execució amb $P$ processadors.
+
+Repartint la feina, podem dividir el temps d'execució fins a:
+
+$$
+T_P^{\,\text{ideal}} = \frac{T_1}{P}
+$$
+
+<DibuixCronograma files={['seqüencial', 'P0', 'P1', 'P2', 'P3']} fins={8} escala={40} pas={0} trams={[{ f: 0, de: 0, a: 8, text: 'T₁', tipus: 't1' }, { f: 1, de: 0, a: 2, text: 'T₁/4', tipus: 't1' }, { f: 2, de: 0, a: 2, text: 'T₁/4', tipus: 't1' }, { f: 3, de: 0, a: 2, text: 'T₁/4', tipus: 't1' }, { f: 4, de: 0, a: 2, text: 'T₁/4', tipus: 't1' }]} marques={[{ t: 2, text: 'T₄ ideal' }]} peu="La mateixa feina en un sol processador i repartida perfectament entre quatre." />
+
+<Compte>Aquest cas és **idíl·lic**: pressuposa que som capaços de fer un repartiment perfecte de càrrega de treball entre tots els processadors, **sense dependències** ni **overheads**. Al tema 2 veuràs per què a la pràctica no s'hi arriba mai.</Compte>
+
+<IdeaClau>Els threads d'un procés comparteixen el codi i la memòria, i això és el que els permet treballar junts. $T_1/P$ és el límit ideal: el millor que pots esperar repartint la feina entre $P$ processadors.</IdeaClau>

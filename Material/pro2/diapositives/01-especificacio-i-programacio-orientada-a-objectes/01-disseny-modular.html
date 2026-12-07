@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disseny modular · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T1 · Disseny modular" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 1 · Capítol 1</span>
+		<h1><span>Disseny modular</span></h1>
+		<p class="resum">Un programa gran es divideix en mòduls amb una interfície clara.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Per què dividir un programa?</h2>
+	<p>Una botiga en línia: productes, cistelles, clients, comandes, factures… Fàcilment 10.000 línies. Si tot és en un sol fitxer:</p>
+	<ul data-passos>
+		<li><strong>No ho pots entendre sencer.</strong> Per canviar el preu d'una cistella llegeixes codi que no hi té res a veure.</li>
+		<li><strong>Un canvi petit trenca coses lluny.</strong> Canvies com guardes els productes i falla la factura.</li>
+		<li><strong>No hi podeu treballar diverses persones</strong> sense trepitjar-vos.</li>
+		<li><strong>No ho pots provar per parts.</strong></li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>La solució de qualsevol enginyeria</h2>
+	<div class="centre">
+		<p class="frase">Dividir el sistema en peces que es fan, s'entenen i es proven per separat: els <span class="travesser">mòduls</span>.</p>
+		<p class="suau" style="margin-top: 40px">Un cotxe no es dissenya sencer de cop: motor, frens, electrònica… Cada equip sap què ha de rebre i què ha de donar la seva peça.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què fa i com ho fa</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>La interfície</h3>
+			<p><strong>Què</strong> fa. Les operacions que ofereix i què fa cadascuna. És l'únic que en veuen els altres.</p>
+		</div>
+		<div class="targeta">
+			<h3>La implementació</h3>
+			<p><strong>Com</strong> ho fa. El codi i les dades de dins. Només ho coneix qui fa el mòdul.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">El volant és la interfície de la direcció. No saps si és hidràulica o elèctrica, i si la canvien, condueixes igual.</p>
+</section>
+
+<section class="diapo">
+	<h2>Mòdul</h2>
+	<div class="centre">
+		<aside class="caixa definicio">
+			<p class="cap-caixa"><span class="tipus">Definició</span>Mòdul</p>
+			<p class="gran">Una part d'un programa amb una <strong>interfície</strong> (què ofereix i què fa cada operació) i una <strong>implementació</strong> (com ho fa) que queda amagada als altres mòduls.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Una bona descomposició</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Independència</h3>
+			<p>Canviar la implementació d'un mòdul no obliga a canviar-ne cap altre. Només passa si els altres fan servir la interfície i res més.</p>
+		</div>
+		<div class="targeta">
+			<h3>Coherència interna</h3>
+			<p>Cada mòdul fa una cosa clara i la fa sencera. Per parlar amb els altres, en té prou amb unes poques operacions.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">Un mòdul «Utilitats» amb l'IVA, les dates i ordenar noms és un calaix de sastre. Un mòdul «Cistella» que guarda els productes i en calcula el total, no.</p>
+</section>
+
+<section class="diapo">
+	<h2>Abstracció</h2>
+	<p class="gran">Abstraure és <strong>mirar només el que t'importa ara</strong> i deixar de banda la resta.</p>
+	<ul data-passos>
+		<li>Quan condueixes, no penses en els pistons.</li>
+		<li>Quan fas <code>sort(v.begin(), v.end())</code>, no penses en com ordena: saps que després el vector està ordenat.</li>
+		<li>A PRO2, dissenyaràs un mòdul suposant que els altres fan el que diuen, sense mirar-ne el codi.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>La regla d'or</h2>
+	<div class="centre">
+		<aside class="caixa nota">
+			<p class="cap-caixa"><span class="tipus">Nota</span>Mentre compleixi la interfície…</p>
+			<p class="gran">…pots reescriure un mòdul per dins tantes vegades com vulguis: els programes que el fan servir continuaran funcionant igual.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Dos tipus de mòduls</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Mòdul funcional</h3>
+			<p class="petit">Operacions noves, sense cap tipus nou. Per exemple, <code>mcd</code>, <code>es_primer</code>, <code>potencia</code>…</p>
+			<p class="petit suau">Des de fora, només se'n veuen les especificacions.</p>
+		</div>
+		<div class="targeta">
+			<h3>Mòdul de dades</h3>
+			<p class="petit">Un <strong>tipus nou</strong> i les seves operacions. Per exemple, <code>Producte</code>: crear-ne un, consultar-ne el preu, rebaixar-lo.</p>
+			<p class="petit suau">Des de fora, el nom del tipus i les operacions. No com està guardat.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">A PRO2 gairebé tots seran <strong>de dades</strong>: són els <strong>tipus abstractes de dades</strong>.</p>
+</section>
+
+<section class="diapo">
+	<h2>El diagrama modular</h2>
+	<div class="costat" style="align-items: center">
+		<div class="figura">
+			<svg viewBox="0 0 300 200" width="720" role="img" aria-label="Diagrama modular: main té fletxes cap a Cistella i cap a Producte. Cistella té una fletxa cap a Producte.">
+				<defs>
+					<marker id="dm-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-ressalt" x="90" y="10" width="120" height="36" />
+				<text class="f-text-ressalt" x="150" y="28">main</text>
+				<rect class="f-caixa" x="10" y="90" width="110" height="36" />
+				<text class="f-text" x="65" y="108">Cistella</text>
+				<rect class="f-caixa" x="170" y="150" width="120" height="36" />
+				<text class="f-text" x="230" y="168">Producte</text>
+				<line class="f-linia" x1="130" y1="46" x2="80" y2="88" marker-end="url(#dm-punta)" />
+				<line class="f-linia" x1="180" y1="46" x2="228" y2="148" marker-end="url(#dm-punta)" />
+				<line class="f-linia" x1="120" y1="120" x2="168" y2="156" marker-end="url(#dm-punta)" />
+			</svg>
+		</div>
+		<div>
+			<p><span class="travesser">A → B</span> vol dir «A fa servir B».</p>
+			<ul class="petit" data-passos>
+				<li>Al <code>main</code> no hi entra cap fletxa: ningú no el fa servir.</li>
+				<li>De <code>Producte</code> no en surt cap: no depèn de ningú. Es fa i es prova el primer.</li>
+				<li>Si canvia la implementació de <code>Producte</code>, els altres no es toquen.</li>
+			</ul>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Cap cicle</h2>
+	<div class="centre">
+		<p class="frase">Si A fa servir B i B fa servir A, no pots entendre ni provar cap dels dos per separat.</p>
+		<p class="suau" style="margin-top: 40px">Un cicle al diagrama és un senyal d'alarma. Normalment vol dir que una operació és al mòdul que no toca.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>A C++: un mòdul, dos fitxers</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3><code>Producte.hh</code></h3>
+			<p>La <strong>interfície</strong>: les declaracions de les operacions, amb un comentari que diu què fa cadascuna.</p>
+		</div>
+		<div class="targeta">
+			<h3><code>Producte.cc</code></h3>
+			<p>La <strong>implementació</strong>: el codi de les operacions.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">Qui el vol fer servir fa <code>#include "Producte.hh"</code>. Cada <code>#include</code> d'un mòdul nostre és una fletxa del diagrama.</p>
+</section>
+
+<section class="diapo">
+	<h2>La capçalera de Producte</h2>
+<pre data-nom="Producte.hh" class="petit"><code class="cpp">class Producte {
+public:
+    // Pre: preu &gt;= 0.
+    // Post: crea un producte amb aquest nom i aquest preu (en cèntims).
+    Producte(const string&amp; nom, int preu);
+
+    // Pre: cert. Post: retorna el preu del producte, en cèntims.
+    int preu() const;
+
+    // Pre: 0 &lt;= percentatge &lt;= 100.
+    // Post: el preu del producte ha baixat aquest percentatge (arrodonit avall).
+    void rebaixa(int percentatge);
+
+private:
+    string _nom;
+    int _preu;  // en cèntims, per no tenir problemes d'arrodoniment
+};</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>El main només veu la interfície</h2>
+<pre data-nom="main.cc" class="mitja"><code class="cpp">#include "Producte.hh"
+#include "Cistella.hh"
+
+int main() {
+    Producte pa("pa", 120);
+    Producte llet("llet", 95);
+    llet.rebaixa(20);                      // 95 * 80 / 100 = 76
+
+    Cistella c;
+    c.afegeix(pa, 2);
+    c.afegeix(llet, 3);
+    cout &lt;&lt; "Total: " &lt;&lt; c.total() &lt;&lt; endl; // 468 cèntims
+}</code></pre>
+	<p class="petit suau">La sintaxi de <code>class</code>, <code>public</code> o <code>const</code> la veuràs més endavant. Aquí l'important és la idea.</p>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<div class="costat tres" data-passos>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Dependre de la implementació</h3>
+			<p class="petit">Saps que la cistella té un <code>vector</code> i en mires la posició 0? Qualsevol canvi a la cistella et trenca.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Tot al main</h3>
+			<p class="petit">Si una part s'explica amb una frase («calcula el descompte»), ha de ser una operació.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Dependències en cercle</h3>
+			<p class="petit"><code>Cistella</code> fa servir <code>Client</code> i <code>Client</code> fa servir <code>Cistella</code>: no els pots provar per separat.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: funcional o de dades?</h2>
+	<ol data-passos>
+		<li><code>mcd(a, b)</code>, <code>mcm(a, b)</code> i <code>es_primer(n)</code>. <strong class="pas">→ Funcional</strong></li>
+		<li>El tipus <code>Rellotge</code> amb <code>avanca_minut()</code>, <code>hora()</code> i <code>minut()</code>. <strong class="pas">→ De dades</strong></li>
+		<li>Funcions per llegir i escriure vectors d'enters. <strong class="pas">→ Funcional</strong></li>
+		<li>El tipus <code>Comanda</code>, amb operacions per afegir-hi productes. <strong class="pas">→ De dades</strong></li>
+	</ol>
+	<p class="pas">La pregunta clau: <strong>hi ha un tipus nou?</strong> Si n'hi ha, és de dades.</p>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: on és el problema?</h2>
+	<p>El mòdul <code>Llibre</code> guarda un enter <code>estat</code>: 0 a la prestatgeria, 1 prestat, 2 en reparació. A <code>Prestec</code>:</p>
+<pre data-nom="C++"><code class="cpp">if (llibre.estat == 0) { ... }</code></pre>
+	<div class="targeta pas">
+		<p class="petit"><code>Prestec</code> depèn de la <strong>implementació</strong> de <code>Llibre</code>. Si demà hi ha l'estat 3, «reservat», no se n'assabentarà.</p>
+		<p class="petit">Solució: una operació a la interfície, <code>bool disponible() const;</code>, i <code>estat</code> a la part <code>private</code>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li>Un programa gran es descompon en <strong>mòduls</strong>.</li>
+		<li>Cada mòdul té <strong>interfície</strong> (què) i <strong>implementació</strong> (com).</li>
+		<li>Bona descomposició: <strong>independència</strong> i <strong>coherència interna</strong>.</li>
+		<li><strong>Abstracció</strong>: fer servir un mòdul sense mirar-ne el codi.</li>
+		<li>Mòduls <strong>funcionals</strong> i <strong>de dades</strong>.</li>
+		<li>El <strong>diagrama modular</strong>, sense cicles.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Un tipus definit per les seves operacions, i no per com està fet.</p>
+	<span class="seguent">Següent: tipus abstractes de dades →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

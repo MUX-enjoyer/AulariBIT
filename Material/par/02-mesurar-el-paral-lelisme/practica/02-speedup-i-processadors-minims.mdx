@@ -1,0 +1,208 @@
+---
+titol: "Speedup, paral·lelisme ideal i processadors mínims"
+numero: 2
+resum: "Comprova que saps què volen dir el speedup i l'eficiència, que $T_1/T_\\infty$ és el sostre d'una descomposició i com trobes $P_{min}$."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quantes vegades més ràpid?" resposta="3">
+Un programa tarda $T_1 = 12$ s.
+Amb 4 processadors, tarda $T_4 = 4$ s.
+
+Quin és el speedup $S_4$?
+
+<Explicacio valor="4">
+4 són els processadors, o els segons que tarda.
+El speedup compara dos temps: quins?
+</Explicacio>
+
+<Explicacio valor="0.33">
+Has dividit al revés. El speedup diu quantes vegades **més ràpid** va: ha de sortir més gran que 1.
+</Explicacio>
+
+<Explicacio valor="0.75">
+Això és l'eficiència, que divideix pel nombre de processadors.
+El speedup només compara els temps.
+</Explicacio>
+
+<Explicacio>
+Parteix de $S_P = T_1 / T_P$.
+</Explicacio>
+
+<Justificacio>
+$$
+S_4 = \frac{T_1}{T_4} = \frac{12}{4} = 3
+$$
+
+Amb 4 processadors va **3** vegades més ràpid. L'ideal hauria estat 4.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Què vol dir l'eficiència?">
+Un programa tarda $T_1 = 12$ s, i amb 4 processadors, $T_4 = 4$ s: $S_4 = 3$, i per tant $E_4 = 3/4 = 0{,}75$.
+
+Què vol dir aquest 0,75?
+
+<Opcio bona>
+Que dels 4 processadors n'aprofites tres quartes parts: la resta del temps de processador no fa feina útil.
+</Opcio>
+
+<Opcio>
+Que el programa va un 75% més ràpid que el seqüencial.
+
+<Explicacio>
+Quant més ràpid va, ja t'ho diu el speedup, i és 3.
+L'eficiència divideix el speedup pels processadors: què mesura, doncs?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que el programa tarda 0,75 vegades el temps seqüencial.
+
+<Explicacio>
+Tarda 4 s de 12, que és una tercera part, no 0,75.
+L'eficiència no parla del temps, sinó de com aprofites els processadors.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que va més lent que el seqüencial, perquè és més petit que 1.
+
+<Explicacio>
+Va més lent si el **speedup** és més petit que 1. Aquí el speedup és 3.
+L'eficiència ideal és 1, i per sota vol dir una altra cosa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+L'**eficiència** $E_P = S_P / P$ diu quina part dels processadors estàs aprofitant.
+L'ideal és $E_P = 1$: tots els processadors fent feina útil tota l'estona.
+
+Amb $E_4 = 0{,}75$, un quart de la capacitat dels 4 processadors es perd. Has guanyat (va 3 vegades més ràpid), però no tant com podries.
+</Justificacio>
+</Tria>
+
+<Escriu titol="El sostre del speedup" resposta="1.5">
+Aquest és el TDG d'un programa, amb el temps de cada tasca sota el nom.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 4, 0, 1], ['C', 2, 1, 1], ['D', 2, 2, 1], ['E', 2, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} />
+
+Quin és el paral·lelisme ideal $T_1 / T_\infty$?
+
+<Explicacio valor="0.67">
+Has dividit al revés. El paral·lelisme ideal és un speedup: ha de sortir més gran que 1.
+</Explicacio>
+
+<Explicacio valor="3">
+3 són les tasques que poden anar alhora (B, C i D).
+Però no és el speedup màxim: calcula $T_1$ i $T_\infty$.
+</Explicacio>
+
+<Explicacio valor="2">
+Revisa $T_\infty$: és el camí **més llarg** en temps.
+Quin dels tres camins d'A fins a E tarda més?
+</Explicacio>
+
+<Explicacio>
+Calcula $T_1$ (la suma de totes les tasques) i $T_\infty$ (el camí crític), i divideix-los.
+</Explicacio>
+
+<Justificacio>
+$$
+T_1 = 2 + 4 + 2 + 2 + 2 = 12 \qquad\qquad T_\infty = 2 + 4 + 2 = 8 \qquad\qquad \frac{T_1}{T_\infty} = \frac{12}{8} = 1{,}5
+$$
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 4, 0, 1], ['C', 2, 1, 1], ['D', 2, 2, 1], ['E', 2, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} critic={['A', 'B', 'E']} apaga peu="El camí crític és A → B → E, que dura 8." />
+
+Amb aquesta descomposició, el programa no anirà mai més de **1,5** vegades més ràpid, perquè $T_P$ no pot baixar de $T_\infty$.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Quants processadors calen?" resposta="2">
+Aquest és el TDG d'un programa, amb el temps de cada tasca sota el nom. El camí crític (en corall) és A → B → E.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 4, 0, 1], ['C', 2, 1, 1], ['D', 2, 2, 1], ['E', 2, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} critic={['A', 'B', 'E']} />
+
+Quant val $P_{min}$, el mínim de processadors per acabar en $T_\infty = 8$?
+
+<Explicacio valor="3">
+És veritat que B, C i D poden començar alhora.
+Però C i D són curtes: cal que comencin totes dues de seguida? Prova de posar-les al mateix processador.
+</Explicacio>
+
+<Explicacio valor="1">
+Amb un sol processador tardaries $T_1 = 12$, no 8.
+</Explicacio>
+
+<Explicacio valor="5">
+No cal un processador per tasca: moltes no poden anar alhora per les dependències.
+</Explicacio>
+
+<Explicacio>
+Posa el camí crític en un processador i mira quants més et calen per fer la resta sense passar de 8.
+</Explicacio>
+
+<Justificacio>
+Posa el camí crític (A, B, E) a P0: fixa el final a 8.
+
+C i D poden començar quan acaba A, als 2, i han d'acabar abans que comenci E, als 6.
+Entre 2 i 6 hi ha 4 unitats de temps, i C i D en sumen 4: hi caben les dues, una rere l'altra, a P1.
+
+<DibuixCronograma files={['P0', 'P1']} fins={8} trams={[{ f: 0, de: 0, a: 2, text: 'A', tipus: 'ressalt' }, { f: 0, de: 2, a: 6, text: 'B', tipus: 'ressalt' }, { f: 0, de: 6, a: 8, text: 'E', tipus: 'ressalt' }, { f: 1, de: 2, a: 4, text: 'C' }, { f: 1, de: 4, a: 6, text: 'D' }]} marques={[{ t: 8, text: 'T∞ = 8' }]} peu="Amb dos processadors, totes les tasques caben dins de T∞: Pmin = 2." />
+
+$P_{min} = 2$, encara que hi hagi tres tasques que **poden** començar alhora: les que tenen marge es poden endarrerir sense allargar el total.
+</Justificacio>
+</Escriu>
+
+<Tria titol="I amb 4 processadors?">
+Aquest és el TDG d'un programa ($T_1 = 12$, $T_\infty = 8$, $P_{min} = 2$):
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 4, 0, 1], ['C', 2, 1, 1], ['D', 2, 2, 1], ['E', 2, 1, 2]]} arestes={['A>B', 'A>C', 'A>D', 'B>E', 'C>E', 'D>E']} critic={['A', 'B', 'E']} />
+
+Fas servir 4 processadors en lloc de 2.
+
+Quant tarda, com a mínim?
+
+<Opcio bona>
+8, com amb 2 processadors.
+</Opcio>
+
+<Opcio>
+3, perquè $T_1 / 4 = 3$.
+
+<Explicacio>
+$T_1 / P$ seria el repartiment perfecte, però hi ha dependències: E no pot començar fins que acaba B, i B fins que acaba A.
+Hi ha un temps per sota del qual no pots baixar mai: quin?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+4, perquè amb el doble de processadors tarda la meitat.
+
+<Explicacio>
+Amb 2 processadors ja tardava $T_\infty$.
+Es pot anar més de pressa que el camí crític?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+6, perquè els dos processadors de més ajuden a fer B.
+
+<Explicacio>
+B és **una** tasca: només la pot fer un processador alhora.
+Els processadors de més no tenen res a fer.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb $P$ processadors no pots baixar ni del repartiment perfecte ni del camí crític:
+
+$$
+T_4 \ge \max\left(\frac{T_1}{4},\ T_\infty\right) = \max(3,\ 8) = 8
+$$
+
+Amb $P_{min} = 2$ ja s'acabava en $T_\infty$. Els dos processadors de més es queden sense feina: no fan anar més de pressa i fan baixar l'eficiència.
+</Justificacio>
+</Tria>

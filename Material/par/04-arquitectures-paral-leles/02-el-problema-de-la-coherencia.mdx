@@ -1,0 +1,33 @@
+---
+titol: "El problema de la coherència de cache"
+numero: 2
+resum: "Si cada core té la seva cache, una mateixa dada pot estar copiada a diversos llocs. Quan un core l'escriu, les altres còpies queden velles: cal un protocol de coherència."
+estat: esborrany
+paginaPdf: 27
+autors:
+  - roger-bitlloch
+---
+
+En arquitectures de **memòria compartida** (tant UMA com NUMA), tots els cores veuen el mateix espai d'adreces i es comuniquen simplement llegint i escrivint dades compartides amb instruccions `load`/`store`.
+
+Per qüestions de rendiment, **cada core té la seva pròpia cache**. Això vol dir que una mateixa dada (o, més exactament, una mateixa **línia de cache**) pot estar **copiada simultàniament** a diverses caches.
+
+El problema apareix quan dues (o més) caches tenen una còpia de la **mateixa línia** i **un core hi escriu**: les altres còpies poden quedar **obsoletes** (amb un valor antic). Per evitar que un core llegeixi dades «velles» mentre un altre ja ha escrit el valor nou, el sistema ha de garantir **coherència**: un conjunt de regles perquè totes les còpies mantinguin una visió consistent del valor.
+
+## Exemple d'incoherència
+
+| Pas | Acció | Conseqüència | Cache A | Cache B | Mem[X] |
+|---|---|---|---|---|---|
+| 0 | *(estat inicial)* | Cap core té còpia de X | — | — | 0 |
+| 1 | Core A: `load x` | Miss → A carrega la línia de memòria | 0 | — | 0 |
+| 2 | Core B: `load x` | Miss → B carrega la línia de memòria | 0 | 0 | 0 |
+| 3 | Core A: `x = 15` | A escriu a la seva cache local | **15** | 0 | 0 |
+| 4 | Core B: `load x` | Hit! → B llegeix la seva còpia obsoleta | 15 | **0** | 0 |
+
+<DibuixCaches miniatura cores={[{ nom: 'Core A', linia: 'x = 15' }, { nom: 'Core B', linia: 'x = 0', ressalta: true }]} nomMemoria="Mem[X] = 0" pas={4} accio="B: load x" peu="El pas 4: A ha escrit 15 a la seva cache, però B té encara una còpia amb 0 i la llegeix sense preguntar res a ningú (és un hit). La còpia de B és obsoleta." />
+
+Al pas 4, B llegeix `x` de la seva cache i obté **0** en lloc de **15**: **incoherència**. B no sap que A ha modificat la línia.
+
+Abans que B pugui llegir una còpia obsoleta (pas 4), hem d'idear un mecanisme perquè quan A modifiqui la línia **invalidi o actualitzi** la còpia de B. D'aquesta manera podem garantir que tots els cores sempre veuen el valor més recent. Necessitem un **protocol de coherència**!
+
+<IdeaClau>Les còpies a diverses caches fan anar el programa més ràpid, però si un core escriu i els altres no se n'assabenten, llegeixen valors vells. Un protocol de coherència ho evita.</IdeaClau>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consolidació del tema 1 · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T1 · Consolidació" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 1 · Capítol 6</span>
+		<h1><span>Consolidació</span></h1>
+		<p class="resum">Tot el tema en una pàgina, com encaixen les peces i exercicis en format d'examen.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Una sola idea</h2>
+	<div class="centre">
+		<p class="frase">Separar el <span class="travesser">què</span> del <span class="travesser">com</span>.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>El tema en cinc idees</h2>
+	<table class="petita">
+		<tr><th>Capítol</th><th>La idea clau</th></tr>
+		<tr><td><strong>Disseny modular</strong></td><td>Mòduls independents i coherents, amb interfície (què) i implementació (com).</td></tr>
+		<tr class="pas"><td><strong>Tipus abstractes de dades</strong></td><td>Un tipus es defineix per les operacions: creadores, modificadores i consultores. Pot tenir moltes representacions.</td></tr>
+		<tr class="pas"><td><strong>Especificació pre/post</strong></td><td>Qui crida garanteix la Pre; l'operació, la Post. La Post diu què, no com.</td></tr>
+		<tr class="pas"><td><strong>Classes i objectes</strong></td><td>Atributs privats, mètodes públics, paràmetre implícit, constructores, <code>const</code> i <code>static</code>.</td></tr>
+		<tr class="pas"><td><strong>Implementació de classes</strong></td><td><code>.hh</code> i <code>.cc</code>. L'invariant: l'estableixen les constructores, el mantenen les modificadores.</td></tr>
+	</table>
+</section>
+
+<section class="diapo">
+	<h2>Com encaixen les peces</h2>
+	<div class="costat" style="align-items: center">
+		<div class="figura">
+			<svg viewBox="0 0 340 250" width="760" role="img" aria-label="Del problema als mòduls, que són TAD. L'especificació és la part pública, al .hh. Sota la línia, amagat: la representació amb el seu invariant, i el codi dels mètodes al .cc.">
+				<defs>
+					<marker id="c1-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-caixa" x="95" y="5" width="150" height="30" />
+				<text class="f-text" x="170" y="20" style="font-size: 13px">problema</text>
+				<line class="f-linia" x1="170" y1="35" x2="170" y2="53" marker-end="url(#c1-punta)" />
+				<text class="f-etiqueta f-inici" x="178" y="45" style="font-size: 11px">disseny modular</text>
+				<rect class="f-caixa" x="95" y="55" width="150" height="30" />
+				<text class="f-text" x="170" y="70" style="font-size: 13px">mòduls (TAD)</text>
+				<line class="f-linia" x1="170" y1="85" x2="170" y2="103" marker-end="url(#c1-punta)" />
+				<rect class="f-ressalt" x="20" y="105" width="300" height="50" />
+				<text class="f-text-ressalt" x="170" y="121" style="font-size: 13px">especificació · .hh public</text>
+				<text class="f-text-ressalt" x="170" y="141" style="font-size: 12px; font-weight: 400">operacions + Pre/Post</text>
+				<line class="f-linia-suau" x1="0" y1="168" x2="340" y2="168" />
+				<text class="f-etiqueta f-inici" x="2" y="178" style="font-size: 11px">amagat</text>
+				<rect class="f-caixa" x="20" y="185" width="140" height="58" />
+				<text class="f-text" x="90" y="203" style="font-size: 12px">representació</text>
+				<text class="f-text" x="90" y="225" style="font-size: 12px">+ invariant</text>
+				<rect class="f-caixa" x="180" y="185" width="140" height="58" />
+				<text class="f-text" x="250" y="203" style="font-size: 12px">codi dels</text>
+				<text class="f-text" x="250" y="225" style="font-size: 12px">mètodes · .cc</text>
+			</svg>
+		</div>
+		<p>L'especificació és la <strong>frontera</strong>. Tot el que és a sobre ho veu qui fa servir el TAD. Tot el que és a sota, només qui l'implementa.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals de tot el tema</h2>
+	<ul class="petit" data-passos>
+		<li><strong>Dependre de la representació</strong> des de fora (o deixar-la pública).</li>
+		<li><strong>Postcondicions ambigües</strong>: «la posició del màxim» quan n'hi pot haver diversos.</li>
+		<li><strong>Comprovar la Pre a dins</strong> i fer una cosa que la Post no diu.</li>
+		<li><strong>Oblidar el <code>const</code></strong> a les consultores, o posar-lo al <code>.hh</code> i no al <code>.cc</code>.</li>
+		<li><strong><code>Fraccio f();</code></strong> declara una funció, no un objecte.</li>
+		<li><strong>Modificadores que trenquen l'invariant</strong>: compila, però els altres mètodes fallen.</li>
+		<li><strong>Oblidar <code>Classe::</code></strong>, incloure un <code>.cc</code>, o un <code>.hh</code> sense guarda.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Examen: un cronòmetre</h2>
+<pre data-nom="C++" class="petit"><code class="cpp">class Cronometre {
+public:
+    // Pre: 0 &lt;= m, 0 &lt;= s &lt; 60, 0 &lt;= c &lt; 100. Post: el temps m:s.c.
+    Cronometre(int m, int s, int c);
+    // Pre: cert. Post: retorna el temps total en centèsimes.
+    int centesimes() const;
+    // Pre: cert. Post: retorna si el p.i. és un temps més curt que t.
+    bool mes_rapid_que(const Cronometre&amp; t) const;
+};</code></pre>
+	<p>Especifica i implementa, <strong>fora de la classe</strong>, <code>int millor(const vector&lt;Cronometre&gt;&amp; v)</code>: la posició del més ràpid. Si n'hi ha d'iguals, el primer.</p>
+</section>
+
+<section class="diapo">
+	<h2>Una solució</h2>
+<pre data-nom="C++" class="mitja"><code class="cpp">// Pre: v no és buit.
+// Post: retorna la posició i més petita tal que cap element
+//       de v és més ràpid que v[i].
+int millor(const vector&lt;Cronometre&gt;&amp; v) {
+    int pos = 0;
+    for (int i = 1; i &lt; int(v.size()); ++i) {
+        if (v[i].mes_rapid_que(v[pos])) pos = i;
+    }
+    return pos;
+}</code></pre>
+	<ul class="petit" data-passos>
+		<li>Estrictament més ràpid: en cas d'empat no canviem <code>pos</code> i ens quedem el primer.</li>
+		<li>Sense atributs: funcionarà encara que el <code>Cronometre</code> canviï de representació.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Examen: estadística de notes</h2>
+	<p class="petit">Notes de 0 a 10. Quantitat, mitjana, màxima i aprovats <strong>en temps constant</strong>.</p>
+	<div class="costat">
+<pre data-nom="representació" class="petit"><code class="cpp">private:
+    int _n;          // quantes notes
+    double _suma;    // suma de les notes
+    double _max;     // la nota més alta
+    int _aprovats;   // quantes notes &gt;= 5</code></pre>
+		<p class="petit pas">Si no podem recórrer, guardem directament el que demanen.</p>
+	</div>
+<pre data-nom="C++" class="petit pas"><code class="cpp">void Estadistica::afegeix(double nota) {
+    if (_n == 0 or nota &gt; _max) _max = nota;   // la primera sempre és la màxima
+    ++_n;
+    _suma += nota;
+    if (nota &gt;= 5) ++_aprovats;
+}</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Examen: troba els cinc errors</h2>
+	<div class="costat">
+		<div>
+<pre data-nom="Punt.hh" class="petit"><code class="cpp">class Punt {
+public:
+    Punt(double x, double y);
+    double x();
+    double y();
+    void trasllada(double dx, double dy);
+    double _x, _y;
+}</code></pre>
+<pre data-nom="main.cc" class="petit"><code class="cpp">#include "Punt.hh"
+#include "Punt.cc"</code></pre>
+		</div>
+		<ol class="petit" data-passos>
+			<li>Falta el <code>;</code> després de la <code>}</code>.</li>
+			<li>Falta la guarda d'inclusió.</li>
+			<li><code>x()</code> i <code>y()</code> no són <code>const</code>.</li>
+			<li>Els atributs són públics: a <code>private</code>.</li>
+			<li><code>#include "Punt.cc"</code>: els <code>.cc</code> s'enllacen.</li>
+		</ol>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Examen: un conjunt petit</h2>
+	<p class="petit">Enters entre 0 i 999. <strong>A</strong>: un <code>vector&lt;bool&gt;</code> de 1000 posicions i la mida. <strong>B</strong>: un <code>vector&lt;int&gt;</code> ordenat i sense repetits.</p>
+	<table class="petita">
+		<tr><th>Operació</th><th>A</th><th>B</th></tr>
+		<tr><td>Hi és <em>x</em>?</td><td>Θ(1)</td><td>Θ(log <em>n</em>), dicotòmica</td></tr>
+		<tr><td>Afegir o treure</td><td>Θ(1)</td><td>Θ(<em>n</em>), cal desplaçar</td></tr>
+		<tr><td>Mida</td><td>Θ(1)</td><td>Θ(1)</td></tr>
+	</table>
+	<p class="pas petit">Amb milions de consultes, la <strong>A</strong>. La B guanya si el rang és enorme i el conjunt petit. L'invariant de la B (ordenat) és el que permet la cerca dicotòmica.</p>
+</section>
+
+<section class="diapo">
+	<h2>Examen: la biblioteca</h2>
+	<p class="petit">Mòduls <code>Llibre</code>, <code>Soci</code> i <code>Biblioteca</code>. Volem saber <strong>quants llibres d'un autor</strong> hi ha.</p>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Recorrent els llibres</h3>
+			<p class="petit"><strong>Fora</strong>: les operacions públiques ja ho permeten, <code>Biblioteca</code> no es toca i resisteix canvis de representació.</p>
+		</div>
+		<div class="targeta">
+			<h3>En temps constant</h3>
+			<p class="petit"><strong>Dins</strong>: cal un comptador per autor, mantingut a cada alta i baixa. Canvien la representació, l'invariant i les modificadores.</p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Ja saps fer els teus tipus. Ara, els contenidors.</p>
+	<span class="seguent">Següent: tema 2, estructures de dades lineals →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

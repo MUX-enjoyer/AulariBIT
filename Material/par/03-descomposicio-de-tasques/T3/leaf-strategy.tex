@@ -1,0 +1,141 @@
+% fig-leaf-strategy.tex
+% Leaf Strategy: tasks only at leaves, DFS Euler tour contour
+% Requires: \usetikzlibrary{arrows.meta, decorations.markings}
+\begin{tikzpicture}[
+    level 1/.style={sibling distance=8cm},
+    level 2/.style={sibling distance=4cm},
+    level 3/.style={sibling distance=2cm},
+    level 4/.style={sibling distance=1.1cm},
+    level distance=1.4cm,
+    every node/.style={circle, draw, fill=white, minimum size=6mm, inner sep=0pt, font=\scriptsize},
+    edge from parent/.style={draw, ->, >=stealth, blue!60!black, thin},
+    task/.style={rectangle, draw, fill=orange!50, minimum width=8mm, minimum height=5mm, rounded corners=1pt, font=\scriptsize\bfseries},
+    label left/.style={anchor=east, draw=none, fill=none, rectangle, font=\footnotesize, minimum size=0pt}
+]
+
+% Tree
+\node (root) at (2,0) {}
+    child {node (l1) {}
+        child {node (l2a) {}
+            child {node (l3a) {}
+                child {node[task] (t1) {task}}
+                child {node[task] (t2) {task}}
+            }
+            child {node (l3b) {}
+                child {node[task] (t3) {task}}
+                child {node[task] (t4) {task}}
+            }
+        }
+        child {node (l2b) {}
+            child {node (l3c) {}
+                child {node[task] (t5) {task}}
+                child {node[task] (t6) {task}}
+            }
+            child {node (l3d) {}
+                child {node[task] (t7) {task}}
+                child {node[task] (t8) {task}}
+            }
+        }
+    }
+    child {node (r1) {}
+        child {node (r2a) {}
+            child {node (r3a) {}
+                child {node[task] (t9) {task}}
+                child {node[task] (t10) {task}}
+            }
+            child {node (r3b) {}
+                child {node[task] (t11) {task}}
+                child {node[task] (t12) {task}}
+            }
+        }
+        child {node (r2b) {}
+            child {node (r3c) {}
+                child {node[task] (t13) {task}}
+                child {node[task] (t14) {task}}
+            }
+            child {node (r3d) {}
+                child {node[task] (t15) {task}}
+                child {node[task] (t16) {task}}
+            }
+        }
+    };
+
+% Labels
+\node[label left] at (-6.5, 0)    {$n = 1024$};
+\node[label left] at (-6.5, -1.4) {$n = 512$};
+\node[label left] at (-6.5, -2.8) {$n = 256$};
+\node[label left] at (-6.5, -4.2) {$n = 128$};
+\node[label left] at (-6.5, -5.6) {$n = 64$};
+
+% ── Master thread: Euler tour contour around internal nodes ──
+\pgfmathsetmacro{\g}{0.05} % gap from node center (cm)
+
+\draw[dashed, red!70!black, very thick, rounded corners=5pt,
+      decoration={markings,
+        mark=at position 0.03 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.11 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.20 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.28 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.37 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.46 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.55 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.64 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.73 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.82 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.91 with {\arrow{Stealth[length=3.5pt]}},
+        mark=at position 0.99 with {\arrow{Stealth[length=3.5pt]}}},
+      postaction={decorate}]
+    % Start at root, descend left subtree
+    ([xshift=-\g cm]root.west)
+    -- ([xshift=-\g cm]l1.west)
+    -- ([xshift=-\g cm]l2a.west)
+    -- ([xshift=-\g cm]l3a.west)
+    -- ([yshift=-\g cm]l3a)       % wrap bottom l3a
+    -- ([xshift=\g cm]l3a.east)
+    -- ([yshift=-\g cm]l2a)        % ascend between l3a & l3b
+    -- ([xshift=-\g cm]l3b.west)
+    -- ([yshift=-\g cm]l3b)        % wrap bottom l3b
+    -- ([xshift=\g cm]l3b.east)
+    -- ([xshift=\g cm]l2a.east)          % ascend right side l2a
+    -- ([yshift=-\g cm]l1)         % transition l2a→l2b via l1
+    -- ([xshift=-\g cm]l2b.west)
+    -- ([xshift=-\g cm]l3c.west)
+    -- ([yshift=-\g cm]l3c)        % wrap bottom l3c
+    -- ([xshift=\g cm]l3c.east)
+    -- ([yshift=-\g cm]l2b.south)        % ascend between l3c & l3d
+    -- ([xshift=-\g cm]l3d.west)
+    -- ([yshift=-\g cm]l3d)        % wrap bottom l3d
+    -- ([xshift=\g cm]l3d.east)
+    -- ([xshift=\g cm]l2b.east)          % ascend right side l2b
+    -- ([xshift=\g cm]l1.east)           % ascend right side l1
+    -- ([yshift=-\g cm]root)       % transition l1→r1 via root
+    % Descend right subtree
+    -- ([xshift=-\g cm]r1.west)
+    -- ([xshift=-\g cm]r2a.west)
+    -- ([xshift=-\g cm]r3a.west)
+    -- ([yshift=-\g cm]r3a)        % wrap bottom r3a
+    -- ([xshift=\g cm]r3a.east)
+    -- ([yshift=-\g cm]r2a)
+    -- ([xshift=-\g cm]r3b.west)
+    -- ([yshift=-\g cm]r3b)        % wrap bottom r3b
+    -- ([xshift=\g cm]r3b.east)
+    -- ([xshift=\g cm]r2a.east)
+    -- ([yshift=-\g cm]r1)
+    -- ([xshift=-\g cm]r2b.west)
+    -- ([xshift=-\g cm]r3c.west)
+    -- ([yshift=-\g cm]r3c)        % wrap bottom r3c
+    -- ([xshift=\g cm]r3c.east)
+    -- ([yshift=-\g cm]r2b)
+    -- ([xshift=-\g cm]r3d.west)
+    -- ([yshift=-\g cm]r3d)        % wrap bottom r3d
+    -- ([xshift=\g cm]r3d.east)
+    -- ([xshift=\g cm]r2b.east)
+    -- ([xshift=\g cm]r1.east)
+    ;
+
+% Legend
+\node[draw=none, fill=none, rectangle, font=\scriptsize\itshape, red!70!black, minimum size=0pt, anchor=west]
+    at (7, 0.3) {master thread (DFS)};
+\draw[dashed, red!70!black, very thick] (6.7, 0.05) -- (9.2, 0.05);
+
+\end{tikzpicture}

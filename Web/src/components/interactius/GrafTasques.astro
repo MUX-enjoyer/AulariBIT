@@ -1,0 +1,234 @@
+---
+// Explorador d'un Task Dependence Graph (TDG). Cada node és una tasca amb un cost;
+// cada fletxa, una dependència. Clicant una tasca en canvies el cost (de 1 a 9).
+// Calcula el treball T1, el camí crític T∞, el paral·lelisme T1/T∞ i P_min: el mínim de
+// processadors que acaben en T∞, amb una planificació que ho aconsegueix.
+---
+
+<figure class="interactiu tdg tallat" data-tdg>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Graf de dependències entre tasques</strong>
+	</figcaption>
+	<div class="exemples" role="group" aria-label="Tria un graf">
+		<button type="button" data-exemple="0" aria-pressed="true">Exemple</button>
+		<button type="button" data-exemple="1">Dividir i vèncer</button>
+		<button type="button" data-exemple="2">Reducció</button>
+		<button type="button" data-exemple="3">Cadena</button>
+	</div>
+	<p class="ajuda suau">Clica una tasca per canviar-ne el cost. En corall, el camí crític.</p>
+	<svg class="graf" data-graf role="group" aria-label="Graf de tasques: cada tasca és un botó"></svg>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="t1"></span><span class="nom">treball <var>T</var><sub>1</sub></span></div>
+		<div><span class="valor" data-sortida="tinf"></span><span class="nom">camí crític <var>T</var><sub>∞</sub></span></div>
+		<div><span class="valor" data-sortida="par"></span><span class="nom">paral·lelisme <var>T</var><sub>1</sub>/<var>T</var><sub>∞</sub></span></div>
+		<div><span class="valor" data-sortida="procs"></span><span class="nom">processadors mínims <var>P</var><sub>min</sub></span></div>
+	</div>
+	<p class="ajuda suau">Una planificació amb <var>P</var><sub>min</sub> processadors que acaba en <var>T</var><sub>∞</sub>: les tasques amb marge s'endarrereixen per cabre-hi.</p>
+	<svg class="gantt" data-gantt role="img" aria-label="Diagrama d'execució"></svg>
+	<p class="formula" data-cami></p>
+</figure>
+
+<script>
+	import { EXEMPLES, calcula as calculaTdg, type Exemple } from '../../lib/algorismes/tdg';
+
+	const NS = 'http://www.w3.org/2000/svg';
+	const num = (x: number) => x.toLocaleString('ca', { maximumFractionDigits: 2 });
+
+	document.querySelectorAll<HTMLElement>('[data-tdg]').forEach((arrel) => {
+		const graf = arrel.querySelector<SVGSVGElement>('[data-graf]')!;
+		const gantt = arrel.querySelector<SVGSVGElement>('[data-gantt]')!;
+		const sortida = (n: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${n}]`)!;
+		const botons = [...arrel.querySelectorAll<HTMLButtonElement>('[data-exemple]')];
+		let ex: Exemple = structuredClone(EXEMPLES[0]);
+
+		const calcula = () => calculaTdg(ex);
+
+		function el<K extends keyof SVGElementTagNameMap>(nom: K, attrs: Record<string, string | number>, pare: SVGElement) {
+			const e = document.createElementNS(NS, nom);
+			for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+			pare.appendChild(e);
+			return e;
+		}
+
+		function pinta() {
+			const r = calcula();
+			// Disposició: una columna per nivell, de dalt a baix
+			const perNivell = new Map<number, string[]>();
+			for (const t of ex.tasques) {
+				const n = r.nivell.get(t.id)!;
+				perNivell.set(n, [...(perNivell.get(n) ?? []), t.id]);
+			}
+			const nivells = perNivell.size;
+			const ample = Math.max(...[...perNivell.values()].map((v) => v.length));
+			const W = Math.max(300, ample * 62);
+			const H = nivells * 70 + 10;
+			graf.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			graf.innerHTML = '';
+			const pos = new Map<string, { x: number; y: number }>();
+			for (const [n, ids] of perNivell) {
+				ids.forEach((id, i) => pos.set(id, { x: ((i + 0.5) * W) / ids.length, y: 35 + n * 70 }));
+			}
+			const defs = el('defs', {}, graf);
+			// Puntes de fletxa (una d'ordinària i una per al camí crític), amb un id propi per a cada figura
+			for (const [nom, classe] of [['fletxa', 'f'], ['fletxa-c', 'fc']]) {
+				const m = el(
+					'marker',
+					{ id: `${nom}-${arrel.dataset.id}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' },
+					defs,
+				);
+				el('path', { d: 'M0 0L10 5L0 10Z', class: classe }, m);
+			}
+			const idFletxa = (critica: boolean) => `url(#${critica ? 'fletxa-c' : 'fletxa'}-${arrel.dataset.id})`;
+			for (const [de, a] of ex.arestes) {
+				const p = pos.get(de)!;
+				const q = pos.get(a)!;
+				const dx = q.x - p.x;
+				const dy = q.y - p.y;
+				const d = Math.hypot(dx, dy);
+				const critica = r.critic.has(de) && r.critic.has(a) && r.fi.get(de) === r.inici.get(a);
+				el('line', { x1: p.x + (dx / d) * 20, y1: p.y + (dy / d) * 20, x2: q.x - (dx / d) * 22, y2: q.y - (dy / d) * 22, class: critica ? 'aresta critica' : 'aresta', 'marker-end': idFletxa(critica) }, graf);
+			}
+			for (const t of ex.tasques) {
+				const p = pos.get(t.id)!;
+				const g = el('g', { class: r.critic.has(t.id) ? 'node critic' : 'node', tabindex: 0, role: 'button', 'aria-label': `Tasca ${t.id}, cost ${t.cost}. Clica per canviar-lo.` }, graf);
+				el('circle', { cx: p.x, cy: p.y, r: 19 }, g);
+				el('text', { x: p.x, y: p.y - 2, class: 'id' }, g).textContent = t.id;
+				el('text', { x: p.x, y: p.y + 10, class: 'cost' }, g).textContent = String(t.cost);
+				const canvia = () => {
+					t.cost = (t.cost % 9) + 1;
+					pinta();
+				};
+				g.addEventListener('click', canvia);
+				g.addEventListener('keydown', (e) => {
+					if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') (e.preventDefault(), canvia());
+				});
+			}
+
+			// Diagrama d'execució
+			const escala = Math.min(28, 290 / r.tinf);
+			const GW = r.tinf * escala + 40;
+			const GH = r.procs * 26 + 24;
+			gantt.setAttribute('viewBox', `0 0 ${Math.max(GW, 200)} ${GH}`);
+			gantt.innerHTML = '';
+			for (let c = 0; c < r.procs; c++) el('text', { x: 0, y: c * 26 + 18, class: 'carril' }, gantt).textContent = `P${c + 1}`;
+			for (const t of ex.tasques) {
+				const x0 = 30 + r.inici.get(t.id)! * escala;
+				const c = r.carril.get(t.id)!;
+				el('rect', { x: x0 + 1, y: c * 26 + 4, width: t.cost * escala - 2, height: 20, class: r.critic.has(t.id) ? 'barra critica' : 'barra' }, gantt);
+				el('text', { x: x0 + (t.cost * escala) / 2, y: c * 26 + 18, class: 'etq' }, gantt).textContent = t.id;
+			}
+			for (let tt = 0; tt <= r.tinf; tt++) {
+				if (r.tinf > 15 && tt % 2) continue;
+				el('text', { x: 30 + tt * escala, y: r.procs * 26 + 18, class: 'temps' }, gantt).textContent = String(tt);
+			}
+
+			sortida('t1').textContent = String(r.t1);
+			sortida('tinf').textContent = String(r.tinf);
+			sortida('par').textContent = num(r.t1 / r.tinf);
+			sortida('procs').textContent = String(r.procs);
+			const cami = ex.tasques.filter((t) => r.critic.has(t.id)).map((t) => t.id);
+			arrel.querySelector('[data-cami]')!.textContent = `Tasques sense marge (camí crític): ${cami.join(', ')}. T∞ = ${r.tinf}: amb infinits processadors no pots acabar abans, i el speed-up màxim és ${num(r.t1 / r.tinf)}. Amb ${r.procs} processador${r.procs === 1 ? '' : 's'} ja hi arribes.`;
+		}
+
+		botons.forEach((b, i) =>
+			b.addEventListener('click', () => {
+				botons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				ex = structuredClone(EXEMPLES[i]);
+				pinta();
+			}),
+		);
+		arrel.dataset.id = Math.random().toString(36).slice(2, 8);
+		pinta();
+	});
+</script>
+
+<style>
+	.exemples {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.ajuda {
+		margin: 0.75rem 0 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.graf {
+		display: block;
+		width: 100%;
+		max-width: 30rem;
+		height: auto;
+		margin: 0 auto;
+	}
+	.gantt {
+		display: block;
+		width: 100%;
+		max-width: 36rem;
+		height: auto;
+	}
+	.graf :global(.aresta) {
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+	}
+	.graf :global(.aresta.critica) {
+		stroke: var(--corall);
+		stroke-width: 2.5;
+	}
+	.graf :global(.f) {
+		fill: var(--tinta-suau);
+	}
+	.graf :global(.fc) {
+		fill: var(--corall);
+	}
+	.graf :global(.node) {
+		cursor: pointer;
+		outline: none;
+	}
+	.graf :global(.node circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.graf :global(.node.critic circle) {
+		stroke: var(--corall);
+		stroke-width: 3;
+	}
+	.graf :global(.node:hover circle),
+	.graf :global(.node:focus-visible circle) {
+		fill: var(--vora);
+	}
+	.graf :global(text) {
+		text-anchor: middle;
+		fill: var(--tinta);
+		pointer-events: none;
+	}
+	.graf :global(.id) {
+		font-family: var(--font-titol);
+		font-weight: 700;
+		font-size: 11px;
+	}
+	.graf :global(.cost) {
+		font-family: var(--font-codi);
+		font-size: 10px;
+		fill: var(--corall);
+	}
+	.gantt :global(.barra) {
+		fill: var(--tinta-suau);
+	}
+	.gantt :global(.barra.critica) {
+		fill: var(--corall);
+	}
+	.gantt :global(text) {
+		font-family: var(--font-codi);
+		font-size: 9px;
+		fill: var(--tinta-suau);
+	}
+	.gantt :global(.etq) {
+		text-anchor: middle;
+		fill: var(--fons);
+		font-weight: 700;
+	}
+	.gantt :global(.temps) {
+		text-anchor: middle;
+	}
+</style>

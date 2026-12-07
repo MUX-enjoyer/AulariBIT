@@ -1,0 +1,232 @@
+---
+titol: "Dependències"
+numero: 3
+resum: "Comprova que saps per què cal imposar un ordre quan paral·lelitzes, i que distingeixes les dependències RaW, WaR i WaW."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Què pot imprimir?" diverses>
+Primer es fa `X = 0`. Després, dues CPU executen alhora la resta del codi, i no hem imposat cap ordre.
+
+```c
+X = 0;
+
+// CPU 1          // CPU 2
+X = 10;           X = X + 2;
+print(X);
+```
+
+Quins valors pot imprimir el `print(X)`?
+
+<Opcio bona>
+12
+</Opcio>
+
+<Opcio bona>
+10
+</Opcio>
+
+<Opcio bona>
+2
+</Opcio>
+
+<Justificacio>
+La CPU 1 sempre fa `X = 10` i després `print(X)`. El que no sabem és **quan** arriba `X = X + 2` de la CPU 2:
+
+- **Entre les dues**: s'imprimeix **12**, el que volíem.
+- **Abans de `X = 10`**: l'increment es perd, perquè `X = 10` el trepitja. S'imprimeix **10**.
+- **Després del `print`**: l'increment arriba tard. També s'imprimeix **10**.
+- **A mitges**: `X = X + 2` no es fa d'una tirada. La CPU 2 **llegeix** `X` (encara val 0), la CPU 1 hi escriu 10 i, just abans del `print`, la CPU 2 hi **escriu** $0 + 2$. S'imprimeix **2**. Aquest cas té nom, *data race*, i el veuràs al capítol següent.
+
+<Figura peu="Dos dels ordres possibles. Només el de dalt imprimeix el que volíem.">
+<DibuixCronograma nu titol="L'ordre que volíem" files={['CPU 1', 'CPU 2']} fins={9} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 3, text: 'X = 10' }, { f: 1, de: 3, a: 6, text: 'X = X + 2' }, { f: 0, de: 6, a: 9, text: 'print → 12' }]} />
+<DibuixCronograma nu titol="Un ordre que pot passar" files={['CPU 1', 'CPU 2']} fins={9} pas={0} escala={30} trams={[{ f: 1, de: 0, a: 3, text: 'X = X + 2' }, { f: 0, de: 3, a: 6, text: 'X = 10' }, { f: 0, de: 6, a: 9, text: 'print → 10', tipus: 'ressalt' }]} />
+</Figura>
+
+El resultat depèn de qui arriba primer. Per assegurar el 12, cal imposar que `X = X + 2` vagi després de `X = 10` i abans del `print`.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Quin tipus de dependència?">
+Cada peça són dues instruccions, en l'ordre del programa seqüencial.
+Posa-la al grup que li toca.
+
+<Grup nom="raw">RaW</Grup>
+<Grup nom="war">WaR</Grup>
+<Grup nom="waw">WaW</Grup>
+<Grup nom="cap">Cap dependència</Grup>
+
+<Peca va="raw">
+`a = 5;` i després `b = a * 2;`
+
+<Explicacio si="war">
+Mira l'ordre: qui ve primer, la lectura o l'escriptura de `a`?
+</Explicacio>
+
+<Explicacio si="cap">
+La segona instrucció llegeix `a`, i la primera l'acaba d'escriure. Necessita aquell 5?
+</Explicacio>
+
+<Explicacio>
+Fixa't en `a`: la primera l'escriu, la segona la llegeix.
+</Explicacio>
+</Peca>
+
+<Peca va="war">
+`b = a * 2;` i després `a = 7;`
+
+<Explicacio si="raw">
+A la RaW, la lectura va **després** de l'escriptura. Aquí, què passa primer amb `a`?
+</Explicacio>
+
+<Explicacio si="cap">
+La segona no necessita cap valor de la primera, és cert.
+Però si `a = 7` s'avancés, què llegiria `b = a * 2`?
+</Explicacio>
+
+<Explicacio>
+La primera llegeix `a`, i després la segona l'escriu.
+</Explicacio>
+</Peca>
+
+<Peca va="waw">
+`a = 5;` i després `a = 7;`
+
+<Explicacio si="cap">
+Cap de les dues llegeix res, és cert.
+Però si s'inverteixen, quin valor queda a `a` al final?
+</Explicacio>
+
+<Explicacio>
+Totes dues escriuen `a`, i ningú no la llegeix.
+</Explicacio>
+</Peca>
+
+<Peca va="raw">
+`x = y + 1;` i després `print(x);`
+
+<Explicacio si="war">
+La variable que comparteixen és `x`. Qui l'escriu i qui la llegeix, i en quin ordre?
+</Explicacio>
+
+<Explicacio>
+El `print` necessita el valor que la primera acaba de deixar a `x`.
+</Explicacio>
+</Peca>
+
+<Peca va="war">
+`print(y);` i després `y = 0;`
+
+<Explicacio si="raw">
+Aquí la lectura va primer. El `print` necessita el 0?
+</Explicacio>
+
+<Explicacio>
+La primera llegeix `y` i la segona la sobreescriu.
+</Explicacio>
+</Peca>
+
+<Peca va="cap">
+`b = a + 1;` i després `c = a * 3;`
+
+<Explicacio>
+Totes dues fan servir `a`, però només la **llegeixen**.
+Si s'inverteixen, alguna de les dues llegeix un valor diferent?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per saber-ho, mira la variable que comparteixen i pregunta't què hi fa cada instrucció, en ordre:
+
+- **Escriu i després llegeix**: RaW. La segona necessita el valor de la primera.
+- **Llegeix i després escriu**: WaR. La primera ha de llegir el valor vell abans que el sobreescriguin.
+- **Escriu i després escriu**: WaW. Ha de quedar el valor de la segona.
+
+Si totes dues només llegeixen, l'ordre no canvia res: no hi ha dependència.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Cal respectar l'ordre?">
+Al programa seqüencial hi ha `print(X);` i després `X = 10;`.
+Les vols executar en dues CPU diferents.
+
+Cal imposar-hi un ordre?
+
+<Opcio bona>
+Sí: el `print` ha de llegir el valor vell de `X` abans que `X = 10` el sobreescrigui.
+</Opcio>
+
+<Opcio>
+Sí: el `print` necessita el 10 que escriu l'altra instrucció.
+
+<Explicacio>
+Mira l'ordre del programa: el `print` va primer.
+Al seqüencial, quin valor imprimeix, el 10 o el d'abans?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No: cap de les dues necessita el resultat de l'altra.
+
+<Explicacio>
+És veritat que no passen cap dada d'una a l'altra.
+Però si `X = 10` s'avança, el `print` imprimeix el mateix que al seqüencial?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sí, perquè totes dues escriuen `X`.
+
+<Explicacio>
+El `print` no escriu `X`: només la llegeix.
+Quin tipus de dependència és, doncs?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+És una **WaR**: primer es llegeix `X`, després s'escriu. Cap de les dues necessita un valor que produeixi l'altra, però si s'inverteixen, el `print` imprimeix 10 en lloc del valor d'abans. El resultat canvia.
+
+Les tres dependències (RaW, WaR i WaW) obliguen a respectar l'ordre. Només canvia el motiu.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Quantes dependències?" resposta="3">
+Mira aquestes tres instruccions, en l'ordre del programa seqüencial:
+
+```c
+a = 1;        // (1)
+b = a + 2;    // (2)
+a = 5;        // (3)
+```
+
+Quantes parelles d'instruccions tenen una dependència entre elles?
+
+<Explicacio valor="1">
+Has trobat la RaW de (1) a (2), oi?
+Però no és l'única: pensa també en les que no passen dades.
+</Explicacio>
+
+<Explicacio valor="2">
+Te n'has deixat una.
+Mira totes les parelles, també les que no són del costat: (1)-(2), (2)-(3) i (1)-(3).
+</Explicacio>
+
+<Explicacio>
+Hi ha tres parelles possibles: (1)-(2), (2)-(3) i (1)-(3).
+De cadascuna, mira què fan amb `a`.
+</Explicacio>
+
+<Justificacio>
+Les tres parelles tenen una dependència, i totes per culpa de `a`:
+
+| Parella | Què fan amb `a` | Tipus |
+|---|---|---|
+| (1) i (2) | (1) l'escriu, (2) la llegeix | RaW |
+| (2) i (3) | (2) la llegeix, (3) l'escriu | WaR |
+| (1) i (3) | totes dues l'escriuen | WaW |
+
+En total, **3**. Si les executes en CPU diferents, cal respectar l'ordre de les tres parelles.
+</Justificacio>
+</Escriu>

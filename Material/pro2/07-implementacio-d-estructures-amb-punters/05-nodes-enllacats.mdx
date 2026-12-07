@@ -1,0 +1,221 @@
+---
+titol: "Nodes enllaçats"
+numero: 5
+resum: "Un node és un struct amb un valor i un punter al node següent. Enllaçant nodes es fa una cadena, que es recorre i s'allibera saltant de node en node fins a trobar `nullptr`."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## El node
+
+Una pila no pot tenir com a atribut una altra pila (`stack<T> resta_pila;`): per crear-la caldria crear la de dins, que en té una altra a dins, i la creació no s'acabaria mai.
+Per això les estructures d'aquest tema es fan amb nodes enllaçats per punters: un punter no crea res quan es crea.
+
+La peça bàsica de totes les estructures d'aquest tema és un **node**: un struct amb un valor i un (o més) punters a altres nodes del mateix tipus.
+
+```cpp
+struct node {
+    int info;
+    node* seg;   // el node següent, o nullptr si és l'últim
+};
+```
+
+D'aquesta manera, cada node té el valor de la dada i sap quin és l'element següent (o també l'anterior, si cal un altre punter).
+
+Un tipus que es fa servir a si mateix (a través d'un punter) és un **tipus recursiu**.
+Ajuntant molts nodes així, es fa una **cadena**:
+
+```cpp
+node* primer = new node{3, nullptr};
+primer->seg = new node{7, nullptr};
+primer->seg->seg = new node{1, nullptr};
+```
+
+<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }]} miniatura peu="Una cadena de tres nodes. Cada node té el valor i un punter al següent; el de l'últim és nullptr (la ratlla)." />
+
+L'últim node no té cap següent, i ho diu amb el seu `seg`: val **`nullptr`**.
+Per això tots els nodes es creen amb `seg = nullptr`, i només se'ls canvia quan se'ls enganxa un node darrere.
+Si l'últim `seg` no valgués `nullptr`, apuntaria a qualsevol lloc, i qui recorre la cadena no sabria on parar.
+
+Fixa't també que un node:
+
+- **No sap on és** dins de la cadena: no guarda cap posició ni cap índex. Per saber que el 7 és el segon, cal comptar des de `primer`.
+- **No sap quants n'hi ha** darrere seu: només sap on és el següent. Que la cadena s'acaba només es descobreix en arribar a un `seg` que val `nullptr`.
+
+Per això no es pot saltar directament a l'element $i$ com amb `v[i]`: cal anar de node en node des del principi.
+
+I per això cal tenir sempre un punter que apunti al primer node (aquí, `primer`): és l'única manera d'arribar a la cadena.
+Si el perds, els nodes continuen ocupant la memòria dinàmica, però ja no hi pots arribar mai més: ni per fer-los servir ni per alliberar-los.
+
+## Recórrer una cadena
+
+Per recórrer-la, un punter que va saltant de node en node, fins a trobar `nullptr`:
+
+```cpp
+// Pre: primer apunta al primer node d'una cadena acabada en nullptr (o és nullptr).
+// Post: retorna quants nodes té la cadena.
+int llargada(node* primer) {
+    int n = 0;
+    node* p = primer;
+    while (p != nullptr) {
+        ++n;
+        p = p->seg;
+    }
+    return n;
+}
+```
+
+<PasAPas
+	titol="llargada(primer)"
+	codi={`int n = 0;
+node* p = primer;
+while (p != nullptr) {
+    ++n;
+    p = p->seg;
+}
+return n;`}
+>
+	<Pas linia="1" text="`n` comença a 0.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'n', sobre: 2, valor: 0 }]} />
+	</Pas>
+	<Pas linia="2" text="`p` comença on és `primer`: al primer node. `primer` no es mourà: és el que no deixa perdre la cadena.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: 0 }, { nom: 'n', sobre: 2, valor: 0 }]} />
+	</Pas>
+	<Pas linia="3" text="`p` no és `nullptr`: hi ha node, i entrem al bucle.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: 0 }, { nom: 'n', sobre: 2, valor: 0 }]} />
+	</Pas>
+	<Pas linia="4-5" text="Compta'l, i `p = p->seg` salta al següent seguint la fletxa.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: 1 }, { nom: 'n', sobre: 2, valor: 1 }]} ressalta={[0]} />
+	</Pas>
+	<Pas linia="4-5" text="Una altra volta: hi ha un altre node, i `n` = 2.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: 2 }, { nom: 'n', sobre: 2, valor: 2 }]} ressalta={[0, 1]} />
+	</Pas>
+	<Pas linia="4-5" text="L'últim node: el seu `seg` és `nullptr`, i `p` passa a valer `nullptr`.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: null }, { nom: 'n', sobre: 2, valor: 3 }]} ressalta={[0, 1, 2]} />
+	</Pas>
+	<Pas linia="3" text="`p == nullptr`: s'ha acabat la cadena, i sortim del bucle.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: null }, { nom: 'n', sobre: 2, valor: 3 }]} ressalta={[0, 1, 2]} />
+	</Pas>
+	<Pas linia="7" text="Retorna 3. `primer` continua apuntant al principi: la cadena hi és sencera.">
+		<DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'p', baix: true, a: null }, { nom: 'n', sobre: 2, valor: 3 }]} />
+	</Pas>
+</PasAPas>
+
+Fixa't que, per recórrer la cadena, mantenim el punter `p` apuntant a la posició on som (com si fos un iterador `it`), i anem avançant amb `p = p->seg`.
+La condició per saber si hem acabat és `p == nullptr`.
+És l'[esquema de recorregut](/pro2/disseny-iteratiu/esquemes-de-recorregut-i-de-cerca) de sempre.
+
+<Nota titol="No és casualitat">
+Un iterador de `list` és, per dins, un punter a un node: `++it` fa el mateix que `p = p->seg`.
+</Nota>
+
+## Alliberar una cadena
+
+Per alliberar una cadena de la memòria dinàmica, cal fer `delete` de cada node: si no, es quedaria ocupant espai a la memòria dinàmica.
+
+**Compte**: abans de destruir un node, cal guardar on és el següent, perquè després de `delete` ja no hi pots accedir.
+
+```cpp
+// Pre: p apunta al primer node d'una cadena acabada en nullptr (o és nullptr).
+// Post: s'han alliberat tots els nodes de la cadena.
+void allibera(node* p) {
+    while (p != nullptr) {
+        node* aux = p;
+        p = p->seg;      // primer avancem…
+        delete aux;      // …després destruïm el que hem deixat enrere
+    }
+}
+```
+
+<PasAPas
+	titol="allibera(primer)"
+	codi={`while (p != nullptr) {
+    node* aux = p;
+    p = p->seg;
+    delete aux;
+}`}
+>
+	<Pas linia="1" text="`p` apunta al primer node.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3 }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 0, y: 0 }]} fletxes={[{ de: 'p', a: 'n0' }, { de: 'n0.seg', a: 'n1' }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` es queda amb el node actual…">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3 }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 0, y: 0 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'p', a: 'n0' }, { de: 'aux', a: 'n0' }, { de: 'n0.seg', a: 'n1' }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="3" text="…i `p` avança **abans** de destruir res: el `seg` encara es pot llegir.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3 }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 1, y: 0 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'p', a: 'n1' }, { de: 'aux', a: 'n0' }, { de: 'n0.seg', a: 'n1' }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="4" text="Ara sí: `delete aux`. El node ja no hi és (discontinu), però `p` ja és lluny.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 1, y: 0 }]} fletxes={[{ de: 'p', a: 'n1' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` es queda amb el node actual…">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 1, y: 0 }, { nom: 'aux', x: 1, y: 2 }]} fletxes={[{ de: 'p', a: 'n1' }, { de: 'aux', a: 'n1' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="3" text="…i `p` avança **abans** de destruir res: el `seg` encara es pot llegir.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 2, y: 0 }, { nom: 'aux', x: 1, y: 2 }]} fletxes={[{ de: 'p', a: 'n2' }, { de: 'aux', a: 'n1' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2' }]} />
+	</Pas>
+	<Pas linia="4" text="`delete aux`.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7, esborrat: true }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 2, y: 0 }]} fletxes={[{ de: 'p', a: 'n2' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2', tipus: "vella" }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` es queda amb el node actual…">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7, esborrat: true }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 2, y: 0 }, { nom: 'aux', x: 2, y: 2 }]} fletxes={[{ de: 'p', a: 'n2' }, { de: 'aux', a: 'n2' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2', tipus: "vella" }]} />
+	</Pas>
+	<Pas linia="3" text="…i `p` avança: el `seg` de l'últim és `nullptr`.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7, esborrat: true }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 3, y: 0, nul: true }, { nom: 'aux', x: 2, y: 2 }]} fletxes={[{ de: 'aux', a: 'n2' }, { de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2', tipus: "vella" }]} />
+	</Pas>
+	<Pas linia="4" text="`delete aux`.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7, esborrat: true }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'p', x: 3, y: 0, nul: true }]} fletxes={[{ de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2', tipus: "vella" }]} />
+	</Pas>
+	<Pas linia="1" text="`p == nullptr`: tots tres nodes s'han alliberat, sense fuites.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7, esborrat: true }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'p', x: 3, y: 0, nul: true }]} fletxes={[{ de: 'n0.seg', a: 'n1', tipus: "vella" }, { de: 'n1.seg', a: 'n2', tipus: "vella" }]} />
+	</Pas>
+</PasAPas>
+
+## Errors habituals
+
+<Compte titol="Desreferenciar nullptr">
+`p->info` amb `p == nullptr` peta (normalment amb una *violació de segment*). A tots els recorreguts, comprova `p != nullptr` abans d'accedir-hi.
+
+<Figura peu="Al final del recorregut, p val nullptr (la ratlla): no apunta a cap node. p->info vol seguir una fletxa que no existeix, i el programa peta.">
+<svg viewBox="0 0 400 150" width="400" role="img" aria-label="Una cadena 3, 7, 1 acabada en nullptr. Al costat, p val nullptr, i p->info intenta anar a un node que no hi és: una creu en corall.">
+<defs>
+<marker id="nul-tinta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="nul-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta-corall" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+<rect class="f-caixa" x="8" y="76" width="54" height="32" /><line class="f-linia" x1="42" y1="76" x2="42" y2="108" /><text class="f-text" x="25" y="92">3</text>
+<circle class="f-punt" cx="52" cy="92" r="2.5" /><line class="f-linia" x1="52" y1="92" x2="97" y2="92" marker-end="url(#nul-tinta)" />
+<rect class="f-caixa" x="98" y="76" width="54" height="32" /><line class="f-linia" x1="132" y1="76" x2="132" y2="108" /><text class="f-text" x="115" y="92">7</text>
+<circle class="f-punt" cx="142" cy="92" r="2.5" /><line class="f-linia" x1="142" y1="92" x2="187" y2="92" marker-end="url(#nul-tinta)" />
+<rect class="f-caixa" x="188" y="76" width="54" height="32" /><line class="f-linia" x1="222" y1="76" x2="222" y2="108" /><text class="f-text" x="205" y="92">1</text>
+<line class="f-linia" x1="225" y1="105" x2="239" y2="79" />
+<text class="f-etiqueta-forta" x="320" y="10">p</text>
+<rect class="f-caixa" x="308" y="22" width="24" height="24" /><line class="f-linia" x1="311" y1="43" x2="329" y2="25" />
+<path class="f-linia-corall" style="stroke-dasharray: 5 4" d="M320,46 V78" marker-end="url(#nul-corall)" />
+<text class="f-etiqueta" x="365" y="62">p-&gt;info</text>
+<line class="f-linia-corall" style="stroke-width: 3" x1="308" y1="86" x2="332" y2="110" /><line class="f-linia-corall" style="stroke-width: 3" x1="332" y1="86" x2="308" y2="110" />
+<text class="f-etiqueta" x="320" y="132">aquí no hi ha cap node</text>
+</svg>
+</Figura>
+</Compte>
+
+<Compte titol="Fer servir un node després del delete">
+```cpp
+delete p;
+p = p->seg;      // p ja no apunta a res vàlid
+```
+Guarda el següent **abans** del `delete`.
+
+<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n0', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n1', x: 1, y: 1, valor: 7 }, { id: 'n2', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'p', x: 0, y: 0 }]} fletxes={[{ de: 'p', a: 'n0' }, { de: 'n0.seg', a: 'n1', tipus: 'vella' }, { de: 'n1.seg', a: 'n2' }]} alt="p apunta a un node alliberat; el seu seg ja no és fiable." peu="Després de delete p, p apunta a un node que ja no existeix (discontinu): el seu seg ja no es pot llegir, i la resta de la cadena queda perduda." />
+</Compte>
+
+<Compte titol="Confondre copiar el punter amb copiar la dada">
+`node* q = p;` no crea cap node nou: `q` i `p` són àlies.
+Hi ha dues fletxes, però un sol node:
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'a' }]} heap={[{ id: 'a', valor: 3 }]} alt="node* q = p: p i q apunten al mateix node, que val 3." peu="node* q = p; dues fletxes, un sol node." />
+
+Per copiar el node cal un `new`: `node* q = new node{p->info, nullptr};`.
+Ara sí que hi ha dos nodes, i canviar-ne un no toca l'altre:
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 3 }]} ressalta={['b']} alt="node* q = new node{p->info, nullptr}: q apunta a un node nou que també val 3." peu="node* q = new node{p->info, nullptr}; dos nodes: canviar-ne un no toca l'altre." />
+</Compte>

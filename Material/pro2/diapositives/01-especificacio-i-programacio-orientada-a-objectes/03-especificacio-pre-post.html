@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Especificació pre/post · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T1 · Especificació pre/post" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 1 · Capítol 3</span>
+		<h1><span>Especificació pre/post</span></h1>
+		<p class="resum">El contracte entre qui fa una operació i qui la fa servir.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>Què fa aquesta funció?</h2>
+<pre data-nom="C++" style="font-size: 44px"><code class="cpp">int arrel(int n);</code></pre>
+	<ul data-passos>
+		<li>Si <code>n</code> no és un quadrat perfecte, arrodoneix amunt o avall?</li>
+		<li>I si <code>n</code> és negatiu? Retorna −1, peta, fa qualsevol cosa?</li>
+		<li>Qui ha de comprovar que no sigui negatiu: el company o tu?</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Amb un contracte</h2>
+<pre data-nom="C++" style="font-size: 40px"><code class="cpp">// Pre: n &gt;= 0.
+// Post: retorna el nombre enter més gran r tal que r * r &lt;= n.
+int arrel(int n);</code></pre>
+	<p class="gran pas">És l'arrel arrodonida avall, i no la pots cridar amb un <code>n</code> negatiu: la precondició t'ho prohibeix.</p>
+</section>
+
+<section class="diapo">
+	<h2>Qui garanteix què</h2>
+	<div class="centre">
+		<aside class="caixa definicio">
+			<p class="cap-caixa"><span class="tipus">Definició</span>Especificació pre/post</p>
+			<ul>
+				<li>La <strong>precondició</strong> (Pre) és el que ha de ser cert <strong>abans</strong> de cridar l'operació. És obligació de <strong>qui la crida</strong>.</li>
+				<li>La <strong>postcondició</strong> (Post) és el que serà cert <strong>després</strong>, si la Pre es complia. És obligació de <strong>qui la implementa</strong>.</li>
+			</ul>
+		</aside>
+		<p class="suau">Com un lloguer: si pagues cada mes, pots viure al pis. Si no pagues, el propietari ja no està obligat a res.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>El contracte</h2>
+	<div class="centre">
+		<div class="figura">
+			<svg viewBox="0 0 340 130" width="1300" role="img" aria-label="Qui crida l'operació garanteix la precondició; l'operació s'executa; després es compleix la postcondició. Si la precondició no es complia, no hi ha cap garantia.">
+				<defs>
+					<marker id="pp-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-caixa" x="5" y="20" width="90" height="44" />
+				<text class="f-text" x="50" y="42">Pre</text>
+				<text class="f-etiqueta" x="50" y="78">la garanteix</text>
+				<text class="f-etiqueta" x="50" y="94">qui crida</text>
+				<rect class="f-ressalt" x="125" y="20" width="90" height="44" />
+				<text class="f-text-ressalt" x="170" y="42">operació</text>
+				<rect class="f-caixa" x="245" y="20" width="90" height="44" />
+				<text class="f-text" x="290" y="42">Post</text>
+				<text class="f-etiqueta" x="290" y="78">la garanteix</text>
+				<text class="f-etiqueta" x="290" y="94">l'operació</text>
+				<line class="f-linia" x1="95" y1="42" x2="123" y2="42" marker-end="url(#pp-punta)" />
+				<line class="f-linia" x1="215" y1="42" x2="243" y2="42" marker-end="url(#pp-punta)" />
+				<text class="f-etiqueta" x="170" y="120">Pre falsa → no hi ha cap garantia</text>
+			</svg>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Dues conseqüències</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Qui implementa</h3>
+			<p>Pot suposar que la Pre és certa. <strong>No cal que la comprovi.</strong> A <code>arrel</code>, res de <code>if (n &lt; 0)</code>.</p>
+		</div>
+		<div class="targeta">
+			<h3>Qui crida</h3>
+			<p>S'ha d'assegurar que la Pre és certa. Si no ho fa i falla, <strong>la culpa és seva</strong>.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">Si no hi ha cap condició: <code>Pre: cert</code>. La pots cridar sempre.</p>
+</section>
+
+<section class="diapo">
+	<h2>La Post diu què, no com</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Postcondició</h3>
+			<p>«Retorna l'enter més gran <em>r</em> tal que <em>r</em>² ≤ <em>n</em>».</p>
+		</div>
+		<div class="targeta">
+			<h3>Això ja és implementació</h3>
+			<p>«Prova els valors des de 0 fins que <em>r</em>² &gt; <em>n</em>».</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">Així, la mateixa especificació admet moltes implementacions, i les pots canviar sense tocar qui la fa servir.</p>
+</section>
+
+<section class="diapo">
+	<h2>Valors inicials en majúscules</h2>
+<pre data-nom="C++" style="font-size: 40px"><code class="cpp">// Pre: a = A i b = B.
+// Post: a = B i b = A.
+void intercanvia(int&amp; a, int&amp; b);</code></pre>
+	<p class="gran pas">«Si en entrar <code>a</code> val un cert <em>A</em> i <code>b</code> un cert <em>B</em>, en sortir <code>a</code> val <em>B</em> i <code>b</code> val <em>A</em>».</p>
+	<p class="pas suau">Quan una operació modifica un paràmetre, la Post ha de poder parlar del valor d'abans i del de després.</p>
+</section>
+
+<section class="diapo">
+	<h2>Tres tipus de paràmetres</h2>
+	<table>
+		<tr><th>Paràmetre</th><th>Per a què</th><th>A C++</th></tr>
+		<tr><td><strong>D'entrada</strong></td><td>Només el llegeix.</td><td><code>int n</code>, <code>const vector&lt;int&gt;&amp; v</code></td></tr>
+		<tr class="pas"><td><strong>De sortida</strong></td><td>Hi deixa un resultat.</td><td><code>int&amp; mn</code></td></tr>
+		<tr class="pas"><td><strong>D'entrada/sortida</strong></td><td>El llegeix i el modifica.</td><td><code>int&amp; a</code></td></tr>
+	</table>
+<pre data-nom="C++" class="mitja pas"><code class="cpp">// Pre: v no és buit.
+// Post: mn és el valor més petit de v i mx el més gran.
+void min_max(const vector&lt;int&gt;&amp; v, int&amp; mn, int&amp; mx);</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Per què const vector&lt;int&gt;&amp;?</h2>
+	<div class="centre">
+		<aside class="caixa nota">
+			<p class="cap-caixa"><span class="tipus">Nota</span>Sense còpies, i sense canvis</p>
+			<p>Un vector per valor es copia sencer: un milió d'elements, un milió de còpies a cada crida. Per referència, no.</p>
+			<p>El <code>const</code> garanteix que la funció no el modificarà, i el compilador ho fa complir.</p>
+			<p>A PRO2, els paràmetres d'entrada que no siguin tipus simples van <strong>sempre per referència constant</strong>.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>El paràmetre implícit</h2>
+	<p><code>r.avanca_minut()</code> s'aplica al rellotge <code>r</code>. Aquest objecte no surt entre parèntesis: és el <strong>paràmetre implícit</strong> (p.i.).</p>
+<pre data-nom="C++" class="mitja"><code class="cpp">// Pre: cert.
+// Post: el paràmetre implícit marca un minut més que abans.
+void avanca_minut();
+
+// Pre: cert.
+// Post: retorna si el paràmetre implícit marca una hora anterior a la de r.
+bool abans_que(const Rellotge&amp; r) const;</code></pre>
+	<p class="pas">El <code>const</code> del final: l'operació <strong>no modifica</strong> el p.i. És una consultora.</p>
+</section>
+
+<section class="diapo">
+	<h2>Una especificació pot deixar coses obertes</h2>
+<pre data-nom="C++" class="mitja"><code class="cpp">// Pre: v no és buit.
+// Post: retorna una posició i de v tal que v[i] és el valor més gran de v.
+int posicio_maxim(const vector&lt;int&gt;&amp; v);</code></pre>
+	<p>Amb <code>v = [4, 9, 2, 9, 1]</code>, el màxim és a les posicions 1 i 3. La Post diu «<strong>una</strong> posició»: totes dues són correctes.</p>
+	<p class="pas">Qui la fa servir <strong>no pot comptar</strong> que li tornarà la primera. Si ho necessita, l'especificació ho ha de dir: «la posició <strong>més petita</strong>…».</p>
+</section>
+
+<section class="diapo">
+	<h2>Dues implementacions vàlides</h2>
+	<div class="costat">
+<pre data-nom="la primera: 1" class="petit"><code class="cpp">int pos = 0;
+for (int i = 1; i &lt; int(v.size()); ++i) {
+    if (v[i] &gt; v[pos]) pos = i;
+}
+return pos;</code></pre>
+<pre data-nom="l'última: 3" class="petit"><code class="cpp">int pos = int(v.size()) - 1;
+for (int i = int(v.size()) - 2; i &gt;= 0; --i) {
+    if (v[i] &gt; v[pos]) pos = i;
+}
+return pos;</code></pre>
+	</div>
+	<p>Totes dues compleixen la Post. Si l'especificació no ho diu, depèn de la implementació, i la implementació pot canviar.</p>
+</section>
+
+<section class="diapo">
+	<h2>Ni massa ni massa poc</h2>
+	<div class="costat" data-passos>
+		<div class="targeta">
+			<h3>Pre massa forta</h3>
+			<p class="petit">Demana més del necessari. Si <code>posicio_maxim</code> demanés el vector ordenat, no la podries fer servir gairebé mai.</p>
+		</div>
+		<div class="targeta">
+			<h3>Post massa feble</h3>
+			<p class="petit">Garanteix poc. «Retorna una posició vàlida de <code>v</code>» no et diu que hi hagi el màxim.</p>
+		</div>
+	</div>
+	<p class="gran pas" style="margin-top: 40px">Busca la <strong>Pre més feble</strong> i la <strong>Post més forta</strong> que pugui complir una implementació raonable.</p>
+</section>
+
+<section class="diapo">
+	<h2>Errors habituals</h2>
+	<div class="costat tres" data-passos>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Comprovar la Pre</h3>
+			<p class="petit">Si la Pre diu <code>n &gt;= 0</code>, un <code>return -1;</code> per si de cas no surt a la Post: ningú no el tractarà.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Una Post ambigua</h3>
+			<p class="petit">«La posició del màxim», si n'hi pot haver diversos. Digues «una», «la primera» o «l'última».</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span></p>
+			<h3>Paràmetres modificats</h3>
+			<p class="petit">Si una acció modifica un vector, la Post ha de dir com queda.</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: compleix l'especificació?</h2>
+<pre data-nom="C++" class="mitja"><code class="cpp">// Pre: v no és buit i està ordenat de petit a gran.
+// Post: retorna si x surt a v.
+bool hi_es(const vector&lt;int&gt;&amp; v, int x);</code></pre>
+	<ol class="petit" data-passos>
+		<li>Recorre tot el vector. <strong>Sí</strong>: més lent, però correcte.</li>
+		<li>Cerca dicotòmica. <strong>Sí</strong>, i aprofita la Pre.</li>
+		<li><code>v[0] &lt;= x and x &lt;= v[v.size() - 1]</code>. <strong>No</strong>: amb <code>[1, 5]</code> i <code>x = 3</code>, diu que sí.</li>
+		<li>Si no està ordenat, l'ordena primer. <strong>Sí</strong>, però és feina perduda: la Pre ja ho garanteix.</li>
+	</ol>
+</section>
+
+<section class="diapo">
+	<h2>Prova-ho: troba el forat</h2>
+	<div class="costat">
+<pre data-nom="C++" class="petit"><code class="cpp">// Pre: cert.
+// Post: retorna la mitjana dels elements de v.
+double mitjana(const vector&lt;int&gt;&amp; v) {
+    int s = 0;
+    for (int x : v) s += x;
+    return s / v.size();
+}</code></pre>
+		<ul class="petit" data-passos>
+			<li><strong>Especificació:</strong> amb un vector buit, divideixes per zero. <code>Pre: v no és buit</code>.</li>
+			<li><strong>Implementació:</strong> <code>s / v.size()</code> és entera, i sense signe. La mitjana de <code>[-2, -4]</code> surt un nombre enorme.</li>
+			<li>Cal <code>double(s) / v.size()</code>.</li>
+		</ul>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li><strong>Pre</strong>: la garanteix qui crida. <strong>Post</strong>: la garanteix l'operació.</li>
+		<li>L'especificació és un <strong>contracte</strong>: diu què, no com.</li>
+		<li>Valors inicials en majúscules: <code>x = X</code>.</li>
+		<li>Paràmetres d'entrada, de sortida i d'entrada/sortida.</li>
+		<li>El <strong>paràmetre implícit</strong> i el <code>const</code> de les consultores.</li>
+		<li>Pre tan feble i Post tan forta com es pugui.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Tens el TAD i el contracte. Ara, a C++.</p>
+	<span class="seguent">Següent: classes i objectes a C++ →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

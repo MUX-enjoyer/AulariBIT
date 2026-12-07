@@ -1,0 +1,519 @@
+---
+titol: "Piles"
+numero: 2
+resum: "L'últim que entra és el primer que surt. Una pila només et deixa tocar l'element de dalt, i amb això n'hi ha prou per comprovar parèntesis, desfer accions o avaluar expressions."
+estat: esborrany
+interactius:
+  - pilacua
+autors:
+  - roger-bitlloch
+---
+
+## Per què una pila?
+
+Pensa en el botó **Desfer** d'un editor de text. Escrius una paraula, n'esborres una altra, poses una negreta. Prems Desfer: es desfà la negreta, que és **l'última** cosa que has fet. Tornes a prémer: es desfà l'esborrat. L'editor no necessita recordar-ho tot en qualsevol ordre: només ha de saber **quina ha estat l'última acció** que encara no s'ha desfet.
+
+Això és una pila. Com una pila de plats: deixes els plats nets a dalt de tot, i quan en necessites un, agafes el de dalt. El de sota de tot és el primer que hi vas posar i serà l'últim que agafaràs.
+
+<Definicio terme="Pila">
+Una estructura lineal on només pots afegir, treure i consultar l'element **de dalt**, el **cim**. L'últim element que entra és el primer que surt: per això se'n diu una estructura **LIFO** (*last in, first out*).
+</Definicio>
+
+## La idea
+
+Una pila té tres operacions essencials:
+
+- **`push(x)`** (empilar): posa `x` a dalt de tot.
+- **`pop()`** (desempilar): treu l'element de dalt.
+- **`top()`** (cim): et diu quin és l'element de dalt, sense treure'l.
+
+I dues consultes més: `empty()` (és buida?) i `size()` (quants elements té).
+
+Fixa't en el que **no** pots fer: no pots mirar el segon element, ni el de sota de tot, ni recórrer la pila. Si vols veure què hi ha a sota, has de treure el de dalt. Aquesta limitació és justament el que la fa útil: et diu exactament com es farà servir.
+
+Mira-ho pas a pas. A l'esquerra, el codi; a la dreta, com queda la pila després de cada línia (fes clic a ▶ o fes servir les fletxes del teclat):
+
+<PasAPas
+	titol="push, top i pop"
+	codi={`stack<int> p;
+p.push(3);
+p.push(7);
+p.push(1);
+cout << p.top();
+p.pop();
+cout << p.top();`}
+>
+	<Pas linia={1} text="Una pila nova és buida. No hi ha cim: `top()` i `pop()` encara no es poden cridar.">
+		<DibuixPila elements={[]} nom="p" capacitat={3} />
+	</Pas>
+	<Pas linia={2} text="`push(3)` posa el 3 a la pila. Com que és l'únic, també és el cim.">
+		<DibuixPila elements={[3]} ressalta={[0]} nom="p" capacitat={3} />
+	</Pas>
+	<Pas linia={3} text="`push(7)` el posa **a dalt**, damunt del 3. Ara el cim és el 7.">
+		<DibuixPila elements={[3, 7]} ressalta={[1]} nom="p" capacitat={3} />
+	</Pas>
+	<Pas linia={4} text="`push(1)`: un altre a dalt. El 3 queda a sota de tot i no el pots tocar.">
+		<DibuixPila miniatura elements={[3, 7, 1]} ressalta={[2]} nom="p" capacitat={3} />
+	</Pas>
+	<Pas linia={5} text="`top()` et diu quin és el cim **sense treure'l**: escriu 1. La pila no canvia.">
+		<DibuixPila elements={[3, 7, 1]} ressalta={[2]} nom="p.top() → 1" capacitat={3} />
+	</Pas>
+	<Pas linia={6} text="`pop()` treu el de dalt, l'1: l'últim que ha entrat és el primer que surt (LIFO).">
+		<DibuixPila elements={[3, 7]} nom="p" capacitat={3} />
+	</Pas>
+	<Pas linia={7} text="El cim torna a ser el 7. Per arribar al 3, hauries de fer dos `pop` més.">
+		<DibuixPila elements={[3, 7]} ressalta={[1]} nom="p.top() → 7" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+## Com és per dins: les fletxes
+
+Com has vist a [Contenidors, memòria i iteradors](/pro2/estructures-de-dades-lineals/contenidors-i-classes-generiques), cada element es guarda en un **node**, allà on hi ha lloc a la memòria.
+A la pila, cada node guarda l'element i una fletxa al **següent**: el que té just a sota.
+Una variable, el **cim**, apunta al node de dalt de tot.
+
+<DibuixEnllac elements={[1, 7, 3, null]} variables={[{ nom: 'cim', a: 0 }]} peu="La pila [3, 7, 1] per dins. El cim apunta a l'1. Seguint les fletxes «següent» passes pel 7 i pel 3, i arribes al final (ratllat), que existeix a la memòria però no té dada." />
+
+- *Així és com la faràs tu al [tema 7](/pro2/implementacio-d-estructures-amb-punters/piles-enllacades). La `stack` de la STL ho organitza una mica diferent per dins, però es comporta igual.*
+
+Amb aquestes fletxes, `push` i `pop` només toquen el cim:
+
+- **`push(x)`**: es crea un node nou que apunta a l'antic cim, i el cim passa a apuntar al nou.
+
+<DibuixEnllac elements={[5, 1, 7, 3, null]} variables={[{ nom: 'cim', a: 0 }]} ressalta={[0]} peu="Després de push(5): el 5 apunta a l'1, i el cim apunta al 5. L'1, el 7 i el 3 no s'han mogut." />
+
+- **`pop()`**: el cim passa a apuntar al següent del de dalt, i el node de dalt desapareix.
+
+<DibuixEnllac elements={[1, 7, 3, null]} variables={[{ nom: 'cim', a: 0 }]} peu="Després de pop(): el cim torna a apuntar a l'1, que era el següent del 5." />
+
+Per això totes les operacions costen el mateix, tingui la pila 3 elements o un milió: $\Theta(1)$.
+
+## A C++: la classe `stack`
+
+La STL ja porta una pila feta: la classe genèrica `stack<T>`, on `T` és el tipus dels elements (com vas veure a [Contenidors, memòria i iteradors](/pro2/estructures-de-dades-lineals/contenidors-i-classes-generiques)). Per fer-la servir, `#include <stack>`.
+
+```cpp
+#include <stack>
+using namespace std;
+
+stack<int> p;          // una pila d'enters, buida
+p.push(3);             // p = [3]
+p.push(7);             // p = [3, 7]
+cout << p.top();       // escriu 7
+p.pop();               // p = [3]
+cout << p.size();      // escriu 1
+cout << p.empty();     // escriu 0 (fals)
+```
+
+<Compte titol="pop() no retorna res">
+A la STL, `p.pop()` és una acció (`void`): treu l'element però **no te'l dona**. Si el necessites, primer el llegeixes amb `top()` i després el treus:
+
+```cpp
+int x = p.top();
+p.pop();
+```
+
+Escriure `int x = p.pop();` no compila.
+</Compte>
+
+## Instruccions bàsiques
+
+| Instrucció | Què fa | Cost |
+|---|---|---|
+| `p.push(x)` | Posa `x` a dalt de tot. | $\Theta(1)$ |
+| `p.top()` | Retorna l'element de dalt, sense treure'l. <br />**Pre:** la pila no és buida. | $\Theta(1)$ |
+| `p.pop()` | Treu l'element de dalt. No el retorna. <br />**Pre:** la pila no és buida. | $\Theta(1)$ |
+| `p.empty()` | Retorna si la pila és buida. | $\Theta(1)$ |
+| `p.size()` | Retorna quants elements té. | $\Theta(1)$ |
+
+### Com es recorre
+
+Una pila no té iteradors: només pots veure el cim.
+Per veure'n tots els elements, els has d'anar traient: mires el cim, el treus, i el següent passa a ser el cim.
+
+Com que això buida la pila, es fa amb una **còpia**:
+
+```cpp
+stack<int> c = p;          // una còpia: p no canvia
+while (not c.empty()) {
+    cout << c.top() << ' ';
+    c.pop();
+}
+```
+
+- *Els elements surten del cim al fons: al revés de com van entrar.*
+
+Prova totes les instruccions a l'interactiu: cada una que facis queda marcada.
+Amb «Recorre-la pas a pas» veuràs com es buida la còpia.
+
+<ProvaEstructura tipus="pila" />
+
+## L'especificació
+
+Per raonar sobre una pila, l'escrivim com una seqüència $[a_1, a_2, \dots, a_n]$ on $a_1$ és el de baix (el primer que va entrar) i $a_n$ és el cim. Si $n = 0$, la pila és buida. Amb aquesta notació, l'especificació de cada operació és curta i precisa:
+
+```cpp
+template <class T> class stack {
+public:
+    // Pre: cert.
+    // Post: crea una pila buida.
+    stack();
+
+    // Pre: la pila és [a1, ..., an], amb n >= 0.
+    // Post: la pila és [a1, ..., an, x].
+    void push(const T& x);
+
+    // Pre: la pila és [a1, ..., an] i n > 0.
+    // Post: la pila és [a1, ..., an-1].
+    void pop();
+
+    // Pre: la pila és [a1, ..., an] i n > 0.
+    // Post: retorna an.
+    const T& top() const;
+
+    // Pre: cert.
+    // Post: retorna si la pila és buida (n = 0).
+    bool empty() const;
+
+    // Pre: cert.
+    // Post: retorna n, el nombre d'elements.
+    int size() const;
+};
+```
+
+Fixa't en les precondicions de `pop()` i `top()`: **la pila no pot ser buida**. Si les crides amb una pila buida, el comportament no està definit: el programa pot petar, o pot continuar amb un valor qualsevol, que és pitjor. Comprovar-ho és feina de qui crida l'operació.
+
+**Cost.** Totes les operacions de `stack` costen $\Theta(1)$: temps constant, sigui quina sigui la mida de la pila. No es mou res; només es toca el cim.
+
+## Un exemple complet: parèntesis aparellats
+
+Vols saber si els parèntesis d'una expressió estan ben aparellats. A `{ a[i] * (b + c) }`, sí. A `(x + y]` o a `((f(x))`, no.
+
+**La idea.** Llegeixes l'expressió d'esquerra a dreta. Quan trobes un parèntesi que obre, l'apuntes. Quan en trobes un que tanca, ha de tancar **l'últim que s'ha obert i encara no s'ha tancat**. L'últim que s'ha obert… és un treball per a una pila.
+
+1. Si obre (`(`, `[` o `{`), el poses a la pila.
+2. Si tanca, mires el cim: si la pila és buida o el cim no és la seva parella, està malament. Si és la parella, el treus.
+3. En acabar, la pila ha de ser buida. Si no ho és, ha quedat algun parèntesi sense tancar.
+
+Mira com evoluciona la pila amb `{ a[i] * (b) }`. Les lletres no compten: només els parèntesis.
+A l'eina «Piles i cues» de dalt de tot ho pots seguir pas a pas amb l'expressió que vulguis.
+
+<PasAPas titol="Parèntesis aparellats" codi={`for (char c : s) {
+    if (c == '(' or c == '[' or c == '{') {
+        oberts.push(c);
+    }
+    else if (c == ')' or c == ']' or c == '}') {
+        if (oberts.empty() or oberts.top() != parella(c))
+            return false;
+        oberts.pop();
+    }
+}
+return oberts.empty();`}>
+	<Pas linia={1} text="Comencem amb la pila buida i l'expressió `{ a[i] * (b) }`.">
+		<DibuixPila elements={[]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="2-3" text={`Llegit: \`{\`. \`{\` obre: el poses a la pila.`}>
+		<DibuixPila elements={["{"]} ressalta={[0]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="2-3" text={`Llegit: \`{ a[\`. \`[\` també obre: va a sobre del \`{\`.`}>
+		<DibuixPila elements={["{", "["]} ressalta={[1]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="6,8" text={`Llegit: \`{ a[i]\`. \`]\` tanca. Mires el cim: és un \`[\`, la seva parella. El treus.`}>
+		<DibuixPila elements={["{"]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="2-3" text={`Llegit: \`{ a[i] * (\`. \`(\` obre: a la pila.`}>
+		<DibuixPila elements={["{", "("]} ressalta={[1]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="6,8" text={`Llegit: \`{ a[i] * (b)\`. \`)\` tanca i el cim és \`(\`: parella correcta, fora.`}>
+		<DibuixPila elements={["{"]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia="6,8" text={`Llegit: \`{ a[i] * (b) }\`. \`}\` tanca el \`{\` del principi. S'ha acabat l'expressió i la pila és **buida**: ben aparellats.`}>
+		<DibuixPila elements={[]} nom="oberts" capacitat={2} />
+	</Pas>
+	<Pas linia={11} text="En sortir del bucle, `oberts.empty()` és cert: retorna `true`. Si hagués quedat algun parèntesi a la pila, seria que no s'ha tancat.">
+		<DibuixPila elements={[]} nom="oberts" capacitat={2} />
+	</Pas>
+</PasAPas>
+
+```cpp
+#include <iostream>
+#include <stack>
+#include <string>
+using namespace std;
+
+// Pre: c és un parèntesi de tancar: ')', ']' o '}'.
+// Post: retorna el parèntesi d'obrir que li fa parella.
+char parella(char c) {
+    if (c == ')') return '(';
+    if (c == ']') return '[';
+    return '{';
+}
+
+// Pre: cert.
+// Post: retorna si els parèntesis de s estan ben aparellats
+//       (la resta de caràcters no compten).
+bool ben_aparellats(const string& s) {
+    stack<char> oberts;  // els parèntesis oberts que encara no s'han tancat
+    for (char c : s) {
+        if (c == '(' or c == '[' or c == '{') {
+            oberts.push(c);
+        }
+        else if (c == ')' or c == ']' or c == '}') {
+            if (oberts.empty() or oberts.top() != parella(c)) return false;
+            oberts.pop();
+        }
+    }
+    return oberts.empty();  // si en queda algun, no s'ha tancat
+}
+
+int main() {
+    string linia;
+    while (getline(cin, linia)) {
+        cout << (ben_aparellats(linia) ? "sí" : "no") << endl;
+    }
+}
+```
+
+Fixa't en l'ordre de la condició `oberts.empty() or oberts.top() != parella(c)`. L'`or` de C++ avalua d'esquerra a dreta i s'atura quan ja sap el resultat: si la pila és buida, **no arriba a cridar `top()`**. Si les gires, crides `top()` sobre una pila buida.
+
+<Nota titol="On més surten les piles">
+- **Les crides a funcions.** Quan una funció en crida una altra, l'ordinador guarda a la *pila de crides* on s'ha de tornar. La funció que acaba és sempre l'última que ha començat. Ho veuràs de prop al [disseny recursiu](/pro2/disseny-recursiu/correctesa-de-programes-recursius).
+- **Desfer i refer**, com a l'editor de l'inici.
+- **Expressions**: avaluar-les, o passar-les d'una notació a una altra (n'hi ha un exercici a sota).
+- **Recórrer camins enrere**: en un laberint, la pila guarda el camí que has fet per poder tornar enrere quan arribes a un carreró sense sortida.
+</Nota>
+
+## Passar piles a funcions
+
+Una pila és un objecte com qualsevol altre, i es passa a les funcions de les tres maneres de sempre:
+
+- **Per valor** (`stack<int> p`): la funció rep una **còpia**. Pot fer `pop` tant com vulgui, que la pila de qui la crida no canvia. Copiar costa $\Theta(n)$.
+- **Per referència constant** (`const stack<int>& p`): no es copia i la funció no la pot modificar. Però amb una pila no pots fer gaire res sense modificar-la: no la pots recórrer!
+- **Per referència** (`stack<int>& p`): la funció treballa amb la pila original i els canvis es queden.
+
+Per això, per **consultar** el contingut d'una pila sencera (sumar-la, escriure-la, buscar-hi un element) sovint la passaràs per valor: buidar la còpia és la manera de veure-ho tot.
+
+## Errors habituals
+
+<Compte titol="top() o pop() d'una pila buida">
+És l'error més típic, tant a l'examen com al laboratori. Abans de cada `top()` o `pop()`, pregunta't: **puc estar segur que la pila no és buida?** Si no ho saps, comprova-ho amb `empty()`.
+</Compte>
+
+<Compte titol="Escriure una pila des del fons">
+Si buides una pila escrivint cada element, els surten **al revés** de com van entrar: primer el cim. Si els vols en l'ordre d'entrada, els has de passar a una altra pila (que els torna a girar) o fer servir recursivitat.
+</Compte>
+
+<Compte titol="Un bucle que no treu res">
+```cpp
+while (not p.empty()) {
+    cout << p.top() << endl;  // falta p.pop(): bucle infinit
+}
+```
+Si el bucle depèn de `empty()`, a cada volta n'has de treure algun element.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Què escriu?">
+Digues què escriu aquest programa.
+
+```cpp
+stack<int> p;
+p.push(4);
+p.push(9);
+p.push(2);
+cout << p.top() << endl;
+p.pop();
+p.push(p.top() + 1);
+cout << p.top() << ' ' << p.size() << endl;
+while (not p.empty()) {
+    cout << p.top() << ' ';
+    p.pop();
+}
+cout << endl;
+```
+
+<Solucio>
+```
+2
+10 3
+10 9 4
+```
+
+Seguim la pila pas a pas (de baix a dalt):
+
+| Instrucció | Pila | Escriu |
+|---|---|---|
+| tres `push` | $[4, 9, 2]$ | |
+| `top()` | $[4, 9, 2]$ | `2` |
+| `pop()` | $[4, 9]$ | |
+| `push(top() + 1)` | $[4, 9, 10]$ | |
+| `top()`, `size()` | $[4, 9, 10]$ | `10 3` |
+| bucle | $[\,]$ | `10 9 4` |
+
+El bucle escriu els elements des del cim cap avall, al revés de com van entrar.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba l'error">
+Aquesta funció hauria de retornar l'element del fons d'una pila (el primer que va entrar). Té dos errors. Troba'ls i arregla'ls.
+
+```cpp
+// Pre: p no és buida.
+// Post: retorna l'element del fons de p.
+int fons(stack<int>& p) {
+    while (not p.empty()) p.pop();
+    return p.top();
+}
+```
+
+<Solucio>
+1. **El bucle buida la pila del tot** i després crida `top()` sobre una pila buida, cosa que viola la precondició de `top()`. S'ha d'aturar quan en queda **un**: `while (p.size() > 1)`.
+2. **La pila es passa per referència**, així que la funció destrueix la pila de qui la crida. Una consulta no hauria de modificar res: s'ha de passar per valor.
+
+```cpp
+// Pre: p no és buida.
+// Post: retorna l'element del fons de p.
+int fons(stack<int> p) {
+    while (p.size() > 1) p.pop();
+    return p.top();
+}
+```
+
+Cost: $\Theta(n)$ per copiar la pila i $\Theta(n)$ més per buidar-la, on $n$ és la mida. En total, $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Suma sense perdre la pila">
+Escriu una funció `int suma(stack<int> p)` que retorni la suma dels elements de `p`. Després de cridar-la, la pila de qui la crida ha de ser igual que abans.
+
+<Solucio>
+Com que es passa per valor, la funció treballa amb una còpia i la pot buidar sense por:
+
+```cpp
+// Pre: cert.
+// Post: retorna la suma dels elements de p.
+int suma(stack<int> p) {  // per valor: treballem amb una còpia
+    int s = 0;
+    while (not p.empty()) {
+        s += p.top();
+        p.pop();
+    }
+    return s;
+}
+```
+
+Si la pila conté $[3, 8, 1, 5]$, retorna 17 i la pila original continua amb 4 elements i el 5 al cim. Si l'haguessis passat per referència, l'hauries deixat buida.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Expressions en notació postfixa">
+En **notació postfixa** l'operador va darrere dels operands: `3 4 +` vol dir $3 + 4$, i `3 4 + 2 *` vol dir $(3 + 4) \cdot 2 = 14$. No calen parèntesis mai.
+
+Escriu `int avalua(const string& s)` que avaluï una expressió postfixa amb enters i els operadors `+`, `-` i `*`, separats per espais. Pots suposar que l'expressió està ben formada.
+
+Pista: llegeix els trossos d'un en un amb un `istringstream`. Què has de fer amb un número? I amb un operador?
+
+<Solucio>
+Cada número l'empiles. Cada operador treu els dos operands de dalt, calcula i empila el resultat. En acabar, la pila té un sol element: el valor de l'expressió.
+
+```cpp
+// Pre: s és una expressió postfixa ben formada amb enters i els operadors + - *,
+//      separats per espais.
+// Post: retorna el valor de l'expressió.
+int avalua(const string& s) {
+    stack<int> p;
+    istringstream ss(s);
+    string mot;
+    while (ss >> mot) {
+        if (mot == "+" or mot == "-" or mot == "*") {
+            int b = p.top();  // el segon operand és el de dalt!
+            p.pop();
+            int a = p.top();
+            p.pop();
+            if (mot == "+") p.push(a + b);
+            else if (mot == "-") p.push(a - b);
+            else p.push(a * b);
+        }
+        else {
+            p.push(stoi(mot));
+        }
+    }
+    return p.top();
+}
+```
+
+Amb `10 4 -`: s'empila 10, s'empila 4, i el `-` treu primer el 4 (que és `b`) i després el 10 (`a`). Resultat: $10 - 4 = 6$. Si ho fas al revés, surt $-6$: compte amb l'ordre dels operands en la resta.
+
+Per fer servir `istringstream` cal `#include <sstream>`. El `stoi` (de text a enter) és a `<string>`.
+
+Cost: $\Theta(m)$, on $m$ és el nombre de trossos de l'expressió, perquè cada tros fa un nombre constant d'operacions de pila.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Enrere i endavant">
+Un navegador té els botons **Enrere** i **Endavant**. Implementa una classe `Navegador` amb aquestes operacions:
+
+- `Navegador(inici)`: comença a la pàgina `inici`, sense historial.
+- `visita(p)`: vas a la pàgina `p`.
+- `ves_enrere()`: tornes a la pàgina anterior, si n'hi ha.
+- `ves_endavant()`: desfàs l'últim «enrere», si n'hi ha.
+- `pagina()`: retorna la pàgina actual.
+
+Com a tots els navegadors, quan visites una pàgina nova després d'anar enrere, ja no pots anar endavant. Totes les operacions han de costar $\Theta(1)$ (sense comptar l'esborrat de l'historial d'endavant).
+
+<Solucio>
+Amb **dues piles**: `enrere` guarda les pàgines anteriors (la més recent al cim) i `endavant`, les pàgines on pots tornar. Cada moviment passa la pàgina actual d'una pila a l'altra.
+
+```cpp
+class Navegador {
+    string actual;
+    stack<string> enrere;    // pàgines anteriors; la més recent al cim
+    stack<string> endavant;  // pàgines on pots tornar després d'anar enrere
+
+public:
+    // Pre: cert. Post: un navegador a la pàgina inici, sense historial.
+    explicit Navegador(const string& inici) : actual(inici) {}
+
+    // Pre: cert. Post: la pàgina actual és p; l'anterior queda a l'historial
+    //      i ja no es pot anar endavant.
+    void visita(const string& p) {
+        enrere.push(actual);
+        actual = p;
+        endavant = stack<string>();  // buidem la pila
+    }
+
+    // Pre: cert. Post: si es podia, ha tornat a la pàgina anterior.
+    void ves_enrere() {
+        if (enrere.empty()) return;
+        endavant.push(actual);
+        actual = enrere.top();
+        enrere.pop();
+    }
+
+    // Pre: cert. Post: si es podia, ha desfet l'últim «enrere».
+    void ves_endavant() {
+        if (endavant.empty()) return;
+        enrere.push(actual);
+        actual = endavant.top();
+        endavant.pop();
+    }
+
+    // Pre: cert. Post: retorna la pàgina actual.
+    string pagina() const { return actual; }
+};
+```
+
+Després de visitar `a`, `b` i `c` i anar dues vegades enrere, estàs a `a`, amb `enrere` $= [\text{inici}]$ i `endavant` $= [c, b]$ (`b` al cim):
+
+<DibuixPila
+	piles={[
+		{ nom: 'enrere', elements: ['inici'] },
+		{ nom: 'endavant', elements: ['c', 'b'] },
+	]}
+	peu="Si ara vas endavant, la b passa d'endavant a ser la pàgina actual, i la a va a enrere."
+/>
+
+La línia `endavant = stack<string>();` assigna una pila buida nova: és la manera curta de buidar-la. Costa $\Theta(k)$, on $k$ és la mida que tenia, perquè s'han d'alliberar els elements.
+</Solucio>
+</Exercici>

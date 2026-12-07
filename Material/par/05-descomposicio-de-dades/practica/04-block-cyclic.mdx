@@ -1,0 +1,242 @@
+---
+titol: "Block-cyclic i alineació a la línia de cache"
+numero: 4
+resum: "Comprova que saps quin thread fa cada iteració amb block-cyclic, què vol dir triar un `BS` gran o petit, quin desbalanceig hi pot haver i quins `BS` eliminen el false sharing."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Qui fa la iteració 9?" resposta="1">
+Un bucle de $N = 12$ iteracions es reparteix amb **block-cyclic** entre 3 threads (P0, P1 i P2), amb `BS = 2`.
+
+Quin thread fa la iteració 9?
+
+<Explicacio valor="0">
+$9 \bmod 3 = 0$ és el que donaria cyclic, iteració a iteració.
+Aquí el que va per torns no són les iteracions, sinó els **blocs** de 2.
+</Explicacio>
+
+<Explicacio valor="2">
+Això seria amb block: 3 trossos de 4, i la 9 cau al tercer.
+Amb block-cyclic, els trossos són de `BS = 2` i van per torns.
+</Explicacio>
+
+<Explicacio valor="4">
+4 és el número del **bloc** on cau la 9 (blocs 0, 1, 2, 3, 4…).
+Però només hi ha 3 threads: a qui li toca el bloc 4?
+</Explicacio>
+
+<Explicacio>
+Parteix les iteracions en blocs de 2 i reparteix els blocs per torns: el bloc 0 a P0, l'1 a P1, el 2 a P2, el 3 a P0…
+</Explicacio>
+
+<Justificacio>
+Els blocs de 2 són: 0–1, 2–3, 4–5, 6–7, **8–9**, 10–11.
+La iteració 9 és al bloc $\lfloor 9 / 2 \rfloor = 4$, i el bloc 4 és de $4 \bmod 3 = 1$: **P1**.
+
+<DibuixIteracions n={12} nt={3} propietaris={[0, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2]} grups ressaltaThread={1} alt="12 iteracions en block-cyclic amb BS = 2 entre 3 threads: P0 fa 0–1 i 6–7, P1 (ressaltat) fa 2–3 i 8–9, P2 fa 4–5 i 10–11." />
+</Justificacio>
+</Escriu>
+
+<Relaciona titol="Què passa amb cada BS?">
+Tens un block-cyclic amb `N` iteracions i `nt` threads.
+Relaciona cada mida de bloc amb el que en resulta.
+
+<Grup nom="u">
+`BS = 1`
+</Grup>
+
+<Grup nom="petit">
+`BS` petit
+</Grup>
+
+<Grup nom="gran">
+`BS` gran
+</Grup>
+
+<Grup nom="block">
+`BS = N/nt`
+</Grup>
+
+<Peca va="u">
+És cyclic pur: màxim balanceig i mínima localitat.
+
+<Explicacio si="block">
+Amb `BS = N/nt`, cada thread té **un sol** bloc, i molt gran.
+Quina estratègia dona un sol element seguit a cada thread?
+</Explicacio>
+
+<Explicacio>
+Blocs d'un sol element, per torns: és una estratègia que ja coneixes.
+</Explicacio>
+</Peca>
+
+<Peca va="petit">
+S'acosta al balanceig de cyclic, amb una mica més de localitat.
+
+<Explicacio si="gran">
+Com més gran és `BS`, més llargs són els trossos de cada thread. A quina estratègia s'acosta, doncs?
+</Explicacio>
+
+<Explicacio>
+Trossos curts i molts torns. Té cyclic a prop, però no és cyclic pur.
+</Explicacio>
+</Peca>
+
+<Peca va="gran">
+S'acosta a la localitat de block, però equilibra pitjor.
+
+<Explicacio si="petit">
+Amb `BS` petit, els blocs són curts i hi ha molts torns. Això equilibra millor o pitjor?
+</Explicacio>
+
+<Explicacio>
+Trossos llargs i pocs torns. Té block a prop, però no és block pur.
+</Explicacio>
+</Peca>
+
+<Peca va="block">
+És block pur: un sol tros contigu per thread.
+
+<Explicacio si="u">
+Amb `BS = 1` hi ha un bloc per iteració, i els threads s'alternen a cada iteració.
+Quina mida de bloc dona un sol tros a cada thread?
+</Explicacio>
+
+<Explicacio>
+Si cada bloc ja té `N/nt` iteracions, quants blocs li toquen a cada thread?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+`BS` fa de regulador entre les dues estratègies:
+
+- **`BS` petit** (fins a `BS = 1`, cyclic): més torns, millor balanceig en temps, pitjor localitat.
+- **`BS` gran** (fins a `BS = N/nt`, block): trossos més llargs, millor localitat, pitjor balanceig.
+</Justificacio>
+</Relaciona>
+
+<Escriu titol="Quanta diferència?" resposta="3">
+Un bucle de 14 iteracions es reparteix amb block-cyclic entre 3 threads, amb `BS = 3`:
+
+<DibuixIteracions n={14} nt={3} propietaris={[0, 0, 0, 1, 1, 1, 2, 2, 2, 0, 0, 0, 1, 1]} grups alt="14 iteracions en blocs de 3 per torns entre 3 threads: P0 fa 0–2 i 9–11, P1 fa 3–5 i 12–13, P2 fa 6–8." />
+
+Quantes iteracions de més fa el thread que en fa més que el que en fa menys?
+
+<Explicacio valor="1">
+És la diferència entre P0 i P1. Però hi ha un altre thread: quantes en fa P2?
+</Explicacio>
+
+<Explicacio valor="2">
+És la diferència entre P1 i P2. Compara el que en fa **més** amb el que en fa **menys**.
+</Explicacio>
+
+<Explicacio valor="6">
+6 són les iteracions que fa P0. La pregunta és la **diferència** entre el que més en fa i el que menys.
+</Explicacio>
+
+<Explicacio>
+Compta les iteracions de cada thread (P0, P1 i P2) i resta el mínim del màxim.
+</Explicacio>
+
+<Justificacio>
+P0 fa 6 iteracions (dos blocs sencers), P1 en fa 5 (un bloc i un de 2) i P2 en fa 3 (un bloc).
+La diferència és **3** ($6 - 3$), que és justament `BS`.
+
+Amb block-cyclic, un thread pot fer un bloc sencer més que un altre: el desbalanceig en elements pot arribar a `BS`.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Quin BS treu el false sharing?" diverses>
+Reparteixes un vector amb block-cyclic entre 2 threads.
+A cada línia de cache hi caben 4 elements, i el vector comença al principi d'una línia.
+
+Amb quins `BS` cap línia no queda compartida entre threads?
+
+<Opcio bona>
+`BS = 4`
+</Opcio>
+
+<Opcio bona>
+`BS = 8`
+</Opcio>
+
+<Opcio>
+`BS = 2`
+
+<Explicacio>
+Amb blocs de 2, a cada línia de 4 hi caben dos blocs seguits. De quins threads són?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`BS = 3`
+
+<Explicacio>
+Amb blocs de 3, el segon bloc comença a l'element 3, al mig de la primera línia.
+On cauen les fronteres entre blocs?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`BS = 6`
+
+<Explicacio>
+6 és més gran que 4, però no n'és múltiple: el segon bloc comença a l'element 6, al mig de la segona línia.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Cap línia no és compartida si cada bloc comença i acaba en una frontera de línia: cal que `BS` sigui **múltiple** dels elements per línia (4, 8, 12…).
+
+<Figura peu="Amb BS = 3, les fronteres entre blocs cauen dins de les línies, i totes són compartides (corall). Amb BS = 4, cada bloc ocupa una línia sencera.">
+<DibuixIteracions nu titol="BS = 3" ampleTitol={70} n={16} nt={2} propietaris={[0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1]} linia={4} falsSharing indexs={false} alt="Blocs de 3 entre 2 threads amb 4 elements per línia: les quatre línies són compartides." />
+<DibuixIteracions nu titol="BS = 4" ampleTitol={70} n={16} nt={2} propietaris={[0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1]} linia={4} falsSharing indexs={false} alt="Blocs de 4 entre 2 threads amb 4 elements per línia: cap línia compartida." />
+</Figura>
+</Justificacio>
+</Tria>
+
+<Tria titol="Encara hi ha false sharing">
+Fas un block-cyclic amb `BS = 4`, i a cada línia de cache hi caben exactament 4 elements.
+Tot i això, mesures false sharing a totes les fronteres entre blocs.
+
+Què pot passar?
+
+<Opcio bona>
+Que el vector no comença al principi d'una línia de cache.
+</Opcio>
+
+<Opcio>
+Que `BS = 4` és massa petit: cal que sigui més gran que la línia.
+
+<Explicacio>
+Amb `BS` igual als elements per línia, cada bloc hauria d'ocupar una línia sencera.
+El problema no és la mida del bloc, sinó **on** comença.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que block-cyclic sempre té false sharing a les fronteres.
+
+<Explicacio>
+Amb `BS` múltiple dels elements per línia, no n'hi hauria d'haver cap.
+Què més ha de ser cert perquè cada bloc caigui en línies senceres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que hi ha massa threads.
+
+<Explicacio>
+El nombre de threads no canvia on cauen les fronteres dels blocs dins de les línies.
+Pensa en la primera línia de cache del vector.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Alinear `BS` només serveix si el vector **comença** al principi d'una línia.
+Si comença, per exemple, a la tercera posició d'una línia, totes les fronteres queden desplaçades dues posicions i cada bloc torna a partir-se entre dues línies.
+Ho arreglaràs al capítol de padding.
+</Justificacio>
+</Tria>

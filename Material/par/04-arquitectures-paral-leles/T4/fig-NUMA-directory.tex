@@ -1,0 +1,136 @@
+% fig-NUMA-directory.tex — 2 nodes NUMA, 2 cores/node, MM fora dels nodes
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    >=Stealth,
+    core/.style={draw, thick, rounded corners=4pt, fill=lightblue,
+      minimum width=1.8cm, minimum height=0.75cm,
+      font=\scriptsize\bfseries, text=codeblue},
+    cache/.style={draw, thick, fill=lightblue!25, rounded corners=2pt,
+      minimum width=1.25cm, minimum height=0.45cm,
+      font=\tiny\bfseries, text=codeblue},
+    bits/.style={draw, thick, fill=black!8, rounded corners=1pt,
+      minimum width=0.38cm, minimum height=0.45cm,
+      font=\tiny\ttfamily\bfseries, text=black!50},
+    busbar/.style={draw, very thick, color=accentblue, fill=accentblue!12,
+      minimum height=0.42cm, rounded corners=2pt,
+      font=\tiny\bfseries, text=accentblue},
+    mem/.style={draw, thick, rounded corners=2pt, fill=lightgreen,
+      minimum height=0.55cm, font=\tiny\bfseries, text=accentgreen!80!black},
+    membits/.style={draw, thick, fill=black!8, rounded corners=1pt,
+      minimum height=0.55cm, font=\tiny\ttfamily\bfseries, text=black!50},
+    nodebox/.style={draw, thick, rounded corners=6pt, dashed,
+      color=accentblue!60},
+    nodelbl/.style={font=\bfseries, text=accentblue},
+    dir/.style={draw, very thick, rounded corners=5pt, fill=lightyellow,
+      minimum height=0.7cm, font=\small\bfseries, text=codeblue},
+    conn/.style={thick, color=codeblue!60},
+    interconn/.style={very thick, color=accentgreen},
+  ]
+
+  % ===================== NODE 0 (esquerra) =====================
+  \node[core] (c0) at (-5, 6) {Core 0};
+  \node[core] (c1) at (-2.5, 6) {Core 1};
+
+  \node[bits] (b0) at (-5.6, 5.1) {BC};
+  \node[cache, right=-0.4pt of b0] (cc0) {Caché 0};
+  \node[bits] (b1) at (-3.1, 5.1) {BC};
+  \node[cache, right=-0.4pt of b1] (cc1) {Caché 1};
+
+  % Core 0 <-> Caché 0 (6/10 al core, -2/+2 a la caché per compensar offset del "2b")
+  \draw[conn, ->] ([xshift=6pt]c0.south) -- ([xshift=-2pt]cc0.north);
+  \draw[conn, <-] ([xshift=10pt]c0.south) -- ([xshift=2pt]cc0.north);
+  % Core 1 <-> Caché 1
+  \draw[conn, ->] ([xshift=6pt]c1.south) -- ([xshift=-2pt]cc1.north);
+  \draw[conn, <-] ([xshift=10pt]c1.south) -- ([xshift=2pt]cc1.north);
+
+  \node[busbar, minimum width=4.8cm] (bus0) at (-3.75, 4.25) {BUS (snooping)};
+  % Caché 0 <-> Bus 0 (±2pt)
+  \draw[conn, ->] ([xshift=-2pt]cc0.south) -- ([xshift=-2pt]cc0.south |- bus0.north);
+  \draw[conn, <-] ([xshift=2pt]cc0.south) -- ([xshift=2pt]cc0.south |- bus0.north);
+  % Caché 1 <-> Bus 0 (±2pt)
+  \draw[conn, ->] ([xshift=-2pt]cc1.south) -- ([xshift=-2pt]cc1.south |- bus0.north);
+  \draw[conn, <-] ([xshift=2pt]cc1.south) -- ([xshift=2pt]cc1.south |- bus0.north);
+
+  \node[nodebox, fit=(c0)(c1)(b0)(cc0)(b1)(cc1)(bus0),
+    inner xsep=8pt, inner ysep=7pt] (box0) {};
+  \node[nodelbl] at ([yshift=7pt]box0.north) {Node 0};
+
+  % MM0 (fora del node, just a sota)
+  \node[membits] (mm0msu) at (-5.35, 3.35) {MSU};
+  \node[mem, right=-0.4pt of mm0msu, minimum width=2.4cm] (mm0) {MM0 (dades)};
+  \node[membits, right=-0.4pt of mm0] (mm0pb) {PB};
+
+  % Bus 0 <-> MM0 (±2pt = 4pt separació)
+  \draw[conn, ->] ([xshift=-5pt]bus0.south) -- ([xshift=-2pt]mm0.north);
+  \draw[conn, <-] ([xshift=-1pt]bus0.south) -- ([xshift=2pt]mm0.north);
+
+  % ===================== NODE 1 (dreta) =====================
+  \node[core] (c2) at (2.5, 6) {Core 2};
+  \node[core] (c3) at (5, 6) {Core 3};
+
+  \node[bits] (b2) at (1.9, 5.1) {BC};
+  \node[cache, right=-0.4pt of b2] (cc2) {Caché 2};
+  \node[bits] (b3) at (4.4, 5.1) {BC};
+  \node[cache, right=-0.4pt of b3] (cc3) {Caché 3};
+
+  % Core 2 <-> Caché 2 (6/10 al core, -2/+2 a la caché)
+  \draw[conn, ->] ([xshift=6pt]c2.south) -- ([xshift=-2pt]cc2.north);
+  \draw[conn, <-] ([xshift=10pt]c2.south) -- ([xshift=2pt]cc2.north);
+  % Core 3 <-> Caché 3
+  \draw[conn, ->] ([xshift=6pt]c3.south) -- ([xshift=-2pt]cc3.north);
+  \draw[conn, <-] ([xshift=10pt]c3.south) -- ([xshift=2pt]cc3.north);
+
+  \node[busbar, minimum width=4.8cm] (bus1) at (3.75, 4.25) {BUS (snooping)};
+  % Caché 2 <-> Bus 1 (±2pt)
+  \draw[conn, ->] ([xshift=-2pt]cc2.south) -- ([xshift=-2pt]cc2.south |- bus1.north);
+  \draw[conn, <-] ([xshift=2pt]cc2.south) -- ([xshift=2pt]cc2.south |- bus1.north);
+  % Caché 3 <-> Bus 1 (±2pt)
+  \draw[conn, ->] ([xshift=-2pt]cc3.south) -- ([xshift=-2pt]cc3.south |- bus1.north);
+  \draw[conn, <-] ([xshift=2pt]cc3.south) -- ([xshift=2pt]cc3.south |- bus1.north);
+
+  \node[nodebox, fit=(c2)(c3)(b2)(cc2)(b3)(cc3)(bus1),
+    inner xsep=8pt, inner ysep=7pt] (box1) {};
+  \node[nodelbl] at ([yshift=7pt]box1.north) {Node 1};
+
+  % MM1 (fora del node, just a sota)
+  \node[membits] (mm1msu) at (2.15, 3.35) {MSU};
+  \node[mem, right=-0.4pt of mm1msu, minimum width=2.4cm] (mm1) {MM1 (dades)};
+  \node[membits, right=-0.4pt of mm1] (mm1pb) {PB};
+
+  % Bus 1 <-> MM1 (±2pt = 4pt separació)
+  \draw[conn, ->] ([xshift=-5pt]bus1.south) -- ([xshift=-2pt]mm1.north);
+  \draw[conn, <-] ([xshift=-1pt]bus1.south) -- ([xshift=2pt]mm1.north);
+
+  % ===================== DIRECTORI (centre, compacte) =====================
+  \node[dir, minimum width=6cm] (dirbox) at (0, 1.6) {Directori (distribuït entre MM0 i MM1)};
+
+  % ===================== CONNEXIONS MM -> DIRECTORI =====================
+  % MM0 -> Directori (quadrades, per l'esquerra, ±2pt)
+  \draw[interconn, ->]
+    ([xshift=-10pt]mm0.south) -- ([xshift=-10pt, yshift=-0.35cm]mm0.south)
+    -- ([xshift=-10pt, yshift=-0.075cm]mm0.south |- dirbox.west)
+    -- ([yshift=-2pt]dirbox.west);
+  \draw[interconn, <-]
+    ([xshift=-6pt]mm0.south) -- ([xshift=-6pt, yshift=-0.35cm]mm0.south)
+    -- ([xshift=-6pt, yshift=0.075cm]mm0.south |- dirbox.west)
+    -- ([yshift=2pt]dirbox.west);
+
+  % MM1 -> Directori (quadrades, per la dreta, mirall)
+  \draw[interconn, ->]
+    ([xshift=14pt]mm1.south) -- ([xshift=14pt, yshift=-0.35cm]mm1.south)
+    -- ([xshift=14pt, yshift=-0.075cm]mm1.south |- dirbox.east)
+    -- ([yshift=-2pt]dirbox.east);
+  \draw[interconn, <-]
+    ([xshift=10pt]mm1.south) -- ([xshift=10pt, yshift=-0.35cm]mm1.south)
+    -- ([xshift=10pt, yshift=0.075cm]mm1.south |- dirbox.east)
+    -- ([yshift=2pt]dirbox.east);
+
+  % ===================== NOTA =====================
+  \node[font=\scriptsize\itshape, text=black!50, align=center] at (0, 0.7)
+    {Dins del node: snooping. Entre nodes: el directori envia missatges\\punt-a-punt només als nodes indicats pels \textit{presence bits}.};
+
+\end{tikzpicture}
+\caption*{\textbf{Arquitectura NUMA amb dos nodes} (2~cores/node). La memòria local de cada node (MM) emmagatzema, per a cada línia, els bits de directori: estat MSU (2~bits) i \textit{presence bits} (1~bit/node). El directori és distribuït entre les MM.\\ Per altra banda, cada caché conté els seus propis bits de coherència (CB, 2~bits en MSI). Dins del node la coherència es manté per \textit{snooping}; entre nodes, el directori envia missatges punt-a-punt només als nodes indicats pels \textit{presence bits}.}
+\label{fig:numa-directory}
+\end{figure}

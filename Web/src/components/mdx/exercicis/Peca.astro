@@ -1,0 +1,11 @@
+---
+// <Peca va="…">…</Peca>, dins d'un <Omple>, <Relaciona>, <Classifica> o <Ordena>: una caixa que es mou.
+// «va»: el forat (Omple) o el grup (Relaciona, Classifica) on va. Sense «va», és de trampa. A
+// Ordena no en porta: l'ordre bo és el de les peces al text.
+interface Props {
+	va?: string | number;
+}
+const { va } = Astro.props;
+---
+
+<div class="exint-peca" data-peca data-va={va !== undefined ? String(va) : undefined}><slot /></div>

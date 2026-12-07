@@ -1,0 +1,247 @@
+---
+// <DibuixNodes nodes={[…]} fletxes={[…]} variables={[…]} />: nodes amb punters on vulguis.
+// És el dibuix lliure per als passos d'una operació amb punters (inserir, esborrar, enllaçar),
+// quan un node encara no és a la cadena o un enllaç canvia de lloc.
+// Les posicions van en caselles: x = columna i y = fila (poden ser decimals).
+// - nodes: { id, x, y, valor?, camps? } — camps: els punters del node, d'esquerra a dreta,
+//   p. ex. ['seg'] (per defecte), ['ant', 'seg'] o ['esq', 'dre']. El valor va al mig si n'hi ha dos
+//   (ant | valor | seg), o a l'esquerra si n'hi ha un. sentinella: true el fa discontinu,
+//   ressalta: true el pinta de corall, esborrat: true el fa discontinu en corall (s'acaba d'alliberar).
+//   nuls: punters del node que valen nullptr (ratlla).
+// - variables: { nom, x, y, valor? } — una variable de fora; si és un punter, la fletxa va a fletxes.
+// - fletxes: { de: 'node.camp' o 'variable', a: 'id' , tipus?: 'nova' | 'vella', costat? , corba? }
+//   nova: en corall (l'enllaç que s'acaba de fer); vella: discontínua (el que s'acaba de desfer).
+//   costat: per on entra al node destí ('esquerra', 'dreta', 'dalt', 'baix'); per defecte, el més proper.
+//   corba: quant es corba la fletxa (en píxels; negatiu, cap a l'altre costat).
+//   Entre dos nodes de la mateixa fila sense res al mig, el punter de la dreta que va cap a la dreta
+//   (i el de l'esquerra cap a l'esquerra) és sempre una fletxa recta, com a <DibuixEnllac>, i no fa cas de corba.
+//   En un node amb ant i seg, el punter de la dreta surt una mica més amunt i el de l'esquerra, més avall.
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Node {
+	id: string;
+	x: number;
+	y: number;
+	valor?: Valor;
+	camps?: string[];
+	nuls?: string[];
+	sentinella?: boolean;
+	ressalta?: boolean;
+	esborrat?: boolean;
+}
+interface Variable {
+	nom: string;
+	x: number;
+	y: number;
+	valor?: Valor;
+	nul?: boolean;
+}
+interface Fletxa {
+	de: string;
+	a: string;
+	tipus?: 'nova' | 'vella';
+	costat?: 'esquerra' | 'dreta' | 'dalt' | 'baix';
+	corba?: number;
+}
+interface Props {
+	nodes: Node[];
+	variables?: Variable[];
+	fletxes?: Fletxa[];
+	/** Amplada d'una columna i alçada d'una fila, en píxels */
+	columna?: number;
+	fila?: number;
+	/** Mida fixa del dibuix, en caselles: [columnes, files] (perquè tots els passos d'un <PasAPas> facin el mateix) */
+	marc?: [number, number];
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { nodes, variables = [], fletxes = [], columna = 96, fila = 74, marc, peu, alt, miniatura } = Astro.props;
+
+const WV = ampladaCaixa(nodes.filter((n) => n.valor !== undefined).map((n) => text(n.valor!)), 34);
+const WP = 20;
+const H = 32;
+const HVAR = 26;
+const camps = (n: Node) => n.camps ?? ['seg'];
+const ampladaNode = (n: Node) => WV + camps(n).length * WP;
+// Centre de cada casella
+const cx = (x: number) => 20 + x * columna;
+const cy = (y: number) => 30 + y * fila;
+
+interface Caixa {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+const caixaNode = (n: Node): Caixa => {
+	const w = ampladaNode(n);
+	return { x: cx(n.x) - w / 2, y: cy(n.y) - H / 2, w, h: H };
+};
+const wVar = (v: Variable) => (v.valor !== undefined ? ampladaCaixa([text(v.valor)], 30) : 24);
+const caixaVar = (v: Variable): Caixa => ({ x: cx(v.x) - wVar(v) / 2, y: cy(v.y) - HVAR / 2, w: wVar(v), h: HVAR });
+
+// On és cada cosa dins del node: [ant] valor [seg] o valor [seg]
+const posicions = (n: Node) => {
+	const c = caixaNode(n);
+	const cs = camps(n);
+	if (cs.length === 2) return { valor: c.x + WP, punters: { [cs[0]]: c.x, [cs[1]]: c.x + WP + WV } as Record<string, number> };
+	const punters: Record<string, number> = {};
+	cs.forEach((nom, i) => (punters[nom] = c.x + WV + i * WP));
+	return { valor: c.x, punters };
+};
+
+const perId = new Map(nodes.map((n) => [n.id, n]));
+// Un node d'una llista doble: el punter de la dreta va pel carril de dalt i el de l'esquerra, pel de baix
+const CARRIL = 6;
+const doble = (n: Node) => camps(n).length === 2 && camps(n).includes('ant') && camps(n).includes('seg');
+const carril = (n: Node, camp: string) => (doble(n) ? (camps(n).indexOf(camp) === 1 ? -CARRIL : CARRIL) : 0);
+const origen = (de: string) => {
+	const [id, camp] = de.split('.');
+	const n = perId.get(id);
+	if (n && camp) {
+		const p = posicions(n).punters[camp];
+		if (p === undefined) throw new Error(`El node ${id} no té el camp ${camp}`);
+		return { x: p + WP / 2, y: cy(n.y) + carril(n, camp) };
+	}
+	const v = variables.find((v) => v.nom === de);
+	if (!v) throw new Error(`DibuixNodes: no hi ha cap «${de}»`);
+	const c = caixaVar(v);
+	return { x: c.x + c.w / 2, y: c.y + c.h / 2 };
+};
+// Punt on arriba la fletxa: el centre del costat de la caixa destí
+const desti = (a: string, des: { x: number; y: number }, costat?: Fletxa['costat']) => {
+	const n = perId.get(a);
+	if (!n) throw new Error(`DibuixNodes: no hi ha cap node «${a}»`);
+	const c = caixaNode(n);
+	const punts = {
+		esquerra: { x: c.x - 1, y: c.y + c.h / 2 },
+		dreta: { x: c.x + c.w + 1, y: c.y + c.h / 2 },
+		dalt: { x: c.x + c.w / 2, y: c.y - 1 },
+		baix: { x: c.x + c.w / 2, y: c.y + c.h + 1 },
+	};
+	if (costat) return punts[costat];
+	return Object.values(punts).sort((p, q) => Math.hypot(p.x - des.x, p.y - des.y) - Math.hypot(q.x - des.x, q.y - des.y))[0];
+};
+// Fletxa recta d'un node al veí de la mateixa fila: el punter de la dreta cap a la dreta, o el de l'esquerra cap a l'esquerra,
+// sense cap altre node entremig. Torna el punt on arriba (a la mateixa alçada que surt), o res.
+const recta = (f: Fletxa) => {
+	const [id, camp] = f.de.split('.');
+	const n = perId.get(id);
+	const m = perId.get(f.a);
+	if (!n || !camp || !m || f.costat || n === m || n.y !== m.y) return null;
+	const cs = camps(n);
+	const capDreta = cs.length === 1 || cs.indexOf(camp) === cs.length - 1;
+	if (capDreta !== m.x > n.x) return null;
+	const [a, b] = [Math.min(n.x, m.x), Math.max(n.x, m.x)];
+	if (nodes.some((k) => k !== n && k !== m && k.y === n.y && k.x > a && k.x < b)) return null;
+	const o = origen(f.de);
+	const c = caixaNode(m);
+	return { x: capDreta ? c.x - 1 : c.x + c.w + 1, y: o.y };
+};
+const cami = (f: Fletxa) => {
+	const o = origen(f.de);
+	const r = recta(f);
+	if (r) return `M${o.x},${o.y} L${r.x},${r.y}`;
+	const d = desti(f.a, o, f.costat);
+	const corba = f.corba ?? 0;
+	if (!corba) return `M${o.x},${o.y} L${d.x},${d.y}`;
+	const mx = (o.x + d.x) / 2;
+	const my = (o.y + d.y) / 2;
+	const len = Math.hypot(d.x - o.x, d.y - o.y) || 1;
+	const px = (-(d.y - o.y) / len) * corba;
+	const py = ((d.x - o.x) / len) * corba;
+	return `M${o.x},${o.y} Q${mx + px},${my + py} ${d.x},${d.y}`;
+};
+
+const caixes = [...nodes.map(caixaNode), ...variables.map(caixaVar)];
+// El nom d'una variable va a sobre de la caixa, o a sota si la variable és més avall que tots els nodes
+const yMaxNodes = Math.max(...nodes.map((n) => n.y));
+const nomASota = (v: Variable) => v.y > yMaxNodes;
+const etiquetes = variables.map((v) => {
+	const c = caixaVar(v);
+	const w = ampladaText(v.nom, 13);
+	return { x: c.x + c.w / 2 - w / 2, y: nomASota(v) ? c.y + c.h : c.y - 20, w, h: 20 };
+});
+const totes = [...caixes, ...etiquetes];
+const minX = marc ? cx(-0.5) : Math.min(...totes.map((c) => c.x)) - 14;
+const minY = marc ? cy(-0.5) : Math.min(...totes.map((c) => c.y)) - 14;
+const ampladaTotal = marc ? marc[0] * columna : Math.max(...totes.map((c) => c.x + c.w)) + 14 - minX;
+const alcadaTotal = marc ? marc[1] * fila : Math.max(...totes.map((c) => c.y + c.h)) + 14 - minY;
+const id = nouId('nodes');
+
+const nomNode = (id: string) => {
+	const n = perId.get(id);
+	return n?.sentinella ? 'el sentinella' : `el node ${text(n?.valor ?? id)}`;
+};
+const descripcio =
+	alt ??
+	enumera([
+		...nodes.map((n) => `${n.sentinella ? 'sentinella' : `node ${text(n.valor ?? n.id)}`}${n.esborrat ? ' (alliberat)' : ''}`),
+		...fletxes
+			.filter((f) => f.tipus !== 'vella')
+			.map((f) => `${f.de.includes('.') ? `el ${f.de.split('.')[1]} de ${nomNode(f.de.split('.')[0])}` : f.de} apunta a ${nomNode(f.a)}`),
+	]) + '.';
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`${minX} ${minY} ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			nodes.map((n) => {
+				const c = caixaNode(n);
+				const pos = posicions(n);
+				const classe = n.esborrat ? 'f-fuita' : n.sentinella ? 'f-buit' : n.ressalta ? 'f-ressalt' : 'f-caixa';
+				return (
+					<g>
+						<rect class={classe} x={c.x} y={c.y} width={c.w} height={c.h} />
+						{Object.entries(pos.punters).map(([camp, x]) => (
+							<g>
+								<line class="f-linia" x1={x === c.x ? x + WP : x} y1={c.y} x2={x === c.x ? x + WP : x} y2={c.y + c.h} />
+								{n.nuls?.includes(camp) && <line class="f-linia" x1={x + 3} y1={c.y + c.h - 3} x2={x + WP - 3} y2={c.y + 3} />}
+							</g>
+						))}
+						{n.valor !== undefined && (
+							<text class={n.ressalta && !n.esborrat ? 'f-text-ressalt' : 'f-text'} x={pos.valor + WV / 2} y={cy(n.y)}>
+								{text(n.valor)}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{
+			variables.map((v) => {
+				const c = caixaVar(v);
+				return (
+					<g>
+						<text class="f-etiqueta-forta" x={c.x + c.w / 2} y={nomASota(v) ? c.y + c.h + 11 : c.y - 10}>
+							{v.nom}
+						</text>
+						<rect class="f-caixa" x={c.x} y={c.y} width={c.w} height={c.h} />
+						{v.valor !== undefined && (
+							<text class="f-text" x={c.x + c.w / 2} y={c.y + c.h / 2}>
+								{text(v.valor)}
+							</text>
+						)}
+						{v.nul && <line class="f-linia" x1={c.x + 3} y1={c.y + c.h - 3} x2={c.x + c.w - 3} y2={c.y + 3} />}
+					</g>
+				);
+			})
+		}
+		{
+			fletxes.map((f) => {
+				const o = origen(f.de);
+				const classe = f.tipus === 'nova' ? 'f-linia-corall' : f.tipus === 'vella' ? 'f-linia-suau' : 'f-linia';
+				return (
+					<g>
+						{f.tipus !== 'vella' && <circle class={f.tipus === 'nova' ? 'f-punta-corall' : 'f-punt'} cx={o.x} cy={o.y} r="2.5" />}
+						<path class={classe} d={cami(f)} marker-end={f.tipus === 'vella' ? undefined : f.tipus === 'nova' ? `url(#${id}-corall)` : `url(#${id})`} />
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

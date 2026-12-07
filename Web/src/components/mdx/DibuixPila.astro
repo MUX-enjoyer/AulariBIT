@@ -1,0 +1,100 @@
+---
+// <DibuixPila elements={[3, 7, 1]} nom="p" />: una pila, de baix (el primer que va entrar) a dalt (el cim).
+// Per dibuixar-ne diverses de costat (p. ex. l'evolució després de cada operació):
+// <DibuixPila piles={[{ nom: 'push(3)', elements: [3] }, { nom: 'push(7)', elements: [3, 7], ressalta: [1] }]} />
+// ressalta: posicions (des de baix, començant per 0) que es pinten de corall.
+// Sota el fons hi ha el final, una caixa discontínua: el «següent» de l'últim element. És a la memòria encara que no tingui dada (fi={false} per treure'l).
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Pila {
+	elements: Valor[];
+	nom?: string;
+	ressalta?: number[];
+}
+interface Props extends Partial<Pila> {
+	piles?: Pila[];
+	/** Escriu «cim» al costat de l'element de dalt (per defecte, sí) */
+	cim?: boolean;
+	/** Alçada mínima, en elements (perquè totes les piles d'un <PasAPas> facin el mateix) */
+	capacitat?: number;
+	/** Dibuixa el final, una caixa discontínua sota el fons (per defecte, sí) */
+	fi?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+	alt?: string;
+}
+const { piles: llista, elements, nom, ressalta, cim = true, capacitat = 0, fi = true, peu, alt, miniatura } = Astro.props;
+const piles: Pila[] = llista ?? [{ elements: elements ?? [], nom, ressalta }];
+
+const H = 32; // alçada d'una caixa
+const M = 6; // marge dins del recipient
+const W = ampladaCaixa(piles.flatMap((p) => p.elements.map(text)), 44);
+const ESPAI_CIM = cim ? 54 : 0;
+const maxN = Math.max(fi ? 2 : 1, capacitat + (fi ? 1 : 0), ...piles.map((p) => p.elements.length + (fi ? 1 : 0)));
+const ampladaPila = Math.max(W + 2 * M + ESPAI_CIM, ...piles.map((p) => (p.nom ?? '').length * 7.5 + 8));
+const SEP = 22;
+const dalt = 8;
+const fons = dalt + maxN * H + 2 * M;
+const ampladaTotal = piles.length * ampladaPila + (piles.length - 1) * SEP;
+const alcadaTotal = fons + (piles.some((p) => p.nom) ? 28 : 6);
+const id = nouId('pila');
+
+const descripcio =
+	alt ??
+	piles
+		.map(
+			(p) =>
+				`${p.nom ? `${p.nom}: ` : ''}${p.elements.length ? `pila amb ${enumera(p.elements.map(text))} de baix a dalt; el cim és ${text(p.elements[p.elements.length - 1])}` : 'pila buida'}`,
+		)
+		.join('. ');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			piles.map((p, k) => {
+				const x0 = k * (ampladaPila + SEP);
+				const xc = x0 + M; // on comença la caixa
+				return (
+					<g>
+						<path class="f-linia" d={`M${x0},${dalt} V${fons} H${x0 + W + 2 * M} V${dalt}`} />
+						{fi && <rect class="f-buit" x={xc} y={fons - M - H + 2} width={W} height={H - 4} />}
+						{p.elements.length === 0 && (
+							<text class="f-etiqueta" x={x0 + M + W / 2} y={fons - M - (fi ? 1.5 : 0.5) * H}>
+								buida
+							</text>
+						)}
+						{p.elements.map((e, i) => {
+							const y = fons - M - (i + 1 + (fi ? 1 : 0)) * H;
+							const r = p.ressalta?.includes(i);
+							return (
+								<g>
+									<rect class={r ? 'f-ressalt' : 'f-caixa'} x={xc} y={y + 2} width={W} height={H - 4} />
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={xc + W / 2} y={y + H / 2}>
+										{text(e)}
+									</text>
+								</g>
+							);
+						})}
+						{cim && p.elements.length > 0 && (
+							<g>
+								<line class="f-linia" x1={xc + W + M + 22} y1={fons - M - (p.elements.length - 0.5 + (fi ? 1 : 0)) * H} x2={xc + W + M + 4} y2={fons - M - (p.elements.length - 0.5 + (fi ? 1 : 0)) * H} marker-end={`url(#${id})`} />
+								<text class="f-etiqueta f-inici" x={xc + W + M + 26} y={fons - M - (p.elements.length - 0.5 + (fi ? 1 : 0)) * H}>
+									cim
+								</text>
+							</g>
+						)}
+						{p.nom && (
+							<text class="f-etiqueta-forta" x={x0 + M + W / 2} y={fons + 16}>
+								{p.nom}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>

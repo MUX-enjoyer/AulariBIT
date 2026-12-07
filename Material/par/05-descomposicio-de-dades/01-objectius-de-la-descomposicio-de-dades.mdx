@@ -1,0 +1,30 @@
+---
+titol: "Objectius de la descomposició de dades"
+numero: 1
+resum: "Amb caches, coherència i NUMA, no n'hi ha prou amb repartir la feina: cal decidir quines dades fa cada thread. Aquí veuràs els sis objectius que ha de buscar una bona descomposició de dades."
+estat: esborrany
+paginaPdf: 44
+autors:
+  - roger-bitlloch
+---
+
+Com hem vist al tema anterior, en arquitectures amb memòria jeràrquica i NUMA cada bloc de dades pot estar a la memòria local d'un node, a la cache d'un core concret, o fins i tot en diverses caches alhora. Quan modifiquem aquestes dades podem provocar invalidacions que donen lloc a actualitzacions de línies de cache (coherència de dades) i, per tant, a missatges entre nodes NUMA causant *overheads* de comunicació.
+
+Per això, quan definim les tasques no n'hi ha prou amb tenir en compte només la càrrega de treball: **cal repartir de forma estratègica les dades i qui les computa** per tal de:
+
+- Aprofitar al màxim la localitat de la memòria cache.
+- Minimitzar el nombre de missatges de coherència i de comunicacions.
+- Mantenir un *load balance* raonable.
+
+<DibuixIteracions miniatura n={16} nt={4} estrategia="block" linia={4} falsSharing peu="Un vector de 16 elements, 4 per línia de cache, repartit en blocs entre 4 threads. Cada thread treballa sobre línies seves: bona localitat i cap línia compartida. Als capítols següents veuràs repartiments on això no passa." />
+
+## Els objectius
+
+1. **Generar tasques amb càrrega similar (*load balance*).** Cada thread hauria de tenir aproximadament el mateix nombre d'iteracions o elements. Però no n'hi ha prou amb això: pot haver-hi iteracions que triguin molt més que les altres, i cal repartir bé sobretot els fragments més costosos.
+2. **Maximitzar la localitat de dades.** Volem que cada processador treballi sobre el seu tros de memòria. D'aquesta manera les dades tendeixen a estar ja carregades a la memòria cache (i, en NUMA, a memòria local) i reduïm fallades de cache i accessos remots.
+3. **Minimitzar dades compartides entre tasques.** Compartir dades entre threads implica invalidacions de cache, manteniment de coherència dins del node NUMA (bus snoopy) o entre nodes NUMA (directori MSU). Com menys dades es comparteixin de forma activa, menys tràfic de coherència generem.
+4. **Minimitzar volum i freqüència de transmissió de dades.** Com menys transmissions fem, millor. Si la transmissió és inevitable, és preferible fer-ho una sola vegada amb blocs grans i contigus que no pas moltes transferències petites i disperses (ens estalviem el temps d'*start-up*, el $t_s$ del tema 2).
+5. **Solapar les transmissions de dades.** Si n'hi ha d'haver, intentarem fer-les de manera solapada amb el càlcul per mitigar l'*overhead* de comunicació.
+6. **Minimitzar zones molt concurrents (*hot spots*).** Variables molt utilitzades per varis threads alhora (per exemple sumes globals) provoquen llarga espera per sincronització i molta activitat de coherència. Sempre que sigui possible, aplicarem estratègies de reducció (cada thread acumula localment i al final es combinen els resultats).
+
+<IdeaClau>Els sis objectius es resumeixen en tres coses que cal buscar alhora: que cada thread tingui una feina semblant, que treballi sobre dades seves i a prop, i que comparteixi el mínim possible amb els altres. Sovint aquests objectius es contradiuen, i cada estratègia en prioritza uns o altres.</IdeaClau>

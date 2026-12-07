@@ -1,0 +1,322 @@
+---
+titol: "Dependències amb depend"
+numero: 5
+resum: "Comprova que saps llegir les dependències que crea `depend`, triar `in`, `out` o `inout` per a cada tasca, treure una dependència falsa i que només funcionen entre tasques germanes."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Quines poden anar alhora?">
+Les tres tasques les crea el mateix `single`, en aquest ordre.
+`x` és compartida.
+
+```c
+#pragma omp task depend(out: x)   // T1
+x = f();
+
+#pragma omp task depend(in: x)    // T2
+g(x);
+
+#pragma omp task depend(in: x)    // T3
+h(x);
+```
+
+Com s'executen?
+
+<Opcio bona>
+T1 primer; després, T2 i T3 poden anar alhora.
+</Opcio>
+
+<Opcio>
+Una darrere l'altra: T1, T2 i T3.
+
+<Explicacio>
+T3 es crea després de T2, però això no la fa esperar.
+T2 i T3 només **llegeixen** `x`. Hi ha cap problema si llegeixen alhora?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Les tres alhora: són tasques diferents.
+
+<Explicacio>
+T2 i T3 llegeixen `x`. Quin valor hi trobarien si T1 encara no l'ha escrit?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+T2 i T3 primer, i T1 al final.
+
+<Explicacio>
+T1 és qui dona valor a `x`. Té sentit llegir-la abans?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`in` espera les germanes anteriors que **escriuen** la variable (`out` o `inout`). T2 i T3 esperen T1 (RaW).
+
+Però **dos `in` no creen cap dependència**: llegir alhora no fa mal. T2 i T3 poden anar en paral·lel.
+
+<DibuixTdg costFora nodes={[['T1', 'out x', 1, 0], ['T2', 'in x', 0, 1], ['T3', 'in x', 2, 1]]} arestes={['T1>T2', 'T1>T3']} dx={100} dy={90} peu="El TDG que construeix OpenMP: T2 i T3 depenen de T1, però no l'una de l'altra." />
+</Justificacio>
+</Tria>
+
+<Classifica titol="Quin tipus de dependència?">
+Quatre tasques germanes, creades en aquest ordre. L'última torna a escriure `x`:
+
+```c
+#pragma omp task depend(out: x)   // T1
+x = f();
+
+#pragma omp task depend(in: x)    // T2
+g(x);
+
+#pragma omp task depend(in: x)    // T3
+h(x);
+
+#pragma omp task depend(out: x)   // T4
+x = 0;
+```
+
+Classifica cada parella de tasques.
+
+<Grup nom="raw">RaW</Grup>
+<Grup nom="war">WaR</Grup>
+<Grup nom="waw">WaW</Grup>
+<Grup nom="cap">Cap dependència</Grup>
+
+<Peca va="raw">
+T1 i T2
+
+<Explicacio si="war">
+WaR vol dir que s'escriu **després** de llegir.
+Aquí, quina de les dues va primer, la que escriu o la que llegeix?
+</Explicacio>
+
+<Explicacio>
+T1 escriu `x` i, després, T2 la llegeix.
+</Explicacio>
+</Peca>
+
+<Peca va="war">
+T2 i T4
+
+<Explicacio si="raw">
+RaW és llegir el que una altra ha escrit **abans**.
+Aquí, T2 llegeix i T4 escriu **després**.
+</Explicacio>
+
+<Explicacio si="cap">
+T4 escriu `x`. Si ho fes abans que T2 l'hagués llegit, què llegiria T2?
+</Explicacio>
+
+<Explicacio>
+T2 llegeix `x` i, després, T4 l'escriu.
+</Explicacio>
+</Peca>
+
+<Peca va="waw">
+T1 i T4
+
+<Explicacio si="cap">
+Totes dues escriuen `x`. Si T4 escrivís abans que T1, quin valor quedaria al final?
+</Explicacio>
+
+<Explicacio>
+T1 i T4 **escriuen** totes dues `x`.
+</Explicacio>
+</Peca>
+
+<Peca va="cap">
+T2 i T3
+
+<Explicacio>
+T2 i T3 només llegeixen `x`. Llegir alhora pot canviar cap resultat?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **RaW** (T1 → T2): T2 llegeix el que T1 ha escrit. Aquesta passa dades.
+- **WaR** (T2 → T4): T4 no pot escriure fins que T2 ha llegit. Per això `out` espera també les `in` anteriors.
+- **WaW** (T1 → T4): totes dues escriuen; ha de quedar el valor de T4.
+- T2 i T3 només llegeixen: **cap** dependència.
+
+<DibuixTdg costFora nodes={[['T1', 'out x', 1, 0], ['T2', 'in x', 0, 1], ['T3', 'in x', 2, 1], ['T4', 'out x', 1, 2]]} arestes={['T1>T2', 'T1>T3', 'T2>T4', 'T3>T4']} dx={100} dy={90} peu="T4 espera T2 i T3 (WaR). També hauria d'esperar T1 (WaW), però ja ho fa a través d'elles." />
+</Justificacio>
+</Classifica>
+
+<Omple
+	titol="Quina clàusula toca?"
+	llenguatge="c"
+	codi={`#pragma omp task depend(___: a)   // T1
+a = f();
+#pragma omp task depend(___: a)   // T2
+a = a + 1;
+
+#pragma omp task depend(___: a)   // T3
+printf("%d\\n", a);`}
+>
+Completa les dependències de les tres tasques: declara el que fa cadascuna amb `a`.
+Hi ha una peça que no va enlloc.
+
+<Peca va="1">
+`out`
+
+<Explicacio si="2">
+T2 fa `a = a + 1`: no només escriu `a`, també la llegeix.
+</Explicacio>
+
+<Explicacio si="3">
+T3 només llegeix `a`.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`inout`
+
+<Explicacio si="1">
+T1 fa `a = f()`: escriu `a`, però no la llegeix.
+</Explicacio>
+
+<Explicacio si="3">
+T3 només llegeix `a`. Si li poses `inout`, la tractes com si l'escrivís: funciona, però crea dependències que no calen.
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`in`
+
+<Explicacio si="1">
+T1 escriu `a`, però `in` diu que només la llegeix.
+Una tasca que vingués després i també fes `in` no l'esperaria per llegir-la.
+</Explicacio>
+
+<Explicacio si="2">
+T2 també escriu `a`. Amb `in` sol, T3 no l'esperaria.
+</Explicacio>
+</Peca>
+
+<Peca>
+`out`
+
+<Explicacio>
+`out` vol dir que la tasca escriu `a` sense llegir-la.
+A part de T1, n'hi ha cap altra que no la llegeixi?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Per a cada tasca, mira què fa amb la variable:
+
+- T1 només l'**escriu**: `out`.
+- T2 la **llegeix i l'escriu**: `inout`.
+- T3 només la **llegeix**: `in`.
+
+Amb això, OpenMP fa la cadena T1 → T2 → T3, i cada tasca troba `a` amb el valor bo.
+</Justificacio>
+</Omple>
+
+<Tria titol="Una espera que es pot treure">
+Quatre tasques germanes, creades en aquest ordre:
+
+```c
+#pragma omp task depend(out: x)   // T1
+x = f();
+
+#pragma omp task depend(in: x)    // T2
+g(x);
+
+#pragma omp task depend(in: x)    // T3
+h(x);
+
+#pragma omp task depend(out: x)   // T4
+x = 0;
+```
+
+T4 fa `x = 0`, i aquest valor el farà servir una altra tasca, més endavant.
+T4 no necessita el valor anterior de `x`: només reaprofita la variable.
+
+Com pots fer que T4 no hagi d'esperar T2 i T3?
+
+<Opcio bona>
+Fer que T4 escrigui en una altra variable, `y`, amb `depend(out: y)`.
+</Opcio>
+
+<Opcio>
+Canviar el `depend(out: x)` de T4 per `depend(in: x)`.
+
+<Explicacio>
+T4 continua escrivint `x`, però ara no ho declara.
+Si escrivís mentre T2 la llegeix, què llegiria T2?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Treure el `depend` de T4.
+
+<Explicacio>
+Llavors T4 escriuria `x` quan volgués, potser abans que T1 o mentre T2 i T3 la llegeixen.
+La dependència hi és perquè les quatre toquen **la mateixa** variable.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No es pot: si T4 escriu després de T2 i T3, les ha d'esperar sempre.
+
+<Explicacio>
+Pensa d'on surt aquesta dependència. T4 necessita alguna dada de T2 o T3?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La dependència de T4 és **WaR**, i les WaR i WaW són **falses**: no passen dades, només surten de reutilitzar la mateixa variable.
+
+Si T4 escriu en una variable diferent, la dependència desapareix, i T4 pot anar alhora que T2 i T3.
+</Justificacio>
+</Tria>
+
+<Tria titol="Germanes o no?">
+`x` és compartida.
+P i B les crea el mateix `single`; A la crea P.
+
+```c
+#pragma omp task depend(out: x)       // P
+{
+    #pragma omp task depend(out: x)   // A
+    x = f();
+}
+#pragma omp task depend(in: x)        // B
+printf("%d\n", x);
+```
+
+B espera que A hagi escrit `x`?
+
+<Opcio bona>
+No: A no és germana de B, i P pot acabar abans que A.
+</Opcio>
+
+<Opcio>
+Sí: A escriu `x` amb `out` i B la llegeix amb `in`.
+
+<Explicacio>
+Seria així si A i B les hagués creat la mateixa tasca.
+Qui ha creat A, i qui ha creat B?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sí: B espera P, i P espera A.
+
+<Explicacio>
+B espera P, és cert. Però P espera A?
+Mira si P té cap `taskwait` o `taskgroup`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Les dependències de `depend` només funcionen entre tasques **germanes** (creades per la mateixa tasca pare).
+
+B és germana de P, i l'espera. Però A és filla de P, i P no l'espera: P acaba en crear-la. B pot llegir `x` abans que A l'escrigui.
+</Justificacio>
+</Tria>

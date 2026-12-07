@@ -1,0 +1,24 @@
+---
+// Puntes de fletxa per a un dibuix: <Puntes id="x" /> defineix «x» (tinta) i «x-corall».
+// Les línies les fan servir amb marker-end={`url(#${id})`}.
+// També defineix dos ratllats per omplir zones: «x-ratllat» (tinta suau) i «x-ratllat-corall».
+interface Props {
+	id: string;
+}
+const { id } = Astro.props;
+---
+
+<defs>
+	<marker id={id} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+		<path class="f-punta" d="M0,0 L10,5 L0,10 z"></path>
+	</marker>
+	<marker id={`${id}-corall`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+		<path class="f-punta-corall" d="M0,0 L10,5 L0,10 z"></path>
+	</marker>
+	<pattern id={`${id}-ratllat`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+		<line class="f-ratlla" x1="0" y1="0" x2="0" y2="6"></line>
+	</pattern>
+	<pattern id={`${id}-ratllat-corall`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+		<line class="f-ratlla-corall" x1="0" y1="0" x2="0" y2="7"></line>
+	</pattern>
+</defs>

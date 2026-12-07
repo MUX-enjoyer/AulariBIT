@@ -1,0 +1,230 @@
+---
+titol: "Escalabilitat i llei de Gustafson"
+numero: 4
+resum: "Comprova que saps distingir la strong i la weak scalability, llegir-ne les corbes, i per què fer el problema més gran permet aprofitar processadors que Amdahl diria que no serveixen."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Forta o feble?">
+Posa cada situació a la mena d'escalabilitat que mesura.
+
+<Grup nom="strong">Strong scalability</Grup>
+<Grup nom="weak">Weak scalability</Grup>
+
+<Peca va="strong">
+Renderitzes la mateixa imatge amb 1, 2, 4 i 8 nuclis i mires quant baixa el temps.
+
+<Explicacio si="weak">
+La imatge és sempre la mateixa: la mida del problema no canvia quan afegeixes nuclis.
+</Explicacio>
+</Peca>
+
+<Peca va="weak">
+Amb el doble de nuclis, simules el doble de partícules i mires si el temps es manté.
+
+<Explicacio si="strong">
+Aquí el problema creix amb els nuclis. I no busques que el temps baixi, sinó que es mantingui.
+</Explicacio>
+</Peca>
+
+<Peca va="strong">
+Vols que la mateixa feina s'acabi abans.
+
+<Explicacio si="weak">
+«La mateixa feina» vol dir que el problema no creix. Què vols que passi amb el temps?
+</Explicacio>
+</Peca>
+
+<Peca va="weak">
+Vols fer més feina en el mateix temps.
+
+<Explicacio si="strong">
+Si fas més feina, el problema creix. No mires si el temps baixa, sinó si es manté.
+</Explicacio>
+</Peca>
+
+<Peca va="weak">
+Mesures $T_1(N) / T_P(P \cdot N)$ i vols que es quedi a prop d'1.
+
+<Explicacio si="strong">
+Fixa't en el denominador: el problema no és $N$, sinó $P \cdot N$.
+</Explicacio>
+</Peca>
+
+<Peca va="strong">
+Mesures $S_P = T_1 / T_P$ amb $N$ fix i el compares amb l'ideal $S_P = P$.
+
+<Explicacio si="weak">
+$N$ és fix. Quina de les dues escalabilitats manté el problema igual?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+La pregunta clau és: **el problema creix amb $P$?**
+
+- **No**: és **strong scalability**. Vols que el temps baixi, i ho mesures amb el speedup. L'ideal és $S_P = P$.
+- **Sí**: és **weak scalability**. Vols que el temps es mantingui, i ho mesures amb l'eficiència $T_1(N) / T_P(P \cdot N)$. L'ideal és 1.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Una corba que s'aplana">
+Aquesta és la strong scalability d'un programa B:
+
+<DibuixCorba x={[1, 64]} y={[0, 70]} marquesX={[1, 16, 32, 48, 64]} marquesY={[0, 20, 40, 60]} etiquetaX="Processadors" etiquetaY="Speedup" series={[{ nom: 'Ideal S = P', estil: 'ideal', punts: [[1, 1], [64, 64]] }, { nom: 'B', estil: 'clau', punts: [[1, 1], [8, 7.5], [16, 13.9], [24, 19.5], [32, 24.4], [40, 24.4], [48, 24.4], [56, 24.5], [64, 24.5]] }]} ample={400} alcada={250} />
+
+Què et diu a partir de 32 processadors?
+
+<Opcio bona>
+Que afegir-ne més gairebé no fa baixar el temps.
+</Opcio>
+
+<Opcio>
+Que el programa va més lent amb més de 32 processadors.
+
+<Explicacio>
+Si anés més lent, el speedup **baixaria**. Què fa la corba a partir de 32: baixa o es queda plana?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que el programa calcula malament amb més de 32 processadors.
+
+<Explicacio>
+La corba és de speedup: parla del temps, no del resultat.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que el programa no servirà de res si el problema creix.
+
+<Explicacio>
+Aquesta corba és amb el problema **fix**. Què passa si el problema creix, ho diu la weak scalability, i aquí no la tens.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Una corba de speedup plana vol dir que el temps ja no baixa: amb 64 processadors va gairebé igual que amb 32.
+És el que passa quan la part seqüencial i els overheads acaben manant.
+
+Això no diu res de què passaria si fessis el problema més gran: potser B escala bé en weak scalability.
+</Justificacio>
+</Tria>
+
+<Escriu titol="L'eficiència en weak scaling" resposta="0.75">
+Un programa tarda 6 s amb un problema de mida $N$ i 1 processador.
+Amb un problema 4 vegades més gran ($4N$) i 4 processadors, tarda 8 s.
+
+Quant val l'eficiència $E = T_1(N) / T_4(4N)$?
+
+<Explicacio valor="1.33">
+Has dividit al revés. L'ideal és 1, i el programa ha tardat més que l'original: l'eficiència ha de sortir per sota d'1.
+</Explicacio>
+
+<Explicacio valor="3">
+Has calculat un speedup com si el problema fos fix.
+En weak scalability compares el temps original amb el del problema gran.
+</Explicacio>
+
+<Explicacio valor="1">
+Seria 1 si tardés el mateix, 6 s. Ha tardat 8.
+</Explicacio>
+
+<Explicacio>
+Divideix el temps del problema original amb 1 processador pel del problema 4 vegades més gran amb 4 processadors.
+</Explicacio>
+
+<Justificacio>
+$$
+E = \frac{T_1(N)}{T_4(4N)} = \frac{6}{8} = 0{,}75
+$$
+
+Cada processador fa la mateixa feina que l'únic processador de l'original, però tarda una mica més: el temps no s'ha mantingut del tot.
+Com més a prop d'1, millor weak scalability.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="El speedup escalat" resposta="4.5">
+Un programa té 2 s seqüencials i 2 s paral·lelitzables ($\varphi = 0{,}5$).
+Amb el problema fix, Amdahl diu que el speedup no passarà mai de 2.
+
+Ara fas el problema 8 vegades més gran i fas servir 8 processadors.
+La part seqüencial no creix; la paral·lelitzable, sí.
+
+Quin és el speedup escalat $T_1(8N) / T_8(8N)$?
+
+<Explicacio valor="2">
+2 és el sostre d'Amdahl, que és amb el problema **fix**. Aquí el problema creix.
+Calcula els dos temps del problema gran.
+</Explicacio>
+
+<Explicacio valor="1">
+És veritat que $T_8(8N)$ tarda com el programa original. Però el speedup escalat el compara amb el problema gran fet amb **un** processador.
+</Explicacio>
+
+<Explicacio valor="8">
+Seria 8 si tot el programa creixés i es repartís. Els 2 s seqüencials no creixen, però tampoc es reparteixen.
+</Explicacio>
+
+<Explicacio>
+Amb $8N$, la part paral·lelitzable passa a $8 \cdot 2 = 16$ s.
+Calcula $T_1(8N)$ (tot amb un processador) i $T_8(8N)$ (la part paral·lela repartida entre 8).
+</Explicacio>
+
+<Justificacio>
+Amb el problema 8 vegades més gran, la part paral·lelitzable passa a 16 s, i la seqüencial es queda a 2 s:
+
+$$
+T_1(8N) = 2 + 16 = 18 \qquad\qquad T_8(8N) = 2 + \frac{16}{8} = 4 \qquad\qquad \frac{18}{4} = 4{,}5
+$$
+
+Un speedup de 4,5, més del doble del sostre d'Amdahl.
+No és cap contradicció: Amdahl pregunta quant més de pressa fas **la mateixa feina**; Gustafson, quanta **més feina** fas en el mateix temps.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Val la pena tenir 8 nuclis?">
+El mateix programa, amb $\varphi = 0{,}5$.
+Un company et diu: «Amb aquest programa, no val la pena tenir 8 nuclis: el speedup no passarà mai de 2.»
+
+Què li respons?
+
+<Opcio bona>
+Depèn de què vulguis: amb el mateix problema té raó, però amb 8 nuclis pots fer un problema 8 vegades més gran en el mateix temps.
+</Opcio>
+
+<Opcio>
+Té raó: els nuclis de més no serveixen de res per a aquest programa.
+
+<Explicacio>
+Amb el problema fix, té raó.
+Però si el problema creix amb $P$, què passa amb la part paral·lelitzable?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+S'equivoca: la llei de Gustafson demostra que la d'Amdahl és falsa.
+
+<Explicacio>
+Les dues lleis són certes, però responen preguntes diferents.
+Quina hipòtesi canvia Gustafson?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+S'equivoca: amb 8 nuclis, la part seqüencial també es reparteix.
+
+<Explicacio>
+La part seqüencial no es pot repartir, per molts nuclis que hi posis.
+El que canvia Gustafson és una altra cosa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La llei d'Amdahl parteix d'un problema **fix**: aleshores la part seqüencial mana, i el speedup no passa de $1/(1-\varphi) = 2$.
+
+La llei de Gustafson parteix d'un problema que **creix** amb $P$: la part paral·lela creix, la seqüencial no, i pesa cada cop menys.
+Una mala strong scalability no vol dir que el programa no serveixi: potser escala bé fent problemes més grans.
+</Justificacio>
+</Tria>

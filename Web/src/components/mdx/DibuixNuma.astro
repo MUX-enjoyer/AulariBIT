@@ -1,0 +1,141 @@
+---
+// <DibuixNuma nodes={[{ nom: 'N1', estat: 'S' }, { nom: 'N0', home: true, dir: 'S', pb: [0, 1, 0] }, { nom: 'N2' }]}
+//   missatges={[{ de: 0, a: 1, text: 'RdReq' }, { de: 1, a: 0, text: 'dades', tipus: 'dades' }]} />
+// Nodes NUMA en fila, cadascun amb l'estat de la línia a la seva cache. El home node porta l'entrada del directori:
+// l'estat (M/S/U, o «U → S» per dir com canvia) i els bits de presència (un per node, en l'ordre N0, N1, N2…).
+// missatges: fletxes punt a punt entre nodes (índexs de la llista), una a sota de l'altra, en ordre.
+//   tipus: peticio (contínua, per defecte), dades (contínua gruixuda), control (discontínua) o clau (corall).
+// ressalta: índexs dels nodes que canvien d'estat en aquest pas (la cache surt en corall).
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, enumera, nouId } from './dibuix';
+
+type Tipus = 'peticio' | 'dades' | 'control' | 'clau';
+interface Node {
+	nom: string;
+	estat?: string;
+	home?: boolean;
+	dir?: string;
+	pb?: number[];
+}
+interface Missatge {
+	de: number;
+	a: number;
+	text: string;
+	tipus?: Tipus;
+}
+interface Props {
+	nodes: Node[];
+	missatges?: Missatge[];
+	ressalta?: number[];
+	pas?: number | string;
+	accio?: string;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	nu?: boolean;
+}
+const { nodes, missatges = [], ressalta = [], pas, accio, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const id = nouId('nodes');
+// Columna fixa per al pas i l'acció: així els passos d'una seqüència queden alineats
+const XA = pas !== undefined || accio ? Math.max(110, ampladaText(accio ?? '', 13) + 16) : 0;
+const NW = 150;
+const GAP = 70;
+const X0 = XA + 8;
+const xn = (i: number) => X0 + i * (NW + GAP) + NW / 2;
+const amplada = X0 + nodes.length * (NW + GAP) - GAP + 8;
+const YN = 18;
+const HN = 30;
+const YC = YN + HN + 8;
+const HC = 28;
+const YD = YC + HC + 10;
+const teDir = nodes.some((n) => n.dir);
+const YM = YD + (teDir ? 46 : 6);
+const DM = 30;
+const alcada = YM + missatges.length * DM + 8;
+const nomsPb = nodes.map((_, i) => `N${i}`);
+
+const descripcio =
+	alt ??
+	`${accio ? `${accio}. ` : ''}${enumera(nodes.map((n) => `${n.nom}${n.home ? ' (home)' : ''}: cache ${n.estat ?? 'sense la línia'}${n.dir ? `, directori ${n.dir} amb bits de presència ${n.pb?.join('') ?? ''}` : ''}`))}.` +
+		(missatges.length ? ` Missatges: ${missatges.map((m) => `${m.text} de ${nodes[m.de].nom} a ${nodes[m.a].nom}`).join(', ')}.` : '');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${amplada} ${alcada}`} width={amplada} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{pas !== undefined && (
+			<g>
+				<circle class="f-ressalt" cx="22" cy="34" r="15" />
+				<text class="f-text-ressalt" x="22" y="34">{pas}</text>
+			</g>
+		)}
+		{accio && (
+			<text class="f-text f-inici" x="4" y="72" style="font-size: 13px">
+				{accio}
+			</text>
+		)}
+		{
+			nodes.map((n, i) => (
+				<g>
+					{n.home && (
+						<text class="f-etiqueta-forta" x={xn(i)} y={YN - 9} style="font-family: var(--font-text); font-size: 12px">
+							home
+						</text>
+					)}
+					<rect class="f-caixa" x={xn(i) - NW / 2} y={YN} width={NW} height={HN} />
+					<text class="f-etiqueta-forta" x={xn(i)} y={YN + HN / 2} style="font-family: var(--font-text)">
+						Node {n.nom.replace(/^N/, '')}
+					</text>
+					<rect class={ressalta.includes(i) ? 'f-ressalt' : 'f-t0'} x={xn(i) - NW / 2 + 16} y={YC} width={NW - 32} height={HC} />
+					<text class={ressalta.includes(i) ? 'f-text-ressalt' : 'f-text'} x={xn(i)} y={YC + HC / 2} style="font-size: 13px">
+						cache: {n.estat ?? '—'}
+					</text>
+					{n.dir && (
+						<g>
+							{/* L'estat del directori a l'esquerra de la línia de vida del node, i els bits de presència a la dreta */}
+							<text class="f-petit f-final" x={xn(i) - 10 - Math.max(26, ampladaText(n.dir, 13) + 10) - 4} y={YD + 13}>
+								dir
+							</text>
+							<rect class="f-t1" x={xn(i) - 10 - Math.max(26, ampladaText(n.dir, 13) + 10)} y={YD} width={Math.max(26, ampladaText(n.dir, 13) + 10)} height="26" />
+							<text class="f-tt1" x={xn(i) - 10 - Math.max(26, ampladaText(n.dir, 13) + 10) / 2} y={YD + 13} style="font-size: 13px">
+								{n.dir}
+							</text>
+							{(n.pb ?? []).map((b, k) => (
+								<g>
+									<rect class={b ? 'f-t2' : 'f-caixa'} x={xn(i) + 8 + k * 22} y={YD} width="22" height="26" />
+									<text class={b ? 'f-tt2' : 'f-tt0'} x={xn(i) + 19 + k * 22} y={YD + 13}>
+										{b}
+									</text>
+									<text class="f-petit" x={xn(i) + 19 + k * 22} y={YD + 36} style="font-size: 9px">
+										{nomsPb[k]}
+									</text>
+								</g>
+							))}
+						</g>
+					)}
+				</g>
+			))
+		}
+		{
+			missatges.map((m, k) => {
+				const y = YM + k * DM + 14;
+				const dreta = m.a > m.de;
+				const x1 = xn(m.de) + (dreta ? 10 : -10);
+				const x2 = xn(m.a) + (dreta ? -10 : 10);
+				const cls = m.tipus === 'clau' ? 'f-linia-corall' : 'f-linia';
+				const est = m.tipus === 'control' ? 'stroke-dasharray: 4 3' : m.tipus === 'dades' ? 'stroke-width: 2.5' : undefined;
+				return (
+					<g>
+						<line class="f-linia-suau" x1={xn(m.de)} y1={YN + HN} x2={xn(m.de)} y2={y} style="opacity: 0.4" />
+						<line class={cls} x1={x1} y1={y} x2={x2} y2={y} style={est} marker-end={`url(#${m.tipus === 'clau' ? `${id}-corall` : id})`} />
+						<text class={m.tipus === 'clau' ? 'f-etiqueta-forta' : 'f-etiqueta'} x={(x1 + x2) / 2} y={y - 8} style="font-family: var(--font-codi); font-size: 12px">
+							{m.text}
+						</text>
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

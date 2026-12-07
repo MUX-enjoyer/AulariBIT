@@ -1,0 +1,367 @@
+---
+// <PasAPas titol="push i pop" codi={`stack<int> p;\np.push(3);`}> <Pas linia={2} text="…"><DibuixPila … /></Pas> … </PasAPas>
+// Una animació pas a pas, com als vídeos de programació: a l'esquerra el codi amb la línia que
+// s'executa marcada, a la dreta el dibuix de l'estructura en aquell moment, i a sota l'explicació.
+// Cada <Pas> és un moment: el dibuix (qualsevol Dibuix… o <Figura>) i el text que l'explica.
+// El marc i els botons (⏮ ◀ ▶ ⏭, «Reprodueix», punts, teclat) són els comuns de MarcPasAPas.
+// Sense JavaScript (o en imprimir), es veuen tots els passos un sota l'altre.
+// - codi: opcional; sense codi, el dibuix ocupa tota l'amplada.
+// - linia (al <Pas>): número de línia del codi (des de 1), o diverses: "2,4" o "3-5".
+// - surt (al <Pas>): el que escriu el programa en aquell pas. Va al terminal de sota el codi (Terminal.astro), que
+//   només surt si el programa escriu res. Sense terminal, el codi ocupa tota l'alçada (o, apilat, tota l'amplada).
+// Cada cosa té el seu lloc fix: el dibuix a dalt i l'explicació a sota, amb l'alçada del pas que en té més.
+// Si el dibuix d'algun pas no cap al costat del codi (src/lib/pas-a-pas/disposicio.ts), tot va a tota l'amplada: el
+//   dibuix a dalt, l'explicació a sota i, a baix, el codi amb el terminal al costat.
+// Bucles (COMPORTAMENT.voltaBucle): en avançar un pas, si la línia nova és més amunt que l'anterior (o la mateixa) i
+// totes dues són dins d'un while o un for, la franja baixa fins al final del bucle, puja a la capçalera i, si cal,
+// va a la línia nova: es veu que ha passat una volta.
+import { Code } from 'astro:components';
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+import Terminal from '../pas-a-pas/Terminal.astro';
+import { COMPORTAMENT, type Tipus } from '../../lib/pas-a-pas/definicio';
+
+interface Props {
+	titol?: string;
+	codi?: string;
+	llenguatge?: string;
+	peu?: string;
+	/** Segons entre passos quan es reprodueix sol */
+	interval?: number;
+	/** Mida dels dibuixos (1 = la normal) */
+	escala?: number;
+	/** La insígnia; per defecte, «pas-a-pas» amb codi i «mira-ho» sense */
+	tipus?: Tipus;
+}
+const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, escala = COMPORTAMENT.escala, tipus = codi ? 'pas-a-pas' : 'mira-ho' } = Astro.props;
+---
+
+<MarcPasAPas tipus={tipus} titol={titol} peu={peu} interval={interval} data-pas-a-pas style={`--escala: ${escala}`}>
+	{
+		codi && (
+			<Fragment slot="esquerra">
+				<div class="codi" data-codi>
+					<div class="marca-linia" data-marca aria-hidden="true" />
+					<Code code={codi.replace(/^\n+|\s+$/g, '')} lang={llenguatge as any} themes={{ clar: 'github-light', fosc: 'github-dark' }} defaultColor={false} />
+				</div>
+				<Terminal />
+			</Fragment>
+		)
+	}
+	<div class="escena" data-escena>
+		<slot />
+	</div>
+	{
+		!codi && (
+			<div class="terminal-sense-codi" data-sense-codi hidden>
+				<Terminal />
+			</div>
+		)
+	}
+</MarcPasAPas>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+	import { COMPORTAMENT } from '../../lib/pas-a-pas/definicio';
+	import { ajustaTerminal, escriuTerminal } from '../../lib/pas-a-pas/terminal';
+	import { ajustaDisposicio } from '../../lib/pas-a-pas/disposicio';
+
+	document.querySelectorAll<HTMLElement>('[data-pas-a-pas]').forEach((arrel) => {
+		const passos = [...arrel.querySelectorAll<HTMLElement>('[data-escena] > .pas')];
+		if (passos.length < 2) return;
+		const codi = arrel.querySelector<HTMLElement>('[data-codi]');
+		// El dibuix, al costat del codi o, si no hi cap, a tota l'amplada
+		const dibuixos = passos.map((p) => p.querySelector<HTMLElement>('.dibuix-pas')).filter((d): d is HTMLElement => !!d);
+		if (codi) ajustaDisposicio(arrel, dibuixos);
+		const marca = arrel.querySelector<HTMLElement>('[data-marca]');
+		const linies = codi ? [...codi.querySelectorAll<HTMLElement>('.line')] : [];
+
+		// «3», «2,4», «3-5» → [3], [2, 4], [3, 4, 5]
+		const llegeixLinies = (s?: string) =>
+			(s ?? '')
+				.split(',')
+				.filter((t) => t.trim())
+				.flatMap((t) => {
+					const [a, b] = t.split('-').map(Number);
+					return b ? Array.from({ length: b - a + 1 }, (_, k) => a + k) : [a];
+				});
+
+		// El terminal: només si el programa escriu res (sota el codi o, sense codi, sota l'escena). Amb codi i sense
+		// res a escriure, es treu: el codi es queda sol a la columna esquerra (MarcPasAPas).
+		// Només salta de línia si la línia del codi té un endl o un \n.
+		const terminal = arrel.querySelector<HTMLElement>('[data-terminal]');
+		const textLinia = (n: number) => linies[n - 1]?.textContent ?? '';
+		const trossos = passos.map((p) => {
+			const s = p.dataset.surt;
+			if (s === undefined) return '';
+			const salta = llegeixLinies(p.dataset.linia).some((n) => /endl|\\n/.test(textLinia(n)));
+			return s + (salta && !s.endsWith('\n') ? '\n' : '');
+		});
+		const senseCodi = arrel.querySelector<HTMLElement>('[data-sense-codi]');
+		const ambTerminal = !!terminal && trossos.some((t) => t);
+		if (terminal && !ambTerminal && !senseCodi) terminal.remove();
+		if (ambTerminal) {
+			if (senseCodi) senseCodi.hidden = false;
+			arrel.classList.add('amb-terminal');
+		}
+
+		function marcaLinies(nums: number[]) {
+			if (!codi || !marca) return;
+			linies.forEach((l, i) => l.classList.toggle('marcada', nums.includes(i + 1)));
+			const sel = nums.map((n) => linies[n - 1]).filter(Boolean);
+			// Una franja per a cada tros de línies seguides
+			const trams: HTMLElement[][] = [];
+			nums.forEach((n, k) => {
+				if (!linies[n - 1]) return;
+				if (k && nums[k - 1] === n - 1 && trams.length) trams[trams.length - 1].push(linies[n - 1]);
+				else trams.push([linies[n - 1]]);
+			});
+			const base = codi.getBoundingClientRect().top;
+			while (marca.children.length < trams.length) marca.appendChild(document.createElement('div'));
+			[...marca.children].forEach((f, k) => {
+				const el = f as HTMLElement;
+				const t = trams[k];
+				if (!t) return void (el.style.opacity = '0');
+				const dalt = t[0].getBoundingClientRect().top - base;
+				const baix = t[t.length - 1].getBoundingClientRect().bottom - base;
+				el.style.opacity = '1';
+				el.style.transform = `translateY(${dalt - 1}px)`;
+				el.style.height = `${baix - dalt + 2}px`;
+			});
+			if (!sel.length) return;
+			// Que la línia marcada es vegi si el codi té barra de desplaçament
+			const pre = codi.querySelector('pre')!;
+			const l = sel[0];
+			if (l.offsetTop < pre.scrollTop || l.offsetTop > pre.scrollTop + pre.clientHeight - 30) pre.scrollTop = l.offsetTop - 40;
+		}
+
+		// El bucle (while o for) més de dins que conté totes les línies: [capçalera, final], o null.
+		// El final és la línia que tanca la clau; sense clau, la línia de sota de la capçalera.
+		function bucle(nums: number[]): [number, number] | null {
+			const dalt = Math.min(...nums);
+			const baix = Math.max(...nums);
+			for (let k = dalt; k >= 1; k--) {
+				if (!/^\s*(while|for)\b/.test(textLinia(k))) continue;
+				let fi = k + 1;
+				if (/\{/.test(textLinia(k)) || /^\s*\{/.test(textLinia(k + 1))) {
+					let nivell = 0;
+					for (let j = k; j <= linies.length; j++) {
+						const t = textLinia(j);
+						nivell += (t.match(/\{/g) ?? []).length - (t.match(/\}/g) ?? []).length;
+						if (nivell <= 0 && /\}/.test(t)) {
+							fi = j;
+							break;
+						}
+					}
+				}
+				if (fi >= baix) return [k, fi];
+			}
+			return null;
+		}
+
+		// El camí de la franja d'un pas al següent: només la línia nova, o, si comença una volta nova del bucle,
+		// el final del bucle, la capçalera i la línia nova
+		function cami(abans: number[], ara: number[]): number[][] {
+			if (!COMPORTAMENT.voltaBucle || !abans.length || !ara.length || Math.min(...ara) > Math.min(...abans)) return [ara];
+			const b = bucle([...abans, ...ara]);
+			if (!b || Math.min(...ara) < b[0]) return [ara];
+			const [cap, fi] = b;
+			const passes: number[][] = [];
+			if (Math.max(...abans) < fi) passes.push([fi]);
+			if (!(ara.length === 1 && ara[0] === cap)) passes.push([cap]);
+			return [...passes, ara];
+		}
+
+		let anterior = -1;
+		let esperes: number[] = [];
+		const temps = () => parseFloat(getComputedStyle(arrel).getPropertyValue('--pap-temps-canvi-pas')) * 1000 || 350;
+		const control = controlaPasAPas(arrel, {
+			total: passos.length,
+			pinta(actual) {
+				passos.forEach((p, k) => {
+					p.classList.toggle('actual', k === actual);
+					p.setAttribute('aria-hidden', String(k !== actual));
+				});
+				if (ambTerminal) escriuTerminal(terminal!, trossos, actual);
+				esperes.forEach(clearTimeout);
+				esperes = [];
+				const ara = llegeixLinies(passos[actual].dataset.linia);
+				const camins =
+					anterior >= 0 && actual === anterior + 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+						? cami(llegeixLinies(passos[anterior].dataset.linia), ara)
+						: [ara];
+				anterior = actual;
+				camins.forEach((nums, k) => {
+					if (!k) return marcaLinies(nums);
+					esperes.push(
+						window.setTimeout(() => {
+							marcaLinies(nums);
+							if (k === camins.length - 1) esperes = [];
+						}, k * temps()),
+					);
+				});
+			},
+		});
+		// L'alçada del terminal, la de tot el que hi sortirà (es torna a mirar si canvia l'amplada)
+		let amplada = 0;
+		let ampladaMarc = arrel.clientWidth;
+		new ResizeObserver(() => {
+			if (codi && arrel.clientWidth !== ampladaMarc) {
+				ampladaMarc = arrel.clientWidth;
+				ajustaDisposicio(arrel, dibuixos);
+			}
+			if (ambTerminal && terminal!.clientWidth !== amplada) {
+				amplada = terminal!.clientWidth;
+				ajustaTerminal(terminal!, trossos);
+				escriuTerminal(terminal!, trossos, control.actual());
+			}
+			if (!esperes.length) marcaLinies(llegeixLinies(passos[control.actual()].dataset.linia));
+		}).observe(arrel);
+	});
+</script>
+
+<style>
+	/* El codi, amb números de línia i la línia que s'executa marcada */
+	.codi {
+		position: relative;
+		background: var(--fons);
+		border: var(--pap-marc-linia) solid var(--vora);
+		overflow: hidden;
+	}
+	.codi :global(pre) {
+		position: relative;
+		z-index: 1;
+		margin: 0;
+		padding: var(--pap-codi-farciment);
+		max-height: var(--pap-codi-alcada-max);
+		overflow: auto;
+		font-size: var(--pap-codi-mida);
+		line-height: var(--pap-codi-interlineat);
+		counter-reset: linia;
+	}
+	.codi :global(.astro-code),
+	.codi :global(.astro-code span) {
+		background-color: transparent !important;
+	}
+	.codi :global(.line) {
+		counter-increment: linia;
+		transition: opacity 0.25s;
+	}
+	.codi :global(.line::before) {
+		content: counter(linia);
+		display: inline-block;
+		width: 2.2em;
+		margin-right: 0.75em;
+		padding-right: 0.4em;
+		text-align: right;
+		color: var(--tinta-suau);
+		opacity: 0.6;
+		border-right: var(--pap-marc-linia) solid var(--vora);
+	}
+	.codi :global(.line.marcada::before) {
+		color: var(--tinta);
+		opacity: 1;
+		font-weight: 700;
+		border-right-color: var(--corall);
+	}
+	.marca-linia {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.marca-linia > :global(div) {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 1.5em;
+		background: var(--pap-codi-marca);
+		border-left: var(--pap-codi-vora-marca);
+		opacity: 0;
+		transition:
+			transform var(--pap-temps-canvi-pas) ease,
+			height var(--pap-temps-canvi-pas) ease,
+			opacity 0.2s;
+		pointer-events: none;
+	}
+	.terminal-sense-codi {
+		margin-top: var(--pap-marc-separacio);
+	}
+	.terminal-sense-codi[hidden] {
+		display: none;
+	}
+	/* Amb el terminal sota el codi, el de cada pas no surt */
+	:global(.amb-terminal) .escena > :global(.pas > .terminal-pas) {
+		display: none;
+	}
+	/* L'escena: tots els passos al mateix lloc, i només es veu l'actual. Cada pas comparteix les files
+	   (dibuix i explicació): fan l'alçada del pas que en té més, i res no es mou d'un pas a l'altre. */
+	.escena {
+		min-width: 0;
+	}
+	/* Amb columna esquerra, l'escena ocupa les dues files del marc (subgrid): el dibuix a l'altura del codi i
+	   l'explicació a l'altura del terminal */
+	:global(.viu) .escena {
+		display: grid;
+		grid-row: 1 / span 2;
+		grid-template-rows: subgrid;
+	}
+	:global(.viu) .escena > :global(.pas) {
+		grid-column: 1;
+		grid-row: 1 / span 2;
+		display: grid;
+		grid-template-rows: subgrid;
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity var(--pap-temps-canvi-pas) ease,
+			visibility 0s var(--pap-temps-canvi-pas);
+	}
+	:global(.viu) .escena > :global(.pas.actual) {
+		opacity: 1;
+		visibility: visible;
+		transition: opacity var(--pap-temps-canvi-pas) ease;
+	}
+	/* Apilat (MarcPasAPas): l'escena ocupa tot el cos; el dibuix (fila 1) i l'explicació (fila 2) fan tota l'amplada,
+	   i el codi i el terminal van a la fila 3 */
+	:global(.viu > .cos.apilat) .escena,
+	:global(.viu > .cos.apilat) .escena > :global(.pas) {
+		grid-column: 1 / span 2;
+		grid-row: 1 / span 3;
+		grid-template-columns: subgrid;
+	}
+	:global(.viu > .cos.apilat) .escena > :global(.pas > .dibuix-pas) {
+		grid-column: 1 / span 2;
+		grid-row: 1;
+	}
+	:global(.viu > .cos.apilat) .escena > :global(.pas > .explicacio-pas) {
+		grid-column: 1 / span 2;
+		grid-row: 2;
+	}
+	:global(.marc-pas-a-pas:not(.viu)) .escena > :global(.pas + .pas) {
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px dashed var(--vora);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(.viu) .escena > :global(.pas),
+		.marca-linia > :global(div) {
+			transition: none !important;
+		}
+	}
+	@media print {
+		:global(.viu) .escena > :global(.pas) {
+			grid-area: auto;
+			opacity: 1;
+			visibility: visible;
+		}
+		:global(.viu) .escena {
+			display: block;
+		}
+		:global(.viu) .escena > :global(.pas) {
+			display: flex;
+		}
+		:global(.amb-terminal) .escena > :global(.pas > .terminal-pas) {
+			display: flex;
+		}
+	}
+</style>

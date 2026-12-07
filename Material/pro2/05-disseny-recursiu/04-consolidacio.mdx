@@ -1,0 +1,259 @@
+---
+titol: "Consolidació"
+numero: 4
+resum: "Repàs de tot el tema en una sola pàgina: com es justifica una funció recursiva, les dues maneres de fer immersions i com es passa de recursiu a iteratiu. I exercicis en format d'examen."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## El tema en una pàgina
+
+| Capítol | La idea clau |
+|---|---|
+| [Correctesa](/pro2/disseny-recursiu/correctesa-de-programes-recursius) | Casos directes correctes; crides recursives que compleixen la Pre i, per hipòtesi d'inducció, retornen el que toca; una fita que decreix a cada crida. |
+| [Immersió](/pro2/disseny-recursiu/immersio-i-generalitzacio) | Si la funció no es pot fer recursiva tal com està, se'n fa una de més general. Afeblir la Post (calcular per a una part) o reforçar la Pre (portar el que ja s'ha calculat). |
+| [De recursiu a iteratiu](/pro2/disseny-recursiu/de-recursiu-a-iteratiu) | Una recursió final és un bucle: paràmetres → variables, Pre → invariant, crida inicial → inicialitzacions. Si no és final, acumulador o pila. |
+
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" contorn="post" miniatura peu="Una funció recursiva sobre un arbre fa aquest passeig: baixa pels fills i, en tornar (el punt de corall), combina els resultats. Saber quan es fa la feina, abans o després de les crides, és mig disseny." />
+
+### Iteratiu i recursiu, cara a cara
+
+| Bucle | Recursió |
+|---|---|
+| Invariant | Precondició de la immersió (reforçament), postcondició afeblida, o «el resultat no canvia» (acumulador a la Post) |
+| Inicialitzacions estableixen l'invariant | La crida inicial compleix la Pre |
+| El cos manté l'invariant | La crida recursiva compleix la Pre i, per HI, dona el que toca |
+| En sortir, invariant + no $B$ ⇒ Post | Els casos directes compleixen la Post |
+| Fita del bucle | Fita de la recursió |
+
+Les dues justificacions són **inducció**: una sobre el nombre de voltes, l'altra sobre la fita (normalment, la mida de l'entrada).
+
+## Errors habituals de tot el tema
+
+- **Cas directe que no correspon a l'entrada més petita** que permet la Pre (per exemple, `n == 1` quan `n` pot ser 0).
+- **Crides recursives que no compleixen la Pre**, o que no s'acosten al cas directe.
+- **Seguir la pila de crides** per justificar, en lloc de fer servir la hipòtesi d'inducció.
+- **Repetir crides** amb els mateixos paràmetres (`f(n/2) * f(n/2)`): correcte, però molt més lent.
+- **Oblidar la funció original** quan fas una immersió, o fer-ne una crida inicial que no compleix la Pre reforçada.
+- **Assignar en l'ordre equivocat** quan passes una recursió final a un bucle.
+
+## Exercicis d'examen
+
+<Exercici titol="Comptar zeros">
+Dissenya i justifica una funció recursiva que compti els zeros d'un vector. Fes servir una immersió amb un paràmetre `i` tal que la funció compti els zeros de $v[i..n-1]$. Quina és la crida inicial?
+
+<Solucio>
+Afeblim la Post: en lloc de tot el vector, el tros des de `i` fins al final.
+
+```cpp
+// Pre: 0 <= i <= v.size(). Post: retorna quants zeros hi ha a v[i..v.size()-1].
+int zeros(const vector<int>& v, int i) {
+    if (i == int(v.size())) return 0;
+    int z = zeros(v, i + 1);  // HI: zeros de v[i+1..]
+    if (v[i] == 0) ++z;
+    return z;
+}
+```
+
+Crida inicial: `zeros(v, 0)`.
+
+1. **Cas directe.** $i = n$: el tros és buit, 0 zeros. ✓
+2. **Cas recursiu.** $i < n$: `v[i]` és vàlid i $i + 1 \le n$ compleix la Pre. Per HI, `z` és el nombre de zeros de $v[i+1..n-1]$; si $v[i] = 0$, n'hi ha un més a $v[i..n-1]$. ✓
+3. **Fita.** $n - i$, que és $\ge 0$ i decreix. ✓
+</Solucio>
+</Exercici>
+
+<Exercici titol="Avaluar un polinomi (Horner)">
+Un polinomi $c_0 + c_1 x + c_2 x^2 + \dots + c_{n-1} x^{n-1}$ es guarda en un vector de coeficients `c`. El **mètode de Horner** l'avalua sense calcular potències, començant pel coeficient més alt:
+
+$$
+c_0 + x\,(c_1 + x\,(c_2 + \dots + x\,(c_{n-1})\dots))
+$$
+
+Escriu-lo com una immersió per **reforçament de la precondició**, i després passa-la a iterativa.
+
+<Solucio>
+L'acumulador $r$ porta el valor del polinomi format pels coeficients que ja hem tractat (els de les posicions $i$ a $n - 1$), com si comencés a $x^0$:
+
+```cpp
+// Pre: 0 <= i <= c.size(), r = c[i]*x^0 + c[i+1]*x^1 + ... + c[n-1]*x^(n-1-i).
+// Post: retorna el valor del polinomi c en x.
+long long horner(const vector<int>& c, long long x, int i, long long r) {
+    if (i == 0) return r;
+    return horner(c, x, i - 1, r * x + c[i - 1]);
+}
+
+long long polinomi(const vector<int>& c, long long x) {
+    return horner(c, x, c.size(), 0);
+}
+```
+
+- **Crida inicial**: $i = n$ i $r = 0$ (no s'ha tractat cap coeficient; la suma buida és 0).
+- **Cas directe**: $i = 0$, s'han tractat tots, i per la Pre $r = c_0 + c_1 x + \dots$, el polinomi sencer.
+- **Cas recursiu**: multiplicar $r$ per $x$ «puja» tots els exponents un grau, i sumar $c_{i-1}$ hi afegeix el terme de grau 0. La crida compleix la Pre.
+- **Fita**: $i$.
+
+**Iterativa**, amb la recepta:
+
+```cpp
+long long polinomi_iter(const vector<int>& c, long long x) {
+    int i = c.size();
+    long long r = 0;
+    // Inv: 0 <= i <= c.size(), r = c[i]*x^0 + ... + c[n-1]*x^(n-1-i)
+    while (i != 0) {
+        r = r * x + c[i - 1];
+        i = i - 1;
+    }
+    return r;
+}
+```
+
+Amb $c = [1, 2, 3]$ i $x = 2$: $r$ passa per 0, 3, $3 \cdot 2 + 2 = 8$, $8 \cdot 2 + 1 = 17$. I $1 + 2 \cdot 2 + 3 \cdot 4 = 17$. ✓ (Compte: `r = r * x + c[i - 1]` ha d'anar abans de decrementar `i`.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="A quina profunditat és?">
+Dissenya una funció que retorni la profunditat del primer node (en preordre) d'un arbre binari que té el valor $x$, o $-1$ si no n'hi ha cap. L'arrel és a la profunditat 1. Amb l'arbre $(5\ (3\ 1\ 4)\ (8\ .\ 9))$: el 5 → 1, el 4 → 3, el 7 → $-1$.
+
+<Solucio>
+Cal saber a quina profunditat és cada subarbre: un paràmetre nou `p`.
+
+```cpp
+// Pre: p >= 1 és la profunditat de l'arrel de a.
+// Post: retorna la profunditat del primer node (en preordre) amb valor x, o -1 si no n'hi ha.
+int profunditat(const BinTree<int>& a, int x, int p) {
+    if (a.empty()) return -1;
+    if (a.value() == x) return p;
+    int e = profunditat(a.left(), x, p + 1);
+    if (e != -1) return e;
+    return profunditat(a.right(), x, p + 1);
+}
+```
+
+Crida inicial: `profunditat(a, x, 1)`.
+
+1. **Casos directes.** Arbre buit: no hi és, $-1$. L'arrel val $x$: és el primer en preordre, a profunditat $p$. ✓
+2. **Cas recursiu.** Els fills són a profunditat $p + 1$ i compleixen la Pre. Per HI, `e` és la profunditat del primer $x$ de l'esquerre (o $-1$). Si n'hi ha, és el primer en preordre de tot l'arbre (l'esquerre va abans que el dret). Si no, la resposta és la del dret. ✓
+3. **Fita.** La mida de l'arbre. ✓
+
+Fixa't que **no** es crida el fill dret si ja s'ha trobat a l'esquerre: és una cerca.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Dicotòmica recursiva">
+Escriu una versió **recursiva** de la cerca de la primera posició $i$ amb $v[i] \ge x$ en un vector ordenat (la de l'[exercici d'esquemes](/pro2/disseny-iteratiu/esquemes-de-recorregut-i-de-cerca)), amb la Pre que correspon a l'invariant de la versió iterativa. Justifica-la.
+
+<Solucio>
+```cpp
+// Pre: v ordenat, 0 <= esq <= dre <= v.size(), v[0..esq-1] < x, v[dre..] >= x.
+// Post: retorna la primera posició i amb v[i] >= x, o v.size().
+int primer_no_menor(const vector<int>& v, int x, int esq, int dre) {
+    if (esq == dre) return esq;
+    int mig = (esq + dre) / 2;
+    if (v[mig] < x) return primer_no_menor(v, x, mig + 1, dre);
+    return primer_no_menor(v, x, esq, mig);
+}
+```
+
+Crida inicial: `primer_no_menor(v, x, 0, v.size())` (els dos trossos coneguts són buits).
+
+1. **Cas directe.** `esq == dre`: tot el que hi ha abans és $< x$ i tot el que hi ha a partir d'allà és $\ge x$; la resposta és `esq`. ✓
+2. **Cas recursiu.** $esq < dre$, i $esq \le mig < dre$: `v[mig]` és vàlid. Si $v[mig] < x$, per l'ordre tot $v[0..mig]$ és $< x$: la crida amb `mig + 1` compleix la Pre. Si no, tot $v[mig..]$ és $\ge x$: la crida amb `dre = mig` també. Per HI retornen la resposta. ✓
+3. **Fita.** $dre - esq$, que decreix a totes dues crides. ✓
+
+És recursiva final, i aplicant la recepta surt exactament la versió iterativa.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba els errors">
+Aquesta funció hauria de dir si un vector està ordenat. Té dos errors. Troba'ls amb la justificació.
+
+```cpp
+// Pre: 0 <= i < v.size(). Post: retorna si v[i..] està ordenat.
+bool ordenat(const vector<int>& v, int i) {
+    if (i == int(v.size())) return true;
+    return v[i] <= v[i + 1] and ordenat(v, i + 1);
+}
+// crida inicial: ordenat(v, 0)
+```
+
+<Solucio>
+1. **El cas directe arriba massa tard.** La Pre diu $i < n$, però el cas directe és $i = n$. Quan $i = n - 1$, el cas recursiu fa `v[i + 1]`, que és `v[n]`: **fora del vector**. El cas directe hauria de ser $i \ge n - 1$ (un tros d'un element o buit està ordenat).
+2. **La crida inicial no compleix la Pre amb un vector buit**: `ordenat(v, 0)` amb $n = 0$ no compleix $0 < 0$.
+
+Arreglada (amb la Pre $0 \le i \le n$ per admetre el vector buit):
+
+```cpp
+// Pre: 0 <= i <= v.size(). Post: retorna si v[i..] està ordenat.
+bool ordenat(const vector<int>& v, int i) {
+    if (i >= int(v.size()) - 1) return true;
+    return v[i] <= v[i + 1] and ordenat(v, i + 1);
+}
+```
+
+Ara, al cas recursiu, $i < n - 1$ i tant `v[i]` com `v[i + 1]` són vàlids. Fita: $n - i$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Què escriu?">
+Què escriu `misteri(123)`? Escriu-ne l'especificació i justifica-la.
+
+```cpp
+void misteri(int n) {
+    if (n > 0) {
+        cout << n % 10;
+        misteri(n / 10);
+        cout << n % 10;
+    }
+}
+```
+
+<Solucio>
+Escriu `321123`. Cada crida escriu la seva última xifra **abans** de la crida recursiva i la torna a escriure **després**. Les primeres surten en ordre invers (3, 2, 1) i les segones, en tornar, en l'ordre normal (1, 2, 3).
+
+Especificació: `// Pre: n >= 0. Post: ha escrit les xifres de n al revés i, a continuació, les xifres de n en ordre (res si n = 0).`
+
+1. **Cas directe.** $n = 0$: no escriu res. ✓
+2. **Cas recursiu.** $n > 0$: $n/10 \ge 0$ compleix la Pre. Les xifres de $n$ al revés són la seva última, $n \bmod 10$, seguida de les de $n/10$ al revés. Per HI, la crida escriu les de $n/10$ al revés i després en ordre. Ho envolten l'última xifra al principi i al final, i surt exactament la Post. ✓
+3. **Fita.** $n$. Amb $n > 0$, $n/10 < n$. ✓
+</Solucio>
+</Exercici>
+
+<Exercici titol="Zeros, en un bucle">
+Fes recursiva final la funció `zeros` de l'exercici «Comptar zeros» amb un acumulador i passa-la a iterativa.
+
+<Solucio>
+Ara l'acumulador `z` porta els zeros de la part ja tractada, `v[0..i-1]`. Per això el recorregut va d'esquerra a dreta i la crida inicial és amb $i = 0$ i $z = 0$.
+
+```cpp
+// Pre: 0 <= i <= v.size(), z = nombre de zeros de v[0..i-1].
+// Post: retorna el nombre de zeros de v.
+int zeros_acum(const vector<int>& v, int i, int z) {
+    if (i == int(v.size())) return z;
+    if (v[i] == 0) return zeros_acum(v, i + 1, z + 1);
+    return zeros_acum(v, i + 1, z);
+}
+// crida inicial: zeros_acum(v, 0, 0)
+```
+
+1. **Cas directe.** $i = n$: per la Pre, $z$ és el nombre de zeros de tot el vector. ✓
+2. **Cas recursiu.** $i < n$: `v[i]` és vàlid. Les dues crides compleixen la Pre: si $v[i] = 0$, $z + 1$ és el nombre de zeros de $v[0..i]$; si no, $z$ ho continua sent. Per HI retornen el resultat. ✓
+3. **Fita.** $n - i$. ✓
+
+Aplicant la recepta (paràmetres → variables, Pre → invariant):
+
+```cpp
+// Pre: cert. Post: retorna el nombre de zeros de v.
+int zeros_iter(const vector<int>& v) {
+    int i = 0, z = 0;
+    // Inv: 0 <= i <= v.size(), z = nombre de zeros de v[0..i-1]
+    while (i != int(v.size())) {
+        if (v[i] == 0) ++z;
+        ++i;
+    }
+    return z;
+}
+```
+</Solucio>
+</Exercici>

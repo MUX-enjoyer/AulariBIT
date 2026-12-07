@@ -1,0 +1,298 @@
+---
+titol: "Consolidació"
+numero: 6
+resum: "Repàs de tot el tema en una sola pàgina: les idees clau de cada capítol, com encaixen entre elles i els errors més habituals. I exercicis en format d'examen que ho barregen tot."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## El tema en una pàgina
+
+Tot el tema gira al voltant d'una idea: **separar el què del com**.
+
+| Capítol | La idea clau |
+|---|---|
+| [Disseny modular](/pro2/especificacio-i-programacio-orientada-a-objectes/disseny-modular) | Un programa gran es parteix en mòduls independents i coherents. Cada mòdul té una interfície (què fa) i una implementació (com ho fa). |
+| [Tipus abstractes de dades](/pro2/especificacio-i-programacio-orientada-a-objectes/tipus-abstractes-de-dades) | Un tipus es defineix per les seves operacions (creadores, modificadores i consultores), no per com es guarda. Pot tenir moltes representacions. |
+| [Especificació pre/post](/pro2/especificacio-i-programacio-orientada-a-objectes/especificacio-pre-post) | Cada operació té un contracte: qui crida garanteix la Pre, l'operació garanteix la Post. La Post diu què, no com. |
+| [Classes i objectes a C++](/pro2/especificacio-i-programacio-orientada-a-objectes/classes-i-objectes-a-c) | Un TAD es programa com una classe: atributs privats, mètodes públics, paràmetre implícit, constructores, consultores `const` i mètodes `static`. |
+| [Implementació de classes](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes) | `.hh` amb la declaració, `.cc` amb el codi. L'invariant de la representació l'estableixen les constructores, el mantenen les modificadores i el poden suposar tots els mètodes. |
+
+I així encaixen les peces:
+
+<Figura miniatura peu="Del problema al programa. L'especificació és la frontera: tot el que és a sobre ho veu qui fa servir el TAD; tot el que és a sota, només qui l'implementa.">
+	<svg viewBox="0 0 340 250" width="340" role="img" aria-label="Esquema en capes. A dalt, el problema es divideix en mòduls. Cada mòdul de dades és un TAD. El TAD té una especificació, amb operacions creadores, modificadores i consultores i el seu contracte Pre/Post: és el fitxer .hh, part pública. Sota la línia de l'especificació hi ha la implementació: la representació (atributs privats), l'invariant de la representació i el codi dels mètodes, al fitxer .cc.">
+		<defs>
+			<marker id="c1-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="95" y="5" width="150" height="30" />
+		<text class="f-text" x="170" y="20" style="font-size: 13px">problema</text>
+		<line class="f-linia" x1="170" y1="35" x2="170" y2="53" marker-end="url(#c1-punta)" />
+		<text class="f-etiqueta f-inici" x="178" y="45" style="font-size: 11px">disseny modular</text>
+		<rect class="f-caixa" x="95" y="55" width="150" height="30" />
+		<text class="f-text" x="170" y="70" style="font-size: 13px">mòduls (TAD)</text>
+		<line class="f-linia" x1="170" y1="85" x2="170" y2="103" marker-end="url(#c1-punta)" />
+		<rect class="f-ressalt" x="20" y="105" width="300" height="50" />
+		<text class="f-text-ressalt" x="170" y="121" style="font-size: 13px">especificació · .hh public</text>
+		<text class="f-text-ressalt" x="170" y="141" style="font-size: 12px; font-weight: 400">operacions + Pre/Post</text>
+		<line class="f-linia-suau" x1="0" y1="168" x2="340" y2="168" />
+		<text class="f-etiqueta f-inici" x="2" y="178" style="font-size: 11px">amagat</text>
+		<rect class="f-caixa" x="20" y="185" width="140" height="58" />
+		<text class="f-text" x="90" y="203" style="font-size: 12px">representació</text>
+		<text class="f-text" x="90" y="225" style="font-size: 12px">+ invariant</text>
+		<rect class="f-caixa" x="180" y="185" width="140" height="58" />
+		<text class="f-text" x="250" y="203" style="font-size: 12px">codi dels</text>
+		<text class="f-text" x="250" y="225" style="font-size: 12px">mètodes · .cc</text>
+	</svg>
+</Figura>
+
+## Errors habituals de tot el tema
+
+- **Dependre de la representació** des de fora d'una classe (o deixar-la pública). Si un altre mòdul en depèn, ja no la pots canviar.
+- **Postcondicions ambigües**: «retorna la posició del màxim» quan n'hi pot haver diversos.
+- **Comprovar la Pre a dins** i fer una cosa que la Post no diu.
+- **Oblidar el `const`** a les consultores (o posar-lo a la capçalera i no al `.cc`).
+- **`Fraccio f();`** amb parèntesis: declara una funció, no un objecte.
+- **Modificadores que trenquen l'invariant**: el programa compila, però els altres mètodes, que el suposen, donen resultats incorrectes.
+- **Oblidar `Classe::`** al `.cc`, incloure un `.cc`, o un `.hh` sense guarda.
+
+## Exercicis d'examen
+
+<Exercici titol="Un cronòmetre (especificació i ús)">
+Tens la classe `Cronometre`, que guarda un temps en minuts, segons i centèsimes:
+
+```cpp
+class Cronometre {
+public:
+    // Pre: 0 <= m, 0 <= s < 60, 0 <= c < 100. Post: el temps m:s.c.
+    Cronometre(int m, int s, int c);
+    // Pre: cert. Post: retorna el temps total en centèsimes.
+    int centesimes() const;
+    // Pre: cert. Post: retorna si el p.i. és un temps més curt que t.
+    bool mes_rapid_que(const Cronometre& t) const;
+};
+```
+
+1. Escriu la Pre i la Post d'una funció **de fora de la classe** `int millor(const vector<Cronometre>& v)` que retorni la posició del temps més ràpid d'un vector. Si n'hi ha diversos d'iguals, ha de retornar el primer.
+2. Implementa-la.
+3. Hauria pogut accedir als atributs del cronòmetre? Per què?
+
+<Solucio>
+1. Especificació:
+
+```cpp
+// Pre: v no és buit.
+// Post: retorna la posició i més petita tal que cap element de v és més ràpid que v[i].
+int millor(const vector<Cronometre>& v);
+```
+
+2. Implementació:
+
+```cpp
+int millor(const vector<Cronometre>& v) {
+    int pos = 0;
+    for (int i = 1; i < int(v.size()); ++i) {
+        if (v[i].mes_rapid_que(v[pos])) pos = i;
+    }
+    return pos;
+}
+```
+
+Fem servir `mes_rapid_que` (estrictament més ràpid): en cas d'empat no canviem `pos`, així que ens quedem el primer.
+
+3. **No**: és una funció de fora de la classe i els atributs són privats. I està bé que sigui així: `millor` funcionarà encara que el `Cronometre` canviï de representació (per exemple, si passa a guardar només centèsimes).
+</Solucio>
+</Exercici>
+
+<Exercici titol="Estadística de notes (implementació i invariant)">
+Implementa la classe `Estadistica`, que va rebent notes de 0 a 10 i ha de respondre en temps constant (sense recórrer res):
+
+```cpp
+class Estadistica {
+public:
+    Estadistica();               // Post: sense cap nota.
+    void afegeix(double nota);   // Pre: 0 <= nota <= 10. Post: s'ha afegit la nota.
+    int quantitat() const;       // Post: quantes notes s'han afegit.
+    double mitjana() const;      // Pre: quantitat() > 0. Post: la mitjana.
+    double maxima() const;       // Pre: quantitat() > 0. Post: la nota més alta.
+    int aprovats() const;        // Post: quantes notes són >= 5.
+};
+```
+
+Tria la representació, escriu-ne l'invariant i implementa tots els mètodes.
+
+<Solucio>
+Si les consultores han de respondre en temps constant ($\Theta(1)$), no podem guardar les notes i recórrer-les: guardem directament el que demanen. **Representació**:
+
+```cpp
+private:
+    int _n;          // quantes notes
+    double _suma;    // suma de les notes
+    double _max;     // la nota més alta (no té sentit si _n = 0)
+    int _aprovats;   // quantes notes >= 5
+    // Invariant: _n >= 0; 0 <= _aprovats <= _n; si _n = 0, _suma = 0;
+    //            si _n > 0, _max és el màxim i _suma la suma de les _n notes afegides.
+```
+
+**Implementació**:
+
+```cpp
+Estadistica::Estadistica() {
+    _n = 0;
+    _suma = 0;
+    _max = 0;
+    _aprovats = 0;
+}
+
+void Estadistica::afegeix(double nota) {
+    if (_n == 0 or nota > _max) _max = nota;
+    ++_n;
+    _suma += nota;
+    if (nota >= 5) ++_aprovats;
+}
+
+int Estadistica::quantitat() const { return _n; }
+double Estadistica::mitjana() const { return _suma / _n; }
+double Estadistica::maxima() const { return _max; }
+int Estadistica::aprovats() const { return _aprovats; }
+```
+
+El detall important és `afegeix`: la **primera** nota sempre és la màxima, sigui quina sigui. Per això comprovem `_n == 0` abans d'incrementar `_n`. Si inicialitzéssim `_max = 0` i comparéssim sempre, també funcionaria aquí (les notes són $\ge 0$), però només per casualitat de la Pre: amb temperatures negatives, fallaria.
+
+`mitjana()` i `maxima()` no comproven que hi hagi notes: ho garanteix la Pre.
+
+Amb les notes 4.5, 7, 3, 9.5 i 6: quantitat 5, aprovats 3, mitjana 6, màxima 9.5.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba els errors">
+Aquest codi, repartit en dos fitxers, té cinc errors (de compilació o de disseny), sense comptar els `#include` de biblioteques que falten. Troba'ls tots.
+
+```cpp
+// Punt.hh
+class Punt {
+public:
+    Punt(double x, double y);
+    double x();
+    double y();
+    void trasllada(double dx, double dy);
+    double _x, _y;
+}
+```
+
+```cpp
+// main.cc
+#include "Punt.hh"
+#include "Punt.cc"
+
+// Pre: cert. Post: retorna la distància de p a l'origen.
+double distancia(const Punt& p) {
+    return sqrt(p._x * p._x + p.y() * p.y());
+}
+```
+
+<Solucio>
+1. **Falta el `;`** després de la `}` de la classe.
+2. **Falta la guarda d'inclusió** (`#ifndef PUNT_HH` …) a `Punt.hh`.
+3. **`x()` i `y()` no són `const`.** A `distancia`, `p` és una referència constant, i `p.y()` no compila.
+4. **Els atributs són públics.** `_x` i `_y` haurien d'anar a la part `private`. Ara `distancia` fa `p._x`, i això lliga el `main` a la representació (de disseny, no de compilació).
+5. **`#include "Punt.cc"`**: no s'inclouen els `.cc`, s'enllacen. (També falta `#include <cmath>` per a `sqrt`.)
+
+Versió corregida de la capçalera:
+
+```cpp
+#ifndef PUNT_HH
+#define PUNT_HH
+
+class Punt {
+public:
+    Punt(double x, double y);
+    double x() const;
+    double y() const;
+    void trasllada(double dx, double dy);
+
+private:
+    double _x, _y;
+};
+
+#endif
+```
+</Solucio>
+</Exercici>
+
+<Exercici titol="Un conjunt petit (representació i cost)">
+Vols un TAD `Conjunt` d'enters entre 0 i 999, amb les operacions: afegir un element, treure'n un, saber si un element hi és i saber quants elements té. Tens dues representacions:
+
+- **A**: un `vector<bool>` de 1000 posicions, on `v[x]` diu si `x` hi és, i un enter amb la mida.
+- **B**: un `vector<int>` amb els elements, **ordenat** i sense repetits.
+
+Per a cada representació: escriu-ne l'invariant i digues el cost de cada operació.
+
+(Per ara n'hi ha prou amb la intuïció: $\Theta(1)$ vol dir temps constant, que no depèn de quants elements hi ha; $\Theta(n)$, proporcional al nombre d'elements $n$; $\Theta(\log n)$, com una cerca dicotòmica. Ho veuràs amb detall a [Cost d'algorismes](/pro2/eficiencia/cost-d-algorismes).) Quina triaries si el programa fa molts milions de consultes de pertinença?
+
+<Solucio>
+**A.** Invariant: `v.size() = 1000` i `_mida` és el nombre de posicions de `v` que valen `true`.
+
+- Afegir $x$: si `v[x]` és fals, el posem a cert i incrementem `_mida`. $\Theta(1)$.
+- Treure $x$: el simètric. $\Theta(1)$.
+- Hi és $x$?: `return v[x];` $\Theta(1)$.
+- Mida: `return _mida;` $\Theta(1)$.
+
+**B.** Invariant: `v` està ordenat de manera estrictament creixent i tots els elements són entre 0 i 999.
+
+- Hi és $x$?: cerca dicotòmica, $\Theta(\log n)$.
+- Afegir $x$: cal trobar-hi el lloc i desplaçar tots els elements posteriors una posició: $\Theta(n)$.
+- Treure $x$: el mateix, $\Theta(n)$.
+- Mida: `v.size()`, $\Theta(1)$.
+
+Amb molts milions de consultes, la **A**: tot és $\Theta(1)$. Ocupa sempre 1000 booleans, però és molt poc. La B seria millor si el rang de valors fos enorme (per exemple, tots els `int`) i el conjunt petit: un `vector<bool>` de quatre mil milions de posicions no és raonable.
+
+Fixa't que l'invariant de la B és el que permet la cerca dicotòmica, i que les modificadores (afegir i treure) són les que l'han de mantenir.
+</Solucio>
+</Exercici>
+
+<Exercici titol="La biblioteca (disseny i ampliació)">
+Un programa de préstecs d'una biblioteca té els mòduls `Llibre` (títol, autor, disponible o no), `Soci` (nom, llibres que té en préstec) i `Biblioteca` (tots els llibres i socis, i les operacions de prestar i retornar). El programa principal llegeix ordres i crida `Biblioteca`.
+
+1. Dibuixa el diagrama modular.
+2. Més endavant et demanen una operació per saber **quants llibres d'un autor** hi ha a la biblioteca. Les operacions públiques de `Biblioteca` ja permeten recórrer tots els llibres. L'afegiries dins de `Biblioteca` (solució 1) o fora (solució 2)? Raona-ho.
+3. Ara et demanen que `Biblioteca` respongui la mateixa pregunta en temps constant, perquè es fa moltíssimes vegades. Canvia la resposta?
+
+<Solucio>
+1. Fletxes: main → Biblioteca; Biblioteca → Llibre; Biblioteca → Soci; Soci → Llibre (si el soci guarda els llibres que té). El main potser també fa servir Llibre i Soci directament, si n'ha de llegir o escriure. No hi ha cicles.
+
+2. **Fora** (solució 2). Es pot fer bé recorrent els llibres amb les operacions públiques, no cal tocar `Biblioteca` (que ja està provada) i continuarà funcionant encara que `Biblioteca` canviï de representació. Es posaria en un mòdul nou, per exemple `ConsultesBiblioteca`, que fa servir `Biblioteca` i `Llibre`.
+
+3. **Sí**: per respondre en $\Theta(1)$ cal guardar la informació ja calculada (per exemple, un comptador per autor) i mantenir-la al dia cada vegada que s'afegeix o es treu un llibre. Això només es pot fer **dins** de la classe (solució 1): cal canviar-ne la representació, l'invariant i les modificadores. És el cas típic en què l'eficiència obliga a ampliar la classe.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Especifica la intersecció">
+A la classe `Interval` del [capítol d'implementació](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes) (un interval tancat $[a, b]$ amb l'invariant $a \le b$) volem afegir un mètode que retorni la intersecció del paràmetre implícit amb un altre interval.
+
+1. Escriu-ne la capçalera, la Pre i la Post. Pensa bé què passa si els dos intervals no es toquen.
+2. Implementa'l.
+
+<Solucio>
+Si no es toquen, la intersecció és buida, i un `Interval` no pot ser buit (l'invariant diu $a \le b$). Per tant, o ho prohibim a la Pre, o canviem el TAD. El més senzill és la Pre:
+
+```cpp
+// Pre: el paràmetre implícit i l'interval i es solapen.
+// Post: retorna l'interval format pels enters que són alhora al p.i. i a l'interval i.
+Interval interseccio(const Interval& i) const;
+```
+
+```cpp
+Interval Interval::interseccio(const Interval& i) const {
+    int a = _a > i._a ? _a : i._a;  // el més gran dels inicis
+    int b = _b < i._b ? _b : i._b;  // el més petit dels finals
+    return Interval(a, b);
+}
+```
+
+Gràcies a la Pre, $a \le b$, i el resultat compleix l'invariant. Sense la Pre, amb $[1, 3]$ i $[5, 8]$ sortiria $a = 5$, $b = 3$, i la constructora l'interpretaria com $[3, 5]$: un resultat completament fals, sense cap avís. És un bon exemple de per què la Pre forma part del contracte.
+</Solucio>
+</Exercici>

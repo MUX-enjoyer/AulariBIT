@@ -1,0 +1,226 @@
+---
+// Mostra de la plantilla dels pas a pas (src/lib/pas-a-pas/definicio.ts), feta amb els components de debò:
+// el marc amb els espais lliures marcats, la barra (molts passos), el <PasAPas> amb codi i sense, i la definició
+// en taules (surten de la mateixa definició, així que sempre diuen el que hi ha).
+// Només en local (npm run dev, o el Worker compilat amb --var PREVIA_OBERTA:1) o amb compte d'editor; si no, 404.
+import { env } from 'cloudflare:workers';
+import Base from '../layouts/Base.astro';
+import TitolPagina from '../components/TitolPagina.astro';
+import MarcPasAPas from '../components/pas-a-pas/MarcPasAPas.astro';
+import PasAPas from '../components/mdx/PasAPas.astro';
+import Pas from '../components/mdx/Pas.astro';
+import DibuixPila from '../components/mdx/DibuixPila.astro';
+import { ASPECTE, BOTONS, COMPORTAMENT, ESPAIS, TEXTOS, TIPUS, type Tipus } from '../lib/pas-a-pas/definicio';
+import { esEditor, noTrobat, usuariActual } from '../lib/servidor';
+
+export const prerender = false;
+
+// Oberta en local: amb npm run dev, o al Worker compilat amb --var PREVIA_OBERTA:1
+const local = import.meta.env.DEV || Boolean((env as { PREVIA_OBERTA?: string }).PREVIA_OBERTA);
+if (!local) {
+	const usuari = await usuariActual(Astro.cookies);
+	if (!usuari || !esEditor(usuari.correu)) return noTrobat(Astro.url);
+}
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+const guions = (s: string) => s.replace(/[A-Z]/g, (l) => '-' + l.toLowerCase());
+const files = Object.entries(ASPECTE).flatMap(([grup, valors]) =>
+	Object.entries(valors).map(([clau, v]) => ({ grup, clau, variable: `--pap-${guions(grup)}-${guions(clau)}`, valor: v as string })),
+);
+---
+
+<Base titol="Plantilla del pas a pas" descripcio="Mostra de la plantilla comuna dels pas a pas.">
+	<div class="contenidor previa">
+		<TitolPagina icona="llapis">Plantilla del pas a pas</TitolPagina>
+		<p class="entrada">
+			Tot el que veus surt de <code>src/lib/pas-a-pas/definicio.ts</code>. Canvia-ho allà i canvia a tots els pas a pas
+			de la web. Els requadres de ratlles són els espais lliures: cada mena de pas a pas hi posa el seu.
+		</p>
+
+		<h2>0. Les tres menes</h2>
+		<p>Cada mena té la seva insígnia a la capçalera. El nom del tercer, provisional.</p>
+		{
+			(Object.keys(TIPUS) as Tipus[]).map((t) => (
+				<MarcPasAPas tipus={t} titol={TIPUS[t].que} data-mostra data-passos="4">
+					{t !== 'mira-ho' && (
+						<div slot="esquerra" class="lliure">
+							<strong>esquerra</strong>
+							<span>{t === 'prova-ho' ? 'Codi que pots editar' : 'Codi fix, amb la línia marcada'}</span>
+						</div>
+					)}
+					<div class="lliure"><strong>escena</strong><em data-pas-mostra /></div>
+				</MarcPasAPas>
+			))
+		}
+
+		<h2>1. El marc, amb els espais lliures</h2>
+		<MarcPasAPas titol="Títol del pas a pas" peu="El peu (opcional), sota els botons." data-mostra data-passos="5">
+			<div slot="capcal" class="lliure petit"><strong>capcal</strong></div>
+			<div slot="esquerra" class="lliure alt"><strong>esquerra</strong><span>{ESPAIS.esquerra}</span></div>
+			<div class="lliure alt"><strong>escena</strong><span>{ESPAIS.escena}</span><em data-pas-mostra></em></div>
+			<button slot="botons" type="button" class="lliure-boto">botons</button>
+		</MarcPasAPas>
+
+		<h2>2. Sense columna esquerra i amb molts passos</h2>
+		<p>Sense <code>esquerra</code>, l'escena ocupa tota l'amplada. L'avanç porta un punt per pas i el comptador al costat; amb més de {COMPORTAMENT.maxPunts} passos, una barra (s'hi pot clicar).</p>
+		<MarcPasAPas tipus="mira-ho" titol="Un algorisme de 40 passos" data-mostra data-passos="40">
+			<div class="lliure alt"><strong>escena</strong><span>{ESPAIS.escena}</span><em data-pas-mostra></em></div>
+		</MarcPasAPas>
+
+		<h2>3. El &lt;PasAPas&gt; dels apunts, amb codi i terminal</h2>
+		<PasAPas
+			titol="`push` i `pop`"
+			codi={`stack<int> p;
+p.push(3);
+p.push(5);
+cout << p.top() << endl;
+p.pop();`}
+		>
+			<Pas linia="1" text="Una pila nova és buida.">
+				<DibuixPila elements={[]} />
+			</Pas>
+			<Pas linia="2" text="`push` hi posa el 3.">
+				<DibuixPila elements={[3]} />
+			</Pas>
+			<Pas linia="3" text="El 5 va **a sobre** del 3.">
+				<DibuixPila elements={[3, 5]} />
+			</Pas>
+			<Pas linia="4" text="`top` mira el de dalt sense treure'l." surt="5">
+				<DibuixPila elements={[3, 5]} />
+			</Pas>
+			<Pas linia="5" text="`pop` treu el de dalt.">
+				<DibuixPila elements={[3]} />
+			</Pas>
+		</PasAPas>
+
+		<h3>Amb codi que no escriu res: el terminal hi és igual</h3>
+		<PasAPas
+			titol="Dues caixes"
+			codi={`int a = 3;
+int b = a;
+b = 8;`}
+		>
+			<Pas linia="1" text="`a` val 3."><DibuixPila elements={[3]} /></Pas>
+			<Pas linia="2" text="`b` en fa una còpia."><DibuixPila elements={[3, 3]} /></Pas>
+			<Pas linia="3" text="Canviem `b`."><DibuixPila elements={[3, 8]} /></Pas>
+		</PasAPas>
+
+		<h2>4. El &lt;PasAPas&gt; sense codi</h2>
+		<PasAPas titol="La pila, sense codi">
+			<Pas text="Buida."><DibuixPila elements={[]} /></Pas>
+			<Pas text="Hi entra l'1."><DibuixPila elements={[1]} /></Pas>
+			<Pas text="Hi entra el 2, a sobre."><DibuixPila elements={[1, 2]} /></Pas>
+		</PasAPas>
+
+		<h2>5. La definició</h2>
+		<p>Aquestes taules es llegeixen de <code>definicio.ts</code>: sempre diuen el que hi ha.</p>
+
+		<h3>Espais lliures</h3>
+		<table>
+			<thead><tr><th>Slot</th><th>Per a què</th></tr></thead>
+			<tbody>{Object.entries(ESPAIS).map(([k, v]) => <tr><td><code>{k}</code></td><td>{v}</td></tr>)}</tbody>
+		</table>
+
+		<h3>Menes (insígnies)</h3>
+		<table>
+			<thead><tr><th>Tipus</th><th>Nom</th><th>Estil</th><th>Què és</th></tr></thead>
+			<tbody>{(Object.keys(TIPUS) as Tipus[]).map((t) => <tr><td><code>{t}</code></td><td>{TIPUS[t].nom}</td><td>{TIPUS[t].estil}</td><td>{TIPUS[t].que}</td></tr>)}</tbody>
+		</table>
+
+		<h3>Botons i tecles</h3>
+		<table>
+			<thead><tr><th>Botó</th><th>Acció</th><th>Nom</th><th>Tecla</th></tr></thead>
+			<tbody>
+				{BOTONS.map((b) => <tr><td>{b.icona}</td><td><code>{b.accio}</code></td><td>{b.nom}</td><td>{b.nomTecla}</td></tr>)}
+				<tr><td>{TEXTOS.reprodueix}</td><td><code>reprodueix</code></td><td>Es torna «{TEXTOS.atura}» mentre va sol</td><td>–</td></tr>
+			</tbody>
+		</table>
+
+		<h3>Textos i comportament</h3>
+		<table>
+			<tbody>
+				<tr><td>Comptador</td><td>{TEXTOS.comptador(3, 5)}</td></tr>
+				<tr><td>Terminal</td><td>{TEXTOS.terminal}</td></tr>
+				<tr><td>Segons entre passos (Reprodueix)</td><td>{COMPORTAMENT.interval}</td></tr>
+				<tr><td>Punts, fins a</td><td>{COMPORTAMENT.maxPunts} passos (amb més, barra)</td></tr>
+				<tr><td>Dues columnes, a partir de</td><td>{COMPORTAMENT.duesColumnes} px d'amplada del marc</td></tr>
+				<tr><td>Escala dels dibuixos</td><td>{COMPORTAMENT.escala}</td></tr>
+			</tbody>
+		</table>
+
+		<h3>Aspecte (variables CSS)</h3>
+		<table>
+			<thead><tr><th>Grup</th><th>Clau</th><th>Variable</th><th>Valor</th></tr></thead>
+			<tbody>
+				{files.map((f) => <tr><td>{f.grup}</td><td>{f.clau}</td><td><code>{f.variable}</code></td><td><code>{f.valor}</code></td></tr>)}
+			</tbody>
+		</table>
+	</div>
+</Base>
+
+<script>
+	import { controlaPasAPas } from '../lib/pas-a-pas/control';
+
+	document.querySelectorAll<HTMLElement>('[data-mostra]').forEach((arrel) => {
+		const rotul = arrel.querySelector<HTMLElement>('[data-pas-mostra]')!;
+		controlaPasAPas(arrel, {
+			total: Number(arrel.dataset.passos),
+			pinta: (i) => (rotul.textContent = `Ara es pinta el pas ${i + 1}`),
+		});
+	});
+</script>
+
+<style>
+	.previa {
+		padding-bottom: 4rem;
+	}
+	.entrada {
+		max-width: 46rem;
+	}
+	h2 {
+		margin-top: 2.5rem;
+	}
+	.lliure {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		padding: 0.6rem 0.8rem;
+		border: var(--pap-marc-linia, 1.5px) dashed var(--corall);
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.lliure strong {
+		font-family: var(--font-codi);
+		color: var(--accent-text);
+	}
+	.lliure.alt {
+		min-height: 9rem;
+	}
+	.lliure.petit {
+		padding: 0.1rem 0.6rem;
+	}
+	.lliure em {
+		margin-top: auto;
+		font-style: normal;
+		color: var(--tinta);
+	}
+	.lliure-boto {
+		border-style: dashed !important;
+		border-color: var(--corall) !important;
+		font-family: var(--font-codi) !important;
+	}
+	table {
+		width: 100%;
+		margin: 0.5rem 0 1.5rem;
+		border-collapse: collapse;
+		font-size: var(--mida-s);
+	}
+	th,
+	td {
+		padding: 0.35rem 0.6rem;
+		border-bottom: 1px solid var(--vora);
+		text-align: left;
+		vertical-align: top;
+	}
+</style>

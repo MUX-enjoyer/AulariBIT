@@ -1,0 +1,389 @@
+---
+titol: "Piles enllaçades"
+numero: 6
+resum: "Una pila és una cadena de nodes amb un punter al cim. `push`, `pop` i `top` només toquen el primer node, i per això són $\\Theta(1)$. Com que la classe crea nodes, també els ha de saber copiar i alliberar."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Al tema 2 vam fer servir `stack` com a TAD, i vam dir que totes les seves operacions eren $\Theta(1)$.
+Ara veurem per què, implementant-la nosaltres amb els [nodes enllaçats](/pro2/implementacio-d-estructures-amb-punters/nodes-enllacats) del capítol anterior.
+
+D'una pila només en fem servir un element: el **cim**, el de dalt de tot.
+`push` hi posa un element a sobre, `pop` el treu i `top` el consulta: totes tres treballen al cim, i cap no toca la resta.
+
+<DibuixPila piles={[{ nom: 'la pila', elements: [3, 7, 1] }, { nom: 'push(9)', elements: [3, 7, 1, 9], ressalta: [3] }, { nom: 'pop()', elements: [3, 7] }, { nom: 'top() → 1', elements: [3, 7, 1], ressalta: [2] }]} peu="A partir de la mateixa pila: push(9) posa el 9 a sobre, pop() treu l'1 i top() retorna l'1 sense treure'l. Totes tres només toquen el cim." />
+Per tant, el que importa és arribar al cim de seguida.
+
+D'una cadena, l'únic node on arribem de seguida és el primer: és on apunta el punter que en guardem.
+Per arribar a qualsevol altre, cal recórrer la cadena des del principi.
+Per això posem el cim al **primer node** de la cadena: les operacions només toquen aquest node, i no recorren mai la cadena.
+Si el cim fos l'últim node, cada `push` i cada `pop` haurien de recórrer tota la cadena per arribar-hi: $\Theta(n)$ en lloc de $\Theta(1)$.
+
+I com que la pila crea nodes amb `new`, hi aplicarem la [regla dels tres](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora), ara amb una cadena sencera.
+
+## La pila: una cadena amb un punter al cim
+
+Els elements es guarden en una cadena de nodes, **del cim cap al fons**.
+La classe guarda dos atributs:
+
+- `cim`: un punter al primer node, que és el cim.
+- `mida`: quants elements hi ha.
+
+<DibuixEnllac miniatura elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 3 }]} peu="La pila amb el 3 al fons i l'1 al cim (s'han empilat el 3, el 7 i l'1). El primer node de la cadena és el cim." />
+
+```cpp
+template <class T>
+class stack {
+private:
+    struct node_pila {
+        T info;
+        node_pila* seg;  // el node de sota (nullptr si és el del fons)
+    };
+    int mida;          // quants elements hi ha
+    node_pila* cim;      // el node de dalt de tot, o nullptr si la pila és buida
+    // Invariant: cim apunta a una cadena de mida nodes acabada en nullptr,
+    //            del cim al fons; cap node no és compartit amb cap altra pila.
+    ...
+};
+```
+
+`mida` no és imprescindible: els elements es podrien comptar recorrent la cadena, com fa `llargada` al [capítol anterior](/pro2/implementacio-d-estructures-amb-punters/nodes-enllacats).
+Però llavors `size()` seria $\Theta(n)$: per saber quants elements té una pila d'un milió, caldria passar per un milió de nodes.
+Si la guardem, `size()` només l'ha de retornar: $\Theta(1)$.
+El preu és que les operacions que afegeixen o treuen nodes l'han de mantenir al dia: `push` hi suma 1 i `pop` en resta 1.
+
+L'**invariant de la representació** (com a la [Fraccio](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes)) diu com han de ser sempre els atributs.
+Amb punters hi ha una part que és nova i molt important: **cap node no és compartit** amb cap altra pila.
+Si dues piles compartissin nodes, fer `pop` d'una destruiria nodes de l'altra.
+
+<Nota titol="Al chuletari">
+Al chuletari, la pila amb punters té un punter `ptopitem` al primer element i la mida; la cua, punters `first` i `last`. Són els mateixos atributs que aquí, amb un altre nom.
+</Nota>
+
+La constructora deixa `cim = nullptr` i `mida = 0`: una cadena de 0 nodes.
+Així l'invariant es compleix des del primer moment.
+
+```cpp
+// Pre: cert. Post: una pila buida.
+stack() {
+    mida = 0;
+    cim = nullptr;
+}
+```
+
+<DibuixNodes marc={[2, 1]} nodes={[]} variables={[{ nom: 'cim', x: 0, y: 0, nul: true }, { nom: 'mida', x: 1, y: 0, valor: 0 }]} fletxes={[]} alt="Una pila buida: cim val nullptr i mida val 0." peu="La pila buida: cim val nullptr (la ratlla) i mida, 0." />
+
+## Empilar: `push`
+
+Empilar és **afegir un node al davant** de la cadena.
+Primer es crea el node nou i s'omple: el valor, i un `seg` que apunta a l'antic cim.
+Només després `cim` passa a apuntar al node nou.
+
+```cpp
+// Pre: cert. Post: x és el nou cim.
+void push(const T& x) {
+    node_pila* aux = new node_pila;
+    aux->info = x;
+    aux->seg = cim;
+    cim = aux;
+    ++mida;
+}
+```
+
+<PasAPas
+	titol="push(9)"
+	codi={`void push(const T& x) {
+    node_pila* aux = new node_pila;
+    aux->info = x;
+    aux->seg = cim;
+    cim = aux;
+    ++mida;
+}`}
+>
+	<Pas linia="1" text="La pila té 1, 7 i 3, amb l'1 al cim. Hi empilem un 9.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="2" text="`new node_pila` crea un node a la memòria dinàmica, encara sense omplir, i `aux` hi apunta.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: '?', ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`aux->info = x`: el node nou guarda el 9.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="4" text="`aux->seg = cim`: el `seg` del node nou rep una còpia de `cim`, i apunta a l'antic cim, l'1. El node ja va al davant de la cadena, però `cim` encara no el veu.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="5" text="`cim = aux`: ara `cim` apunta al node nou. L'antiga fletxa (discontínua) desapareix.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
+	</Pas>
+	<Pas linia="6" text="`++mida`: ara n'hi ha 4.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 4 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
+	</Pas>
+	<Pas linia="7" text="`push` s'acaba i `aux` desapareix, però el node no: és a la memòria dinàmica, i hi arribem des de `cim`. Cap altre node no s'ha mogut.">
+		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9 }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 4 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'n9.seg', a: 'n1' }]} />
+	</Pas>
+</PasAPas>
+
+L'ordre importa: si féssim `cim = aux` abans de `aux->seg = cim`, el `seg` del node nou apuntaria a ell mateix, i perdríem la resta de la cadena.
+
+## Desempilar: `pop`
+
+Desempilar és **treure el primer node** de la cadena.
+`cim` passa a apuntar al node de sota, i el node vell s'allibera.
+Per poder-lo alliberar després d'avançar `cim`, primer el guardem en un punter auxiliar.
+
+```cpp
+// Pre: la pila no és buida. Post: s'ha tret el cim.
+void pop() {
+    node_pila* aux = cim;
+    cim = cim->seg;
+    delete aux;
+    --mida;
+}
+```
+
+<PasAPas
+	titol="pop()"
+	codi={`void pop() {
+    node_pila* aux = cim;
+    cim = cim->seg;
+    delete aux;
+    --mida;
+}`}
+>
+	<Pas linia="1" text="La pila té 1, 7 i 3, amb l'1 al cim. En traiem el cim.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` es queda amb el node del cim, per poder-lo alliberar més tard.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`cim = cim->seg`: `cim` avança al node de sota, el 7. L'1 ja no és a la pila, però `aux` encara hi arriba.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
+	</Pas>
+	<Pas linia="4" text="`delete aux` allibera el node vell (discontinu). `aux` encara té la seva adreça, però ja no s'hi pot anar.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="5" text="`--mida`: en queden 2.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
+	</Pas>
+	<Pas linia="6" text="`pop` s'acaba i `aux` desapareix. La pila té el 7 i el 3, i el 7 és el cim nou. Tampoc no s'ha recorregut res.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }]} />
+	</Pas>
+</PasAPas>
+
+<Compte titol="Alliberar el cim abans d'avançar">
+Si fem `delete cim` primer, després ja no podem llegir `cim->seg`: aquell node ja no existeix.
+
+<Costat>
+
+```cpp
+// ✗ Malament: cim->seg és d'un node alliberat
+delete cim;
+cim = cim->seg;
+```
+
+```cpp
+// ✓ Bé: primer guardem i avancem
+node_pila* aux = cim;
+cim = cim->seg;
+delete aux;
+```
+
+</Costat>
+</Compte>
+
+## Consultar: `top`, `empty` i `size`
+
+Les consultes no canvien res: només miren la pila.
+
+### `top`
+
+`top` retorna el valor del cim.
+Com que `cim` apunta al primer node, només cal seguir la seva fletxa i llegir el camp `info` d'aquell node: `cim->info`.
+Per això la pila no pot ser buida: si `cim` val `nullptr`, no hi ha cap node on anar.
+
+<DibuixEnllac elements={[1, 7, 3]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 3 }]} ressalta={[0]} peu="top() segueix la fletxa de cim fins al primer node i en llegeix l'1. La resta de la cadena ni la mira." />
+
+```cpp
+// Pre: la pila no és buida. Post: retorna el cim.
+T top() const {
+    return cim->info;
+}
+```
+
+### `empty`
+
+Una pila és buida quan no té cap node, i això ja ens ho diu `cim`: si val `nullptr`, no apunta a cap node.
+`cim` val `nullptr` en dos moments: quan la constructora crea la pila, i quan un `pop` treu l'últim node.
+En aquest segon cas, `cim = cim->seg` copia el `seg` del node del fons, que és `nullptr`:
+
+<DibuixEnllac elements={[5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 1 }]} peu="Abans del pop(): queda un sol node, el del fons, i el seu seg val nullptr (la ratlla)." />
+
+<DibuixNodes marc={[2, 1]} nodes={[]} variables={[{ nom: 'cim', x: 0, y: 0, nul: true }, { nom: 'mida', x: 1, y: 0, valor: 0 }]} fletxes={[]} alt="Després del pop: cim val nullptr i mida val 0." peu="Després del pop(): cim ha copiat aquell nullptr, i la pila torna a ser buida." />
+
+```cpp
+// Pre: cert. Post: retorna si la pila és buida.
+bool empty() const {
+    return cim == nullptr;
+}
+```
+
+### `size`
+
+`size` retorna `mida`, que `push` i `pop` ja mantenen al dia: no cal comptar res.
+
+```cpp
+// Pre: cert. Post: retorna el nombre d'elements.
+int size() const {
+    return mida;
+}
+```
+
+Cap operació no recorre la cadena: totes són **$\Theta(1)$**, tant si la pila té 3 elements com si en té un milió.
+
+## Còpia, assignació i destrucció
+
+Com que la pila crea nodes amb `new`, li cal la [regla dels tres](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora), com a la `Caixa`.
+Les tres operacions fan el mateix que allà, però amb tota la cadena:
+
+| Operació | Què fa amb la cadena |
+| --- | --- |
+| Constructora de còpia | En crea una de nova, còpia de la de l'original |
+| Assignació | Fa una còpia de la de l'original i allibera la que tenia |
+| Destructora | L'allibera sencera |
+
+Per no repetir codi, totes tres es fan amb dues operacions privades: una que copia una cadena i una que l'allibera.
+
+```cpp
+// Pre: cert.
+// Post: si m és nullptr, retorna nullptr; si no, retorna el primer node d'una
+//       cadena nova, còpia de la que comença a m.
+static node_pila* copia_node_pila(node_pila* m) {
+    if (m == nullptr) return nullptr;
+    node_pila* n = new node_pila;
+    n->info = m->info;
+    n->seg = copia_node_pila(m->seg);
+    return n;
+}
+
+// Pre: cert.
+// Post: si m no és nullptr, s'han alliberat tots els nodes de la cadena que comença a m.
+static void esborra_node_pila(node_pila* m) {
+    if (m != nullptr) {
+        esborra_node_pila(m->seg);
+        delete m;
+    }
+}
+```
+
+Són `static` perquè no treballen amb el paràmetre implícit, sinó amb la cadena que reben.
+Amb elles, cada operació de la regla dels tres és d'una o dues línies (les tens al codi sencer, a sota).
+
+A l'assignació, primer es fa la còpia en un auxiliar i després s'alliberen els nodes vells.
+Així, si la còpia no es pogués fer (per exemple, perquè s'ha acabat la memòria), la pila es quedaria com era, i no a mig destruir.
+
+La còpia i l'assignació costen $\Theta(n)$ (cal copiar tots els nodes), igual que amb `stack` de la biblioteca.
+Per això, sempre que es pugui, les piles es passen per referència.
+
+## Tot junt
+
+La pila sencera:
+
+```cpp
+template <class T>
+class stack {
+private:
+    struct node_pila {
+        T info;
+        node_pila* seg;  // el node de sota (nullptr si és el del fons)
+    };
+    int mida;          // quants elements hi ha
+    node_pila* cim;      // el node de dalt de tot, o nullptr si la pila és buida
+    // Invariant: cim apunta a una cadena de mida nodes acabada en nullptr,
+    //            del cim al fons; cap node no és compartit amb cap altra pila.
+
+    // Pre: cert.
+    // Post: si m és nullptr, retorna nullptr; si no, retorna el primer node d'una
+    //       cadena nova, còpia de la que comença a m.
+    static node_pila* copia_node_pila(node_pila* m) {
+        if (m == nullptr) return nullptr;
+        node_pila* n = new node_pila;
+        n->info = m->info;
+        n->seg = copia_node_pila(m->seg);
+        return n;
+    }
+
+    // Pre: cert.
+    // Post: si m no és nullptr, s'han alliberat tots els nodes de la cadena que comença a m.
+    static void esborra_node_pila(node_pila* m) {
+        if (m != nullptr) {
+            esborra_node_pila(m->seg);
+            delete m;
+        }
+    }
+
+public:
+    // Pre: cert. Post: una pila buida.
+    stack() {
+        mida = 0;
+        cim = nullptr;
+    }
+
+    // Pre: cert. Post: una còpia d'original (amb nodes nous).
+    stack(const stack& original) {
+        mida = original.mida;
+        cim = copia_node_pila(original.cim);
+    }
+
+    // Pre: cert. Post: el p.i. passa a ser una còpia d'original; el contingut anterior s'ha alliberat.
+    stack& operator=(const stack& original) {
+        if (this != &original) {
+            node_pila* aux = copia_node_pila(original.cim);
+            esborra_node_pila(cim);
+            mida = original.mida;
+            cim = aux;
+        }
+        return *this;
+    }
+
+    // Destructora: s'executa sola quan la pila deixa d'existir.
+    ~stack() {
+        esborra_node_pila(cim);
+    }
+
+    // Pre: cert. Post: x és el nou cim.
+    void push(const T& x) {
+        node_pila* aux = new node_pila;
+        aux->info = x;
+        aux->seg = cim;
+        cim = aux;
+        ++mida;
+    }
+
+    // Pre: la pila no és buida. Post: s'ha tret el cim.
+    void pop() {
+        node_pila* aux = cim;
+        cim = cim->seg;
+        delete aux;
+        --mida;
+    }
+
+    // Pre: la pila no és buida. Post: retorna el cim.
+    T top() const {
+        return cim->info;
+    }
+
+    // Pre: cert. Post: retorna si la pila és buida.
+    bool empty() const {
+        return cim == nullptr;
+    }
+
+    // Pre: cert. Post: retorna el nombre d'elements.
+    int size() const {
+        return mida;
+    }
+};
+```

@@ -1,0 +1,97 @@
+---
+titol: "Continguts del curs"
+numero: 0
+resum: "Què aprendràs a PRO2 i en quin ordre: una explicació breu de cada tema perquè sàpigues on vas i per què cada peça ve després de l'anterior."
+estat: revisat
+autors:
+  - roger-bitlloch
+---
+
+## De què va PRO2
+
+A PRO1 vas aprendre a programar: variables, condicions, bucles, funcions i vectors. A PRO2 no aprens un llenguatge nou. Aprens a fer programes **grans**.
+
+Quan un programa té milers de línies, ja no n'hi ha prou que funcioni. Ha d'estar ben organitzat perquè s'hi pugui treballar, ha de ser correcte per raons que sàpigues explicar i ha d'anar prou ràpid. Tot el curs gira al voltant de tres preguntes:
+
+- **Com l'organitzo?** Partint-lo en peces (mòduls i classes) que es poden fer, provar i fer servir per separat.
+- **On guardo les dades?** Triant l'estructura que va bé per a cada problema: una pila, una cua, una llista, un diccionari, un arbre.
+- **Com sé que està bé?** Raonant per què un bucle o una funció recursiva fa el que ha de fer, i quant triga.
+
+## Els temes
+
+<Figura miniatura peu="Els vuit temes, en ordre. Ara ets a la introducció.">
+	<svg viewBox="0 0 560 172" width="560" role="img" aria-label="Els temes de PRO2 en ordre: 0 Introducció, 1 Classes, 2 Estructures lineals, 3 Arbres, 4 Disseny iteratiu, 5 Disseny recursiu, 6 Eficiència i 7 Punters. La introducció està ressaltada.">
+		<defs>
+			<marker id="temes-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<line class="f-linia" x1="150" y1="136" x2="132" y2="136" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="290" y1="136" x2="272" y2="136" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="430" y1="136" x2="412" y2="136" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="490" y1="62" x2="490" y2="108" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="410" y1="36" x2="428" y2="36" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="270" y1="36" x2="288" y2="36" marker-end="url(#temes-punta)" />
+		<line class="f-linia" x1="130" y1="36" x2="148" y2="36" marker-end="url(#temes-punta)" />
+		<rect class="f-ressalt" x="10" y="10" width="120" height="52" />
+		<text class="f-text-ressalt" x="70" y="27">0</text>
+		<text class="f-text-ressalt" x="70" y="46" style="font-family: var(--font-text); font-size: 13px">Introducció</text>
+		<rect class="f-caixa" x="150" y="10" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="210" y="27">1</text>
+		<text class="f-etiqueta" x="210" y="46">Classes</text>
+		<rect class="f-caixa" x="290" y="10" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="350" y="27">2</text>
+		<text class="f-etiqueta" x="350" y="46">Lineals</text>
+		<rect class="f-caixa" x="430" y="10" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="490" y="27">3</text>
+		<text class="f-etiqueta" x="490" y="46">Arbres</text>
+		<rect class="f-caixa" x="430" y="110" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="490" y="127">4</text>
+		<text class="f-etiqueta" x="490" y="146">Iteratiu</text>
+		<rect class="f-caixa" x="290" y="110" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="350" y="127">5</text>
+		<text class="f-etiqueta" x="350" y="146">Recursiu</text>
+		<rect class="f-caixa" x="150" y="110" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="210" y="127">6</text>
+		<text class="f-etiqueta" x="210" y="146">Eficiència</text>
+		<rect class="f-caixa" x="10" y="110" width="120" height="52" />
+		<text class="f-etiqueta-forta" x="70" y="127">7</text>
+		<text class="f-etiqueta" x="70" y="146">Punters</text>
+	</svg>
+</Figura>
+
+### 0 · [Introducció](/pro2/introduccio)
+
+Les eines de cada dia. Com es compila i s'executa un programa des del terminal, com es fa un `Makefile` perquè compilar un programa de molts fitxers sigui una sola ordre, i un repàs ràpid de C++ i de l'entrada i la sortida. Res de nou si véns de PRO1, però ho faràs servir a cada sessió.
+
+### 1 · [Especificació i programació orientada a objectes](/pro2/especificacio-i-programacio-orientada-a-objectes)
+
+El tema que canvia la manera de pensar. Aprens a partir un programa en **mòduls** i a definir **tipus abstractes de dades**: tipus nous (un `Estudiant`, una `Cjt_estudiants`) dels quals només et cal saber què fan, no com estan fets. Cada operació s'**especifica** amb una precondició i una postcondició. I tot això, en C++, es fa amb **classes**: una part pública que veu tothom (el `.hh`) i una part privada que només veu qui la programa (el `.cc`).
+
+### 2 · [Estructures de dades lineals](/pro2/estructures-de-dades-lineals)
+
+Les estructures que guarden elements un darrere l'altre i que ja venen fetes a la biblioteca estàndard: **piles** (`stack`), **cues** (`queue`), **llistes** (`list`) i **diccionaris** (`map` i `set`). Per a cada una veuràs què permet fer, què costa i quan convé. Les llistes es recorren amb **iteradors**, una idea que tornarà a sortir sovint. També veuràs com es fa una classe **genèrica**, que serveix per a qualsevol tipus d'element.
+
+### 3 · [Arbres](/pro2/arbres)
+
+La primera estructura que no és lineal: cada element pot tenir fills. Arbres **binaris** i **generals**, les diferents maneres de recórrer-los i com es resolen problemes sobre arbres. Gairebé tots es resolen amb recursivitat, perquè un arbre està fet d'arbres més petits.
+
+### 4 · [Disseny iteratiu](/pro2/disseny-iteratiu)
+
+Com s'escriu un bucle que funciona a la primera, i com es justifica. La clau és l'**invariant**: una propietat que es manté certa a cada volta i que t'explica què has fet fins ara. Amb l'invariant i una **funció de fita** (que garanteix que el bucle s'acaba) pots demostrar que un bucle és correcte sense provar-lo. També hi veuràs els esquemes de **recorregut** i de **cerca**, que resolen la majoria de problemes.
+
+### 5 · [Disseny recursiu](/pro2/disseny-recursiu)
+
+El mateix, però per a funcions recursives: com se'n dissenya una i com es justifica que és correcta. Hi apareix la **immersió**: afegir paràmetres a una funció perquè el problema es pugui resoldre recursivament. I com es passa d'una solució recursiva a una d'iterativa.
+
+### 6 · [Eficiència](/pro2/eficiencia)
+
+Quant triga un programa i com es compara amb un altre sense cronòmetre. La **notació asimptòtica** ($O(n)$, $O(n^2)$, $O(\log n)$…) mesura com creix el temps quan creixen les dades. Veuràs com es calcula el cost d'un bucle o d'una funció recursiva, i com les immersions poden fer un programa molt més ràpid.
+
+### 7 · [Implementació d'estructures amb punters](/pro2/implementacio-d-estructures-amb-punters)
+
+Fins ara has fet servir les piles, les llistes i els arbres de la biblioteca. En aquest tema els programes tu. Veuràs la **memòria dinàmica** (`new` i `delete`), els **punters** i com s'enllacen **nodes** per fer una estructura que creix i s'encongeix mentre el programa s'executa. És el tema que lliga tot el curs: classes, estructures de dades, correctesa i eficiència.
+
+## Com estan fets els capítols
+
+Cada capítol comença amb un resum i els **conceptes clau**, segueix amb l'explicació i acaba amb exercicis. Els exercicis porten la solució plegada: prova'ls abans d'obrir-la. L'últim capítol de cada tema és una **consolidació**, amb un resum d'una pàgina i exercicis que barregen tot el tema.

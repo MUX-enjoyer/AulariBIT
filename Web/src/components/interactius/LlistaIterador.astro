@@ -1,0 +1,286 @@
+---
+// Llista amb iterador (PRO2): una list<int> com a caselles, end() i un iterador it
+// que es mou, insereix i esborra. Els casos il·legals donen error sense canviar res.
+---
+
+<figure class="interactiu llista-it tallat" data-llistait>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Llista amb iterador</strong>
+	</figcaption>
+	<div class="operacions" role="group" aria-label="Operacions de l’iterador">
+		<button type="button" data-op="avanca">++it</button>
+		<button type="button" data-op="retrocedeix">--it</button>
+		<button type="button" data-op="begin">it = l.begin()</button>
+		<button type="button" data-op="end">it = l.end()</button>
+		<button type="button" data-op="mira">*it</button>
+	</div>
+	<div class="operacions" role="group" aria-label="Operacions de la llista">
+		<button type="button" class="boto" data-op="insert">l.insert(it, <span data-seguent>7</span>)</button>
+		<button type="button" data-op="erase">it = l.erase(it)</button>
+		<button type="button" data-op="push_back">l.push_back(<span data-seguent>7</span>)</button>
+		<button type="button" data-op="push_front">l.push_front(<span data-seguent>7</span>)</button>
+		<button type="button" data-op="buida">Buida</button>
+	</div>
+	<label class="valor">
+		Valor <code>x</code>
+		<input type="number" min="0" max="99" step="1" value="7" data-valor inputmode="numeric" />
+	</label>
+	<div class="llista" data-llista role="img" aria-label="Llista"></div>
+	<p class="pas-actual" data-missatge aria-live="polite"></p>
+	<label class="codi-opcio">
+		<input type="checkbox" data-codi-toggle /> Mostra el codi
+	</label>
+	<pre class="registre" data-codi hidden aria-label="Codi C++ executat"></pre>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-llistait]').forEach((arrel) => {
+		const MAX = 10;
+		const cont = arrel.querySelector<HTMLElement>('[data-llista]')!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		const valorInput = arrel.querySelector<HTMLInputElement>('[data-valor]')!;
+		const codiToggle = arrel.querySelector<HTMLInputElement>('[data-codi-toggle]')!;
+		const codiEl = arrel.querySelector<HTMLElement>('[data-codi]')!;
+		let l: number[] = [5, 8, 2];
+		let it = 1; // posició: 0..l.length (l.length = end())
+		let ressalta = -1;
+		let llegit = -1;
+		let log: string[] = [];
+
+		const valor = () => {
+			const v = Math.round(Number(valorInput.value));
+			return valorInput.value !== '' && Number.isFinite(v) ? Math.min(99, Math.max(0, v)) : 0;
+		};
+		const apunta = () => (it === l.length ? 'end()' : `el ${l[it]}`);
+		const aon = () => (it === l.length ? 'a end()' : `al ${l[it]}`);
+
+		function pinta() {
+			const caselles = l.map(
+				(x, i) =>
+					`<div class="cella"><span class="caixa${i === ressalta ? ' nou' : ''}${i === llegit ? ' llegit' : ''}">${x}</span><em class="etq">${
+						i === 0 ? 'begin()' : ''
+					}</em><b class="fletxa">${i === it ? '↑<br />it' : ''}</b></div>`,
+			);
+			caselles.push(
+				`<div class="cella"><span class="caixa end">end()</span><em class="etq">${l.length ? '' : 'begin()'}</em><b class="fletxa">${it === l.length ? '↑<br />it' : ''}</b></div>`,
+			);
+			cont.innerHTML = caselles.join('<span class="enllac" aria-hidden="true">⇄</span>');
+			cont.setAttribute('aria-label', `Llista {${l.join(', ')}}, it apunta ${aon()}`);
+			arrel.querySelectorAll('[data-seguent]').forEach((e) => (e.textContent = String(valor())));
+			codiEl.textContent = log.join('\n');
+		}
+		function diu(text: string, error = false) {
+			missatge.textContent = text;
+			missatge.classList.toggle('error', error);
+		}
+		function fet(codi: string, text: string) {
+			log.push(codi);
+			if (log.length > 8) log.shift();
+			diu(text);
+			pinta();
+		}
+		const plena = () => {
+			if (l.length < MAX) return false;
+			diu(`La llista ja té ${MAX} elements: no n’hi cap cap més. Esborra’n algun.`, true);
+			return true;
+		};
+
+		const accions: Record<string, () => void> = {
+			avanca() {
+				if (it === l.length) return diu('Error: it ja és end(). No es pot fer ++it més enllà de end() (comportament indefinit).', true);
+				ressalta = llegit = -1;
+				it++;
+				fet('++it;', `++it avança un element: ara it apunta ${aon()}.`);
+			},
+			retrocedeix() {
+				if (it === 0) return diu('Error: it ja és begin(). No es pot fer --it abans del primer element (comportament indefinit).', true);
+				ressalta = llegit = -1;
+				it--;
+				fet('--it;', `--it retrocedeix un element: ara it apunta ${aon()}.`);
+			},
+			begin() {
+				ressalta = llegit = -1;
+				it = 0;
+				fet('it = l.begin();', l.length ? `begin() és el primer element: ara it apunta ${aon()}.` : 'La llista és buida: begin() == end().');
+			},
+			end() {
+				ressalta = llegit = -1;
+				it = l.length;
+				fet('it = l.end();', 'end() és la posició just després de l’últim element: no conté cap valor.');
+			},
+			mira() {
+				if (it === l.length) return diu('Error: *it amb it == end(). End no apunta a cap element: no es pot llegir.', true);
+				ressalta = -1;
+				llegit = it;
+				fet('int v = *it;', `*it dona el valor ${l[it]}. Només el llegeix, no canvia res.`);
+			},
+			insert() {
+				if (plena()) return;
+				const x = valor();
+				const abans = apunta();
+				l.splice(it, 0, x);
+				ressalta = it;
+				llegit = -1;
+				it++;
+				fet(
+					`l.insert(it, ${x});`,
+					abans === 'end()'
+						? `insert posa el ${x} davant de end(), és a dir, al final; it continua apuntant a end().`
+						: `insert posa el ${x} davant de l’element on apunta it; it continua apuntant al mateix element (${abans}).`,
+				);
+			},
+			erase() {
+				if (it === l.length) return diu('Error: erase amb it == end(). No hi ha cap element per esborrar.', true);
+				const x = l[it];
+				l.splice(it, 1);
+				ressalta = llegit = -1;
+				fet('it = l.erase(it);', `erase treu el ${x} i et retorna un iterador al següent: ara it apunta ${aon()}.`);
+			},
+			push_back() {
+				if (plena()) return;
+				const x = valor();
+				l.push(x);
+				ressalta = l.length - 1;
+				llegit = -1;
+				fet(`l.push_back(${x});`, `push_back posa el ${x} al final. it continua apuntant ${aon()}.`);
+			},
+			push_front() {
+				if (plena()) return;
+				const x = valor();
+				l.unshift(x);
+				ressalta = 0;
+				llegit = -1;
+				it++;
+				fet(`l.push_front(${x});`, `push_front posa el ${x} al principi. it continua apuntant ${aon()}.`);
+			},
+			buida() {
+				l = [];
+				it = 0;
+				ressalta = llegit = -1;
+				fet('l.clear();', 'Llista buida: begin() i end() són la mateixa posició.');
+			},
+		};
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-op]').forEach((b) => b.addEventListener('click', () => accions[b.dataset.op!]()));
+		valorInput.addEventListener('input', () => arrel.querySelectorAll('[data-seguent]').forEach((e) => (e.textContent = String(valor()))));
+		codiToggle.addEventListener('change', () => (codiEl.hidden = !codiToggle.checked));
+
+		log.push('list<int> l = {5, 8, 2};', 'auto it = next(l.begin());');
+		pinta();
+	});
+</script>
+
+<style>
+	.operacions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 0.6rem;
+	}
+	.operacions button {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+	}
+	.valor {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+		font-size: var(--mida-s);
+	}
+	.valor input {
+		width: 4.5rem;
+		padding: 0.35rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.llista {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 0.35rem;
+		margin-top: 1rem;
+		padding: 0.5rem;
+		background: var(--fons);
+		border: 2px solid var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.llista :global(.cella) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 3.1rem;
+	}
+	.llista :global(.caixa) {
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		width: 100%;
+		height: 2.4rem;
+		background: var(--fons-targeta);
+		border: 1.5px solid var(--tinta);
+		font-weight: 700;
+	}
+	.llista :global(.enllac) {
+		align-self: flex-start;
+		margin-top: 0.55rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.llista :global(.caixa.end) {
+		background: transparent;
+		border: 2px dashed var(--tinta-suau);
+		color: var(--tinta-suau);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+	}
+	.llista :global(.caixa.nou) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.llista :global(.caixa.llegit) {
+		outline: 2px solid var(--accent-text);
+		outline-offset: 1px;
+	}
+	.llista :global(.etq) {
+		min-height: 1.1em;
+		font-size: var(--mida-xs);
+		font-style: normal;
+		color: var(--tinta-suau);
+	}
+	.llista :global(.fletxa) {
+		min-height: 2.4rem;
+		font-size: var(--mida-m);
+		font-family: var(--font-codi);
+		line-height: 1.1;
+		text-align: center;
+		color: var(--accent-text);
+	}
+	.pas-actual {
+		min-height: 3em;
+		margin: 0.75rem 0 0.5rem;
+		font-size: var(--mida-m);
+	}
+	.pas-actual.error {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	.codi-opcio {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: var(--mida-s);
+	}
+	.registre {
+		margin: 0.6rem 0 0;
+		padding: 0.6rem 0.75rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		overflow-x: auto;
+		white-space: pre;
+	}
+</style>

@@ -1,0 +1,932 @@
+---
+// Estat i visites, per als editors (el mateix pany que /admin: sense sessió, a /login; amb la d'un
+// altre, 404). Tres pestanyes:
+//   - Visites: quantes pàgines s'han obert cada dia (src/lib/visites.ts), sense compte i amb compte
+//     (dos colors), per dia de la setmana i per assignatura (o per tema).
+//   - Més vistes: les pàgines més obertes del període.
+//   - Redacció: quants capítols hi ha en preparació, en esborrany i revisats, tema per tema.
+// Totes es poden filtrar per assignatura, i les dues primeres per període i per tipus de visita
+// (sense compte, amb compte i editors; per defecte, tots menys els editors). Tot va a l'adreça
+// (?vista=visites&assignatura=par&dies=30&qui=anonim,editor), així es pot enllaçar.
+import Base from '../layouts/Base.astro';
+import TitolPagina from '../components/TitolPagina.astro';
+import Icona from '../components/Icona.astro';
+import { totesLesAssignatures, ESTATS } from '../lib/contingut';
+import { db, esEditor, noTrobat, usuariActual } from '../lib/servidor';
+import {
+	diaDeFa,
+	mesVistes,
+	omplDies,
+	QUIS,
+	QUIS_PER_DEFECTE,
+	totalDe,
+	visitesPerCami,
+	visitesPerDia,
+	zero,
+	type Qui,
+	type Recompte,
+} from '../lib/visites';
+
+export const prerender = false;
+
+const usuari = await usuariActual(Astro.cookies);
+if (!usuari) return Astro.redirect('/login?torna=/estat', 303);
+if (!esEditor(usuari.correu)) return noTrobat(Astro.url);
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+const VISTES = [
+	{ id: 'visites', text: 'Visites' },
+	{ id: 'pagines', text: 'Més vistes' },
+	{ id: 'redaccio', text: 'Redacció' },
+] as const;
+type Vista = (typeof VISTES)[number]['id'];
+const PERIODES = [7, 30, 90] as const;
+
+const totes = await totesLesAssignatures();
+const params = Astro.url.searchParams;
+const vista: Vista = VISTES.find((v) => v.id === params.get('vista'))?.id ?? 'visites';
+const slug = totes.some((a) => a.slug === params.get('assignatura')) ? params.get('assignatura')! : '';
+const dies: number = PERIODES.find((d) => String(d) === params.get('dies')) ?? 30;
+// Els tipus de visita que es compten. A l'adreça, «qui=anonim,editor» («cap» si no se'n compta cap);
+// sense el paràmetre, els de per defecte.
+const TIPUS: { id: Qui; nom: string; columna: string; de: string }[] = [
+	{ id: 'anonim', nom: 'Sense compte', columna: 'Sense', de: 'sense compte' },
+	{ id: 'usuari', nom: 'Amb compte', columna: 'Amb compte', de: 'amb compte' },
+	{ id: 'editor', nom: 'Editors', columna: 'Editors', de: "d'editors" },
+];
+const paramQui = params.get('qui');
+const quis: Qui[] =
+	paramQui === null ? [...QUIS_PER_DEFECTE] : QUIS.filter((q) => paramQui.split(',').includes(q));
+/** Els tipus que es compten, en l'ordre de sempre */
+const visibles = TIPUS.filter((t) => quis.includes(t.id));
+const amagats = TIPUS.filter((t) => !quis.includes(t.id));
+/** El tipus del qual es dona el % (amb compte, si es compta): només si se'n compta més d'un */
+const destacat = visibles.length > 1 ? (visibles.find((t) => t.id === 'usuari') ?? visibles[0]) : null;
+/** El valor de «qui» per a aquest conjunt de tipus ('' si és el de per defecte) */
+const valorQui = (llista: readonly Qui[]) =>
+	llista.length === 0 ? 'cap' : llista.join(',') === QUIS_PER_DEFECTE.join(',') ? '' : llista.join(',');
+/** «qui» amb aquest tipus activat o desactivat */
+const commuta = (q: Qui) => valorQui(QUIS.filter((x) => (x === q ? !quis.includes(x) : quis.includes(x))));
+/** L'adreça d'aquesta pàgina amb algun paràmetre canviat */
+const amb = (canvis: Record<string, string | number>) => {
+	const q = new URLSearchParams({
+		vista,
+		...(slug ? { assignatura: slug } : {}),
+		dies: String(dies),
+		...(valorQui(quis) ? { qui: valorQui(quis) } : {}),
+	});
+	for (const [k, v] of Object.entries(canvis)) {
+		if (v === '') q.delete(k);
+		else q.set(k, String(v));
+	}
+	return `/estat?${q}`;
+};
+
+// ---- Visites ----------------------------------------------------------------
+// Es demanen dos períodes seguits: l'actual i l'anterior, per comparar-los.
+const desde = diaDeFa(dies - 1);
+const [perDia, perCami, pagines] = await Promise.all([
+	vista === 'visites' ? visitesPerDia(db(), diaDeFa(2 * dies - 1), slug || null) : Promise.resolve([]),
+	vista === 'visites' ? visitesPerCami(db(), desde, slug || null) : Promise.resolve([]),
+	vista === 'pagines' ? mesVistes(db(), desde, slug || null, 25, quis) : Promise.resolve([]),
+]);
+/** El total d'un recompte, només amb els tipus que es compten */
+const suma = (r: Recompte) => totalDe(r, quis);
+const serie = omplDies(perDia, dies);
+const total = serie.reduce((t, d) => t + suma(d), 0);
+const anterior = perDia.filter((d) => d.dia < desde).reduce((t, d) => t + suma(d), 0);
+/** Quant ha canviat respecte al període anterior, en %; null si abans no n'hi havia cap */
+const canvi = anterior > 0 ? Math.round(((total - anterior) / anterior) * 100) : null;
+/** Les vistes de cada tipus en tot el període */
+const perTipus = serie.reduce((t, d) => ({ anonim: t.anonim + d.anonim, usuari: t.usuari + d.usuari, editor: t.editor + d.editor }), zero());
+const maxim = Math.max(1, ...serie.map(suma));
+const millor = serie.reduce((m, d) => (suma(d) > suma(m) ? d : m), serie[0]);
+const buit =
+	quis.length === 0
+		? "No es compta cap tipus de visita: marca'n algun a «Compta»."
+		: 'Encara no hi ha cap visita comptada en aquest període.';
+const diesAmbVisites = serie.filter((d) => suma(d) > 0).length;
+/** «6 nov.» */
+const curt = (dia: string) =>
+	new Intl.DateTimeFormat('ca', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${dia}T12:00:00Z`));
+const nombre = (n: number) => new Intl.NumberFormat('ca', { maximumFractionDigits: 1 }).format(n);
+const percent = (part: number, de: number) => (de > 0 ? Math.round((part / de) * 100) : 0);
+/** Les capes de cada barra, de baix a dalt: sense compte, amb compte i editors (les que es compten) */
+const capes = (r: Recompte) => visibles.map((t) => ({ classe: t.id, n: r[t.id] }));
+/** «12 sense compte · 3 amb compte» */
+const desglossa = (r: Recompte) => visibles.map((t) => `${nombre(r[t.id])} ${t.de}`).join(' · ');
+/** Dissabte i diumenge, per marcar-los al gràfic */
+const diaSetmana = (dia: string) => (new Date(`${dia}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = dilluns
+const NOMS_SETMANA = ['dl.', 'dt.', 'dc.', 'dj.', 'dv.', 'ds.', 'dg.'];
+
+// Mitjana de cada dia de la setmana (quan estudia la gent)
+const setmana = NOMS_SETMANA.map((nom, i) => {
+	const d = serie.filter((x) => diaSetmana(x.dia) === i);
+	const mitjana = (q: keyof Recompte) => (d.length ? d.reduce((t, x) => t + x[q], 0) / d.length : 0);
+	return { nom, r: { anonim: mitjana('anonim'), usuari: mitjana('usuari'), editor: mitjana('editor') } };
+});
+const maxSetmana = Math.max(1, ...setmana.map((d) => suma(d.r)));
+// ---- Més vistes: un nom llegible per a cada camí -------------------------------
+const noms = new Map<string, string>([
+	['/', 'Portada'],
+	['/llegat', 'Llegat fiber'],
+	['/llegat/especialitat-computacio', 'Llegat · Especialitat de Computació'],
+	['/forum', 'Fòrum'],
+	['/privacitat', 'Privacitat'],
+	['/RogeR_Bitlloch', 'RogeR Bitlloch'],
+]);
+for (const a of totes) {
+	const sigla = a.entrada.data.sigla;
+	noms.set(a.ruta, `${sigla} · ${a.entrada.data.nom}`);
+	for (const t of a.temes) {
+		noms.set(t.ruta, `${sigla} · T${t.numero} · ${t.titol}`);
+		for (const c of t.capitols) noms.set(c.ruta, `${sigla} · ${t.numero}.${c.numero} · ${c.titol}`);
+	}
+}
+const maxPagina = Math.max(1, ...pagines.map(suma));
+
+// ---- Per assignatura (o, amb una assignatura triada, per tema) ---------------------
+/** Grups on s'apleguen les pàgines: les assignatures, o els temes de l'assignatura triada */
+const grups: { nom: string; ruta: string | null; prefix: string | null }[] = slug
+	? [
+			{ nom: "Pàgina de l'assignatura", ruta: `/${slug}`, prefix: null },
+			...totes.find((a) => a.slug === slug)!.temes.map((t) => ({ nom: `${t.numero}. ${t.titol}`, ruta: t.ruta, prefix: t.ruta })),
+		]
+	: [
+			...totes.map((a) => ({ nom: `${a.entrada.data.sigla} · ${a.entrada.data.nom}`, ruta: a.ruta, prefix: a.ruta })),
+			{ nom: 'Altres pàgines (portada, Fòrum, Llegat…)', ruta: null, prefix: null },
+		];
+const perGrup = grups.map((g) => ({ ...g, r: zero() }));
+for (const f of perCami) {
+	const g =
+		perGrup.find((x) => x.prefix && (f.cami === x.prefix || f.cami.startsWith(`${x.prefix}/`))) ??
+		perGrup.find((x) => !x.prefix)!;
+	for (const q of ['anonim', 'usuari', 'editor'] as const) g.r[q] += f[q];
+}
+const grupsVistos = perGrup.filter((g) => suma(g.r) > 0).sort((a, b) => suma(b.r) - suma(a.r));
+const maxGrup = Math.max(1, ...grupsVistos.map((g) => suma(g.r)));
+
+// ---- Redacció ------------------------------------------------------------------
+const assignatures = slug ? totes.filter((a) => a.slug === slug) : totes;
+type Estat = keyof typeof ESTATS;
+const ordre: Estat[] = ['revisat', 'esborrany', 'en-preparacio'];
+const compta = (estats: Estat[]) => Object.fromEntries(ordre.map((e) => [e, estats.filter((x) => x === e).length])) as Record<Estat, number>;
+const files = assignatures.map((a) => {
+	const caps = a.temes.flatMap((t) => t.capitols);
+	return {
+		a,
+		total: compta(caps.map((c) => c.entrada.data.estat)),
+		n: caps.length,
+		eines: caps.filter((c) => c.entrada.data.interactius.length > 0).length,
+		temes: a.temes.map((t) => ({ t, total: compta(t.capitols.map((c) => c.entrada.data.estat)), n: t.capitols.length })),
+	};
+});
+const global = compta(assignatures.flatMap((a) => a.temes.flatMap((t) => t.capitols.map((c) => c.entrada.data.estat))));
+const totalCaps = Object.values(global).reduce((x, y) => x + y, 0);
+---
+
+<Base titol="Estat i visites" descripcio="Visites i estat de la redacció, per als editors." usuari={usuari.correu}>
+	<div class="contenidor estat">
+		<p class="tornada"><a href="/admin"><Icona nom="fletxaEsq" /> Taulell</a></p>
+		<TitolPagina icona="grafic">Estat i visites</TitolPagina>
+
+		<nav class="vistes" aria-label="Seccions">
+			{
+				VISTES.map((v) => (
+					<a href={amb({ vista: v.id })} aria-current={v.id === vista ? 'page' : undefined}>
+						{v.text}
+					</a>
+				))
+			}
+		</nav>
+
+		{/* Filtres, en una fila: assignatura i (si cal) període. Sense JavaScript, amb el botó «Mostra». */}
+		<form class="filtres" method="get" action="/estat" data-filtres>
+			<input type="hidden" name="vista" value={vista} />
+			<label>
+				<span class="suau">Assignatura</span>
+				<select name="assignatura">
+					<option value="">Totes</option>
+					{
+						totes.map((a) => (
+							<option value={a.slug} selected={a.slug === slug}>
+								{a.entrada.data.sigla}
+							</option>
+						))
+					}
+				</select>
+			</label>
+			{
+				vista !== 'redaccio' && (
+					<div class="periodes" role="group" aria-label="Període">
+						{PERIODES.map((d) => (
+							<a href={amb({ dies: d })} aria-current={d === dies ? 'true' : undefined}>
+								{d} dies
+							</a>
+						))}
+					</div>
+				)
+			}
+			{
+				vista !== 'redaccio' && (
+					<div class="tipus" role="group" aria-label="Visites que es compten">
+						<span class="suau">Compta</span>
+						{TIPUS.map((t) => (
+							<a class="interruptor" href={amb({ qui: commuta(t.id) })} aria-pressed={quis.includes(t.id) ? 'true' : 'false'}>
+								<span class:list={['caixeta', t.id]} aria-hidden="true" />
+								{t.nom}
+							</a>
+						))}
+					</div>
+				)
+			}
+			<input type="hidden" name="dies" value={dies} />
+			{valorQui(quis) && <input type="hidden" name="qui" value={valorQui(quis)} />}
+			<button class="boto boto-secundari mostra" type="submit">Mostra</button>
+		</form>
+
+		{
+			vista === 'visites' && (
+				<section aria-labelledby="t-visites">
+					<h2 id="t-visites">
+						Visites per dia
+					</h2>
+					<div class="xifres">
+						<p class="xifra-gran tallat">
+							<strong>{nombre(total)}</strong>
+							<span>pàgines vistes · {dies} dies</span>
+							{canvi !== null && (
+								<small class:list={['canvi', canvi >= 0 ? 'puja' : 'baixa']}>
+									{canvi >= 0 ? '▲' : '▼'} {Math.abs(canvi)} % que els {dies} dies d'abans ({nombre(anterior)})
+								</small>
+							)}
+						</p>
+						<p class="xifra-gran tallat">
+							<strong>{nombre(Math.round(total / dies))}</strong>
+							<span>de mitjana cada dia</span>
+							<small>{diesAmbVisites} dies amb alguna visita</small>
+						</p>
+						{destacat && (
+							<p class="xifra-gran tallat">
+								<strong>{percent(perTipus[destacat.id], total)} %</strong>
+								<span>{destacat.de}</span>
+								<small>{desglossa(perTipus)}</small>
+							</p>
+						)}
+						<p class="xifra-gran tallat">
+							<strong>{nombre(suma(millor))}</strong>
+							<span>el millor dia{suma(millor) > 0 ? ` (${curt(millor.dia)})` : ''}</span>
+							<small>
+								{amagats.length
+									? `No es compten: ${amagats.map((t) => `${nombre(perTipus[t.id])} ${t.de}`).join(' · ')}`
+									: 'Es compten tots els tipus'}
+							</small>
+						</p>
+					</div>
+
+					<p class="llegenda suau">
+						{visibles.map((t) => (
+							<>
+								<span class:list={['m', t.id]} /> {t.nom.toLowerCase()}
+							</>
+						))}
+					</p>
+
+					{
+						total === 0 ? (
+							<p class="buit suau">{buit}</p>
+						) : (
+							<>
+								<figure class="grafic">
+									<figcaption class="suau">
+										Pàgines vistes cada dia{slug ? ` · ${totes.find((a) => a.slug === slug)!.entrada.data.sigla}` : ''} · el cap de
+										setmana, amb fons
+									</figcaption>
+									<div class="barres" style={`--dies:${dies}`}>
+										{serie.map((d) => (
+											<div
+												class:list={['columna', { festiu: diaSetmana(d.dia) >= 5 }]}
+												tabindex="0"
+												aria-label={`${NOMS_SETMANA[diaSetmana(d.dia)]} ${curt(d.dia)}: ${nombre(suma(d))} vistes (${desglossa(d)})`}
+											>
+												<span class="pila" style={`height:${(suma(d) / maxim) * 100}%`}>
+													{capes(d).map((c) => c.n > 0 && <span class={c.classe} style={`flex:${c.n}`} />)}
+													<span class="globus" aria-hidden="true">
+														<strong>{nombre(suma(d))}</strong> · {NOMS_SETMANA[diaSetmana(d.dia)]} {curt(d.dia)}
+														<br />
+														{desglossa(d)}
+													</span>
+												</span>
+											</div>
+										))}
+									</div>
+									<div class="eix suau" aria-hidden="true">
+										<span>{curt(serie[0].dia)}</span>
+										<span>{curt(serie[Math.floor(dies / 2)].dia)}</span>
+										<span>{curt(serie[dies - 1].dia)}</span>
+									</div>
+								</figure>
+
+								<div class="dos">
+									<figure class="grafic">
+										<figcaption class="suau">Mitjana de cada dia de la setmana</figcaption>
+										<div class="barres setmana">
+											{setmana.map((d) => (
+												<div
+													class:list={['columna', { festiu: d.nom === 'ds.' || d.nom === 'dg.' }]}
+													tabindex="0"
+													aria-label={`${d.nom}: ${nombre(suma(d.r))} de mitjana (${desglossa(d.r)})`}
+												>
+													<span class="pila" style={`height:${(suma(d.r) / maxSetmana) * 100}%`}>
+														{capes(d.r).map((c) => c.n > 0 && <span class={c.classe} style={`flex:${c.n}`} />)}
+														<span class="globus" aria-hidden="true">
+															<strong>{nombre(suma(d.r))}</strong> de mitjana · {d.nom}
+															<br />
+															{desglossa(d.r)}
+														</span>
+													</span>
+												</div>
+											))}
+										</div>
+										<div class="eix setmana suau" aria-hidden="true">
+											{setmana.map((d) => (
+												<span>{d.nom}</span>
+											))}
+										</div>
+									</figure>
+
+									<figure class="grafic">
+										<figcaption class="suau">{slug ? 'Per tema' : 'Per assignatura'}</figcaption>
+										<table class="grups">
+											<tbody>
+												{grupsVistos.map((g) => (
+													<tr>
+														<td>{g.ruta ? <a href={g.ruta}>{g.nom}</a> : g.nom}</td>
+														<td class="col-barra" aria-hidden="true">
+															<span class="pila-h" style={`width:${(suma(g.r) / maxGrup) * 100}%`} title={desglossa(g.r)}>
+																{capes(g.r).map((c) => c.n > 0 && <span class={c.classe} style={`flex:${c.n}`} />)}
+															</span>
+														</td>
+														<td class="num">
+															{nombre(suma(g.r))} <span class="suau">· {percent(suma(g.r), total)} %</span>
+														</td>
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</figure>
+								</div>
+							</>
+						)
+					}
+
+					<details class="taula-dies">
+						<summary>Mostra-ho en una taula</summary>
+						<table>
+							<thead>
+								<tr>
+									<th>Dia</th>
+									{visibles.map((t) => (
+										<th class="num">{t.nom}</th>
+									))}
+									<th class="num">Total</th>
+								</tr>
+							</thead>
+							<tbody>
+								{[...serie].reverse().map((d) => (
+									<tr>
+										<td>
+											{NOMS_SETMANA[diaSetmana(d.dia)]} {curt(d.dia)}
+										</td>
+										{visibles.map((t) => (
+											<td class="num">{nombre(d[t.id])}</td>
+										))}
+										<td class="num">
+											<strong>{nombre(suma(d))}</strong>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</details>
+				</section>
+			)
+		}
+
+		{
+			vista === 'pagines' && (
+				<section aria-labelledby="t-pagines">
+					<h2 id="t-pagines">
+						Pàgines més vistes
+					</h2>
+					{pagines.length === 0 ? (
+						<p class="buit suau">{buit}</p>
+					) : (
+						<>
+							<p class="llegenda suau">
+								{visibles.map((t) => (
+									<>
+										<span class:list={['m', t.id]} /> {t.nom.toLowerCase()}
+									</>
+								))}
+							</p>
+							<table class="pagines">
+								<thead>
+									<tr>
+										<th class="num">#</th>
+										<th>Pàgina</th>
+										<th class="col-barra" aria-hidden="true" />
+										{visibles.map((t) => (
+											<th class="num amaga-mobil">{t.columna}</th>
+										))}
+										<th class="num">Total</th>
+									</tr>
+								</thead>
+								<tbody>
+									{pagines.map((p, i) => (
+										<tr>
+											<td class="num suau">{i + 1}</td>
+											<td>
+												<a href={p.cami}>{noms.get(p.cami) ?? p.cami}</a>
+											</td>
+											<td class="col-barra" aria-hidden="true">
+												<span class="pila-h" style={`width:${(suma(p) / maxPagina) * 100}%`}>
+													{capes(p).map((c) => c.n > 0 && <span class={c.classe} style={`flex:${c.n}`} />)}
+												</span>
+											</td>
+											{visibles.map((t) => (
+												<td class="num amaga-mobil">{nombre(p[t.id])}</td>
+											))}
+											<td class="num">
+												<strong>{nombre(suma(p))}</strong>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</>
+					)}
+				</section>
+			)
+		}
+
+		{
+			vista === 'redaccio' && (
+				<section>
+					<p class="entradeta">
+						{totalCaps} capítols: {global.revisat} revisats, {global.esborrany} en esborrany i {global['en-preparacio']} en
+						preparació.
+					</p>
+					<p class="llegenda suau">
+						<span class="m revisat" /> revisat <span class="m esborrany" /> esborrany <span class="m en-preparacio" /> en
+						preparació
+					</p>
+					{files.map((f) => (
+						<section class="assig">
+							<h2>
+								<a href={f.a.ruta}>
+									{f.a.sigla} · {f.a.entrada.data.nom}
+								</a>
+							</h2>
+							<p class="suau">
+								{f.n} capítols · {f.total.revisat} revisats · {f.total.esborrany} en esborrany · {f.eines} amb eines
+								interactives
+							</p>
+							<table>
+								<thead>
+									<tr>
+										<th>Tema</th>
+										<th class="barra-col">Estat</th>
+										<th>Revisats</th>
+									</tr>
+								</thead>
+								<tbody>
+									{f.temes.map(({ t, total, n }) => (
+										<tr>
+											<td>
+												<a href={t.ruta}>
+													{t.numero}. {t.titol}
+												</a>
+											</td>
+											<td class="barra-col">
+												<div
+													class="barra"
+													role="img"
+													aria-label={`${total.revisat} revisats, ${total.esborrany} en esborrany, ${total['en-preparacio']} en preparació`}
+												>
+													{ordre.map((e) => total[e] > 0 && <span class={e} style={`flex: ${total[e]}`} />)}
+												</div>
+											</td>
+											<td class="xifra">
+												{total.revisat}/{n}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</section>
+					))}
+				</section>
+			)
+		}
+	</div>
+</Base>
+
+<script>
+	// Amb JavaScript, canviar d'assignatura ja filtra (el botó «Mostra» sobra)
+	const filtres = document.querySelector<HTMLFormElement>('[data-filtres]');
+	if (filtres) {
+		filtres.classList.add('amb-js');
+		filtres.querySelector('select')?.addEventListener('change', () => filtres.submit());
+	}
+</script>
+
+<style>
+	.estat {
+		padding-top: 2rem;
+		padding-bottom: 4rem;
+	}
+	.tornada {
+		margin: 0 0 0.5rem;
+		font-size: var(--mida-s);
+	}
+	.tornada a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--tinta-suau);
+		text-decoration: none;
+	}
+	.tornada a :global(.icona) {
+		width: 1rem;
+		height: 1rem;
+	}
+	.estat :global(h1) {
+		margin: 0 0 1.25rem;
+	}
+	/* Pestanyes, com les del taulell */
+	.vistes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.vistes a {
+		margin-bottom: -1.5px;
+		padding: 0.5rem 0;
+		border-bottom: 2px solid transparent;
+		color: var(--tinta-suau);
+		font-family: var(--font-titol);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.vistes a:hover {
+		color: var(--accent-text);
+	}
+	.vistes a[aria-current] {
+		border-bottom-color: var(--corall);
+		color: var(--tinta);
+	}
+	/* Filtres: una sola fila */
+	.filtres {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.5rem;
+		margin: 1.25rem 0 1.5rem;
+	}
+	.filtres label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--mida-s);
+	}
+	.filtres select {
+		padding: 0.4rem 0.6rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	.filtres.amb-js .mostra {
+		display: none;
+	}
+	.periodes {
+		display: flex;
+		border: 1.5px solid var(--vora);
+		overflow: hidden;
+	}
+	.periodes a {
+		padding: 0.35rem 0.85rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+		text-decoration: none;
+	}
+	.periodes a + a {
+		border-left: 1.5px solid var(--vora);
+	}
+	.periodes a[aria-current] {
+		background: var(--tinta);
+		color: var(--fons);
+		font-weight: 600;
+	}
+	/* «Compta els editors»: un enllaç que fa d'interruptor */
+	.interruptor {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+		text-decoration: none;
+	}
+	.interruptor .caixeta {
+		width: 0.95rem;
+		height: 0.95rem;
+		border: 1.5px solid var(--tinta-suau);
+	}
+	.interruptor[aria-pressed='true'] {
+		color: var(--tinta);
+	}
+	/* Marcat, la caixeta pren el color del tipus (el mateix que al gràfic) */
+	.interruptor[aria-pressed='false'] .caixeta {
+		background: none;
+		box-shadow: none;
+	}
+	.interruptor[aria-pressed='true'] .caixeta {
+		border-color: var(--tinta);
+	}
+	.tipus {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		font-size: var(--mida-s);
+	}
+	/* Les tres xifres de dalt */
+	.xifres {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+		gap: 1rem;
+	}
+	.xifra-gran {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 1rem 1.25rem;
+		background: var(--fons-targeta);
+	}
+	.xifra-gran strong {
+		font-family: var(--font-titol);
+		font-size: var(--mida-xifra);
+		line-height: 1.1;
+	}
+	.xifra-gran span,
+	.xifra-gran small {
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.xifra-gran small {
+		margin-top: 0.35rem;
+		font-size: var(--mida-xs);
+	}
+	.xifra-gran .canvi.puja {
+		color: var(--tinta);
+		font-weight: 600;
+	}
+	/* Baixa: destacat (--accent-text), no corall sobre crema */
+	.xifra-gran .canvi.baixa {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	/* Els tres tipus de visita: corall sense compte, tinta amb compte, ratllat els editors */
+	.anonim {
+		background: var(--corall);
+	}
+	.usuari {
+		background: var(--tinta);
+	}
+	.editor {
+		background: repeating-linear-gradient(135deg, var(--tinta-suau) 0 3px, transparent 3px 6px);
+		box-shadow: inset 0 0 0 1px var(--tinta-suau);
+	}
+	.llegenda {
+		margin: 1.5rem 0 0;
+		font-size: var(--mida-s);
+	}
+	.buit {
+		margin: 2rem 0;
+	}
+	/* El gràfic: una barra per dia, d'un sol color (corall), ancorades a baix */
+	.grafic {
+		margin: 2rem 0 1rem;
+	}
+	.grafic figcaption {
+		margin-bottom: 0.75rem;
+		font-size: var(--mida-s);
+	}
+	.barres {
+		display: grid;
+		grid-template-columns: repeat(var(--dies), 1fr);
+		gap: 2px;
+		align-items: end;
+		height: 14rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.columna {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		height: 100%;
+		outline: none;
+	}
+	/* Amb el teclat: el focus de sempre, 2px corall */
+	.columna:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	/* El cap de setmana, amb un fons suau darrere la barra */
+	.columna.festiu {
+		background: color-mix(in srgb, var(--vora) 22%, transparent);
+	}
+	/* Cada barra és una pila: sense compte a baix, amb compte a sobre (i editors a dalt de tot) */
+	.pila {
+		position: relative;
+		display: flex;
+		flex-direction: column-reverse;
+		width: 100%;
+		min-height: 2px;
+	}
+	.pila > span:not(.globus) {
+		min-height: 1px;
+	}
+	.pila > span:not(.globus):nth-last-child(2) {
+		border-radius: 4px 4px 0 0;
+	}
+	.columna:hover .pila,
+	.columna:focus-visible .pila {
+		filter: brightness(0.9);
+	}
+	.dos {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+		gap: 0 2.5rem;
+	}
+	.barres.setmana {
+		grid-template-columns: repeat(7, 1fr);
+		gap: 0.4rem;
+		height: 10rem;
+	}
+	.eix.setmana {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 0.4rem;
+		text-align: center;
+	}
+	.grups {
+		margin-top: 0;
+	}
+	/* El globus: surt sobre la barra en passar-hi el ratolí o amb el teclat */
+	.globus {
+		position: absolute;
+		bottom: calc(100% + 0.4rem);
+		left: 50%;
+		z-index: 2;
+		display: none;
+		padding: 0.3rem 0.55rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-size: var(--mida-xs);
+		white-space: nowrap;
+		text-align: center;
+		transform: translateX(-50%);
+		pointer-events: none;
+	}
+	.columna:hover .globus,
+	.columna:focus-visible .globus {
+		display: block;
+	}
+	.eix {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 0.4rem;
+		font-size: var(--mida-xs);
+	}
+	.taula-dies {
+		margin-top: 1.5rem;
+	}
+	.taula-dies summary {
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+		cursor: pointer;
+	}
+	.taula-dies table {
+		max-width: 34rem;
+	}
+	/* Taules */
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		margin-top: 0.75rem;
+		font-size: var(--mida-m);
+	}
+	th,
+	td {
+		padding: 0.45rem 0.5rem;
+		border-bottom: 1px solid var(--vora);
+		text-align: left;
+	}
+	th {
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	td a {
+		text-decoration: none;
+	}
+	td a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.col-barra {
+		width: 30%;
+	}
+	/* La mateixa pila, però horitzontal */
+	.pila-h {
+		display: flex;
+		height: 0.6rem;
+		min-width: 2px;
+		border-radius: 0 4px 4px 0;
+		overflow: hidden;
+	}
+	.pila-h > span {
+		min-width: 1px;
+	}
+	/* Redacció */
+	.entradeta {
+		font-size: var(--mida-text);
+		max-width: 44rem;
+	}
+	.assig {
+		margin-top: 2.5rem;
+	}
+	.assig h2 {
+		margin: 0 0 0.25rem;
+		font-size: var(--mida-h3);
+	}
+	.assig h2 a {
+		text-decoration: none;
+	}
+	.barra-col {
+		width: 40%;
+	}
+	.barra {
+		display: flex;
+		height: 0.7rem;
+		background: var(--vora);
+	}
+	.barra span.revisat,
+	.m.revisat {
+		background: var(--corall);
+	}
+	.barra span.esborrany,
+	.m.esborrany {
+		background: var(--tinta-suau);
+	}
+	.barra span.en-preparacio,
+	.m.en-preparacio {
+		background: var(--vora);
+	}
+	.xifra {
+		font-family: var(--font-codi);
+		white-space: nowrap;
+	}
+	.m {
+		display: inline-block;
+		flex: none;
+		width: 0.9rem;
+		height: 0.6rem;
+		margin: 0 0.25rem 0 0.75rem;
+		vertical-align: middle;
+	}
+	.m:first-child {
+		margin-left: 0;
+	}
+	@media (max-width: 34rem) {
+		.barra-col,
+		.col-barra {
+			width: 25%;
+		}
+		.barres {
+			gap: 1px;
+		}
+		.amaga-mobil {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,335 @@
+---
+// Omple el progrés al navegador, perquè les pàgines de contingut siguin estàtiques.
+// Qui ets i què tens fet ho pregunta a src/lib/jo.ts, que ho demana una sola vegada per pàgina.
+//
+// Què busca a la pàgina (el contracte data-*):
+//
+// Pintat de l'estat
+//   [data-capitol="par/tema/capitol"]             → hi posa la classe «llegit» (✓) i «desat» (estrella)
+//   [data-progres-assignatura="par"][data-total]  → barra de progrés de l'assignatura
+//   [data-progres-tema="par/tema"][data-total]    → barra de progrés del tema
+//   [data-format="curt"] a les barres de progrés  → «3/7» en lloc de «3 de 7 llegits»
+//   (a totes dues hi posa --progres, de 0 a 1, i les classes «vist» (n'has fet algun) i «complet»)
+//   [data-sense-sessio]                           → només es veu si no hi ha sessió (convida a entrar)
+//
+// Botons i controls (surten amagats i només s'ensenyen si hi ha sessió)
+//   [data-control-fet="id"]   → control de la capçalera del capítol. Dins: .text (el text canvia) i
+//                               l'svg amb el cercle i la marca. Porta aria-pressed.
+//   [data-estat-fet="id"]     → botó del final del capítol. Dins: [data-commuta-fet] (el botó, que
+//                               marca i desmarca) i [data-text-estat] (el text).
+//   [data-desa="id"]          → estrella de preferit (aria-pressed). Crida /api/desats. Sense sessió
+//                               també surt: en prémer-la, obre el pop-up «Entra al teu compte» (CalCompte.astro).
+//   [data-casella-llegit="id"] → casella de la barra del temari
+//   [data-boto-llegit="id"]   → botó «Marca'l com a llegit» (el de sempre, allà on encara hi sigui)
+//
+// Marcatge automàtic
+//   [data-sentinella="id"]    → element al final del text: quan es veu, el capítol queda fet.
+//                               Només marca, mai desmarca; i si l'has desmarcat a mà en aquesta
+//                               visita, ja no el torna a marcar.
+//   [data-marca-en-sortir="id"] → enllaços del capítol següent: marquen el capítol abans de navegar.
+//
+// Altres
+//   [data-proposa="Material/par/01-tema/01-cap.mdx"] → enllaç «Proposa una millora». Sense sessió es
+//                               queda tal com l'ha escrit la pàgina (cap a /login); amb sessió,
+//                               apunta a l'editor. Així no s'amaga mai i no cal cap petició per pintar-lo.
+//   [data-avis-progres]       → on surt «No s'ha pogut desar» si una petició falla
+//
+// Si no hi ha sessió (o l'API no hi és, en local sense servidor), no fa res: els controls es queden
+// amagats i el que porti data-sense-sessio convida a entrar.
+---
+
+<script>
+	import { apunta, escolta } from '../lib/jo';
+	import { posaAlDiaAmbElCompte, practiquesFetes } from '../lib/exercicis/fets';
+
+	let llegits = new Set<string>();
+	let desats = new Set<string>();
+	let dins = false;
+	let preparat = false;
+	/** Si has desmarcat el capítol a mà en aquesta visita, no el tornem a marcar sol */
+	let desmarcatAma = false;
+
+	const menysMoviment = matchMedia('(prefers-reduced-motion: reduce)');
+
+	function pinta() {
+		document.querySelectorAll<HTMLElement>('[data-capitol]').forEach((el) => {
+			el.classList.toggle('llegit', llegits.has(el.dataset.capitol!));
+			el.classList.toggle('desat', desats.has(el.dataset.capitol!));
+		});
+		const omple = (el: HTMLElement, prefix: string) => {
+			const total = Number(el.dataset.total) || 0;
+			// Les pràctiques fetes també compten, si la barra en porta (data-practiques)
+			let practiques: [string, number][] = [];
+			try {
+				practiques = JSON.parse(el.dataset.practiques ?? '[]');
+			} catch {}
+			const fets = [...llegits].filter((id) => id.startsWith(prefix + '/')).length + practiquesFetes(practiques);
+			const barra = el.querySelector<HTMLElement>('.barra span');
+			const text = el.querySelector<HTMLElement>('.text-progres');
+			if (barra) barra.style.width = total ? `${Math.min(100, (100 * fets) / total)}%` : '0';
+			if (text) text.textContent = el.dataset.format === 'curt' ? `${fets}/${total}` : `${fets} de ${total} llegits`;
+			// Per als indicadors que es pinten amb CSS (l'anell dels temes de la portada)
+			el.style.setProperty('--progres', String(total ? Math.min(1, fets / total) : 0));
+			el.classList.toggle('vist', fets > 0 && fets < total);
+			el.classList.toggle('complet', total > 0 && fets >= total);
+			el.hidden = false;
+		};
+		document
+			.querySelectorAll<HTMLElement>('[data-progres-assignatura]')
+			.forEach((el) => omple(el, el.dataset.progresAssignatura!));
+		document.querySelectorAll<HTMLElement>('[data-progres-tema]').forEach((el) => omple(el, el.dataset.progresTema!));
+	}
+
+	// Tots els controls diuen el mateix estat: es repinten tots alhora
+	function pintaControls() {
+		document.querySelectorAll<HTMLButtonElement>('[data-boto-llegit]').forEach((boto) => {
+			const fet = llegits.has(boto.dataset.botoLlegit!);
+			boto.setAttribute('aria-pressed', String(fet));
+			const text = boto.querySelector('.text');
+			if (text) text.textContent = fet ? 'Llegit' : "Marca'l com a llegit";
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-casella-llegit]').forEach((casella) => {
+			casella.setAttribute('aria-pressed', String(llegits.has(casella.dataset.casellaLlegit!)));
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-control-fet]').forEach((boto) => {
+			const fet = llegits.has(boto.dataset.controlFet!);
+			const text = fet ? 'Fet' : "Marca'l com a fet";
+			boto.setAttribute('aria-pressed', String(fet));
+			boto.title = fet ? 'Fet: treu-ne la marca' : "Marca'l com a fet";
+			const etiqueta = boto.querySelector('.text');
+			if (etiqueta) etiqueta.textContent = text;
+		});
+		document.querySelectorAll<HTMLElement>('[data-estat-fet]').forEach((linia) => {
+			const fet = llegits.has(linia.dataset.estatFet!);
+			linia.classList.toggle('fet', fet);
+			const text = linia.querySelector<HTMLElement>('[data-text-estat]');
+			if (text) text.textContent = fet ? 'Marcat com a fet' : "Marca'l com a fet";
+			const boto = linia.querySelector<HTMLButtonElement>('[data-commuta-fet]');
+			if (boto) {
+				boto.setAttribute('aria-pressed', String(fet));
+				boto.title = fet ? 'Fet: clica per treure’n la marca' : "Marca'l com a fet";
+			}
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-desa]').forEach((boto) => {
+			const desat = desats.has(boto.dataset.desa!);
+			boto.setAttribute('aria-pressed', String(desat));
+			boto.title = desat ? 'Als preferits: treu-lo' : 'Afegeix-lo als preferits';
+			boto.setAttribute('aria-label', desat ? 'Als preferits' : 'Afegeix-lo als preferits');
+		});
+	}
+
+	/** Avís curt i discret quan una petició no ha anat bé */
+	const rellotges = new WeakMap<HTMLElement, number>();
+	function avisa(text: string) {
+		const llocs = document.querySelectorAll<HTMLElement>('[data-avis-progres]');
+		llocs.forEach((lloc) => {
+			lloc.textContent = text;
+			lloc.hidden = false;
+			clearTimeout(rellotges.get(lloc));
+			rellotges.set(
+				lloc,
+				window.setTimeout(() => {
+					lloc.hidden = true;
+					lloc.textContent = '';
+				}, 5000),
+			);
+		});
+		if (llocs.length === 0) console.warn(text);
+	}
+
+	/** El cercle es converteix en ✓ a la vista, perquè es vegi que s'ha marcat sol */
+	function anima(id: string) {
+		if (menysMoviment.matches) return;
+		document.querySelectorAll<HTMLElement>(`[data-control-fet="${id}"]`).forEach((boto) => {
+			boto.classList.remove('acabat-ara');
+			// Un fotograma de pausa: si no, el navegador no torna a engegar l'animació
+			requestAnimationFrame(() => boto.classList.add('acabat-ara'));
+		});
+	}
+
+	async function desa(ruta: string, cos: unknown): Promise<boolean> {
+		try {
+			const r = await fetch(ruta, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(cos),
+			});
+			if (!r.ok) throw new Error(String(r.status));
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	/** Capítols amb una petició a mig fer: ni la sentinella ni un doble clic n'envien una altra */
+	const encurs = new Set<string>();
+
+	/** Marca o desmarca un capítol. Si falla, el botó torna a l'estat real i surt l'avís. */
+	async function canviaFet(id: string, fet: boolean, boto?: HTMLButtonElement, ambAnimacio = false) {
+		if (encurs.has(id)) return;
+		encurs.add(id);
+		if (!fet) desmarcatAma = true;
+		if (boto) boto.disabled = true;
+		const ok = await desa('/api/progres', { capitol: id, llegit: fet });
+		encurs.delete(id);
+		if (boto) boto.disabled = false;
+		if (!ok) {
+			avisa('No s’ha pogut desar. Torna-ho a provar.');
+			pintaControls();
+			return;
+		}
+		await apunta((jo) => {
+			const resta = jo.llegits.filter((c) => c !== id);
+			jo.llegits = fet ? [...resta, id] : resta;
+		});
+		if (fet && ambAnimacio) anima(id);
+	}
+
+	/** Desa o treu un capítol de «per a després». És una altra cosa que el progrés. */
+	async function canviaDesat(id: string, desat: boolean, boto: HTMLButtonElement) {
+		boto.disabled = true;
+		const ok = await desa('/api/desats', { capitol: id, desat });
+		boto.disabled = false;
+		if (!ok) {
+			avisa('No s’ha pogut desar. Torna-ho a provar.');
+			pintaControls();
+			return;
+		}
+		await apunta((jo) => {
+			const resta = jo.desats.filter((c) => c !== id);
+			jo.desats = desat ? [...resta, id] : resta;
+		});
+	}
+
+	/**
+	 * Marca el capítol just abans de marxar de la pàgina: sendBeacon (o fetch amb keepalive)
+	 * perquè la navegació no talli la petició. Si no es pot, no passa res: la navegació va igual.
+	 */
+	function marcaEnSortir(id: string) {
+		if (!dins || llegits.has(id)) return;
+		const cos = JSON.stringify({ capitol: id, llegit: true });
+		try {
+			if (navigator.sendBeacon?.(new URL('/api/progres', location.href), new Blob([cos], { type: 'application/json' }))) {
+				return;
+			}
+		} catch {}
+		try {
+			fetch('/api/progres', { method: 'POST', headers: { 'content-type': 'application/json' }, body: cos, keepalive: true }).catch(
+				() => {},
+			);
+		} catch {}
+	}
+
+	// Es prepara una sola vegada, quan ja sabem que hi ha sessió
+	function prepara() {
+		if (preparat) return;
+		preparat = true;
+
+		document.querySelectorAll<HTMLButtonElement>('[data-boto-llegit]').forEach((boto) => {
+			const id = boto.dataset.botoLlegit!;
+			boto.addEventListener('click', () => canviaFet(id, !llegits.has(id), boto));
+			boto.hidden = false;
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-casella-llegit]').forEach((casella) => {
+			const id = casella.dataset.casellaLlegit!;
+			casella.addEventListener('click', () => canviaFet(id, !llegits.has(id), casella));
+			casella.hidden = false;
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-control-fet]').forEach((boto) => {
+			const id = boto.dataset.controlFet!;
+			boto.addEventListener('click', () => canviaFet(id, !llegits.has(id), boto));
+			boto.hidden = false;
+		});
+		document.querySelectorAll<HTMLElement>('[data-estat-fet]').forEach((linia) => {
+			const id = linia.dataset.estatFet!;
+			linia.querySelector<HTMLButtonElement>('[data-commuta-fet]')?.addEventListener('click', (e) => {
+				canviaFet(id, !llegits.has(id), e.currentTarget as HTMLButtonElement);
+			});
+			linia.hidden = false;
+		});
+		document.querySelectorAll<HTMLButtonElement>('[data-desa]').forEach((boto) => {
+			const id = boto.dataset.desa!;
+			boto.addEventListener('click', () => canviaDesat(id, !desats.has(id), boto));
+			boto.hidden = false;
+		});
+
+		// En arribar al final del text, el capítol queda fet (i es veu com el cercle es fa ✓)
+		const sentinelles = [...document.querySelectorAll<HTMLElement>('[data-sentinella]')];
+		if (sentinelles.length > 0 && 'IntersectionObserver' in window) {
+			const vigila = new IntersectionObserver(
+				(entrades) => {
+					for (const e of entrades) {
+						if (!e.isIntersecting) continue;
+						const id = (e.target as HTMLElement).dataset.sentinella!;
+						if (desmarcatAma || llegits.has(id)) continue;
+						canviaFet(id, true, undefined, true);
+					}
+				},
+				{ rootMargin: '0px 0px -10% 0px' },
+			);
+			sentinelles.forEach((s) => vigila.observe(s));
+		}
+
+		// «Següent capítol»: marca abans de navegar
+		document.querySelectorAll<HTMLElement>('[data-marca-en-sortir]').forEach((el) => {
+			el.addEventListener('click', () => marcaEnSortir(el.dataset.marcaEnSortir!));
+		});
+
+		// Amb sessió, «Proposa una millora» va a l'editor; sense sessió es queda cap a /login
+		document.querySelectorAll<HTMLAnchorElement>('[data-proposa]').forEach((a) => {
+			a.href = `/editor?cami=${encodeURIComponent(a.dataset.proposa!)}&proposa=1`;
+			delete a.dataset.calCompte;
+		});
+
+		document.querySelectorAll<HTMLElement>('[data-sense-sessio]').forEach((el) => (el.hidden = true));
+		pintaControls();
+	}
+
+	/** Sense sessió, l'estrella de preferit hi és igualment i obre el pop-up per entrar (data-cal-compte) */
+	let estrellaFora = false;
+	function estrellaSenseSessio() {
+		if (estrellaFora) return;
+		estrellaFora = true;
+		document.querySelectorAll<HTMLButtonElement>('[data-desa]').forEach((boto) => {
+			boto.title = 'Inicia sessió per afegir-lo als preferits';
+			boto.setAttribute('aria-label', 'Inicia sessió per afegir-lo als preferits');
+			boto.dataset.calCompte = 'Per desar-lo als preferits, entra al teu compte.';
+			boto.hidden = false;
+		});
+		// «Edita el capítol» també: en lloc de saltar al login, el pop-up (i després d'entrar, on deia l'enllaç)
+		document.querySelectorAll<HTMLAnchorElement>('[data-proposa]').forEach((a) => {
+			a.dataset.calCompte = 'Per proposar una millora, entra al teu compte.';
+			a.dataset.torna = new URL(a.href).searchParams.get('torna') ?? '';
+		});
+	}
+
+	escolta((jo) => {
+		dins = jo.usuari;
+		llegits = new Set(jo.llegits);
+		desats = new Set(jo.desats);
+		if (!dins) {
+			document.querySelectorAll<HTMLElement>('[data-sense-sessio]').forEach((el) => (el.hidden = false));
+			// Només si es pot entrar (sense comptes actius, l'estrella no portaria enlloc)
+			if (jo.comptes) estrellaSenseSessio();
+			return;
+		}
+		pinta();
+		prepara();
+		pintaControls();
+		// Les barres que compten pràctiques: quan arriba el progrés de les pràctiques del compte, es repinten
+		if (document.querySelector('[data-practiques]')) posaAlDiaAmbElCompte();
+	});
+	document.addEventListener('practiques', () => {
+		if (dins) pinta();
+	});
+</script>
+
+<style is:global>
+	/* Marques dels capítols a les llistes (les classes les posa l'script de sobre) */
+	[data-capitol].llegit .marca-llegit {
+		visibility: visible;
+	}
+	[data-capitol].desat .marca-desat {
+		visibility: visible;
+	}
+</style>

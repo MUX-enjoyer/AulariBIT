@@ -1,0 +1,141 @@
+---
+// <DibuixMake programa="classe" canviat="classe.hh" peu="…" />   (amb `miniatura`, fa de miniatura del capítol)
+// El graf de dependències d'un Makefile: els fitxers font a baix, els .o al mig i l'executable
+// a dalt. Cada fletxa vol dir «es fa a partir de».
+//   programa = main (només main.cc) | classe (main.cc, classe.hh i classe.cc)
+//   canviat  = un fitxer font: es ressalta en corall amb tot el que make ha de refer
+//   classe   = el nom de la classe (per defecte, «classe»): Fraccio fa Fraccio.hh, Fraccio.cc i Fraccio.o
+//   ordres   = escriu a cada fletxa la comanda que fa l'objectiu (només amb programa="main")
+import Figura from './Figura.astro';
+
+type Programa = 'main' | 'classe';
+interface Props {
+	programa?: Programa;
+	canviat?: string;
+	classe?: string;
+	ordres?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+}
+const { programa = 'classe', classe = 'classe', canviat, ordres = false, peu, miniatura } = Astro.props;
+
+interface Node {
+	nom: string;
+	x: number;
+	nivell: 0 | 1 | 2;
+	ordre?: string;
+}
+
+// Nivell 0: executable; 1: fitxers objecte; 2: fitxers font.
+const nodes: Node[] =
+	programa === 'main'
+		? [
+				{ nom: 'main.exe', x: 150, nivell: 0, ordre: 'g++ -o main.exe main.o' },
+				{ nom: 'main.o', x: 150, nivell: 1, ordre: 'g++ -c main.cc' },
+				{ nom: 'main.cc', x: 150, nivell: 2 },
+			]
+		: [
+				{ nom: 'main.exe', x: 265, nivell: 0 },
+				{ nom: 'main.o', x: 175, nivell: 1 },
+				{ nom: `${classe}.o`, x: 355, nivell: 1 },
+				{ nom: 'main.cc', x: 140, nivell: 2 },
+				{ nom: `${classe}.hh`, x: 265, nivell: 2 },
+				{ nom: `${classe}.cc`, x: 390, nivell: 2 },
+			];
+
+// [objectiu, dependència]
+const arestes: [string, string][] =
+	programa === 'main'
+		? [
+				['main.exe', 'main.o'],
+				['main.o', 'main.cc'],
+			]
+		: [
+				['main.exe', 'main.o'],
+				['main.exe', `${classe}.o`],
+				['main.o', 'main.cc'],
+				['main.o', `${classe}.hh`],
+				[`${classe}.o`, `${classe}.cc`],
+				[`${classe}.o`, `${classe}.hh`],
+			];
+
+// Tot el que s'ha de refer si canvia `canviat`: els objectius que en depenen, cap amunt.
+const tocats = new Set<string>(canviat ? [canviat] : []);
+let creix = true;
+while (creix) {
+	creix = false;
+	for (const [objectiu, dep] of arestes)
+		if (tocats.has(dep) && !tocats.has(objectiu)) {
+			tocats.add(objectiu);
+			creix = true;
+		}
+}
+
+const ALT = 34;
+const dalt = [10, 90, 170];
+const ampleCaixa = (nom: string) => nom.length * 9 + 24;
+const node = (nom: string) => nodes.find((n) => n.nom === nom)!;
+const ample = programa === 'main' ? (ordres ? 360 : 230) : 450;
+const id = `make-${programa}-${classe}-${canviat ?? 'cap'}${ordres ? '-ordres' : ''}`;
+
+const descripcio =
+	(programa === 'main'
+		? 'main.exe es fa a partir de main.o, enllaçant; main.o es fa a partir de main.cc, compilant.'
+		: `main.exe es fa a partir de main.o i ${classe}.o, enllaçant. main.o es fa a partir de main.cc i ${classe}.hh, i ${classe}.o a partir de ${classe}.cc i ${classe}.hh, compilant.`) +
+	(canviat ? ` Ha canviat ${canviat}: make refà ${[...tocats].filter((t) => t !== canviat).join(', ')}.` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${dalt[2] + ALT + 5}`} width={ample} role="img" aria-label={descripcio}>
+		<defs>
+			<marker id={`${id}-tinta`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+			<marker id={`${id}-corall`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+				<path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+
+		<!-- Què es fa a cada salt de nivell -->
+		<text class="f-etiqueta" x="40" y={(dalt[0] + ALT + dalt[1]) / 2}>enllaçar</text>
+		<text class="f-etiqueta" x="40" y={(dalt[1] + ALT + dalt[2]) / 2}>compilar</text>
+
+		{
+			arestes.map(([objectiu, dep]) => {
+				const o = node(objectiu);
+				const d = node(dep);
+				const actiu = tocats.has(dep);
+				// Les fletxes que surten o arriben a la mateixa caixa se separen una mica.
+				return (
+					<line
+						class={actiu ? 'f-linia-corall' : 'f-linia'}
+						x1={d.x + (o.x - d.x) * 0.25}
+						y1={dalt[d.nivell]}
+						x2={o.x + (d.x - o.x) * 0.3}
+						y2={dalt[o.nivell] + ALT + 1}
+						marker-end={`url(#${id}-${actiu ? 'corall' : 'tinta'})`}
+					/>
+				);
+			})
+		}
+		{
+			nodes.map((n) => {
+				const actiu = tocats.has(n.nom);
+				const w = ampleCaixa(n.nom);
+				return (
+					<>
+						<rect class={actiu ? 'f-ressalt' : 'f-caixa'} x={n.x - w / 2} y={dalt[n.nivell]} width={w} height={ALT} />
+						<text class={actiu ? 'f-text-ressalt' : 'f-text'} x={n.x} y={dalt[n.nivell] + ALT / 2}>
+							{n.nom}
+						</text>
+						{ordres && n.ordre && (
+							<text class="f-etiqueta f-inici" style="font-family: var(--font-codi)" x={n.x + 12} y={(dalt[n.nivell] + ALT + dalt[n.nivell + 1]) / 2}>
+								{n.ordre}
+							</text>
+						)}
+					</>
+				);
+			})
+		}
+	</svg>
+</Figura>

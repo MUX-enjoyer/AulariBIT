@@ -1,0 +1,255 @@
+---
+titol: "Protocol de directori pas a pas"
+numero: 9
+resum: "Comprova que saps quina comanda fa servir cada node, a qui envia missatges el home node i com queda el directori després de cada accés."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Quina comanda?">
+Relaciona cada comanda del protocol amb el que vol dir.
+
+<Grup nom="rd">
+RdReq
+</Grup>
+
+<Grup nom="wr">
+WrReq
+</Grup>
+
+<Grup nom="upgr">
+UpgrReq
+</Grup>
+
+<Grup nom="fetch">
+Fetch
+</Grup>
+
+<Grup nom="inv">
+Invalidate
+</Grup>
+
+<Peca va="rd">
+El local node demana la línia per llegir-la.
+
+<Explicacio>
+Aquí el node només vol llegir. Quina comanda demana una còpia sense intenció de modificar-la?
+</Explicacio>
+</Peca>
+
+<Peca va="wr">
+El local node no té la línia i la demana per escriure-la.
+
+<Explicacio si="upgr">
+UpgrReq és per quan **ja** tens la línia. Aquí no la tens: et calen les dades.
+</Explicacio>
+
+<Explicacio>
+El node vol escriure i no té la línia. Quina comanda demana dades i permís alhora?
+</Explicacio>
+</Peca>
+
+<Peca va="upgr">
+El local node ja té la línia en S i demana permís per escriure-la.
+
+<Explicacio si="wr">
+WrReq porta les dades. Aquí el node ja les té: què li falta?
+</Explicacio>
+
+<Explicacio>
+El node ja té les dades. Quina comanda demana només el permís?
+</Explicacio>
+</Peca>
+
+<Peca va="fetch">
+El home node demana les dades a l'owner, que respon amb un Dreply.
+
+<Explicacio>
+Aquí el home node necessita el valor bo, que té un altre node. Quina comanda li demana?
+</Explicacio>
+</Peca>
+
+<Peca va="inv">
+El home node demana a un sharer que descarti la seva còpia, i aquest respon amb un Ack.
+
+<Explicacio>
+Aquí no es demanen dades: es demana que una còpia deixi de valer.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Hi ha dos tipus de comandes:
+
+- Del **local node** al home node: **RdReq** (per llegir), **WrReq** (per escriure, sense tenir la línia) i **UpgrReq** (per escriure, si ja la tens).
+- Del **home node** als remots, només si cal: **Fetch** (dona'm les dades; resposta Dreply) i **Invalidate** (descarta la teva còpia; resposta Ack).
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Llegir una línia en M">
+Al directori del home node N0, la línia X és en M, i l'owner és N1.
+Ara N2 vol llegir X.
+
+Què fa el home node?
+
+<Opcio bona>
+Envia un Fetch a N1, que respon amb les dades (Dreply).
+</Opcio>
+
+<Opcio>
+Serveix X des de la seva memòria.
+
+<Explicacio>
+Seria així en S o en U. Però en M, com està la memòria del home node?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Envia un Invalidate a N1.
+
+<Explicacio>
+N2 només vol llegir: no cal que N1 deixi de tenir la línia.
+El que falta és el valor bo. Qui el té, i com se li demana?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Envia un Fetch a tots els nodes.
+
+<Explicacio>
+El directori no fa mai *broadcast*. Els bits de presència diuen exactament qui és l'owner.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+En **M**, la memòria està desactualitzada i el valor bo només el té l'owner. El home node li envia un **Fetch** a ell sol, N1 respon amb un **Dreply**, i de passada la memòria s'actualitza.
+
+Després, la línia queda en **S** (N1 i N2 tenen còpies netes, i la memòria està al dia).
+
+<DibuixNuma nodes={[{ nom: 'N0', home: true, dir: 'M → S', pb: [0, 1, 1] }, { nom: 'N1', estat: 'S' }, { nom: 'N2', estat: 'S' }]} ressalta={[1, 2]} missatges={[{ de: 2, a: 0, text: 'RdReq' }, { de: 0, a: 1, text: 'Fetch', tipus: 'clau' }, { de: 1, a: 0, text: 'Dreply', tipus: 'dades' }, { de: 0, a: 2, text: 'dades', tipus: 'dades' }]} accio="N2 llegeix X" peu="El home node demana les dades a l'owner, N1, i les dona a N2. Al final, N1 i N2 tenen X en S." />
+</Justificacio>
+</Tria>
+
+<Escriu titol="Quants Invalidate?" resposta="2">
+Una NUMA de 8 nodes.
+La línia X és en S, i els bits de presència diuen que en tenen còpia N1, N3 i N5.
+Ara N1 vol escriure X.
+
+Quants missatges Invalidate envia el home node?
+
+<Explicacio valor="3">
+N1 és qui escriu: la seva còpia és la que es queda.
+Quines cal invalidar?
+</Explicacio>
+
+<Explicacio valor="7">
+7 serien tots els altres nodes. Per a què serveixen els bits de presència?
+</Explicacio>
+
+<Explicacio valor="8">
+El directori no envia res a tots els nodes: només a qui té còpia.
+</Explicacio>
+
+<Explicacio>
+Mira els bits de presència: quins nodes tenen còpia, a part de qui escriu?
+</Explicacio>
+
+<Justificacio>
+El home node mira els bits de presència: N1, N3 i N5. N1 és qui escriu, o sigui que només cal invalidar **N3 i N5**: **2** Invalidate, i cadascun respon amb un Ack.
+
+Els altres 5 nodes no reben res. Amb snooping, ho haurien sentit tots.
+</Justificacio>
+</Escriu>
+
+<Ordena titol="Escriure una línia compartida">
+N1 i N2 tenen la línia X en S. El home node és N0.
+Ara N1 escriu X. Posa en ordre el que passa.
+
+<Peca>
+N1 envia un UpgrReq al home node.
+
+<Explicacio>
+Tot comença al local node: és qui vol escriure i ho ha de demanar.
+</Explicacio>
+</Peca>
+
+<Peca>
+El home node mira els bits de presència: N2 té còpia.
+
+<Explicacio si="abans">
+El home node només consulta el directori quan li arriba una petició.
+</Explicacio>
+
+<Explicacio si="despres">
+Per saber a qui enviar l'Invalidate, abans cal mirar qui té còpia.
+</Explicacio>
+</Peca>
+
+<Peca>
+El home node envia un Invalidate a N2, i N2 respon amb un Ack.
+
+<Explicacio si="abans">
+Abans d'invalidar ningú, el home node ha de saber qui té còpia.
+</Explicacio>
+
+<Explicacio si="despres">
+N1 no pot escriure fins que no hi ha cap altra còpia vàlida.
+</Explicacio>
+</Peca>
+
+<Peca>
+El directori passa a M amb bits [0, 1, 0], i N1 pot escriure.
+
+<Explicacio>
+El permís arriba al final, quan ja no queda cap altra còpia.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+N1 demana permís (UpgrReq), el home node mira els bits de presència, invalida **només** N2 (Invalidate i Ack) i al final dona el permís: el directori queda en M amb N1 com a owner.
+
+<DibuixNuma nodes={[{ nom: 'N0', home: true, dir: 'S → M', pb: [0, 1, 0] }, { nom: 'N1', estat: 'M' }, { nom: 'N2', estat: 'I' }]} ressalta={[1, 2]} missatges={[{ de: 1, a: 0, text: 'UpgrReq' }, { de: 0, a: 2, text: 'Invalidate', tipus: 'clau' }, { de: 2, a: 0, text: 'Ack', tipus: 'control' }, { de: 0, a: 1, text: 'permís', tipus: 'control' }]} accio="N1 escriu X" peu="Cap missatge és broadcast: l'Invalidate va només a N2." />
+</Justificacio>
+</Ordena>
+
+<Tria titol="Com queda el directori?">
+La línia X té el home node a N0, i el directori diu U.
+N2 l'escriu.
+
+Quina comanda envia N2, i com queda l'entrada del directori?
+
+<Opcio bona>
+WrReq. El directori queda en M amb bits [0, 0, 1].
+</Opcio>
+
+<Opcio>
+UpgrReq. El directori queda en M amb bits [0, 0, 1].
+
+<Explicacio>
+UpgrReq és per quan ja tens la línia. Si el directori diu U, N2 la té?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+WrReq. El directori queda en S amb bits [0, 0, 1].
+
+<Explicacio>
+N2 ha escrit la línia. La memòria està al dia, ara?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+WrReq. El directori queda en M amb bits [1, 0, 1].
+
+<Explicacio>
+El home node guarda la línia a la seva memòria, però això no vol dir que la tingui a la cache.
+Els bits de presència, de què parlen?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+En U, ningú té la línia, i N2 tampoc: ha de demanar dades i permís alhora amb un **WrReq**. El home node la serveix des de la memòria, sense invalidar ningú.
+
+Després, N2 és l'owner: el directori queda en **M** i els bits de presència només marquen N2, **[0, 0, 1]**.
+</Justificacio>
+</Tria>

@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compilar i executar · PRO2 · AulariBIT</title>
+<link rel="icon" type="image/svg+xml" href="../../../../Docus/marca/favicon/favicon.svg">
+<link rel="stylesheet" href="../../../comu/diapositives/diapos.css">
+</head>
+<body data-peu="PRO2 · T0 · Compilar i executar" data-marca="../../../../Docus/marca/isotip/">
+<main class="escenari">
+
+<section class="diapo portada">
+	<img class="logo nomes-clar" src="../../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="AulariBIT">
+	<img class="logo nomes-fosc" src="../../../../Docus/marca/isotip/aularibit-isotip-fosc.svg" alt="AulariBIT">
+	<div class="dades">
+		<span class="etiqueta">PRO2 · Tema 0 · Capítol 1</span>
+		<h1><span>Compilar i executar</span></h1>
+		<p class="resum">Com passes d'un fitxer <code>.cc</code> a un programa que funciona, i com el proves.</p>
+	</div>
+	<div class="web">aularibit.cat</div>
+</section>
+
+<section class="diapo">
+	<h2>En què consisteix compilar</h2>
+	<ul data-passos>
+		<li>El processador només entén <strong>codi màquina</strong>: instruccions binàries molt simples, diferents per a cada arquitectura.</li>
+		<li>Tu escrius en C++, un llenguatge pensat per a persones.</li>
+		<li><strong>Compilar</strong> és traduir el programa font a codi màquina, i comprovar pel camí la sintaxi, els tipus i les declaracions.</li>
+		<li>C++ és <strong>compilat</strong>: es tradueix una vegada, abans d'executar. Python és interpretat: es tradueix mentre s'executa.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Una ordre, tres fases</h2>
+	<ol data-passos>
+		<li><strong>Preprocessar.</strong> Tracta les línies amb <code>#</code>: copia cada <code>#include</code>, expandeix les macros. En surt la <strong>unitat de traducció</strong>.</li>
+		<li><strong>Compilar.</strong> Analitza, optimitza i genera codi màquina. En surt un <strong>fitxer objecte</strong>, <code>prog.o</code>.</li>
+		<li><strong>Enllaçar.</strong> Ajunta els <code>.o</code> amb les biblioteques (on hi ha el codi de <code>cout</code> o <code>vector</code>) i escriu l'<strong>executable</strong>.</li>
+	</ol>
+	<p class="suau petit pas">Prova <code>g++ -E prog.cc</code>: un programa de deu línies amb <code>#include &lt;iostream&gt;</code> en fa desenes de milers.</p>
+</section>
+
+<section class="diapo">
+	<h2>Del .cc a l'executable</h2>
+	<div class="centre">
+		<div class="figura">
+			<svg viewBox="0 0 520 124" width="1500" role="img" aria-label="prog.cc es compila i en surt prog.o. L'enllaçador ajunta prog.o amb la biblioteca estàndard i en surt prog.exe, que en executar-lo dona el resultat.">
+				<defs>
+					<marker id="r0-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-caixa" x="5" y="22" width="80" height="34" />
+				<text class="f-text" x="45" y="39">prog.cc</text>
+				<line class="f-linia" x1="85" y1="39" x2="145" y2="39" marker-end="url(#r0-punta)" />
+				<text class="f-etiqueta" x="115" y="12">compila</text>
+				<rect class="f-caixa" x="147" y="22" width="80" height="34" />
+				<text class="f-text" x="187" y="39">prog.o</text>
+				<line class="f-linia" x1="227" y1="39" x2="287" y2="39" marker-end="url(#r0-punta)" />
+				<text class="f-etiqueta" x="257" y="12">enllaça</text>
+				<rect class="f-caixa" x="182" y="86" width="150" height="32" />
+				<text class="f-etiqueta" x="257" y="102">biblioteca estàndard</text>
+				<line class="f-linia" x1="257" y1="86" x2="257" y2="44" marker-end="url(#r0-punta)" />
+				<rect class="f-ressalt" x="289" y="22" width="90" height="34" />
+				<text class="f-text-ressalt" x="334" y="39">prog.exe</text>
+				<line class="f-linia" x1="379" y1="39" x2="429" y2="39" marker-end="url(#r0-punta)" />
+				<text class="f-etiqueta" x="404" y="12">./prog.exe</text>
+				<rect class="f-caixa" x="431" y="22" width="84" height="34" />
+				<text class="f-text" x="473" y="39">resultat</text>
+			</svg>
+			<p class="peu-figura">Compiles cada cop que canvies el codi. Executes tantes vegades com vulguis.</p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>El fitxer objecte</h2>
+	<p>Un <code>.o</code> té el codi màquina d'<strong>un sol</strong> fitxer font. Encara no es pot executar: li falten dues coses.</p>
+	<div class="costat">
+		<div class="targeta">
+			<h3>El codi de fora</h3>
+			<p>Sap com és <code>sqrt</code> o <code>cout</code>, però no en té el codi. Hi deixa un forat amb el nom.</p>
+		</div>
+		<div class="targeta">
+			<h3>Les adreces</h3>
+			<p>Cada <code>.o</code> comença a l'adreça 0. On va cada funció no se sap fins que s'ajunten.</p>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">La <strong>taula de símbols</strong> diu què defineix i què necessita. Amb <code>nm prog.o</code>: <code>T</code> és «definit aquí», <code>U</code> és «s'ha de trobar a fora».</p>
+</section>
+
+<section class="diapo">
+	<h2>Per què dos passos?</h2>
+	<div class="costat tres" data-passos>
+		<div class="targeta">
+			<h3>Compilació separada</h3>
+			<p class="petit">Canvies un <code>.cc</code>? Només recompiles aquell i tornes a enllaçar. Compilar és car; enllaçar, ràpid.</p>
+		</div>
+		<div class="targeta">
+			<h3>Codi sense el font</h3>
+			<p class="petit">Pots donar el <code>.hh</code> i el <code>.o</code> sense el <code>.cc</code>. Al laboratori de PRO2 passa.</p>
+		</div>
+		<div class="targeta">
+			<h3>Dues menes d'errors</h3>
+			<p class="petit">Els de compilació surten fitxer per fitxer. Els d'enllaçat, en ajuntar-ho tot: <code>undefined reference</code>, <code>multiple definition</code>.</p>
+		</div>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Com es compila</h2>
+<pre data-nom="bash"><code class="bash">g++ [opcions] -o &lt;executable&gt; &lt;fitxers&gt;</code></pre>
+	<ul data-passos>
+		<li><code>[opcions]</code>: com ha de compilar. Comencen amb <code>-</code> i l'ordre no importa.</li>
+		<li><code>-o</code>: el fitxer que es crea. Sense <code>-o</code>, <code>a.out</code>. <strong>El que va després de <code>-o</code> se sobreescriu.</strong></li>
+		<li><code>&lt;fitxers&gt;</code>: els <code>.cc</code> per compilar i els <code>.o</code> per enllaçar.</li>
+		<li>Amb <code>-c</code>, només compila: cada <code>.cc</code> dona el seu <code>.o</code>.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Exemples</h2>
+<pre data-nom="bash" class="mitja"><code class="bash"># Un sol fitxer, en un pas
+g++ -std=c++17 -Wall -Wextra -o suma.exe suma.cc
+
+# El mateix, en dos passos
+g++ -std=c++17 -Wall -Wextra -c suma.cc   # crea suma.o
+g++ -o suma.exe suma.o                    # crea suma.exe
+
+# main.cc, Punt.cc i Punt.hh
+g++ -std=c++17 -Wall -Wextra -c main.cc Punt.cc   # main.o i Punt.o
+g++ -o programa.exe main.o Punt.o                 # els enllaça</code></pre>
+	<p class="petit suau">El <code>Punt.hh</code> no surt a l'ordre: els <code>.hh</code> no es compilen sols, el preprocessador els copia dins de cada <code>.cc</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Les opcions del Jutge</h2>
+	<table class="petita">
+		<tr><th>Opció</th><th>Què fa</th></tr>
+		<tr><td><code>-g3</code></td><td>Informació de depuració completa.</td></tr>
+		<tr><td><code>-D_GLIBCXX_DEBUG</code></td><td>Biblioteca vigilada: si surts d'un vector, el programa s'atura amb un missatge.</td></tr>
+		<tr><td><code>-Wall -Wextra</code></td><td>Gairebé tots els avisos.</td></tr>
+		<tr><td><code>-Werror</code></td><td>Els avisos són errors: amb un <em>warning</em>, no compila.</td></tr>
+		<tr><td><code>-Wno-sign-compare</code></td><td>Treu l'avís del típic <code>i &lt; v.size()</code>.</td></tr>
+		<tr><td><code>-std=c++17</code></td><td>C++17.</td></tr>
+		<tr><td><code>-fno-extended-identifiers</code></td><td>Res d'accents ni <code>ç</code> als noms.</td></tr>
+	</table>
+	<p class="petit suau">A les aules, <code>p2++</code> és <code>g++</code> amb aquestes opcions ja posades.</p>
+</section>
+
+<section class="diapo">
+	<h2>Compila com el Jutge</h2>
+<pre data-nom="bash" class="mitja"><code class="bash">g++ -g3 -D_GLIBCXX_DEBUG -Wall -Wextra -Werror -Wno-sign-compare \
+    -std=c++17 -fno-extended-identifiers -o prog.exe prog.cc</code></pre>
+	<p>Compila així a casa i no tindràs sorpreses quan enviïs.</p>
+	<aside class="caixa compte pas">
+		<p class="cap-caixa"><span class="tipus">Compte!</span>Tots els .o amb les mateixes opcions</p>
+		<p><code>-D_GLIBCXX_DEBUG</code> canvia com són per dins <code>vector</code> i companyia. Si barreges <code>.o</code> compilats amb i sense, el programa pot petar sense cap motiu aparent.</p>
+	</aside>
+</section>
+
+<section class="diapo">
+	<h2>Executar: <code>./prog.exe</code></h2>
+	<ul data-passos>
+		<li>El shell busca les ordres a les carpetes del <code>PATH</code>. La carpeta on ets no hi és, per seguretat.</li>
+		<li>Si l'ordre porta una <code>/</code>, va directament a aquell fitxer. El <code>.</code> és «la carpeta actual».</li>
+		<li>Acaba l'entrada amb <code>Ctrl+D</code>. Atura un programa penjat amb <code>Ctrl+C</code>.</li>
+	</ul>
+<pre data-nom="bash" class="mitja pas"><code class="bash">sessio1/prog.exe                   # el de la subcarpeta sessio1
+../prog.exe                        # el de la carpeta de sobre
+~/pro2/sessio1/prog.exe            # ~ és la teva carpeta personal</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Els tres canals</h2>
+	<div class="costat" style="align-items: center">
+		<table>
+			<tr><th>Canal</th><th>En C++</th><th>Per defecte</th></tr>
+			<tr><td><strong>0</strong> · entrada</td><td><code>cin</code></td><td>el teclat</td></tr>
+			<tr><td><strong>1</strong> · sortida</td><td><code>cout</code></td><td>la pantalla</td></tr>
+			<tr><td><strong>2</strong> · errors</td><td><code>cerr</code></td><td>la pantalla</td></tr>
+		</table>
+		<div class="figura">
+			<svg viewBox="0 0 464 146" width="760" role="img" aria-label="prog.in entra a prog.exe pel canal 0. El programa escriu a prog.out pel canal 1. El canal 2 va a la pantalla.">
+				<defs>
+					<marker id="r0-punta2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+				<rect class="f-caixa" x="5" y="26" width="90" height="34" />
+				<text class="f-text" x="50" y="43">prog.in</text>
+				<line class="f-linia" x1="95" y1="43" x2="175" y2="43" marker-end="url(#r0-punta2)" />
+				<text class="f-etiqueta" x="135" y="14">0 · cin</text>
+				<rect class="f-ressalt" x="177" y="26" width="100" height="34" />
+				<text class="f-text-ressalt" x="227" y="43">prog.exe</text>
+				<line class="f-linia" x1="277" y1="43" x2="357" y2="43" marker-end="url(#r0-punta2)" />
+				<text class="f-etiqueta" x="317" y="14">1 · cout</text>
+				<rect class="f-caixa" x="359" y="26" width="100" height="34" />
+				<text class="f-text" x="409" y="43">prog.out</text>
+				<line class="f-linia" x1="227" y1="60" x2="227" y2="104" marker-end="url(#r0-punta2)" />
+				<text class="f-etiqueta" x="266" y="84">2 · cerr</text>
+				<rect class="f-caixa" x="177" y="106" width="100" height="34" />
+				<text class="f-text" x="227" y="123">pantalla</text>
+			</svg>
+		</div>
+	</div>
+	<p class="pas" style="margin-top: 40px">El programa no sap què hi ha a l'altra banda. Qui connecta cada canal és el shell, <strong>abans</strong> d'engegar-lo. El codi no canvia gens.</p>
+</section>
+
+<section class="diapo">
+	<h2>Redireccions</h2>
+<pre data-nom="bash"><code class="bash">./prog.exe &lt; prog.in                # cin llegeix de prog.in
+./prog.exe &gt; prog.out               # cout escriu a prog.out (el buida primer)
+./prog.exe &gt;&gt; totes.out             # afegeix al final
+./prog.exe &lt; prog.in &gt; prog.out     # les dues coses</code></pre>
+	<div class="costat">
+<pre data-nom="C++" class="mitja"><code class="cpp">int x, suma = 0;
+while (cin &gt;&gt; x) suma += x;
+cout &lt;&lt; "Suma: " &lt;&lt; suma &lt;&lt; endl;</code></pre>
+<pre data-nom="terminal" class="mitja"><code class="bash">$ cat prog.in
+3 5
+10 2
+$ ./prog.exe &lt; prog.in
+Suma: 20</code></pre>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Els errors a part, i les canonades</h2>
+	<p><code>cerr</code> escriu al canal 2, i <code>&gt;</code> no el toca. Les traces no embruten el fitxer que compararàs.</p>
+<pre data-nom="bash" class="mitja"><code class="bash">./prog.exe &lt; prog.in &gt; prog.out              # la traça surt per pantalla
+./prog.exe &lt; prog.in &gt; prog.out 2&gt; traca.txt # la traça va a traca.txt</code></pre>
+	<p class="pas">La canonada <code>|</code> connecta la sortida d'un programa amb l'entrada del següent:</p>
+<pre data-nom="bash" class="mitja pas"><code class="bash">echo "3 5 10 2" | ./prog.exe      # dades ràpides, sense fitxer
+./prog.exe &lt; prog.in | less       # una sortida llarga, pàgina a pàgina</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Compte amb el &gt;</h2>
+	<div class="centre">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>El &gt; esborra el fitxer</p>
+			<p><code>&gt; fitxer</code> buida el fitxer <strong>abans</strong> que el programa comenci. Amb <code>./prog.exe &gt; prog.in</code>, has perdut les dades de prova.</p>
+			<p>Fes servir noms diferents: <code>.in</code> per a l'entrada i <code>.out</code> per a la sortida.</p>
+		</aside>
+		<p class="suau">El Jutge només mira la sortida estàndard: una traça amb <code>cerr</code> no et fa fallar, però alenteix. Treu-la quan acabis.</p>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Comparar i encadenar</h2>
+<pre data-nom="bash" class="mitja"><code class="bash">./prog.exe &lt; prog.in &gt; prog.out
+diff prog.out esperat.out          # res: són idèntiques</code></pre>
+	<div class="costat" style="margin-bottom: 32px">
+		<ul data-passos>
+			<li><code>A &amp;&amp; B</code>: <code>B</code> només si <code>A</code> ha anat bé.</li>
+			<li><code>A || B</code>: <code>B</code> només si <code>A</code> ha fallat.</li>
+			<li><code>A ; B</code>: <code>B</code> sempre.</li>
+		</ul>
+		<p class="petit suau">Cada programa torna un <strong>codi de sortida</strong>: 0 si ha anat bé. És el <code>return 0</code> del <code>main</code>. <code>diff</code> torna 0 si els fitxers són iguals.</p>
+	</div>
+<pre data-nom="bash" class="petit pas"><code class="bash">g++ -std=c++17 -Wall -Wextra -o prog.exe prog.cc &amp;&amp; ./prog.exe &lt; prog.in &gt; prog.out &amp;&amp; diff prog.out esperat.out
+diff prog.out esperat.out &amp;&amp; echo "Correcte" || echo "Diferent"</code></pre>
+</section>
+
+<section class="diapo">
+	<h2>Llegir els errors</h2>
+<pre data-nom="compilador" class="mitja"><code>prog.cc: In function 'int main()':
+prog.cc:7:5: error: 'suma' was not declared in this scope
+prog.cc:9:18: error: expected ';' before '}' token</code></pre>
+	<ul data-passos>
+		<li>Cada error diu <strong>fitxer:línia:columna</strong>. Ves-hi.</li>
+		<li><strong>Llegeix el primer.</strong> Un <code>;</code> que falta en pot generar deu més.</li>
+		<li>Arregla'n un, torna a compilar, repeteix.</li>
+		<li>Un error a la línia <em>n</em> pot venir d'abans: un <code>;</code> o una <code>}</code> oblidats.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Errors d'enllaçat</h2>
+<pre data-nom="enllaçador" class="petit"><code>/usr/bin/ld: main.o: in function `main':
+main.cc:(.text+0x2a): undefined reference to `mitjana(std::vector&lt;int&gt; const&amp;)'
+collect2: error: ld returned 1 exit status</code></pre>
+	<p>No porten número de línia i parlen de <code>ld</code>, l'enllaçador. <code>mitjana</code> està declarada (per això ha compilat), però no en troba el codi:</p>
+	<ul data-passos>
+		<li>no l'has escrita,</li>
+		<li>la capçalera de la definició no és igual que la de la declaració,</li>
+		<li>o t'has deixat el <code>.o</code> on és.</li>
+	</ul>
+</section>
+
+<section class="diapo">
+	<h2>Dues trampes</h2>
+	<div class="costat">
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>No has recompilat</p>
+			<p class="petit">Si edites <code>prog.cc</code> i només executes <code>./prog.exe</code>, proves el programa <strong>vell</strong>. Si el que veus no té sentit, recompila primer.</p>
+		</aside>
+		<aside class="caixa compte">
+			<p class="cap-caixa"><span class="tipus">Compte!</span>Avisos</p>
+			<p class="petit">Amb <code>-Werror</code>, un <em>warning</em> no compila. I gairebé sempre és un bug: una variable sense inicialitzar, un <code>=</code> on volies <code>==</code>…</p>
+		</aside>
+	</div>
+</section>
+
+<section class="diapo">
+	<h2>Empaquetar per lliurar</h2>
+	<p>Un <code>.tar</code> és un sol fitxer que en conté d'altres. No els comprimeix: només els ajunta.</p>
+<pre data-nom="bash" class="mitja"><code class="bash">tar cf lliurament.tar prog.cc classe.cc classe.hh   # crea (c = create, f = file)
+tar cf lliurament.tar *                             # tot el de la carpeta
+tar tf lliurament.tar                               # mira què hi ha (t = list)
+tar xf lliurament.tar                               # extreu (x = extract)</code></pre>
+	<p class="pas">Amb <code>*</code> també hi entren l'executable i els <code>.o</code>. Abans de lliurar, mira-ho amb <code>tar tf</code>.</p>
+</section>
+
+<section class="diapo">
+	<h2>Què t'emportes</h2>
+	<ul>
+		<li>Preprocessar, compilar i enllaçar: <code>.cc</code> → <code>.o</code> → <code>.exe</code>.</li>
+		<li>Compila amb les opcions del Jutge: <code>-Werror</code>, <code>-D_GLIBCXX_DEBUG</code>…</li>
+		<li>S'executa amb un camí: <code>./prog.exe</code>.</li>
+		<li>Redireccions: <code>&lt;</code>, <code>&gt;</code>, <code>&gt;&gt;</code>, <code>2&gt;</code>, <code>|</code>.</li>
+		<li>Encadena amb <code>&amp;&amp;</code> i compara amb <code>diff</code>.</li>
+		<li>Empaqueta amb <code>tar cf</code> i extreu amb <code>tar xf</code>.</li>
+	</ul>
+</section>
+
+<section class="diapo final">
+	<img class="logotip nomes-clar" src="../../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT">
+	<img class="logotip nomes-fosc" src="../../../../Docus/marca/imagotip/aularibit-imagotip-fosc.svg" alt="AulariBIT">
+	<p class="frase">Amb deu fitxers, recordar què has de recompilar és buscar-se problemes.</p>
+	<span class="seguent">Següent: el Makefile →</span>
+</section>
+
+</main>
+<script src="../../../comu/diapositives/diapos.js"></script>
+</body>
+</html>

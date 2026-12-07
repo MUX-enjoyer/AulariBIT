@@ -1,0 +1,179 @@
+% fig-msi-example.tex — Exemple MSI pas a pas (3 columnes, gran)
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth, scale=0.82, every node/.style={transform shape},
+    core/.style={draw, thick, rounded corners=3pt, fill=lightblue,
+      minimum width=1.5cm, minimum height=0.5cm,
+      font=\small\bfseries, text=codeblue},
+    cachestate/.style={draw, thick, fill=lightblue!15, rounded corners=2pt,
+      minimum width=1.2cm, minimum height=0.55cm,
+      font=\small\bfseries},
+    busbar/.style={draw, very thick, color=accentblue, fill=accentblue!10,
+      minimum width=6.2cm, minimum height=0.4cm, rounded corners=2pt,
+      font=\scriptsize\bfseries, text=accentblue},
+    mem/.style={draw, thick, rounded corners=3pt, fill=lightgreen,
+      minimum width=1.8cm, minimum height=0.5cm,
+      font=\small\bfseries, text=accentgreen!80!black},
+    busevent/.style={->, thick, accentblue},
+    data/.style={->, thick, accentgreen!70!black},
+    snooparrow/.style={->, thick, accentred, dashed},
+    flusharrow/.style={->, thick, orange!80!black},
+    cpuevent/.style={->, very thick, codeblue},
+    steplabel/.style={font=\Large\bfseries, text=codeblue, circle,
+      draw=accentblue, fill=accentblue!10, inner sep=2.5pt, minimum size=0.6cm},
+    instrbox/.style={font=\small\ttfamily\bfseries, text=codeblue, align=center,
+      rounded corners=3pt, fill=lightblue!30, inner sep=5pt,
+      minimum width=2.4cm},
+    explbox/.style={font=\small, text=black!80, align=left,
+      inner sep=6pt, text width=4.8cm},
+    newstate/.style={font=\small\bfseries\ttfamily, text=accentgreen!70!black},
+    nodata/.style={font=\small, text=gray!40},
+  ]
+
+  \def\xinstr{-6.5}
+  \def\xexpl{5.8}
+  % Posicions verticals dins cada pas
+  \def\ycore{2.8}
+  \def\ycache{1.6}
+  \def\ybus{0.3}
+  \def\ymem{-0.7}
+
+  % ======================================================================
+  % PAS 1: Core A llegeix (∅ → S)
+  % ======================================================================
+  \begin{scope}[yshift=0cm]
+    % -- UMA central --
+    \node[core] (c1A) at (-2.0, \ycore) {Core A};
+    \node[core] (c1B) at (2.0, \ycore) {Core B};
+    \node[cachestate, text=black!100] (cc1A) at (-2.0, \ycache) {$\varnothing$};
+    \node[cachestate, text=black!100] (cc1B) at (2.0, \ycache) {$\varnothing$};
+    \node[busbar] (bus1) at (0, \ybus) {Bus};
+    \node[mem] (mem1) at (0, \ymem) {Mem};
+    % Connexions estructurals
+    \draw[thin, gray!40] (cc1B.south) -- (cc1B.south |- bus1.north);
+    \draw[thin, gray!40] (c1B) -- (cc1B);
+    % PrRd: Core A → Caché A
+    \draw[cpuevent] (c1A.south) -- (cc1A.north)
+      node[midway, right, font=\scriptsize\bfseries, text=codeblue] {PrRd};
+    % BusRd
+    \draw[busevent] ([xshift=-4pt]cc1A.south) -- ([xshift=-4pt]cc1A.south |- bus1.north)
+      node[midway, left, font=\scriptsize, text=accentblue] {BusRd};
+    % Memòria → A
+    \draw[data] ([xshift=4pt]mem1.north) -- ([xshift=4pt]bus1.south);
+    \draw[data] ([xshift=4pt]cc1A.south |- bus1.north) -- ([xshift=4pt]cc1A.south)
+      node[midway, right, font=\scriptsize, text=accentgreen!70!black] {Dades};
+
+    % -- Instrucció (esquerra, codi) --
+    \node[steplabel] at (\xinstr, 2.4) {1};
+    \node[instrbox] at (\xinstr, 1.3) {PrRd(A, X)};
+
+    % -- Explicació (dreta) --
+    \node[explbox, anchor=west] at (\xexpl-1.0, 1.3) {
+      Caché A demana la línia amb BusRd; la memòria la serveix.\\
+      A: $\varnothing$ $\to$ \textbf{S}\\
+      B: $\varnothing$
+    };
+  \end{scope}
+
+  % ---- Separador ----
+  \draw[dashed, gray!25] (-8.2, -1.6) -- (11.0, -1.6);
+
+  % ======================================================================
+  % PAS 2: Core B escriu (∅ → M, A: S → I)
+  % ======================================================================
+  \begin{scope}[yshift=-5.4cm]
+    % -- UMA central --
+    \node[core] (c2A) at (-2.0, \ycore) {Core A};
+    \node[core] (c2B) at (2.0, \ycore) {Core B};
+    \node[cachestate, text=accentblue] (cc2A) at (-2.0, \ycache) {S};
+    \node[cachestate, text=black!100] (cc2B) at (2.0, \ycache) {$\varnothing$};
+    \node[busbar] (bus2) at (0, \ybus) {Bus};
+    \node[mem] (mem2) at (0, \ymem) {Mem};
+    % Connexions estructurals
+    \draw[thin, gray!40] (c2A) -- (cc2A);
+    % PrWr: Core B → Caché B
+    \draw[cpuevent] (c2B.south) -- (cc2B.north)
+      node[midway, right, font=\scriptsize\bfseries, text=codeblue] {PrWr};
+    % BusRdX des de B
+    \draw[busevent] ([xshift=4pt]cc2B.south) -- ([xshift=4pt]cc2B.south |- bus2.north)
+      node[midway, right, font=\scriptsize, text=accentblue] {BusRdX};
+    % Memòria → B
+    \draw[data] ([xshift=-4pt]mem2.north) -- ([xshift=-4pt]bus2.south);
+    \draw[data] ([xshift=-4pt]cc2B.south |- bus2.north) -- ([xshift=-4pt]cc2B.south)
+      node[midway, left, font=\scriptsize, text=accentgreen!70!black] {Dades};
+    % Snoop invalida A
+    \draw[snooparrow] ([xshift=-4pt]cc2A.south |- bus2.north) -- ([xshift=-4pt]cc2A.south)
+      node[midway, left, font=\scriptsize, text=accentred] {snoop};
+
+    % -- Instrucció (esquerra, codi) --
+    \node[steplabel] at (\xinstr, 2.4) {2};
+    \node[instrbox] at (\xinstr, 1.3) {PrWr(B, X)};
+
+    % -- Explicació (dreta) --
+    \node[explbox, anchor=west] at (\xexpl-1.0, 1.3) {
+      Caché B demana la línia amb BusRdX; la memòria la serveix. El snoop del BusRdX invalida la còpia d'A.\\
+      A: \textbf{S} $\to$ \textbf{I}\\
+      B: $\varnothing$ $\to$ \textbf{M}
+    };
+  \end{scope}
+
+  % ---- Separador ----
+  \draw[dashed, gray!25] (-8.2, -7.0) -- (11.0, -7.0);
+
+  % ======================================================================
+  % PAS 3: Core A llegeix (I → S, B: M → S via Flush)
+  % ======================================================================
+  \begin{scope}[yshift=-10.8cm]
+    % -- UMA central --
+    \node[core] (c3A) at (-2.0, \ycore) {Core A};
+    \node[core] (c3B) at (2.0, \ycore) {Core B};
+    \node[cachestate, text=accentred] (cc3A) at (-2.0, \ycache) {I};
+    \node[cachestate, text=accentblue] (cc3B) at (2.0, \ycache) {M};
+    \node[busbar] (bus3) at (0, \ybus) {Bus};
+    \node[mem] (mem3) at (0, \ymem) {Mem};
+    % Connexions estructurals
+    \draw[thin, gray!40] (bus3) -- (mem3);
+    \draw[thin, gray!40] (c3B) -- (cc3B);
+    % PrRd: Core A → Caché A
+    \draw[cpuevent] (c3A.south) -- (cc3A.north)
+      node[midway, right, font=\scriptsize\bfseries, text=codeblue] {PrRd};
+    % BusRd des de A
+    \draw[busevent] ([xshift=-4pt]cc3A.south) -- ([xshift=-4pt]cc3A.south |- bus3.north)
+      node[midway, left, font=\scriptsize, text=accentblue] {BusRd};
+    % Snoop arriba a B
+    \draw[snooparrow] ([xshift=4pt]cc3B.south |- bus3.north) -- ([xshift=4pt]cc3B.south)
+      node[midway, right, font=\scriptsize, text=accentred] {snoop};
+    % B fa Flush
+    \draw[flusharrow] ([xshift=-4pt]cc3B.south) -- ([xshift=-4pt]cc3B.south |- bus3.north)
+      node[midway, left, font=\scriptsize, text=orange!80!black] {Flush};
+    % Dades arriben a A
+    \draw[data] ([xshift=4pt]cc3A.south |- bus3.north) -- ([xshift=4pt]cc3A.south)
+      node[midway, right, font=\scriptsize, text=accentgreen!70!black] {Dades};
+    % Writeback
+    \draw[flusharrow] (bus3.south) -- (mem3.north)
+      node[midway, right, font=\scriptsize, text=orange!80!black] {\textit{wb}};
+
+    % -- Instrucció (esquerra, codi) --
+    \node[steplabel] at (\xinstr, 2.4) {3};
+    \node[instrbox] at (\xinstr, 1.3) {PrRd(A, X)};
+
+    % -- Explicació (dreta) --
+    \node[explbox, anchor=west] at (\xexpl-1.0, 1.3) {
+      Caché A demana amb BusRd; B és l'única amb el valor correcte (M), fa Flush per servir les dades i actualitza memòria (\textit{wb}).\\
+      A: \textbf{I} $\to$ \textbf{S}\\
+      B: \textbf{M} $\to$ \textbf{S}
+    };
+  \end{scope}
+
+\end{tikzpicture}
+\caption*{\textbf{Exemple MSI pas a pas} sobre la línia~X.
+Les caixes de caché mostren l'estat \textbf{inicial} de la línia ($\varnothing$ = no present).
+Fletxes:
+{\color{codeblue}$\boldsymbol\Rightarrow$}~CPU event,
+{\color{accentblue}$\boldsymbol\to$}~bus event,
+{\color{accentred}\textbf{-{}-\kern-1pt>}}~snoop,
+{\color{accentgreen!70!black}$\boldsymbol\to$}~dades,
+{\color{orange!80!black}$\boldsymbol\to$}~flush/wb.}
+\label{fig:msi-example}
+\end{figure}

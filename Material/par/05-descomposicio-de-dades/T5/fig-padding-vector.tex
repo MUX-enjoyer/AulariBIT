@@ -1,0 +1,88 @@
+% fig-padding-vector.tex — Padding per vectors: sense i amb padding (side by side)
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.85cm, y=0.85cm,
+  font=\small,
+]
+\def\elh{0.6}
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{padcol}{HTML}{E0E0E0}
+\definecolor{dangerzone}{HTML}{F44336}
+
+% =============================================
+% LEFT: SENSE PADDING — type vec[nt]
+% =============================================
+\begin{scope}[shift={(0,0.8)}]
+\node[anchor=south, font=\bfseries\footnotesize] at (2, \elh/2+0.85) {Sense padding};
+\node[anchor=south, font=\footnotesize\ttfamily] at (2, \elh/2-0.05) {type vec[nt]};
+
+\fill[P0col] (0, -\elh/2) rectangle (1, \elh/2);
+\fill[P1col] (1, -\elh/2) rectangle (2, \elh/2);
+\fill[P2col] (2, -\elh/2) rectangle (3, \elh/2);
+\fill[P3col] (3, -\elh/2) rectangle (4, \elh/2);
+
+\foreach \x in {0,...,4} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (4,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (4, \elh/2);
+
+\node[font=\scriptsize] at (0.5, 0) {[0]};
+\node[font=\scriptsize] at (1.5, 0) {[1]};
+\node[font=\scriptsize] at (2.5, 0) {[2]};
+\node[font=\scriptsize] at (3.5, 0) {[3]};
+
+% Cache line brace
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, blue!60!black, thick]
+  (0, -\elh/2-0.15) -- (4, -\elh/2-0.15)
+  node[midway, below, yshift=-4pt, font=\footnotesize, blue!60!black] {1 línia de caché};
+
+% False sharing
+\node[font=\footnotesize, dangerzone, anchor=north] at (2, -\elh/2-0.85) {false sharing!};
+\end{scope}
+
+% =============================================
+% RIGHT: AMB PADDING — type vec[nt][PAD] (matriu)
+% =============================================
+\begin{scope}[shift={(7,1.2)}]
+\node[anchor=south, font=\bfseries\footnotesize] at (2, \elh/2+0.35) {Amb padding};
+\node[anchor=south, font=\footnotesize\ttfamily] at (2, -\elh/2-0.05) {type vec[nt][PAD]};
+
+\def\ncols{4}  % PAD = CL/sizeof(type)
+\def\nrows{4}  % nt threads
+
+\foreach \row/\col/\lab in {0/P0col/[0], 1/P1col/[1], 2/P2col/[2], 3/P3col/[3]} {
+  \pgfmathsetmacro{\ypos}{-\row * (\elh + 0.08)}
+  % Data element (first column)
+  \fill[\col] (0, \ypos-\elh/2) rectangle (1, \ypos+\elh/2);
+  % Padding (remaining columns)
+  \fill[padcol] (1, \ypos-\elh/2) rectangle (\ncols, \ypos+\elh/2);
+  % Border
+  \draw[black!70, semithick] (0, \ypos-\elh/2) rectangle (\ncols, \ypos+\elh/2);
+  \draw[black!70, semithick] (1, \ypos-\elh/2) -- (1, \ypos+\elh/2);
+  % Labels
+  \node[font=\scriptsize] at (0.5, \ypos) {\lab};
+  \node[font=\scriptsize, padcol!40!black] at (2.5, \ypos) {padding};
+  % Thread label
+  \node[font=\scriptsize, anchor=east] at (-0.15, \ypos) {T\row};
+}
+
+% CL brace (bottom)
+\pgfmathsetmacro{\ybottom}{-3 * (\elh + 0.08) - \elh/2}
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, blue!60!black, thick]
+  (0, \ybottom-0.15) -- (\ncols, \ybottom-0.15)
+  node[midway, below, yshift=-4pt, font=\footnotesize, blue!60!black] {CL};
+
+% No false sharing
+\pgfmathsetmacro{\ymid}{-1.5 * (\elh + 0.08)}
+\node[font=\footnotesize, accentgreen, anchor=west] at (\ncols+0.3, \ymid) {sense false sharing};
+\end{scope}
+
+\end{tikzpicture}
+\caption*{Cada element ocupa una línia de caché sencera, eliminant el false sharing.}
+\label{fig:padding-vector}
+\end{figure}

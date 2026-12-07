@@ -1,0 +1,682 @@
+---
+titol: "Llistes doblement encadenades"
+numero: 8
+resum: "Comprova que saps passar dels iteradors al punt d'interès, on queda el punt d'interès després de moure'l, quins convenis ha de complir la representació, com s'enllaça el node nou d'`afegir`, què ha d'actualitzar `eliminar` a l'extrem i com és la variant amb sentinella."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="De l'iterador al punt d'interès">
+Relaciona cada operació de la `Llista` amb el que faries amb un iterador `it` d'una `list`.
+Hi ha una peça que no va enlloc.
+
+<Grup nom="inici">
+`l.inici();`
+</Grup>
+
+<Grup nom="avanca">
+`l.avanca();`
+</Grup>
+
+<Grup nom="retrocedeix">
+`l.retrocedeix();`
+</Grup>
+
+<Grup nom="actual">
+`l.actual()`
+</Grup>
+
+<Grup nom="dreta">
+`l.dreta_de_tot()`
+</Grup>
+
+<Peca va="inici">
+`it = l.begin();`
+
+<Explicacio>
+`l.begin()` és la posició del primer element. Quina operació hi porta el punt d'interès?
+</Explicacio>
+</Peca>
+
+<Peca va="avanca">
+`++it;`
+
+<Explicacio si="retrocedeix">
+`++it` va cap a l'últim: «cap a la dreta». Quina operació mou el punt d'interès en aquest sentit?
+</Explicacio>
+
+<Explicacio>
+`++it` mou l'iterador una posició. Cap a on?
+</Explicacio>
+</Peca>
+
+<Peca va="retrocedeix">
+`--it;`
+
+<Explicacio si="avanca">
+`--it` va cap al primer: «cap a l'esquerra». Quina operació mou el punt d'interès en aquest sentit?
+</Explicacio>
+
+<Explicacio>
+`--it` mou l'iterador una posició. Cap a on?
+</Explicacio>
+</Peca>
+
+<Peca va="actual">
+`*it`
+
+<Explicacio>
+`*it` no mou res: llegeix l'element on és l'iterador.
+</Explicacio>
+</Peca>
+
+<Peca va="dreta">
+`it == l.end()`
+
+<Explicacio si="inici">
+Això és una pregunta, no un moviment: no canvia on és l'iterador.
+</Explicacio>
+
+<Explicacio>
+`it == l.end()` pregunta si l'iterador és després de l'últim element.
+</Explicacio>
+</Peca>
+
+<Peca>
+`it = l.end();`
+
+<Explicacio si="dreta">
+Amb un sol `=`, això no compara res: **porta** l'iterador a `end()`. Mira si a l'esquerra hi ha cap operació que mogui el punt d'interès a la dreta de tot.
+</Explicacio>
+
+<Explicacio>
+`it = l.end();` porta l'iterador després de l'últim. Mira si alguna operació de l'esquerra fa exactament això.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+| `Llista` | Amb un iterador `it` |
+|---|---|
+| `l.inici();` | `it = l.begin();` |
+| `l.avanca();` | `++it;` |
+| `l.retrocedeix();` | `--it;` |
+| `l.actual()` | `*it` |
+| `l.dreta_de_tot()` | `it == l.end()` |
+
+`it = l.end();` correspon a `l.fi()`, que no surt a l'esquerra.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="On queda el punt d'interès?">
+La llista `l` és $[5, 8, 2]$. On queda el punt d'interès després d'aquestes tres operacions?
+
+```cpp
+l.fi();
+l.retrocedeix();
+l.retrocedeix();
+```
+
+<Opcio bona>
+Sobre el 8.
+</Opcio>
+
+<Opcio>
+Sobre el 5.
+
+<Explicacio>
+Seria així si `fi()` deixés el punt d'interès sobre l'últim element. Però `fi()` el deixa a la dreta de tot. Des d'allà, on el porta el primer `retrocedeix`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sobre el 2.
+
+<Explicacio>
+Seria així si el primer `retrocedeix` no fes res. Des de la dreta de tot, `retrocedeix` sí que mou el punt d'interès: on?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Peta al primer `retrocedeix`, perquè `act` val `nullptr`.
+
+<Explicacio>
+És cert que `act` val `nullptr` després de `fi()`, i que `act->ant` petaria. Mira el codi de `retrocedeix`: aquest cas va a part.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+- `fi()` posa `act = nullptr`: a la dreta de tot.
+- El primer `retrocedeix` veu que `act` val `nullptr` i el porta a `ultim_node`: el 2.
+- El segon segueix `act->ant`: el 8.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'act', a: 1 }, { nom: 'ultim_node', a: 2 }]} peu="Després de fi() i dos retrocedeix: act és sobre el 8." />
+</Justificacio>
+</Tria>
+
+<Omple
+	titol="Completa el retrocedeix"
+	codi={`// Pre: el punt d'interès no és sobre el primer element.
+void retrocedeix() {
+    if (___) act = ___;
+    else act = ___;
+}`}
+>
+Completa `retrocedeix`.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`act == nullptr`
+
+<Explicacio>
+Aquesta condició diu si el punt d'interès és a la dreta de tot. On cal saber-ho?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`ultim_node`
+
+<Explicacio si="3">
+`ultim_node` és sempre el mateix node. Si el punt d'interès és sobre un element qualsevol, on ha d'anar?
+</Explicacio>
+
+<Explicacio>
+`ultim_node` és un punter, no una pregunta.
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`act->ant`
+
+<Explicacio si="2">
+Si el punt d'interès és a la dreta de tot, `act` val `nullptr`: `act->ant` petaria.
+</Explicacio>
+
+<Explicacio>
+`act->ant` és un punter, no una pregunta.
+</Explicacio>
+</Peca>
+
+<Peca>
+`act->seg`
+
+<Explicacio si="3">
+`act->seg` és el node de la dreta. Cap a on es mou el punt d'interès, a `retrocedeix`?
+</Explicacio>
+
+<Explicacio si="2">
+Si el punt d'interès és a la dreta de tot, `act` val `nullptr`: no té cap `seg` per seguir.
+</Explicacio>
+
+<Explicacio>
+`act->seg` és un punter, no una pregunta.
+</Explicacio>
+</Peca>
+
+<Peca>
+`primer_node`
+
+<Explicacio si="2">
+Retrocedir des de la dreta de tot és anar a l'element que hi ha just a l'esquerra. Quin és?
+</Explicacio>
+
+<Explicacio si="3">
+Retrocedir mou el punt d'interès una sola posició, no fins al principi.
+</Explicacio>
+
+<Explicacio>
+`primer_node` és un punter, no una pregunta.
+</Explicacio>
+</Peca>
+
+<Peca>
+`act == primer_node`
+
+<Explicacio si="1">
+La precondició ja diu que el punt d'interès no és sobre el primer: aquest cas no pot passar. Quin cas especial queda, on no es pot seguir `act->ant`?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició és una pregunta: va en un `if`.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+```cpp
+void retrocedeix() {
+    if (act == nullptr) act = ultim_node;
+    else act = act->ant;
+}
+```
+
+Normalment, retrocedir és seguir `act->ant`. L'únic cas especial és la dreta de tot: `act` val `nullptr` i no té cap `ant`, però sabem quin és l'element de la seva esquerra, l'últim.
+
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'ultim_node', a: 2 }, { nom: 'act', a: null }]} peu="A la dreta de tot, act val nullptr: l'element de la seva esquerra és ultim_node." />
+</Justificacio>
+</Omple>
+
+<Tria titol="Quina compleix l'invariant?">
+Quin d'aquests dibuixos és una `Llista` que compleix l'invariant de la representació?
+
+<Opcio bona>
+<DibuixEnllac elements={[7]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 0 }, { nom: 'act', a: null }, { nom: 'longitud', valor: 1 }]} alt="Un sol node, el 7; primer_node i ultim_node hi apunten; act és nullptr; longitud 1." />
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[7]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: null }, { nom: 'act', a: null }, { nom: 'longitud', valor: 1 }]} alt="Un sol node, el 7; primer_node hi apunta; ultim_node i act són nullptr; longitud 1." />
+
+<Explicacio>
+Amb un sol element, quin és l'últim node de la llista? Mira cap a on apunta `ultim_node`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[7, 3]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 0 }, { nom: 'act', a: 1 }, { nom: 'longitud', valor: 2 }]} alt="Dos nodes, el 7 i el 3; primer_node i ultim_node apunten al 7; act al 3; longitud 2." />
+
+<Explicacio>
+`primer_node == ultim_node` només pot passar en un cas concret. Amb dos elements, quin és l'últim?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[7, 3]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 1 }, { nom: 'act', a: 0 }, { nom: 'longitud', valor: 3 }]} alt="Dos nodes, el 7 i el 3; primer_node al 7, ultim_node al 3, act al 7; longitud 3." />
+
+<Explicacio>
+Els punters estan bé. Compta els nodes de la cadena i compara-ho amb `longitud`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+L'invariant demana que `longitud` sigui el nombre de nodes, que `primer_node` i `ultim_node` apuntin als dos extrems, i que `act` sigui `nullptr` o un node de la cadena.
+
+- Amb **un** element, el primer i l'últim són el mateix node: `primer_node == ultim_node`. És l'únic cas, a part de la llista buida, en què passa.
+- `act` a `nullptr` és vàlid: el punt d'interès és a la dreta de tot.
+
+<DibuixEnllac elements={[7]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 0 }, { nom: 'act', a: null }, { nom: 'longitud', valor: 1 }]} peu="La llista [7] amb el punt d'interès a la dreta de tot." />
+</Justificacio>
+</Tria>
+
+<Omple
+	titol="Afegir al mig"
+	codi={`node_llista* aux = new node_llista;
+aux->info = x;
+aux->seg = act;
+aux->ant = ___;
+___->seg = aux;
+act->ant = ___;
+++longitud;`}
+>
+Completa el cas del mig d'`afegir`: el punt d'interès és sobre un element que no és el primer.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`act->ant`
+
+<Explicacio si="3">
+Quan s'arriba a l'última assignació, el nou ja està enllaçat. Ara qui ha de passar a apuntar-hi, per l'esquerra?
+</Explicacio>
+
+<Explicacio>
+`act->ant` és el node que hi ha a l'esquerra del punt d'interès. On cal fer-lo servir, abans que canviï?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`act->ant`
+
+<Explicacio si="3">
+Quan s'arriba a l'última assignació, el nou ja està enllaçat. Ara qui ha de passar a apuntar-hi, per l'esquerra?
+</Explicacio>
+
+<Explicacio>
+`act->ant` és el node que hi ha a l'esquerra del punt d'interès. On cal fer-lo servir, abans que canviï?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`aux`
+
+<Explicacio si="1">
+`aux->ant = aux` faria que el nou s'apuntés a si mateix. Qui ha de ser el seu anterior?
+</Explicacio>
+
+<Explicacio si="2">
+`aux->seg = aux` faria que el nou s'apuntés a si mateix, i desfaria el `aux->seg = act` de dalt.
+</Explicacio>
+</Peca>
+
+<Peca>
+`act->seg`
+
+<Explicacio>
+`act->seg` és el node de la **dreta** del punt d'interès. El nou va a l'esquerra.
+</Explicacio>
+</Peca>
+
+<Peca>
+`act`
+
+<Explicacio si="1">
+`aux->ant = act` posaria el punt d'interès com a anterior del nou. Però el nou va a l'**esquerra** de `act`.
+</Explicacio>
+
+<Explicacio si="2">
+`act->seg = aux` enganxaria el nou a la dreta del punt d'interès. Però el nou va a l'**esquerra**.
+</Explicacio>
+
+<Explicacio si="3">
+`act->ant = act` faria que el punt d'interès s'apuntés a si mateix.
+</Explicacio>
+</Peca>
+
+<Peca>
+`ultim_node`
+
+<Explicacio>
+`ultim_node` només hi té a veure si s'afegeix al final, i aquest és el cas del mig.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+El node nou va entre l'anterior de `act` i `act`. Primer s'enllaça cap enfora; després, l'anterior hi apunta pel `seg` i `act` pel `ant`.
+
+```cpp
+aux->ant = act->ant;
+act->ant->seg = aux;
+act->ant = aux;
+```
+
+L'ordre importa: `act->ant->seg = aux` fa servir l'**antic** `act->ant`. Si abans fessis `act->ant = aux`, aquella línia escriuria al `seg` del mateix nou.
+
+<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'] }, { id: 'n6', x: 1.1, y: 2, valor: 6, camps: ['ant', 'seg'], ressalta: true }]} variables={[{ nom: 'act', x: 2.2, y: 0 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'act', a: 'n8', corba: 0 }, { de: 'n8.seg', a: 'n2', corba: -16 }, { de: 'n2.ant', a: 'n8', corba: -16 }, { de: 'aux', a: 'n6', corba: 0 }, { de: 'n6.ant', a: 'n5', corba: 8 }, { de: 'n6.seg', a: 'n8', corba: 8 }, { de: 'n5.seg', a: 'n6', corba: -8, tipus: 'nova' }, { de: 'n8.ant', a: 'n6', corba: -8, tipus: 'nova' }]} peu="afegir(6) amb el punt d'interès sobre el 8: les dues fletxes noves dels veïns (corall) són les de les dues últimes assignacions." />
+</Justificacio>
+</Omple>
+
+<Classifica titol="Quin cas d'afegir?">
+Per a cada situació, quin cas d'`afegir` s'executa?
+
+<Grup nom="buida">La llista era buida</Grup>
+<Grup nom="final">`act == nullptr`</Grup>
+<Grup nom="primer">`act == primer_node`</Grup>
+<Grup nom="mig">Al mig</Grup>
+
+<Peca va="buida">
+La llista és buida.
+
+<Explicacio si="final">
+És cert que, amb la llista buida, `act` val `nullptr`. Però mira quin `if` es comprova primer, a `afegir`.
+</Explicacio>
+
+<Explicacio si="primer">
+Amb la llista buida, `act` i `primer_node` valen tots dos `nullptr`. Mira quin `if` es comprova primer.
+</Explicacio>
+
+<Explicacio>
+Mira quin `if` es comprova primer, a `afegir`.
+</Explicacio>
+</Peca>
+
+<Peca va="final">
+La llista és [4, 9] i el punt d'interès és a la dreta de tot.
+
+<Explicacio si="mig">
+A la dreta de tot, `act` val `nullptr`: no té cap `ant` per seguir. Quin cas ho tracta?
+</Explicacio>
+
+<Explicacio>
+Quan el punt d'interès és a la dreta de tot, quant val `act`?
+</Explicacio>
+</Peca>
+
+<Peca va="primer">
+La llista és [4, 9] i el punt d'interès és sobre el 4.
+
+<Explicacio si="mig">
+El 4 no té cap node a l'esquerra: `act->ant` val `nullptr`, i el cas del mig el faria servir. Quin cas ho evita?
+</Explicacio>
+
+<Explicacio>
+Sobre quin element és el punt d'interès? És algun dels extrems?
+</Explicacio>
+</Peca>
+
+<Peca va="mig">
+La llista és [4, 9] i el punt d'interès és sobre el 9.
+
+<Explicacio si="final">
+El punt d'interès és sobre el 9, un element: `act` no val `nullptr`. Afegir a l'esquerra del 9 no és afegir al final.
+</Explicacio>
+
+<Explicacio si="primer">
+El 9 no és el primer element. Quin node té a l'esquerra?
+</Explicacio>
+
+<Explicacio>
+El 9 té un node a cada banda en el sentit que importa: a l'esquerra hi ha el 4.
+</Explicacio>
+</Peca>
+
+<Peca va="primer">
+La llista és [4] i el punt d'interès és sobre el 4.
+
+<Explicacio si="buida">
+La llista no és buida: té un element, el 4.
+</Explicacio>
+
+<Explicacio si="final">
+El punt d'interès és sobre el 4, un element: `act` no val `nullptr`.
+</Explicacio>
+
+<Explicacio>
+Amb un sol element, aquell element és alhora el primer i l'últim. Quin dels dos importa, a `afegir`?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Els casos es comproven en aquest ordre:
+
+1. **`longitud == 0`**: la llista era buida (i `act` també val `nullptr`, però aquest cas va abans).
+2. **`act == nullptr`**: a la dreta de tot. El nou va al final.
+3. **`act == primer_node`**: el nou va davant del primer, tant si la llista té un element com si en té molts.
+4. **Al mig**: el punt d'interès és sobre qualsevol altre element. Fixa't que l'últim element **no** és un cas especial a `afegir`: el nou va a la seva esquerra, i a la seva esquerra sempre hi ha un node.
+</Justificacio>
+</Classifica>
+
+<Assenyala
+	titol="Un eliminar que s'oblida de l'últim"
+	linia="12"
+	codi={`void eliminar() {
+    node_llista* aux = act;
+    if (longitud == 1) {
+        primer_node = nullptr;
+        ultim_node = nullptr;
+    }
+    else if (act == primer_node) {
+        primer_node = act->seg;
+        primer_node->ant = nullptr;
+    }
+    else if (act == ultim_node) {
+        act->ant->seg = nullptr;
+    }
+    else {
+        act->ant->seg = act->seg;
+        act->seg->ant = act->ant;
+    }
+    act = act->seg;
+    delete aux;
+    --longitud;
+}`}
+>
+Aquest `eliminar` té un cas incomplet. Toca la línia que hauria de fer alguna cosa més.
+
+<Explicacio linia="8,9">
+El cas del primer actualitza `primer_node` i deixa el nou primer amb `ant = nullptr`: és complet.
+</Explicacio>
+
+<Explicacio linia="11">
+Aquesta línia només tria el cas: la condició és correcta.
+Mira què fa el cas per dins, i compara-ho amb el cas del primer.
+</Explicacio>
+
+<Explicacio linia="15,16">
+És el cas del mig: els dos veïns s'apunten l'un a l'altre. No hi ha cap extrem per actualitzar.
+</Explicacio>
+
+<Explicacio linia="18">
+Avançar el punt d'interès abans del `delete` és el que toca, i funciona també a l'extrem: si es treu l'últim, `act` queda a `nullptr`.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Mira cada cas i pregunta't quins atributs de la llista han de canviar.
+</Explicacio>
+
+<Opcio bona>
+`ultim_node` continua apuntant al node que s'allibera.
+</Opcio>
+
+<Opcio>
+El punt d'interès queda apuntant al node que s'allibera.
+
+<Explicacio>
+`act = act->seg` es fa abans del `delete`, i a l'últim el seu `seg` és `nullptr`. Mira, en canvi, quins altres punters de la llista apunten al node que s'esborra.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El node nou últim es queda apuntant pel `seg` al node que s'allibera.
+
+<Explicacio>
+La línia del cas sí que posa a `nullptr` el `seg` de l'anterior. Mira quin atribut de la llista no canvia.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+L'últim node no s'allibera: fuita.
+
+<Explicacio>
+`aux` és el node actual, i el `delete aux` s'executa en tots els casos.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Quan es treu l'últim element, el nou últim és el seu anterior, i `ultim_node` hi ha de passar a apuntar. Aquí no canvia: després del `delete`, `ultim_node` és un punter penjant, i el pròxim `afegir` a la dreta de tot escriuria a `ultim_node->seg`, dins d'un node alliberat.
+
+<DibuixNodes marc={[4.6, 3]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['ant', 'seg'] }, { id: 'n8', x: 2.2, y: 1, valor: 8, camps: ['ant', 'seg'], nuls: ['seg'] }, { id: 'n2', x: 3.6, y: 1, valor: 2, camps: ['ant', 'seg'], esborrat: true }]} variables={[{ nom: 'ultim_node', x: 3.6, y: 0 }]} fletxes={[{ de: 'ultim_node', a: 'n2', tipus: 'nova' }, { de: 'n5.seg', a: 'n8', corba: -16 }, { de: 'n8.ant', a: 'n5', corba: -16 }]} peu="Després d'eliminar el 2 de [5, 8, 2] amb aquest codi: ultim_node apunta al node alliberat." />
+
+El cas complet és:
+
+```cpp
+else if (act == ultim_node) {
+    ultim_node = act->ant;
+    ultim_node->seg = nullptr;
+}
+```
+</Justificacio>
+</Assenyala>
+
+<Tria titol="On queda el punt d'interès després d'eliminar?">
+La llista és $[5, 8, 2]$ i el punt d'interès és sobre el 2. On queda després d'`eliminar()`?
+
+<Opcio bona>
+A la dreta de tot.
+</Opcio>
+
+<Opcio>
+Sobre el 8.
+
+<Explicacio>
+Seria així si `eliminar` mogués el punt d'interès cap a l'esquerra. Mira la línia que el mou: cap a on va?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sobre el 5.
+
+<Explicacio>
+Seria així si `eliminar` tornés el punt d'interès al principi, com `inici()`. Mira la línia que el mou.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Peta, perquè el 2 no té cap element a la dreta.
+
+<Explicacio>
+`act = act->seg` llegeix el `seg` del 2 abans d'alliberar-lo, i aquest `seg` existeix: el que hi ha a dins és un valor vàlid. Quin?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`eliminar` sempre fa `act = act->seg`, abans del `delete`. El 2 era l'últim, i el seu `seg` és `nullptr`: el punt d'interès queda a la dreta de tot.
+
+<DibuixEnllac elements={[5, 8]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'ultim_node', a: 1 }, { nom: 'act', a: null }]} peu="Després d'eliminar el 2: [5, 8], amb act a nullptr." />
+</Justificacio>
+</Tria>
+
+<Tria titol="La llista buida amb sentinella">
+A la variant amb sentinella, la constructora és aquesta. Quin dibuix és la llista acabada de crear?
+
+```cpp
+Llista() {
+    longitud = 0;
+    sent = new node_llista;
+    sent->ant = sent;
+    sent->seg = sent;
+    act = sent;
+}
+```
+
+<Opcio bona>
+<DibuixEnllac elements={[null]} doble circular variables={[{ nom: 'sent', a: 0 }, { nom: 'longitud', valor: 0 }]} alt="El sentinella sol, amb ant i seg apuntant a si mateix." />
+</Opcio>
+
+<Opcio>
+<DibuixMemoria variables={[{ nom: 'sent', a: null }, { nom: 'longitud', valor: 0 }]} heap={[]} titols={['llista', 'nodes']} alt="sent val nullptr i no hi ha cap node." />
+
+<Explicacio>
+Seria així si la constructora no creés cap node. Mira què fa la segona línia.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+<DibuixEnllac elements={[null]} doble variables={[{ nom: 'sent', a: 0 }, { nom: 'longitud', valor: 0 }]} alt="El sentinella sol, amb ant i seg a nullptr." />
+
+<Explicacio>
+Seria així si ningú no toqués els punters del sentinella. Mira les dues línies següents: a quin node fan apuntar `ant` i `seg`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La llista buida amb sentinella és el sentinella sol, amb `ant` i `seg` apuntant a si mateix, i el punt d'interès sobre el sentinella (a la dreta de tot).
+
+- El sentinella hi és sempre: la constructora el crea amb `new`.
+- Cap punter no és `nullptr`, ni tan sols amb la llista buida. Per això `afegir` no necessita cap cas especial.
+- Amb un element, el cercle passa a tenir dos nodes.
+
+<DibuixEnllac elements={[null]} doble circular variables={[{ nom: 'sent', a: 0 }, { nom: 'longitud', valor: 0 }]} peu="La llista buida: el sentinella sol, en cercle." />
+
+<DibuixEnllac elements={[null, 4]} doble circular variables={[{ nom: 'sent', a: 0 }, { nom: 'longitud', valor: 1 }]} ressalta={[1]} peu="La llista [4]: un cercle de dos nodes." />
+</Justificacio>
+</Tria>
+
+<Obert titol="Eliminar amb sentinella">
+Escriu `eliminar()` per a la variant amb sentinella. El punt d'interès a la dreta de tot és `act == sent`.
+
+<Justificacio>
+Amb sentinella, el node actual sempre té un anterior i un següent (encara que siguin el sentinella): no cal cap cas especial.
+
+```cpp
+// Pre: la llista no és buida i el punt d'interès no és a la dreta de tot (act != sent).
+// Post: s'ha tret l'element actual; el punt d'interès és sobre el que el seguia.
+void eliminar() {
+    node_llista* aux = act;
+    act->ant->seg = act->seg;
+    act->seg->ant = act->ant;
+    act = act->seg;
+    delete aux;
+    --longitud;
+}
+```
+
+Si es treu l'últim element, el seu `seg` és el sentinella, i el punt d'interès queda a la dreta de tot. Si es treu l'únic, els dos punters del sentinella tornen a apuntar a si mateix.
+</Justificacio>
+</Obert>

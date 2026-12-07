@@ -1,0 +1,274 @@
+---
+titol: "De codi a tasques: el TDG"
+numero: 1
+resum: "Comprova que saps què representa cada part d'un TDG, com en surten les arestes a partir del codi i com es calculen $T_1$, $T_\\infty$ i el camí crític."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Les peces del TDG">
+Relaciona cada element del TDG amb el que representa.
+
+<Grup nom="node">
+Un node
+</Grup>
+
+<Grup nom="aresta">
+Una aresta
+</Grup>
+
+<Grup nom="numero">
+El número de sota el nom
+</Grup>
+
+<Grup nom="t1">
+$T_1$
+</Grup>
+
+<Grup nom="tinf">
+$T_\infty$
+</Grup>
+
+<Peca va="node">
+Una tasca: una funció, un bucle o un tros de codi.
+
+<Explicacio si="aresta">
+L'aresta uneix dues coses del graf. Què són, aquestes coses?
+</Explicacio>
+
+<Explicacio>
+Els cercles del graf són les unitats de treball en què has partit el programa.
+</Explicacio>
+</Peca>
+
+<Peca va="aresta">
+Una tasca no pot començar fins que l'altra ha acabat.
+
+<Explicacio si="node">
+Un node és una tasca sola. Això que dius lliga dues tasques.
+</Explicacio>
+
+<Explicacio>
+És el que lliga dues tasques: una necessita les dades de l'altra.
+</Explicacio>
+</Peca>
+
+<Peca va="numero">
+El temps d'execució d'aquella tasca.
+
+<Explicacio si="t1">
+$T_1$ és de tot el programa. El número de sota és d'un sol node.
+</Explicacio>
+
+<Explicacio>
+És una dada de cada node, i serveix per trobar els colls d'ampolla.
+</Explicacio>
+</Peca>
+
+<Peca va="t1">
+La suma dels temps de totes les tasques.
+
+<Explicacio si="tinf">
+$T_\infty$ només suma les tasques d'un camí.
+Quin temps compta **tota** la feina, com si la fes un sol processador?
+</Explicacio>
+
+<Explicacio>
+Sumar-ho tot és el que faria un sol processador, una tasca rere l'altra.
+</Explicacio>
+</Peca>
+
+<Peca va="tinf">
+La durada del camí més llarg, des d'una tasca inicial fins a una de final.
+
+<Explicacio si="t1">
+$T_1$ ho suma tot. Aquí només sumes un camí: el que no pots escurçar per molts processadors que hi posis.
+</Explicacio>
+
+<Explicacio>
+És el temps mínim, com si tinguessis tants processadors com vulguis.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Al TDG, cada **node** és una tasca, amb el seu temps sota el nom.
+Cada **aresta** és una dependència de dades: la tasca de la punta espera que acabi la de l'origen.
+
+Amb això calcules dues mesures:
+
+- $T_1$, el temps seqüencial: la suma de **totes** les tasques.
+- $T_\infty$, el temps mínim: la durada del **camí crític**, el camí més llarg del graf.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Quines arestes té?" diverses>
+Cada línia d'aquest codi és una tasca:
+
+```c
+x = llegeix();     // A
+y = calcula(x);    // B
+z = altre();       // C
+r = y + z;         // D
+```
+
+Quines arestes té el TDG?
+
+<Opcio bona>
+A → B
+</Opcio>
+
+<Opcio bona>
+B → D
+</Opcio>
+
+<Opcio bona>
+C → D
+</Opcio>
+
+<Opcio>
+A → C
+
+<Explicacio>
+C va després d'A al codi, però fa servir alguna dada que A calcula?
+Una aresta vol dir que una tasca **necessita** el resultat de l'altra, no que vagi més avall.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+A → D
+
+<Explicacio>
+D fa servir `y` i `z`, no `x`.
+D sí que ha d'esperar A, però indirectament: A → B → D ja ho diu.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Hi ha una aresta quan una tasca fa servir una dada que calcula una altra:
+
+- B fa servir `x`, que calcula A: **A → B**.
+- D fa servir `y` (de B) i `z` (de C): **B → D** i **C → D**.
+
+C no fa servir res d'A: per això pot anar alhora que A i B, encara que al codi vagi després.
+
+<DibuixTdg nodes={[['A', 'x', 0, 0], ['C', 'z', 1, 0], ['B', 'y', 0, 1], ['D', 'r', 1, 2]]} arestes={['A>B', 'B>D', 'C>D']} peu="El TDG del codi. Sota cada tasca, la dada que calcula. C no depèn de ningú: pot començar de seguida." />
+</Justificacio>
+</Tria>
+
+<Escriu titol="Quant val T₁?" resposta="13">
+Aquest és el TDG d'un programa, amb el temps de cada tasca sota el nom.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 5, 0, 1], ['C', 1, 2, 1], ['D', 3, 2, 2], ['E', 2, 1, 3]]} arestes={['A>B', 'A>C', 'C>D', 'B>E', 'D>E']} />
+
+Quant val $T_1$?
+
+<Explicacio valor="9">
+9 és la durada d'un camí. $T_1$ és el temps amb **un** processador: quantes tasques ha de fer?
+</Explicacio>
+
+<Explicacio valor="8">
+Això és un camí, no tot el programa. Amb un sol processador, cal fer totes les tasques.
+</Explicacio>
+
+<Explicacio valor="5">
+5 és la tasca més llarga. Amb un processador, les altres també s'han de fer.
+</Explicacio>
+
+<Explicacio>
+$T_1$ és el temps seqüencial: suma el temps de totes les tasques.
+</Explicacio>
+
+<Justificacio>
+$T_1$ és el que tardaria un sol processador, fent les tasques una rere l'altra.
+Per tant, sumes **totes** les tasques, sense mirar les arestes:
+
+$$
+T_1 = 2 + 5 + 1 + 3 + 2 = 13
+$$
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Quant val T∞?" resposta="9">
+Aquest és el TDG d'un programa, amb el temps de cada tasca sota el nom.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 5, 0, 1], ['C', 1, 2, 1], ['D', 3, 2, 2], ['E', 2, 1, 3]]} arestes={['A>B', 'A>C', 'C>D', 'B>E', 'D>E']} />
+
+Quant val $T_\infty$?
+
+<Explicacio valor="8">
+Has triat el camí amb més nodes, A → C → D → E.
+Però el camí crític és el més **llarg en temps**. Compara'l amb l'altre.
+</Explicacio>
+
+<Explicacio valor="13">
+13 és $T_1$: tota la feina.
+Amb infinits processadors, B i la branca C → D poden anar alhora.
+</Explicacio>
+
+<Explicacio valor="5">
+5 és la tasca més llarga, però B no pot començar fins que A acaba, i E espera B.
+</Explicacio>
+
+<Explicacio>
+Busca tots els camins d'A fins a E, suma els temps de cadascun i queda't amb el més llarg.
+</Explicacio>
+
+<Justificacio>
+Hi ha dos camins d'A fins a E:
+
+- A → B → E: $2 + 5 + 2 = 9$.
+- A → C → D → E: $2 + 1 + 3 + 2 = 8$.
+
+El camí crític és el **més llarg en temps**, encara que tingui menys nodes: $T_\infty = 9$.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 5, 0, 1], ['C', 1, 2, 1], ['D', 3, 2, 2], ['E', 2, 1, 3]]} arestes={['A>B', 'A>C', 'C>D', 'B>E', 'D>E']} critic={['A', 'B', 'E']} apaga peu="El camí crític és A → B → E. Per molts processadors que hi posis, no acabaràs abans de 9." />
+</Justificacio>
+</Escriu>
+
+<Tria titol="Escurces una tasca">
+Aquest és el TDG d'un programa, amb el temps de cada tasca sota el nom. Optimitzes la tasca D: passa de 3 a 1.
+
+<DibuixTdg nodes={[['A', 2, 1, 0], ['B', 5, 0, 1], ['C', 1, 2, 1], ['D', 3, 2, 2], ['E', 2, 1, 3]]} arestes={['A>B', 'A>C', 'C>D', 'B>E', 'D>E']} />
+
+Què passa amb $T_1$ i $T_\infty$?
+
+<Opcio bona>
+$T_1$ baixa a 11, però $T_\infty$ es queda a 9.
+</Opcio>
+
+<Opcio>
+Tots dos baixen 2: $T_1 = 11$ i $T_\infty = 7$.
+
+<Explicacio>
+$T_\infty$ només baixa si escurces una tasca del camí crític.
+D és en aquest camí?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No canvia cap dels dos.
+
+<Explicacio>
+$T_1$ suma **totes** les tasques, i D n'és una. Si D tarda menys, la suma també.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+$T_1$ es queda a 13, i $T_\infty$ baixa a 7.
+
+<Explicacio>
+Ho has girat: mira quina de les dues mesures compta D, i si D és al camí crític.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+$T_1$ compta totes les tasques: $2 + 5 + 1 + 1 + 2 = 11$.
+
+$T_\infty$, en canvi, només mira el camí crític, A → B → E, que no passa per D.
+L'altre camí, A → C → D → E, passa de 8 a 6: encara té més marge.
+$T_\infty$ es queda a **9**.
+
+Si vols acabar abans amb molts processadors, has d'escurçar una tasca del camí crític.
+</Justificacio>
+</Tria>

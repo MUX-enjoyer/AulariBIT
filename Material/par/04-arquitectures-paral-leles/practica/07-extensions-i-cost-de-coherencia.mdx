@@ -1,0 +1,161 @@
+---
+titol: "Extensions del MSI i cost en bits"
+numero: 7
+resum: "Comprova que saps què estalvia cada estat nou (E, O i F), quants bits d'estat calen per línia i quant ocupen en una cache."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Què estalvia cada estat?">
+Relaciona cada estat nou amb el trànsit que estalvia respecte del MSI.
+
+<Grup nom="e">
+E (*Exclusive*), de MESI
+</Grup>
+
+<Grup nom="o">
+O (*Owned*), de MOSI
+</Grup>
+
+<Grup nom="f">
+F (*Forward*), de MSIF
+</Grup>
+
+<Peca va="e">
+Escriure una línia neta que no té ningú més, sense dir res al bus.
+
+<Explicacio si="o">
+O és per a una línia **bruta** (*dirty*). Aquí la línia és neta.
+</Explicacio>
+
+<Explicacio si="f">
+F és per quan hi ha **diverses** còpies netes. Aquí no en té ningú més.
+</Explicacio>
+</Peca>
+
+<Peca va="o">
+Compartir una línia modificada sense haver d'actualitzar la memòria.
+
+<Explicacio si="e">
+E és una línia neta, igual que la memòria. Aquí la línia està modificada.
+</Explicacio>
+
+<Explicacio si="f">
+F és una de les còpies netes que fa de portaveu. Aquí la línia està modificada.
+</Explicacio>
+</Peca>
+
+<Peca va="f">
+Que una de les còpies netes respongui les peticions, en lloc de la memòria.
+
+<Explicacio si="e">
+En E només hi ha una còpia. Aquí n'hi ha diverses, i se'n tria una per respondre.
+</Explicacio>
+
+<Explicacio si="o">
+O és per a una línia bruta. Aquí totes les còpies són netes.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Cada estat nou estalvia un trànsit concret del MSI:
+
+- **E**: la línia és neta i **només la tinc jo**. Si l'escric, puc passar a M sense BusUpgr.
+- **O**: la línia és **bruta** però es comparteix. Qui la té en O serveix les dades, i la memòria només s'actualitza quan la línia s'expulsa.
+- **F**: hi ha **diverses còpies netes**, i una d'elles respon en lloc de la memòria.
+</Justificacio>
+</Relaciona>
+
+<Escriu titol="I amb MESI?" resposta="1">
+La mateixa seqüència que al capítol anterior: al principi cap cache té X, i Core A, tot sol, fa:
+
+1. Llegeix X.
+2. Escriu X.
+3. Escriu X.
+4. Llegeix X.
+
+Amb MSI hi havia 2 transaccions de bus. I amb MESI?
+
+<Explicacio valor="2">
+Al pas 1, ningú més té X. En quin estat la deixa la lectura, amb MESI?
+I des d'aquest estat, cal dir res per escriure?
+</Explicacio>
+
+<Explicacio valor="0">
+Al pas 1, A no té X: l'ha de demanar igualment.
+</Explicacio>
+
+<Explicacio>
+Segueix l'estat de X pas a pas. La diferència amb MSI és el pas 1: ningú més no té la línia.
+</Explicacio>
+
+<Justificacio>
+Hi ha **1** transacció:
+
+1. Llegeix des d'I: **BusRd**. Com que ningú més té X, passa a **E**.
+2. Escriu en E: passa a M **sense** dir res al bus.
+3. Escriu en M: hit.
+4. Llegeix en M: hit.
+
+El BusUpgr del MSI desapareix: A ja sabia que era l'únic que tenia la línia.
+
+<DibuixCronograma titol="MESI" files={['core', 'bus']} fins={8} pas={0} escala={44} trams={[{ f: 0, de: 0, a: 3.5, text: 'PrRd: I → E', tipus: 't0' }, { f: 0, de: 4, a: 7.5, text: 'PrWr: E → M', tipus: 't0' }, { f: 1, de: 0, a: 1.6, text: 'BusRd', tipus: 't1' }]} peu="Els dos primers passos amb MESI: l'escriptura ja no surt al bus." />
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Bits per a MOESI" resposta="3">
+El protocol MOESI té 5 estats: M, O, E, S i I.
+Quants bits d'estat calen per línia?
+
+<Explicacio valor="5">
+No cal un bit per estat. Amb $b$ bits, quants estats diferents pots escriure?
+</Explicacio>
+
+<Explicacio valor="2">
+Amb 2 bits tens 4 combinacions: 00, 01, 10 i 11. N'hi caben 5?
+</Explicacio>
+
+<Explicacio>
+Busca el $b$ més petit tal que $2^b$ sigui com a mínim 5.
+</Explicacio>
+
+<Justificacio>
+Calen $\lceil \log_2 5 \rceil = 3$ bits: amb 2 bits només tens 4 combinacions, i amb 3 en tens 8.
+
+Per això MSI, MESI i MOSI (3 o 4 estats) en necessiten 2, i a partir de 5 estats ja en calen 3.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Quants bits a la cache?" resposta="512">
+Una cache de 16 KB amb línies de 64 bytes i protocol MSI.
+Quants bits de coherència té en total?
+
+<Explicacio valor="256">
+256 són les línies que té la cache. Quants bits d'estat porta cadascuna?
+</Explicacio>
+
+<Explicacio valor="32768">
+Això seria posar els 2 bits a cada **byte**. Però l'estat es guarda per línia.
+</Explicacio>
+
+<Explicacio>
+Primer calcula quantes línies té la cache. Després, multiplica pels bits d'estat de cada línia.
+</Explicacio>
+
+<Justificacio>
+Primer, les línies:
+
+$$
+\frac{16 \times 1024 \text{ bytes}}{64 \text{ bytes/línia}} = 256 \text{ línies}
+$$
+
+MSI té 3 estats, o sigui 2 bits per línia:
+
+$$
+256 \times 2 = 512 \text{ bits}
+$$
+
+Són 64 bytes per a una cache de 16 KB: un 0,39 %.
+</Justificacio>
+</Escriu>

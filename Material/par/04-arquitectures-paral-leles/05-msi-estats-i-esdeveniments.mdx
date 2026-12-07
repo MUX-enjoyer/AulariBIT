@@ -1,0 +1,54 @@
+---
+titol: "Protocol MSI: estats i esdeveniments"
+numero: 5
+resum: "En una UMA, cada cache escolta el bus i guarda l'estat de les seves línies. El protocol MSI defineix tres estats (Modified, Shared, Invalid) i els esdeveniments que els fan canviar."
+estat: esborrany
+paginaPdf: 32
+autors:
+  - roger-bitlloch
+---
+
+## UMA/SMP amb snooping
+
+En una UMA, tots els cores comparteixen un únic espai d'adreces i accedeixen a la memòria amb el mateix temps d'accés. El mecanisme de snooping és el natural per a aquesta arquitectura:
+
+- La coherència es manté a granularitat de **línia de cache**.
+- Cada cache guarda localment l'estat de les seves línies (**estat distribuït**).
+- El bus serveix com a medi de *broadcast* que fa visibles totes les transaccions i en defineix **l'ordre global**.
+- Les caches monitoritzen (*snoop*) el bus i actuen sobre els esdeveniments rellevants mitjançant controladors *snoopy* (SCC: *Snoopy Cache Controllers*).
+
+## Protocol MSI: estats d'una línia de cache
+
+El protocol **MSI** és el protocol de snooping de referència. Cada línia present en una cache porta associats uns **bits d'estat** que indiquen la seva situació respecte a la resta del sistema:
+
+- **M** (*Modified*): la cache té l'única còpia vàlida i aquesta és **diferent** del valor a memòria principal (*dirty*). Cap altra cache pot tenir la línia en M o S simultàniament.
+- **S** (*Shared*): la còpia és **idèntica** a memòria principal (*clean*). Pot existir en diverses caches alhora.
+- **I** (*Invalid*): la línia no és vàlida (o directament no és present a la cache). Qualsevol accés a aquesta línia provocarà un *miss*.
+
+<DibuixCaches miniatura cores={[{ nom: 'Core 0', linia: 'línia X', estat: 'S' }, { nom: 'Core 1', linia: 'línia X', estat: 'S' }, { nom: 'Core 2', estat: 'I' }]} nomMemoria="Memòria (X al dia)" peu="Una situació possible: Core 0 i Core 1 tenen la línia X en S (còpies netes, iguals que la memòria) i Core 2 no la té (I). Cada cache guarda l'estat de les seves línies i escolta el bus." />
+
+| Estat | Còpia vàlida? | Igual que la memòria? | Quantes caches la poden tenir així? |
+|---|---|---|---|
+| **M** | Sí | No (*dirty*) | Només una |
+| **S** | Sí | Sí (*clean*) | Diverses |
+| **I** | No | — | — |
+
+## Esdeveniments
+
+Aquests estats canvien en resposta a dos tipus d'esdeveniments. D'una banda, els **CPU events** són les operacions que el processador local vol fer sobre la línia. De l'altra, quan el controlador de cache necessita comunicar-se amb la resta del sistema, genera **accions al bus (bus events)** que totes les altres caches poden observar.
+
+La clau per entendre el protocol és que els **CPU events** provoquen **bus events**, i els bus events observats per les altres caches (*snooped*) provoquen canvis d'estat en les seves còpies.
+
+**CPU events (accions del processador local):**
+
+- **PrRd** (*Processor Read*): el processador vol llegir la línia.
+- **PrWr** (*Processor Write*): el processador vol escriure a la línia.
+
+**Bus events (accions generades pel controlador de cache):**
+
+- **BusRd**: demana una còpia de la línia **sense** intenció de modificar-la (lectura).
+- **BusRdX**: demana una còpia de la línia **amb** intenció de modificar-la (escriptura). **En fer-ho, invalida totes les altres còpies!**
+- **BusUpgr**: només s'usa si ja es té la línia en S (hit), i la converteix a M. **No es transfereixen dades**, perquè el sol·licitant ja té la línia, però sí que **s'invaliden les còpies**.
+- **Flush**: posa la línia al bus per servir dades a altres caches, o per fer *writeback* a memòria quan s'expulsa una línia *dirty*.
+
+<IdeaClau>Cada cache sap en quin estat té cada línia (M, S o I). Quan el seu processador llegeix o escriu, potser ha de dir alguna cosa al bus; i quan escolta el que diuen els altres al bus, potser ha de canviar d'estat.</IdeaClau>

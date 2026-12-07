@@ -1,0 +1,62 @@
+---
+titol: "Block-cyclic i alineació a la línia de cache"
+numero: 4
+resum: "Block-cyclic reparteix blocs de mida fixa per torns: és el punt mig entre block i cyclic. Si la mida del bloc és múltiple de la línia de cache, a més, desapareix el false sharing."
+estat: esborrany
+paginaPdf: 48
+autors:
+  - roger-bitlloch
+---
+
+L'espai d'iteracions es parteix en blocs contigus de mida fixa `BS` i aquests blocs es reparteixen de manera cíclica entre els threads. És el **punt mig** entre block i cyclic, ja que:
+
+- Si `BS = 1` ⇒ cyclic pur (màxim balanceig, mínima localitat).
+- Si `BS = N/nt` ⇒ block pur (màxima localitat, mínim balanceig temporal).
+
+```c
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+    const int BS = 3; // mida del bloc fixa (iteracions)
+
+    // ii = inici del bloc actual
+    // min(ii+BS,N) = fi del bloc (evita sobrepassar N)
+    // (min no existeix en C: #define min(a, b) ((a) < (b) ? (a) : (b)))
+    for (int ii = id * BS; ii < N; ii += nt * BS) {
+        for (int i = ii; i < min(ii+BS, N); i++) {
+            ...
+        }
+    }
+}
+```
+
+<DibuixIteracions n={14} nt={3} estrategia="block-cyclic" bs={3} grups peu="nt = 3 i BS = 3: cada thread comença un bloc a ii = id·BS, id·BS + nt·BS, … (salta nt × BS posicions). L'últim bloc és incomplet: min(ii+BS, N) evita passar de N = 14." />
+
+## Propietats de l'estratègia Block-Cyclic
+
+- **Localitat**: millor que cyclic. Dins de cada bloc, el thread recorre `BS` elements contigus, aprofitant la localitat espacial. Com més gran sigui `BS`, millor localitat (s'apropa a block).
+- **Coherència / false sharing**: el risc depèn de `BS`. Si `BS` està alineat amb la línia de cache (per exemple, `BS` = múltiple d'elements per línia), cada bloc ocupa línies senceres i no hi ha false sharing a les fronteres. Un `BS` petit o no alineat pot provocar que el final d'un bloc i l'inici del següent (d'un altre thread) comparteixin línia.
+- **Load balance**:
+  - **En elements**: el desbalanceig pot arribar a `BS` iteracions (un processador executa un bloc més que els altres).
+  - **En temps de còmput**: millora respecte block perquè els blocs es reparteixen cíclicament, barrejant zones de cost diferent entre els threads. Com més petit sigui `BS`, millor balanceig temporal (s'apropa a cyclic).
+
+## Block-cyclic alineat a la línia de cache
+
+Un dels problemes del block-cyclic és que si `BS` no coincideix amb la mida de la línia de cache, la frontera entre blocs de threads diferents pot caure *dins* d'una mateixa línia, provocant false sharing.
+
+<DibuixIteracions miniatura n={16} nt={2} estrategia="block-cyclic" bs={3} linia={4} falsSharing peu="BS = 3 amb 4 elements per línia: les fronteres entre blocs cauen dins de les línies, i totes quatre línies tenen elements de tots dos threads (corall)." />
+
+La solució és escollir `BS` com a múltiple del nombre d'elements que caben en una línia de cache:
+
+$$
+\text{BS} = k \times \frac{\text{cache\_line\_size}}{\text{sizeof(element)}} \quad (k = 1, 2, \ldots)
+$$
+
+<DibuixIteracions n={16} nt={2} estrategia="block-cyclic" bs={4} linia={4} falsSharing peu="BS = 4, igual que els elements per línia: cada bloc ocupa una línia sencera i cap línia és compartida entre threads." />
+
+Amb `BS` alineat, cada bloc ocupa línies de cache senceres i cap línia és compartida entre threads, eliminant el false sharing.
+
+<Compte>Això també suposa que el vector **comença** al principi d'una línia de cache. Si no és així, totes les fronteres queden desplaçades i el false sharing torna. Ho veuràs al capítol de padding.</Compte>
+
+<IdeaClau>Block-cyclic et deixa triar amb `BS` entre localitat (BS gran) i balanceig (BS petit). Tria'l múltiple dels elements per línia i cap línia quedarà compartida.</IdeaClau>

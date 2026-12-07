@@ -1,0 +1,587 @@
+---
+// Memòria i punters (PRO2 7.3, «Prova-ho»): escrius C++ i el veus executar pas a pas.
+// L'intèrpret i el dibuix són a src/lib/algorismes/memoria.ts; el dibuix és el mateix que <DibuixMemoria> dels apunts.
+// A fora del marc, a dalt, els exemples (en dos grups: punters i memòria dinàmica), el botó «Lliure» (el teu codi, que es
+// desa al navegador) i la pregunta de l'exemple triat. Si canvies un exemple, passa a ser el teu codi (Lliure).
+// Fa servir el marc comú dels pas a pas («Prova-ho»): codi i terminal a l'esquerra, dibuix a la dreta, botons a sota.
+// No hi ha explicació de cada pas: només surt un quadre, sota el dibuix, quan hi ha un error.
+// El terminal mostra el que sortiria de debò: la sortida del programa, l'error de g++ si no compila
+// o el missatge del programa quan peta.
+import Figura from '../mdx/Figura.astro';
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+import Terminal from '../pas-a-pas/Terminal.astro';
+
+interface Exemple {
+	nom: string;
+	pregunta: string;
+	codi: string;
+}
+const GRUPS: [string, Exemple[]][] = [
+	[
+		'Punters',
+		[
+			{ nom: '`*p` canvia `x`', pregunta: 'Canvies `*p`. Què li passa a `x`?', codi: 'int x = 5;\nint* p = &x;\ncout << *p << endl;\n*p = 7;\ncout << x << endl;\n' },
+			{ nom: '`x` canvia `*p`', pregunta: 'Canvies `x`. Ho veu `*p`?', codi: 'int x = 5;\nint* p = &x;\ncout << *p << endl;\nx = 8;\ncout << *p << endl;\n' },
+			{ nom: 'Un punter, dues variables', pregunta: 'Quina variable canvia cada vegada?', codi: 'int a = 1;\nint b = 2;\nint* p = &a;\n*p = 10;\np = &b;\n*p = 20;\ncout << a << " " << b << endl;\n' },
+			{ nom: 'Punter a un `struct`', pregunta: '`(*p).valor` i `p->valor`: hi ha cap diferència?', codi: 'Node n;\nNode* p = &n;\n(*p).valor = 5;\np->valor = 6;\ncout << n.valor << endl;\n' },
+			{ nom: '`nullptr`', pregunta: 'Quin dels dos `cout` peta? Per què?', codi: 'int* p = nullptr;\nif (p != nullptr) {\n    cout << *p << endl;\n}\ncout << *p << endl;\n' },
+		],
+	],
+	[
+		'Memòria dinàmica',
+		[
+			{ nom: '`new` i `delete`', pregunta: 'On viu el 3? I `p`?', codi: 'int* p = new int(3);\n*p = *p + 1;\ncout << *p << endl;\ndelete p;\np = nullptr;\n' },
+			{ nom: 'Àlies', pregunta: 'Canvies `*q`. Què veu `p`?', codi: 'int* p = new int(5);\nint* q = p;\n*q = 8;\ncout << *p << endl;\ndelete p;\n' },
+			{ nom: 'Fuita', pregunta: 'Què li passa al 3?', codi: 'int* p = new int(3);\np = new int(5);\ncout << *p << endl;\ndelete p;\n' },
+			{ nom: 'Punter penjant', pregunta: 'Per què `q` ja no es pot fer servir?', codi: 'int* p = new int(3);\nint* q = p;\ndelete p;\np = nullptr;\ncout << *q << endl;\n' },
+			{ nom: 'Doble `delete`', pregunta: 'Com ho arreglaries?', codi: 'int* p = new int(3);\nint* q = p;\ndelete p;\ndelete q;\n' },
+		],
+	],
+];
+const EXEMPLES = GRUPS.flatMap(([, e]) => e);
+const formata = (s: string) =>
+	s
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/`([^`]+)`/g, '<code>$1</code>');
+let k = 0;
+const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint* p = &x;';
+---
+
+<div class="prova-memoria" data-memoriapunters data-exemples={JSON.stringify(EXEMPLES)}>
+	<MarcPasAPas tipus="prova-ho" titol="Lliure" interval={1.2}>
+		<Fragment slot="opcions">
+			<div class="tria">
+				<div class="grups">
+					{
+						GRUPS.map(([titol, exemples]) => (
+							<div class="grup" role="group" aria-label={titol}>
+								<span class="nom-grup">{titol}</span>
+								<div class="botons-grup">
+									{exemples.map((e) => (
+										<button type="button" class="exemple" data-exemple={k++} aria-pressed="false" set:html={formata(e.nom)} />
+									))}
+								</div>
+							</div>
+						))
+					}
+					<div class="grup" role="group" aria-label="El teu codi">
+						<span class="nom-grup">El teu codi</span>
+						<div class="botons-grup">
+							<button type="button" class="exemple lliure" data-lliure aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+								Lliure: escriu el que vulguis
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<p class="pregunta" data-pregunta aria-live="polite"></p>
+		</Fragment>
+		<Fragment slot="esquerra">
+			<div class="caixa-editor">
+				<div class="cap-editor">
+					<span class="cap-terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>Codi editable</span>
+					<details class="que" data-que>
+						<summary>Què hi puc escriure?</summary>
+						<div class="que-quadre">
+							<ul>
+								<li><code>int x = 5;</code> <code>int* p = &x;</code> <code>Node* n = nullptr;</code></li>
+								<li><code>new int(3)</code> <code>new Node&#123;3, nullptr&#125;</code> <code>delete p;</code></li>
+								<li><code>*p</code> <code>&x</code> <code>p->valor</code> <code>(*p).valor</code> <code>p != nullptr</code></li>
+								<li><code>=</code> <code>+=</code> <code>++</code> <code>cout &lt;&lt; … &lt;&lt; endl;</code> <code>if</code> <code>while</code> <code>for</code></li>
+								<li><code>Node</code> ja hi és: <code>struct Node &#123; int valor; Node* seg; &#125;;</code></li>
+								<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> executa la línia següent.</li>
+							</ul>
+						</div>
+					</details>
+				</div>
+				<div class="editor" data-editor>
+					<pre class="fons" aria-hidden="true" data-fons></pre>
+					<textarea
+						data-codi
+						spellcheck="false"
+						autocapitalize="off"
+						autocomplete="off"
+						aria-label="Codi C++ per executar: el pots editar"
+						placeholder={PLACEHOLDER}></textarea>
+				</div>
+			</div>
+			<Terminal />
+		</Fragment>
+		<div class="lloc-dibuix">
+			<Figura><svg data-mapa role="img"></svg></Figura>
+		</div>
+		<p class="missatge explicacio-pas" data-missatge aria-live="polite" hidden></p>
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+	import { escriuText } from '../../lib/pas-a-pas/terminal';
+	import { analitza, executaFins, comptaPassos, dibuixaApunts, descripcio, ErrorC, type Stmt } from '../../lib/algorismes/memoria';
+
+	const CLAU = 'memoria-punters-codi'; // el codi «Lliure»
+	const CLAU_EX = 'memoria-punters-exemple'; // l'exemple triat (o -1, Lliure)
+	const ESCALA = 1.2; // la dels <PasAPas>
+	let comptador = 0;
+
+	const escapa = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const formata = (s: string) =>
+		escapa(s)
+			.replace(/`([^`]+)`/g, '<code>$1</code>')
+			.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+	document.querySelectorAll<HTMLElement>('[data-memoriapunters]').forEach((arrel) => {
+		const uid = `mp${comptador++}`;
+		const exemples: { nom: string; pregunta: string; codi: string }[] = JSON.parse(arrel.dataset.exemples ?? '[]');
+		const marc = arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!;
+		const editor = arrel.querySelector<HTMLElement>('[data-editor]')!;
+		const codi = arrel.querySelector<HTMLTextAreaElement>('[data-codi]')!;
+		const fons = arrel.querySelector<HTMLElement>('[data-fons]')!;
+		const mapa = arrel.querySelector<SVGSVGElement>('[data-mapa]')!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		const terminal = arrel.querySelector<HTMLElement>('[data-terminal]')!;
+		const pregunta = arrel.querySelector<HTMLElement>('[data-pregunta]')!;
+		const titol = arrel.querySelector<HTMLElement>('[data-titol]')!;
+		const botonsEx = [...arrel.querySelectorAll<HTMLButtonElement>('[data-exemple]')];
+		const lliure = arrel.querySelector<HTMLButtonElement>('[data-lliure]')!;
+		const que = arrel.querySelector<HTMLDetailsElement>('[data-que]')!;
+
+		let prog: Stmt[] | null = null;
+		let errorCompila: ErrorC | null = null; // si no compila, el programa no s'executa gens
+		let total = 0; // passos que té el programa (comptant el de l'error)
+		let infinit = false;
+		let n = 0; // pas actual
+		let triat = -1; // exemple triat (-1: codi teu)
+
+		function carrega() {
+			try {
+				prog = analitza(codi.value);
+				errorCompila = null;
+				const c = comptaPassos(prog);
+				if (c.error?.compila) {
+					// Com g++: si hi ha un error de compilació en algun lloc, no s'executa res
+					prog = null;
+					errorCompila = c.error;
+					total = 0;
+				} else {
+					total = c.passos + (c.error ? 1 : 0);
+					infinit = c.infinit;
+				}
+			} catch (e) {
+				if (!(e instanceof ErrorC)) throw e;
+				prog = null;
+				errorCompila = e;
+				total = 0;
+			}
+			n = Math.min(n, total);
+			// El marc: un pas per a cada estat (el 0 és abans de començar). Pinta l'estat n (mostra)
+			pasAPas.canviaTotal(total + 1, n);
+		}
+
+		function pintaFons(linia: number, error: boolean) {
+			const linies = codi.value.replace(/\n$/, '').split('\n');
+			fons.innerHTML = linies
+				.map((l, i) => `<span class="linia${i + 1 === linia ? (error ? ' error' : ' actual') : ''}"><span class="num">${i + 1}</span>${escapa(l) || ' '}</span>`)
+				.join('');
+			// L'editor fa l'alçada del codi, com els <PasAPas>
+			editor.style.height = `calc(${Math.max(linies.length + 1, 5) * 1.55}em + 1.2rem)`;
+			fons.scrollTop = codi.scrollTop;
+			fons.scrollLeft = codi.scrollLeft;
+		}
+
+		// La sortida del programa i, a sota, l'error (en corall), tal com sortiria. Entre parèntesis, una nota
+		// (comportament indefinit o el que l'eina no sap fer)
+		const escriuTerminal = (sortida: string, error: string) => escriuText(terminal, sortida, error);
+
+		function dibuix(d: { svg: string; amplada: number; alcada: number }) {
+			mapa.innerHTML = d.svg;
+			mapa.setAttribute('viewBox', `0 0 ${d.amplada} ${d.alcada}`);
+			mapa.setAttribute('width', String(Math.round(d.amplada * ESCALA)));
+		}
+
+		function mostra() {
+			botonsEx.forEach((b, i) => b.setAttribute('aria-pressed', String(i === triat)));
+			lliure.setAttribute('aria-pressed', String(triat < 0));
+			const ex = exemples[triat];
+			pregunta.innerHTML = ex ? formata(ex.pregunta) : 'Escriu el codi que vulguis i executa’l pas a pas.';
+			titol.innerHTML = ex ? formata(ex.nom) : 'Lliure';
+			const ambNew = /\bnew\b/.test(codi.value);
+			if (!prog) {
+				const e = errorCompila!;
+				missatge.innerHTML = `<strong>No compila</strong> (línia ${e.linia}): ${formata(e.message)}`;
+				missatge.className = 'missatge error';
+				missatge.hidden = false;
+				pintaFons(e.linia, true);
+				escriuTerminal('', e.terminal.startsWith('(') ? e.terminal : `prova.cc:${e.linia}: error: ${e.terminal}`);
+				dibuix({ svg: '', amplada: 10, alcada: 10 });
+				return;
+			}
+			const estat = executaFins(prog, n);
+			const pas = estat.passos.at(-1);
+			const err = estat.passos.length < n ? estat.error : null;
+			// L'explicació només surt quan hi ha un error: la resta ho diuen el dibuix i el terminal
+			let text = '';
+			let linia = pas?.linia ?? 0;
+			if (err) {
+				text = `<strong>Error en executar</strong> (línia ${err.linia}): ${formata(err.message)}`;
+				linia = err.linia;
+			} else if (infinit && n >= total) text = 'Massa passos: potser el bucle no s’acaba mai?';
+			missatge.innerHTML = text;
+			missatge.className = 'missatge error';
+			missatge.hidden = !text;
+			pintaFons(linia, !!err);
+			dibuix(dibuixaApunts(estat.maquina, err ? [] : (pas?.tocats ?? []), uid, ambNew));
+			mapa.setAttribute('aria-label', descripcio(estat.maquina));
+			escriuTerminal(estat.maquina.sortida, err?.terminal ?? '');
+		}
+
+		// Els botons, els punts i el teclat són els del marc comú
+		const pasAPas = controlaPasAPas(marc, {
+			total: 1,
+			pinta: (k) => {
+				n = k;
+				// Encara no s'ha carregat cap codi (el marc pinta el primer pas en crear-se)
+				if (prog || errorCompila) mostra();
+			},
+		});
+		const ves = (k: number) => pasAPas.ves(Math.max(0, Math.min(total, k)));
+
+		const desa = () => {
+			try {
+				if (triat < 0) localStorage.setItem(CLAU, codi.value);
+				localStorage.setItem(CLAU_EX, String(triat));
+			} catch {
+				/* sense localStorage, no passa res */
+			}
+		};
+		const llegeix = (clau: string) => {
+			try {
+				return localStorage.getItem(clau);
+			} catch {
+				return null;
+			}
+		};
+
+		let espera = 0;
+		codi.addEventListener('input', () => {
+			triat = -1;
+			pintaFons(0, false);
+			clearTimeout(espera);
+			espera = window.setTimeout(() => {
+				desa();
+				carrega();
+			}, 250);
+		});
+		codi.addEventListener('scroll', () => {
+			fons.scrollTop = codi.scrollTop;
+			fons.scrollLeft = codi.scrollLeft;
+		});
+		codi.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault();
+				clearTimeout(espera);
+				carrega();
+				ves(n + 1);
+			} else if (e.key === 'Tab' && !e.shiftKey) {
+				e.preventDefault();
+				codi.setRangeText('    ', codi.selectionStart, codi.selectionEnd, 'end');
+				codi.dispatchEvent(new Event('input'));
+			}
+		});
+		function tria(i: number) {
+			triat = i;
+			codi.value = i < 0 ? (llegeix(CLAU) ?? '') : exemples[i].codi;
+			n = 0;
+			desa();
+			carrega();
+		}
+		botonsEx.forEach((b, i) => b.addEventListener('click', () => tria(i)));
+		lliure.addEventListener('click', () => {
+			tria(-1);
+			codi.focus();
+		});
+		// «Què hi puc escriure?» es tanca en clicar fora o amb Escape
+		document.addEventListener('click', (e) => {
+			if (que.open && !que.contains(e.target as Node)) que.open = false;
+		});
+		que.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') que.open = false;
+		});
+
+		const inicial = Number(llegeix(CLAU_EX) ?? 0);
+		tria(Number.isInteger(inicial) && inicial < exemples.length ? inicial : 0);
+	});
+</script>
+
+<style>
+	.prova-memoria {
+		margin: 0 0 2rem;
+		/* El codi tal com s'escriu: != és != (sense lligadures de la lletra) */
+		font-variant-ligatures: none;
+	}
+	.prova-memoria :global(code),
+	.prova-memoria pre,
+	.prova-memoria textarea {
+		font-variant-ligatures: none;
+	}
+	/* El tros de dalt (fora del marc) comença just sota el resum */
+	:global(.text-capitol:has(> .eina:first-child .prova-memoria)) {
+		margin-top: 0.25rem;
+	}
+	:global(.eina.eina:has(> .prova-memoria)) {
+		margin-top: 0;
+	}
+	/* A les opcions del marc, a fora a dalt: els exemples (en files: nom del grup i botons) i la pregunta, a tota l'amplada */
+	.tria,
+	.pregunta {
+		flex-basis: 100%;
+	}
+	.grups {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		align-items: center;
+		gap: 0.5rem 1rem;
+	}
+	.grup {
+		display: contents;
+	}
+	.nom-grup {
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--tinta-suau);
+	}
+	.botons-grup {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.prova-memoria {
+		container: prova / inline-size;
+	}
+	@container prova (max-width: 34rem) {
+		.grups {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.3rem;
+		}
+		.botons-grup {
+			margin-bottom: 0.4rem;
+		}
+	}
+	.tria .exemple :global(code) {
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: inherit;
+		color: inherit;
+	}
+	/* «Lliure»: amb el llapis i la vora corall, perquè es vegi que hi pots escriure el que vulguis */
+	.lliure {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		border-style: dashed;
+		border-color: var(--corall);
+	}
+	.lliure svg,
+	.cap-editor svg {
+		width: 1.1em;
+		height: 1.1em;
+		flex-shrink: 0;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.lliure svg {
+		color: var(--corall);
+	}
+	.lliure[aria-pressed='true'],
+	:global(:root[data-mode='fosc']) .lliure[aria-pressed='true'] {
+		border-style: solid;
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.lliure[aria-pressed='true'] svg {
+		color: var(--sobre-corall);
+	}
+	/* La pregunta: el titular del que proves, separat dels botons */
+	.pregunta {
+		margin: 1.75rem 0 0.75rem;
+		font-family: var(--font-titol);
+		font-size: var(--mida-h3);
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	/* La capçalera de l'editor: diu que hi pots escriure, i hi ha l'ajuda */
+	.caixa-editor {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+	}
+	.cap-editor {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.35rem 0.6rem 0.35rem 0.75rem;
+		border: 1.5px solid var(--vora);
+		border-bottom: 0;
+		background: var(--fons);
+	}
+	.cap-editor .cap-terminal {
+		white-space: nowrap;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0;
+		color: var(--tinta-suau);
+		opacity: 1;
+	}
+	.cap-editor .cap-terminal svg {
+		color: var(--corall);
+	}
+	.caixa-editor:focus-within .cap-editor,
+	.caixa-editor:focus-within .editor {
+		border-color: var(--corall);
+	}
+	.que {
+		font-size: var(--mida-xs);
+		white-space: nowrap;
+	}
+	.que summary {
+		list-style: none;
+		cursor: pointer;
+		color: var(--tinta-suau);
+		text-decoration: underline dotted;
+		text-underline-offset: 0.2em;
+	}
+	.que summary::-webkit-details-marker {
+		display: none;
+	}
+	.que summary:hover,
+	.que[open] summary {
+		color: var(--tinta);
+	}
+	/* L'ajuda surt com un quadre damunt del codi, sense moure res */
+	.que-quadre {
+		position: absolute;
+		z-index: 5;
+		top: 2.2rem;
+		left: 0;
+		width: max(100%, min(30rem, 90vw));
+		padding: 0.6rem 0.9rem;
+		white-space: normal;
+		background: var(--fons-targeta);
+		border: 1.5px solid var(--vora);
+		font-size: var(--mida-s);
+	}
+	.que-quadre ul {
+		margin: 0;
+		padding-left: 1.1rem;
+	}
+	.que-quadre li {
+		margin: 0.25rem 0;
+	}
+	.que-quadre code {
+		white-space: nowrap;
+	}
+	/* L'editor: un textarea transparent damunt dels números i de la línia marcada, com el codi dels <PasAPas> */
+	.editor {
+		position: relative;
+		max-height: 24rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		font-size: var(--mida-s);
+	}
+	.editor textarea,
+	.editor .fons {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		padding: 0.6rem 0.75rem 0.6rem 3.35em;
+		border: 0;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		line-height: 1.55;
+		white-space: pre;
+		overflow: auto;
+		tab-size: 4;
+	}
+	.editor textarea {
+		resize: none;
+		background: transparent;
+		color: var(--tinta);
+		caret-color: var(--tinta);
+		outline: none;
+	}
+	.editor textarea::placeholder {
+		color: var(--tinta-suau);
+		opacity: 0.8;
+	}
+	.editor .fons {
+		color: transparent;
+		pointer-events: none;
+		scrollbar-width: none;
+	}
+	.editor .fons :global(.linia) {
+		display: block;
+		position: relative;
+		margin-left: -3.35em;
+		padding-left: 3.35em;
+		margin-right: -0.75rem;
+	}
+	.editor .fons :global(.num) {
+		position: absolute;
+		left: 0;
+		width: 2.2em;
+		padding-right: 0.4em;
+		text-align: right;
+		color: var(--tinta-suau);
+		opacity: 0.6;
+		border-right: 1.5px solid var(--vora);
+	}
+	.editor .fons :global(.linia.actual),
+	.editor .fons :global(.linia.error) {
+		background: color-mix(in srgb, var(--corall) 22%, transparent);
+		box-shadow: inset 4px 0 var(--corall);
+	}
+	.editor .fons :global(.linia.error) {
+		background: color-mix(in srgb, var(--corall) 45%, transparent);
+	}
+	.editor .fons :global(:is(.actual, .error) .num) {
+		color: var(--corall);
+		opacity: 1;
+		font-weight: 700;
+		border-right-color: var(--corall);
+	}
+	/* L'escena: el dibuix al mig de l'espai que queda i l'explicació sempre a baix */
+	.lloc-dibuix {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 6rem;
+		min-width: 0;
+	}
+	.lloc-dibuix :global(.figura) {
+		margin: 0;
+		max-width: 100%;
+	}
+	.missatge[hidden] {
+		display: none;
+	}
+	.missatge.error {
+		border-left-color: var(--corall);
+	}
+	.missatge :global(.fi) {
+		display: block;
+		margin-top: 0.3rem;
+		color: var(--tinta-suau);
+	}
+</style>

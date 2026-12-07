@@ -1,0 +1,65 @@
+---
+titol: "OpenMP i la regió paral·lela"
+numero: 1
+resum: "Passem a la pràctica amb OpenMP. El punt de partida és la regió paral·lela: un bloc que crea un equip de threads i que, en acabar, els espera a tots."
+estat: esborrany
+paginaPdf: 14
+autors:
+  - roger-bitlloch
+---
+
+Fins ara ens hem centrat en *com ha de ser* una bona descomposició en tasques: mida, repartiment i estructura. Ara passem a la pràctica i veurem **com es creen i s'executen** aquestes tasques en codi. Ho farem amb **OpenMP**, una API estàndard per a programació paral·lela en memòria compartida (principalment en C/C++ i Fortran).
+
+En OpenMP, el punt de partida és la **regió paral·lela**: un bloc que crea el conjunt de threads que compartiran la càrrega de treball i dins del qual es generen i s'executen les unitats de treball.
+
+## Regió paral·lela (`parallel`)
+
+La directiva `#pragma omp parallel` delimita una regió que s'executa amb un **team** de $N$ threads. Un d'ells és el *master* (id 0) i la resta actuen com a *workers*. Tots els threads **comparteixen el mateix espai de memòria**, i el runtime d'OpenMP s'encarrega de crear el team i gestionar-ne l'execució.
+
+El nombre de threads el decideix el runtime per defecte (normalment, un per core disponible), però es pot especificar explícitament amb la clàusula `num_threads`:
+
+```c
+// codi seqüencial
+#pragma omp parallel [num_threads(N)]
+{
+  ... // codi executat dins la regió paral·lela
+
+} // barrera implícita: espera tots els threads
+// codi seqüencial
+```
+
+<Figura miniatura peu="El model fork-join. El master arriba al `parallel` i crea el team (fork); tots executen el bloc; a la barrera implícita (corall) s'esperen els uns als altres, i només continua el master (join).">
+	<svg viewBox="0 0 480 300" width="480" role="img" aria-label="Model fork-join: el thread master executa codi seqüencial, a la regió parallel es divideix en quatre threads (0 a 3) que executen el bloc, i a la barrera implícita s'esperen; després només continua el master.">
+		<defs>
+			<marker id="fj-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="f-punta" d="M0,0 L10,5 L0,10 z" /></marker>
+		</defs>
+		<text class="f-etiqueta f-final" x="232" y="30">codi seqüencial</text>
+		<line class="f-linia" x1="240" y1="10" x2="240" y2="64" style="stroke-width: 3" />
+		<text class="f-etiqueta-forta f-inici" x="250" y="30" style="font-family: var(--font-text)">master (id 0)</text>
+		<rect class="f-t1" x="120" y="64" width="240" height="22" />
+		<text class="f-tt1" x="240" y="75" style="font-size: 12px">#pragma omp parallel → fork</text>
+		<path class="f-linia" d="M240,86 L120,112 M240,86 L200,112 M240,86 L280,112 M240,86 L360,112" style="stroke-width: 1.5" />
+		<line class="f-linia" x1="120" y1="112" x2="120" y2="204" style="stroke-width: 3" />
+		<line class="f-linia" x1="200" y1="112" x2="200" y2="170" style="stroke-width: 3" />
+		<line class="f-linia-suau" x1="200" y1="170" x2="200" y2="204" />
+		<line class="f-linia" x1="280" y1="112" x2="280" y2="190" style="stroke-width: 3" />
+		<line class="f-linia-suau" x1="280" y1="190" x2="280" y2="204" />
+		<line class="f-linia" x1="360" y1="112" x2="360" y2="150" style="stroke-width: 3" />
+		<line class="f-linia-suau" x1="360" y1="150" x2="360" y2="204" />
+		<text class="f-tt0" x="104" y="140">0</text>
+		<text class="f-tt0" x="184" y="140">1</text>
+		<text class="f-tt0" x="264" y="140">2</text>
+		<text class="f-tt0" x="344" y="140">3</text>
+		<text class="f-etiqueta f-inici" x="372" y="180" style="font-size: 12px">espera</text>
+		<rect class="f-ressalt" x="100" y="204" width="280" height="14" />
+		<text class="f-etiqueta-forta f-inici" x="388" y="211" style="font-family: var(--font-text)">barrera implícita</text>
+		<path class="f-linia" d="M120,218 L240,244 M200,218 L240,244 M280,218 L240,244 M360,218 L240,244" style="stroke-width: 1.5" />
+		<line class="f-linia" x1="240" y1="244" x2="240" y2="292" style="stroke-width: 3" />
+		<text class="f-etiqueta f-final" x="230" y="270">join</text>
+		<text class="f-etiqueta f-inici" x="250" y="270">codi seqüencial</text>
+	</svg>
+</Figura>
+
+La regió `parallel` incorpora una **barrera implícita al final**: cap thread pot sortir-ne fins que tots han acabat. Això garanteix que l'execució seqüencial no es reprèn mentre algun thread encara treballa dins del bloc.
+
+<IdeaClau>`parallel` crea el team de threads i tots executen el bloc. Al final hi ha una barrera: el codi de després no comença fins que tothom ha acabat.</IdeaClau>

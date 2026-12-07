@@ -1,0 +1,224 @@
+---
+// Autòmat de Moore (IC): un detector de seqüència. L'estat diu quants bits del patró portem
+// llegits; la sortida val 1 a l'estat final. Entres bits un a un (o a l'atzar) i veus el graf
+// d'estats, la transició de cada cicle i el cronograma de l'entrada, l'estat i la sortida.
+---
+
+<figure class="interactiu moore tallat" data-moore>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Autòmat de Moore: detector de seqüència</strong>
+	</figcaption>
+	<div class="patrons" role="group" aria-label="Seqüència a detectar">
+		<span class="suau">Detecta</span>
+		<button type="button" data-patro="101" aria-pressed="true">101</button>
+		<button type="button" data-patro="110">110</button>
+		<button type="button" data-patro="1001">1001</button>
+		<button type="button" data-patro="111">111</button>
+	</div>
+	<svg class="graf-moore" data-svg role="img" aria-label="Graf d'estats"></svg>
+	<div class="entrades">
+		<button type="button" class="boto" data-bit="0">Entra un 0</button>
+		<button type="button" class="boto" data-bit="1">Entra un 1</button>
+		<button type="button" data-accio="atzar">8 bits a l'atzar</button>
+		<button type="button" data-accio="reinicia">Reinicia</button>
+	</div>
+	<div class="cronograma" data-crono aria-live="polite"></div>
+	<p class="formula" data-explicacio></p>
+	<p class="llegenda suau">Cada estat Sq vol dir «porto q bits del patró». La sortida (sota el nom de l'estat) només depèn de l'estat: això és el que fa que sigui de Moore. Les transicions marquen amb quin bit s'hi va.</p>
+</figure>
+
+<script>
+	/** Transicions del detector (amb solapament): el prefix més llarg del patró que acaba l'entrada */
+	function automat(patro: string) {
+		const k = patro.length;
+		const delta: number[][] = [];
+		for (let q = 0; q <= k; q++) {
+			delta[q] = [0, 1].map((b) => {
+				const s = (q === k ? patro : patro.slice(0, q)) + b;
+				for (let l = Math.min(k, s.length); l > 0; l--) if (s.endsWith(patro.slice(0, l))) return l;
+				return 0;
+			});
+		}
+		return delta;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-moore]').forEach((arrel) => {
+		const svg = arrel.querySelector<SVGSVGElement>('[data-svg]')!;
+		let patro = '101';
+		let delta = automat(patro);
+		let estat = 0;
+		let historia: { bit: number; de: number; a: number }[] = [];
+		const id = Math.random().toString(36).slice(2, 8);
+
+		function pinta() {
+			const k = patro.length;
+			const W = 340;
+			const H = 190;
+			svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+			const x = (q: number) => 34 + (q * (W - 68)) / k;
+			const Y = 100;
+			const darrera = historia.at(-1);
+			let html = `<defs><marker id="m-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" class="punta"></path></marker></defs>`;
+			for (let q = 0; q <= k; q++)
+				for (const b of [0, 1]) {
+					const a = delta[q][b];
+					const actiu = darrera && darrera.de === q && darrera.bit === b ? ' actiu' : '';
+					if (a === q) {
+						// bucle sobre el mateix estat
+						html += `<path d="M${x(q) - 8} ${Y - 18} C ${x(q) - 22} ${Y - 58}, ${x(q) + 22} ${Y - 58}, ${x(q) + 8} ${Y - 18}" class="t${actiu}" marker-end="url(#m-${id})"></path><text x="${x(q)}" y="${Y - 50}" class="etq">${b}</text>`;
+					} else if (a === q + 1) {
+						html += `<line x1="${x(q) + 20}" y1="${Y}" x2="${x(a) - 20}" y2="${Y}" class="t${actiu}" marker-end="url(#m-${id})"></line><text x="${(x(q) + x(a)) / 2}" y="${Y - 6}" class="etq">${b}</text>`;
+					} else {
+						// tornada enrere (o salt): un arc per sota, més profund com més llarg
+						const prof = 34 + Math.abs(q - a) * 14;
+						const mx = (x(q) + x(a)) / 2;
+						html += `<path d="M${x(q)} ${Y + 20} Q ${mx} ${Y + 20 + prof} ${x(a) + (a < q ? 6 : -6)} ${Y + 20}" class="t enrere${actiu}" marker-end="url(#m-${id})"></path><text x="${mx}" y="${Y + 14 + prof * 0.55}" class="etq">${b}</text>`;
+					}
+				}
+			for (let q = 0; q <= k; q++) {
+				html += `<g class="estat${q === estat ? ' ara' : ''}${q === k ? ' final' : ''}"><circle cx="${x(q)}" cy="${Y}" r="19"></circle>${q === k ? `<circle cx="${x(q)}" cy="${Y}" r="15" class="doble"></circle>` : ''}<text x="${x(q)}" y="${Y - 1}">S${q}</text><text x="${x(q)}" y="${Y + 11}" class="sortida">${q === k ? 1 : 0}</text></g>`;
+			}
+			svg.innerHTML = html;
+
+			// Cronograma
+			const ultims = historia.slice(-16);
+			const fila = (nom: string, valors: (string | number)[], classe = '') =>
+				`<div class="fila-crono ${classe}"><span class="nom-crono">${nom}</span>${valors.map((v) => `<span class="${v === 1 || v === '1' ? 'u' : ''}">${v}</span>`).join('')}</div>`;
+			arrel.querySelector('[data-crono]')!.innerHTML = ultims.length
+				? fila('entrada', ultims.map((h) => h.bit)) + fila('estat', ultims.map((h) => `S${h.a}`), 'estats') + fila('sortida', ultims.map((h) => (h.a === k ? 1 : 0)), 'sortides')
+				: '<p class="suau">Entra bits per veure el cronograma.</p>';
+			const exp = arrel.querySelector('[data-explicacio]')!;
+			if (!darrera) exp.textContent = `Comencem a S0: encara no hem llegit cap bit de ${patro}.`;
+			else if (darrera.a === k) exp.textContent = `Amb el ${darrera.bit} passem de S${darrera.de} a S${darrera.a}: acabem de llegir ${patro} i la sortida val 1!`;
+			else if (darrera.a > darrera.de) exp.textContent = `Amb el ${darrera.bit} passem de S${darrera.de} a S${darrera.a}: ja portem «${patro.slice(0, darrera.a)}».`;
+			else exp.textContent = `Amb el ${darrera.bit} passem de S${darrera.de} a S${darrera.a}: ${darrera.a === 0 ? 'no aprofitem res del que portàvem' : `aprofitem el final «${patro.slice(0, darrera.a)}», que també és començament del patró`}.`;
+		}
+
+		function entra(bit: number) {
+			const a = delta[estat][bit];
+			historia.push({ bit, de: estat, a });
+			estat = a;
+			pinta();
+		}
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-bit]').forEach((b) => b.addEventListener('click', () => entra(Number(b.dataset.bit))));
+		arrel.querySelector('[data-accio=atzar]')!.addEventListener('click', () => {
+			for (let i = 0; i < 8; i++) entra(Math.random() < 0.5 ? 0 : 1);
+		});
+		const reinicia = () => {
+			estat = 0;
+			historia = [];
+			pinta();
+		};
+		arrel.querySelector('[data-accio=reinicia]')!.addEventListener('click', reinicia);
+		arrel.querySelectorAll<HTMLButtonElement>('[data-patro]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-patro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				patro = b.dataset.patro!;
+				delta = automat(patro);
+				reinicia();
+			}),
+		);
+		pinta();
+	});
+</script>
+
+<style>
+	.patrons,
+	.entrades {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+	}
+	.patrons button {
+		font-family: var(--font-codi);
+	}
+	.graf-moore {
+		display: block;
+		width: 100%;
+		max-width: 30rem;
+		height: auto;
+		margin: 0.5rem auto;
+		overflow: visible;
+	}
+	.graf-moore :global(.t) {
+		fill: none;
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+	}
+	.graf-moore :global(.t.actiu) {
+		stroke: var(--corall);
+		stroke-width: 3;
+	}
+	.graf-moore :global(.punta) {
+		fill: var(--tinta-suau);
+	}
+	.graf-moore :global(.etq) {
+		text-anchor: middle;
+		font-family: var(--font-codi);
+		font-size: 10px;
+		fill: var(--tinta);
+	}
+	.graf-moore :global(.estat circle) {
+		fill: var(--fons);
+		stroke: var(--tinta);
+		stroke-width: 2;
+	}
+	.graf-moore :global(.estat circle.doble) {
+		fill: none;
+		stroke-width: 1.2;
+	}
+	.graf-moore :global(.estat.ara circle:first-child) {
+		fill: var(--corall);
+		stroke: var(--corall);
+	}
+	.graf-moore :global(.estat text) {
+		text-anchor: middle;
+		font-family: var(--font-titol);
+		font-size: 11px;
+		font-weight: 700;
+		fill: var(--tinta);
+	}
+	.graf-moore :global(.estat.ara text) {
+		fill: var(--sobre-corall);
+	}
+	.graf-moore :global(.estat text.sortida) {
+		font-family: var(--font-codi);
+		font-size: 9px;
+		font-weight: 400;
+	}
+	.cronograma {
+		margin-top: 1rem;
+		overflow-x: auto;
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+	}
+	.cronograma :global(.fila-crono) {
+		display: flex;
+		gap: 2px;
+		margin-bottom: 2px;
+	}
+	.cronograma :global(.nom-crono) {
+		flex: 0 0 4.2rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-xs);
+	}
+	.cronograma :global(.fila-crono span:not(.nom-crono)) {
+		flex: 0 0 1.75rem;
+		text-align: center;
+		padding: 0.15rem 0;
+		background: var(--fons);
+		border: 1px solid var(--vora);
+	}
+	.cronograma :global(.sortides span.u) {
+		background: var(--corall);
+		border-color: var(--corall);
+		color: var(--sobre-corall);
+		font-weight: 700;
+	}
+	.cronograma :global(.estats span:not(.nom-crono)) {
+		font-size: var(--mida-xs);
+	}
+</style>

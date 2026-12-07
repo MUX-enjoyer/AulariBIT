@@ -1,0 +1,135 @@
+---
+// <DibuixMatriu files={8} columnes={8} per="files" estrategia="block" nt={4} />
+// Una matriu amb cada casella pintada segons el thread que la fa (quatre intensitats d'indi, com DibuixIteracions;
+// el número del thread surt a la vora: a la dreta si es reparteix per files, a sota si és per columnes).
+// estrategia: block, cyclic o block-cyclic (amb bs, en files o columnes).
+// pad: columnes de padding afegides a la dreta (gris ratllat, amb «pad»).
+// linia: elements per línia de cache. Recorre la matriu en ordre de memòria (row-major) i ressalta en corall
+// les línies que toquen threads diferents (false sharing), i marca amb una ratlla gruixuda on comença cada línia.
+// titol: a dalt.
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { nouId } from './dibuix';
+
+interface Props {
+	files: number;
+	columnes: number;
+	per?: 'files' | 'columnes';
+	estrategia?: 'block' | 'cyclic' | 'block-cyclic';
+	nt?: number;
+	bs?: number;
+	pad?: number;
+	linia?: number;
+	/** Només es marquen (corall) les línies compartides de les primeres `marcaFiles` files (per no carregar el dibuix) */
+	marcaFiles?: number;
+	/** Text a la vora de cada fila (en lloc de «P0»…), p. ex. per dir quin thread fa cada fila */
+	etiquetes?: boolean;
+	mida?: number;
+	titol?: string;
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+	/** Només el dibuix, sense <Figura> (per posar-ne uns quants junts) */
+	nu?: boolean;
+}
+const { files, columnes, per = 'files', estrategia = 'block', nt = 4, bs = 1, pad = 0, linia, marcaFiles = Infinity, etiquetes = true, mida = 22, titol, peu, alt, miniatura = false, nu = false } = Astro.props;
+
+const unitats = per === 'files' ? files : columnes;
+function propietari(k: number) {
+	if (estrategia === 'cyclic') return k % nt;
+	if (estrategia === 'block-cyclic') return Math.floor(k / bs) % nt;
+	const BS = Math.ceil(unitats / nt);
+	return Math.min(Math.floor(k / BS), nt - 1);
+}
+const C = columnes + pad;
+const HT = titol ? 24 : 0;
+const X0 = 6;
+const Y0 = HT + 4;
+const x = (j: number) => X0 + j * mida;
+const y = (i: number) => Y0 + i * mida;
+const LAT = etiquetes && per === 'files' ? 30 : 6;
+const SOTA = (etiquetes && per === 'columnes' ? 18 : 4) + (pad > 0 ? 16 : 0);
+const ample = x(C) + LAT;
+const alt_ = y(files) + SOTA + 4;
+const id = nouId('matriu');
+
+// Línies de cache recorrent la matriu fila a fila (row-major), amb el padding inclòs
+const compartides: { i: number; j0: number; j1: number }[] = [];
+if (linia) {
+	const total = files * C;
+	for (let ini = 0; ini < total; ini += linia) {
+		const fi = Math.min(total, ini + linia);
+		const ts = new Set<number>();
+		for (let p = ini; p < fi; p++) {
+			const i = Math.floor(p / C);
+			const j = p % C;
+			if (j < columnes) ts.add(propietari(per === 'files' ? i : j));
+		}
+		if (ts.size > 1) {
+			for (let p = ini; p < fi; ) {
+				const i = Math.floor(p / C);
+				const fiFila = Math.min(fi, (i + 1) * C);
+				compartides.push({ i, j0: p % C, j1: (fiFila - 1) % C + 1 });
+				p = fiFila;
+			}
+		}
+	}
+}
+const nomEstrategia = { block: 'block', cyclic: 'cyclic', 'block-cyclic': `block-cyclic (BS=${bs})` }[estrategia];
+const descripcio =
+	alt ??
+	`Matriu de ${files}×${columnes}${pad ? ` amb ${pad} columnes de padding` : ''}, repartida per ${per} amb ${nomEstrategia} entre ${nt} threads: ` +
+		Array.from({ length: unitats }, (_, k) => `${per === 'files' ? 'fila' : 'columna'} ${k} a P${propietari(k)}`).join(', ') +
+		(compartides.length ? `. Hi ha línies de cache compartides entre threads.` : '');
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{titol && <text class="f-titol" x={x(C) / 2 + 3} y="10" style="font-size: 13px">{titol}</text>}
+		{
+			Array.from({ length: files }, (_, i) =>
+				Array.from({ length: C }, (_, j) => {
+					if (j >= columnes) return <rect class="f-caixa" x={x(j)} y={y(i)} width={mida} height={mida} style={`fill: url(#${id}-ratllat); stroke-width: 0.6`} />;
+					const t = propietari(per === 'files' ? i : j);
+					return <rect class={`f-t${t % 4}`} x={x(j)} y={y(i)} width={mida} height={mida} style="stroke-width: 0.6" />;
+				}),
+			)
+		}
+		{pad > 0 && (
+			<text class="f-petit" x={x(columnes) + (pad * mida) / 2} y={y(files) + 10}>
+				pad
+			</text>
+		)}
+		{
+			linia &&
+				Array.from({ length: files * C }, (_, k) => k)
+					.filter((k) => k % linia === 0 && k % C !== 0)
+					.map((k) => {
+						const i = Math.floor(k / C);
+						const j = k % C;
+						return <line class="f-linia" x1={x(j)} y1={y(i)} x2={x(j)} y2={y(i) + mida} style="stroke-width: 3" />;
+					})
+		}
+		{
+			etiquetes &&
+				per === 'files' &&
+				Array.from({ length: files }, (_, i) => (
+					<text class="f-petit f-inici" x={x(C) + 5} y={y(i) + mida / 2}>
+						P{propietari(i)}
+					</text>
+				))
+		}
+		{
+			etiquetes &&
+				per === 'columnes' &&
+				Array.from({ length: columnes }, (_, j) => (
+					<text class="f-petit" x={x(j) + mida / 2} y={y(files) + 10} style="font-size: 10px">
+						P{propietari(j)}
+					</text>
+				))
+		}
+		{compartides.filter((c) => c.i < marcaFiles).map((c) => <rect x={x(c.j0) + 2} y={y(c.i) + 2} width={(c.j1 - c.j0) * mida - 4} height={mida - 4} class="f-fuita" style="fill: none; stroke-width: 3" />)}
+		<rect class="f-linia" x={x(0)} y={y(0)} width={x(C) - x(0)} height={y(files) - y(0)} style="fill: none" />
+	</svg>
+</Embolcall>

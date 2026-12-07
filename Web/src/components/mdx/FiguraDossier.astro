@@ -1,0 +1,37 @@
+---
+// <FiguraDossier pdf="par-teoria.pdf" pagina={12}>Graf de tasques de l'exemple</FiguraDossier>
+// Per a les figures que encara no s'han passat a la web: enllaça la pàgina del PDF.
+// La sigla de l'assignatura surt del nom del fitxer («par-…»). Si el PDF no hi és, no s'enllaça.
+import { rutaPdf } from '../../lib/contingut';
+
+interface Props {
+	pdf: string;
+	pagina: number;
+}
+const { pdf, pagina } = Astro.props;
+const ruta = rutaPdf(pdf.split('-')[0], pdf);
+---
+
+<p class="figura-dossier tallat">
+	<span class="icona" aria-hidden="true">▣</span>
+	<span>
+		<slot />{' '}
+		{ruta ? <a href={`${ruta}#page=${pagina}`}>(figura al dossier, p. {pagina})</a> : <span class="suau">(figura al dossier, p. {pagina})</span>}
+	</span>
+</p>
+
+<style>
+	.figura-dossier {
+		--tall: 0.5rem;
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		margin: 1.25rem 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons-targeta);
+		font-size: var(--mida-m);
+	}
+	.icona {
+		color: var(--accent-text);
+	}
+</style>

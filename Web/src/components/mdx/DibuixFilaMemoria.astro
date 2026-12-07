@@ -1,0 +1,197 @@
+---
+// <DibuixFilaMemoria caselles={[null, 3, 8, 1, null]} adreca={0x100} marques={{ v: 1 }} trams={[{ de: 1, fins: 4, text: 'v' }]} />
+// La memòria com una fila de caselles seguides, amb l'adreça a sota de cadascuna.
+// - caselles: el valor de cada casella; null és una casella que no és nostra (es dibuixa buida i suau).
+// - adreca: l'adreça de la primera casella (per defecte, 0x100). Les altres van seguides. S'escriuen en hexadecimal (0x…).
+// - pas: quants bytes fa cada casella (per defecte, 1; amb ints, 4): les adreces van de pas en pas.
+// - blocs: caselles seguides (de ≤ k < fins) que són una sola dada (un int de 4 bytes, un punter de 8…): es
+//   dibuixen com una caixa sola, amb unes marques petites entre casella i casella, i el valor de la primera a dins.
+// - enllacos: parells [de, a] de caselles; es dibuixen com un arc per dalt amb una fletxa (el «següent» d'un node).
+// - dalt: totes les fletxes per dalt, també les que tornen enrere (per defecte, aquestes van per sota).
+// - marques: noms que apunten a una casella des de dalt (v, primer…).
+// - marquesSota: noms que surten de l'adreça d'una casella cap avall (&x): l'adreça es pinta de corall.
+// - trams: claus per sota (de ≤ k < fins) amb un text, per marcar un bloc.
+// - ressalta: caselles que es pinten de corall.
+// - miniatura: aquesta figura fa de miniatura del capítol.
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Tram {
+	de: number;
+	fins: number;
+	text?: string;
+}
+interface Bloc {
+	de: number;
+	fins: number;
+}
+interface Props {
+	caselles: (Valor | null)[];
+	adreca?: number;
+	pas?: number;
+	blocs?: Bloc[];
+	enllacos?: [number, number][];
+	marques?: Record<string, number>;
+	marquesSota?: Record<string, number>;
+	dalt?: boolean;
+	trams?: Tram[];
+	ressalta?: number[];
+	miniatura?: boolean;
+	peu?: string;
+	alt?: string;
+}
+const { caselles, adreca = 0x100, pas = 1, blocs = [], enllacos = [], marques = {}, marquesSota = {}, dalt = false, trams = [], ressalta = [], miniatura, peu, alt } = Astro.props;
+
+const hex = (i: number) => `0x${(adreca + i * pas).toString(16)}`;
+const blocDe = (i: number) => blocs.find((b) => b.de <= i && i < b.fins);
+// L'amplada de les caselles: hi ha de cabre cada valor i cada adreça; el valor d'un bloc es reparteix entre les seves caselles.
+const W = Math.max(
+	ampladaCaixa([...caselles.filter((c, i) => c !== null && !blocDe(i)).map((c) => text(c!)), hex(caselles.length - 1)], 36, 14),
+	...blocs.map((b) => (ampladaText(text(caselles[b.de] ?? '')) + 18) / (b.fins - b.de)),
+);
+const H = 32;
+const X0 = 6;
+const n = caselles.length;
+const xDe = (i: number) => X0 + i * W;
+const centre = (i: number) => xDe(i) + W / 2;
+
+// Les fletxes cap endavant van per dalt i les que tornen enrere, per sota de les adreces: així no es creuen.
+const alcadaArc = (a: number, b: number) => 16 + 7 * Math.abs(b - a);
+const endavant = dalt ? enllacos : enllacos.filter(([a, b]) => b > a);
+const enrere = dalt ? [] : enllacos.filter(([a, b]) => b < a);
+const maxArc = Math.max(0, ...endavant.map(([a, b]) => alcadaArc(a, b)));
+// Les de sota surten i arriben just per sota de l'adreça, sense tapar-la (fonsArc = distància des de l'adreça fins a la línia horitzontal).
+const SOTA_ADRECA = 10;
+const fonsArc = (a: number, b: number) => SOTA_ADRECA + 14 + 6 * (Math.abs(b - a) - 1);
+const baix = enrere.length ? Math.max(...enrere.map(([a, b]) => fonsArc(a, b))) + 2 : 0;
+// Fletxes en angle recte amb les cantonades arrodonides: surten i arriben perpendiculars a la casella.
+const R = 7;
+const angle = (xa: number, ya: number, xb: number, yb: number, yMig: number) => {
+	const s = Math.sign(xb - xa) || 1;
+	const v = Math.sign(yMig - ya);
+	return `M${xa},${ya} V${yMig - v * R} Q${xa},${yMig} ${xa + s * R},${yMig} H${xb - s * R} Q${xb},${yMig} ${xb},${yMig - v * R} V${yb}`;
+};
+// Cada fletxa surt i arriba al centre de la casella; només es desplaça si la casella en té més d'una pel mateix costat.
+const extrems = (arcs: [number, number][]) => {
+	const n = new Map<number, number>();
+	for (const [a, b] of arcs) for (const k of [a, b]) n.set(k, (n.get(k) ?? 0) + 1);
+	return (k: number) => (n.get(k) ?? 0) > 1;
+};
+const compartidaDalt = extrems(endavant);
+const compartidaBaix = extrems(enrere);
+const grups = new Map<number, string[]>();
+for (const [m, p] of Object.entries(marques)) grups.set(p, [...(grups.get(p) ?? []), m]);
+const HM = grups.size ? 34 : 0;
+const y0 = Math.max(6, maxArc + 6) + HM;
+const yAdreca = y0 + H + 12;
+const sota = new Map<number, string[]>();
+for (const [m, p] of Object.entries(marquesSota)) sota.set(p, [...(sota.get(p) ?? []), m]);
+const HS = sota.size ? 40 : 0;
+const yTram = yAdreca + 16 + baix + HS;
+const ampladaTotal = Math.max(xDe(n) + 8, ...trams.map((t) => (centre(t.de) + centre(t.fins - 1)) / 2 + ampladaText(t.text ?? '', 13) / 2 + 4));
+const alcadaTotal = yTram + (trams.length ? 30 : 0) - (trams.length ? 0 : HS ? 10 : 0);
+const id = nouId('fila');
+
+const descripcio =
+	alt ??
+	`Memòria a partir de l'adreça ${hex(0)}: ` +
+		enumera(caselles.flatMap((c, i) => (blocDe(i) && blocDe(i)!.de !== i ? [] : [`${hex(i)}: ${c === null ? 'lliure' : text(c)}`]))) +
+		(enllacos.length ? `. ${enumera(enllacos.map(([a, b]) => `${hex(a)} apunta a ${hex(b)}`))}` : '') +
+		(grups.size ? `. ${enumera([...grups.entries()].map(([p, ms]) => `${ms.join(' i ')} a l'adreça ${hex(p)}`))}` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			enrere.map(([a, b]) => {
+				const yb = yAdreca + fonsArc(a, b);
+				const xa = compartidaBaix(a) ? xDe(a) + 6 : centre(a);
+				const xb = compartidaBaix(b) ? xDe(b) + W - 6 : centre(b);
+				return <path class="f-linia" d={angle(xa, yAdreca + SOTA_ADRECA, xb, yAdreca + SOTA_ADRECA, yb)} marker-end={`url(#${id})`} />;
+			})
+		}
+		{
+			caselles.map((c, i) => {
+				const r = ressalta.includes(i);
+				const b = blocDe(i);
+				// D'un bloc, només la primera casella dibuixa la caixa (sencera) i el valor
+				const w = b ? (b.fins - b.de) * W : W;
+				const xc = xDe(i) + w / 2;
+				return (
+					<g>
+						{(!b || b.de === i) && (
+							<g>
+								<rect class={c === null ? 'f-lliure' : r ? 'f-ressalt' : 'f-caixa'} x={xDe(i)} y={y0} width={w} height={H} />
+								{b &&
+									Array.from({ length: b.fins - b.de - 1 }, (_, k) => xDe(i + k + 1)).map((x) => (
+										<path class="f-linia" d={`M${x},${y0} v5 M${x},${y0 + H} v-5`} />
+									))}
+								{c !== null && (
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={xc} y={y0 + H / 2}>
+										{text(c)}
+									</text>
+								)}
+							</g>
+						)}
+						<text class={sota.has(i) ? 'f-etiqueta f-adreca-marcada' : 'f-etiqueta'} x={centre(i)} y={yAdreca}>
+							{hex(i)}
+						</text>
+					</g>
+				);
+			})
+		}
+		{
+			endavant.map(([a, b]) => {
+				const h = alcadaArc(a, b);
+				const xa = compartidaDalt(a) ? xDe(a) + W * 0.68 : centre(a);
+				const xb = compartidaDalt(b) ? xDe(b) + W * 0.32 : centre(b);
+				return <path class="f-linia" d={angle(xa, y0 - 1, xb, y0 - 2, y0 - h)} marker-end={`url(#${id})`} />;
+			})
+		}
+		{
+			[...grups.entries()].map(([p, noms]) => (
+				<g>
+					<text class="f-etiqueta-forta" x={centre(p)} y={10}>
+						{noms.join(', ')}
+					</text>
+					<line class="f-linia-corall" x1={centre(p)} y1={20} x2={centre(p)} y2={y0 - 3} marker-end={`url(#${id}-corall)`} />
+				</g>
+			))
+		}
+		{
+			[...sota.entries()].map(([p, noms]) => (
+				<g>
+					<line class="f-linia-corall" x1={centre(p)} y1={yAdreca + 10} x2={centre(p)} y2={yAdreca + 27} marker-end={`url(#${id}-corall)`} />
+					<text class="f-etiqueta-forta" x={centre(p)} y={yAdreca + 40}>
+						{noms.join(', ')}
+					</text>
+				</g>
+			))
+		}
+		{
+			trams.map((t) => {
+				const xa = xDe(t.de) + 3;
+				const xb = xDe(t.fins) - 3;
+				return (
+					<g>
+						<path class="f-linia" d={`M${xa},${yTram - 5} V${yTram} H${xb} V${yTram - 5}`} />
+						{t.text && (
+							<text class="f-etiqueta" x={(xa + xb) / 2} y={yTram + 14}>
+								{t.text}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Figura>
+
+<style>
+	:global(.figura .f-adreca-marcada) {
+		fill: var(--corall);
+		font-weight: 700;
+	}
+</style>

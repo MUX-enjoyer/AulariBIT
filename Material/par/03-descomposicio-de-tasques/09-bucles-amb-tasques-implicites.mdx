@@ -1,0 +1,53 @@
+---
+titol: "Bucles amb tasques implícites"
+numero: 9
+resum: "Paral·lelitzar un bucle vol dir repartir-ne les iteracions entre threads. Amb tasques implícites, cada thread calcula el seu rang i suma en local."
+estat: esborrany
+paginaPdf: 20
+autors:
+  - roger-bitlloch
+---
+
+En paral·lelitzar un bucle, repartim les iteracions entre diversos threads perquè s'executin de manera concurrent. L'objectiu és distribuir la càrrega de treball tot minimitzant la sincronització i els *overheads*.
+
+## Amb tasques implícites
+
+Quan utilitzem `#pragma omp parallel`, OpenMP crea una tasca implícita per cada thread del *team*. Tots executen el mateix codi, i cada thread calcula quin rang d'iteracions li correspon a partir del seu identificador i del nombre total de threads.
+
+<DibuixIteracions miniatura n={16} nt={4} estrategia="block" grups prefix="T" peu="Amb N = 16 i 4 threads, BS = 4: el thread `id` fa les iteracions de `id*BS` a `(id+1)*BS - 1`. El número de cada casella és el thread que la fa." />
+
+**Versió bàsica: una operació atòmica per iteració.** La forma més directa de protegir una variable compartida és aplicar `atomic` a cada actualització. Això evita *data races*, però introdueix un cost de sincronització per iteració.
+
+```c
+int sum = 0;
+#pragma omp parallel shared(sum)
+{
+    int id = omp_get_thread_num();
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    int start = id * BS;
+    int end   = start + BS; // o (id + 1)*BS;
+
+    for (int i = start; i < end; i++) {
+        #pragma omp atomic  // o critical en cas de no poder fer atomic
+        sum += v[i];  // una operació atòmica per CADA iteració
+    }
+}
+```
+
+**Versió eficient: reducció manual.** Com has vist al capítol anterior, acumulem primer en una variable local i combinem el resultat parcial al final. Així, el bucle és independent entre threads i només es sincronitza un cop per thread:
+
+```c
+    int local_sum = 0;
+    for (int i = start; i < end; i++)
+        local_sum += v[i];
+
+    #pragma omp atomic  // o critical en cas de no poder fer atomic
+    sum += local_sum;  // reducció manual: una operació atòmica per thread
+```
+
+Això passa de $N$ operacions atòmiques a $P$ (una per thread).
+
+<Nota>Aquí `BS = N / nt` és una divisió entera: si `N` no és múltiple de `nt`, les últimes iteracions no les fa ningú. Al tema 5 veuràs com repartir aquest residu.</Nota>
+
+<IdeaClau>Cada thread calcula el seu rang d'iteracions a partir del seu identificador i, amb la reducció manual, passes de $N$ operacions atòmiques a $P$ (una per thread).</IdeaClau>

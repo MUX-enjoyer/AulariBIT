@@ -1,0 +1,15 @@
+sigla: PRO2
+nom: Programació 2
+quadrimestre: 2
+ordre: 3
+descripcio: >-
+  Programes grans fets amb mòduls i tipus abstractes de dades. Piles, cues,
+  llistes i arbres, disseny iteratiu i recursiu justificat, i com s'implementen
+  les estructures amb punters.
+autors:
+  - roger-bitlloch
+pdfs:
+  - titol: Chuletari de PRO2
+    fitxer: pro2-chuletari.pdf
+    descripcio: Ordres, strings, piles, cues, llistes, iteradors i més
+    pagines: 9

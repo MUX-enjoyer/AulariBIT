@@ -1,0 +1,658 @@
+/* Diapositives d'AulariBIT per gravar els vídeos dels capítols.
+   Cada diapositiva és un llenç de 1920 × 1080 que s'escala per omplir la finestra.
+   Colors i tipografies: els de la web (Web/src/layouts/Base.astro) i el manual (Docus/marca.md). */
+
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;700&display=block');
+
+:root {
+	--indi: #2e2a6b;
+	--corall: #ff6c4a;
+	--fons: #fbf7f2;
+	--fons-targeta: #f3ede4;
+	--tinta: var(--indi);
+	--tinta-suau: #5c5891;
+	--vora: #d9d4ea;
+	/* El corall sobre crema no passa el contrast: en mode clar, el text d'accent és indi */
+	--accent-text: var(--indi);
+	--sobre-corall: var(--indi);
+	--font-titol: 'Chakra Petch', system-ui, sans-serif;
+	--font-text: 'IBM Plex Sans', system-ui, sans-serif;
+	--font-codi: 'JetBrains Mono', ui-monospace, monospace;
+	--tall: 28px;
+	color-scheme: light;
+}
+:root[data-mode='fosc'] {
+	--fons: #1e1b4b;
+	--fons-targeta: #28245e;
+	--tinta: #f6f1ff;
+	--tinta-suau: #b9b3e6;
+	--vora: #45407e;
+	--accent-text: var(--corall);
+	--sobre-corall: #1e1b4b;
+	color-scheme: dark;
+}
+:root[data-mode='fosc'] .nomes-clar,
+:root:not([data-mode='fosc']) .nomes-fosc {
+	display: none !important;
+}
+
+* {
+	box-sizing: border-box;
+}
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: var(--fons);
+	color: var(--tinta);
+	font-variant-ligatures: none;
+}
+body.sense-cursor,
+body.sense-cursor * {
+	cursor: none !important;
+}
+
+/* El llenç: 1920 × 1080, centrat i escalat amb JavaScript */
+.escenari {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 1920px;
+	height: 1080px;
+	transform-origin: center;
+	transform: translate(-50%, -50%) scale(var(--escala, 0.5));
+}
+
+.diapo {
+	position: absolute;
+	inset: 0;
+	display: none;
+	flex-direction: column;
+	padding: 100px 140px 120px;
+	background: var(--fons);
+	font-family: var(--font-text);
+	font-size: 40px;
+	line-height: 1.45;
+	overflow: hidden;
+}
+.diapo.activa {
+	display: flex;
+}
+/* Que res no s'encongeixi: si no hi cap, s'ha de veure (i arreglar) */
+.diapo > * {
+	flex-shrink: 0;
+}
+
+/* Títols */
+.diapo h1,
+.diapo h2,
+.diapo h3 {
+	font-family: var(--font-titol);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	margin: 0;
+}
+.diapo h2 {
+	font-size: 76px;
+	margin-bottom: 56px;
+}
+/* El travesser: la barra corall de la A del logo, a sobre de cada títol */
+.diapo h2::before {
+	content: '';
+	display: block;
+	width: 120px;
+	height: 14px;
+	margin-bottom: 30px;
+	background: var(--corall);
+}
+.diapo h3 {
+	font-size: 48px;
+	font-weight: 600;
+	margin-bottom: 24px;
+}
+
+.diapo p {
+	margin: 0 0 28px;
+	max-width: 1560px;
+}
+.diapo strong {
+	font-weight: 600;
+}
+.diapo em {
+	font-style: italic;
+}
+.suau {
+	color: var(--tinta-suau);
+}
+.gran {
+	font-size: 52px;
+	line-height: 1.35;
+}
+.petit {
+	font-size: 32px;
+}
+
+/* Llistes: el pic és un quadradet corall */
+.diapo ul,
+.diapo ol {
+	margin: 0 0 28px;
+	padding: 0;
+	list-style: none;
+}
+.diapo li {
+	position: relative;
+	padding-left: 56px;
+	margin-bottom: 22px;
+}
+.diapo ul > li::before {
+	content: '';
+	position: absolute;
+	left: 6px;
+	top: 0.52em;
+	width: 18px;
+	height: 18px;
+	background: var(--corall);
+}
+.diapo ol {
+	counter-reset: num;
+}
+.diapo ol > li {
+	counter-increment: num;
+	padding-left: 76px;
+}
+.diapo ol > li::before {
+	content: counter(num);
+	position: absolute;
+	left: 0;
+	top: 0.05em;
+	width: 52px;
+	height: 52px;
+	display: grid;
+	place-items: center;
+	background: var(--corall);
+	color: var(--sobre-corall);
+	font-family: var(--font-titol);
+	font-weight: 700;
+	font-size: 34px;
+	line-height: 1;
+	clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* Codi */
+.diapo code {
+	font-family: var(--font-codi);
+	font-size: 0.86em;
+	padding: 0.04em 0.28em;
+	background: var(--fons-targeta);
+	border: 2px solid var(--vora);
+	white-space: nowrap;
+}
+.diapo pre {
+	margin: 0 0 32px;
+	padding: 34px 44px;
+	background: var(--fons-targeta);
+	border: 3px solid var(--vora);
+	font-family: var(--font-codi);
+	font-size: 32px;
+	line-height: 1.5;
+	white-space: pre;
+	overflow: hidden;
+	tab-size: 4;
+	clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+}
+.diapo pre code {
+	font-size: inherit;
+	padding: 0;
+	background: none;
+	border: 0;
+	white-space: inherit;
+}
+.diapo pre.mitja {
+	font-size: 27px;
+}
+.diapo pre.petit {
+	font-size: 23px;
+	padding: 28px 36px;
+}
+/* Etiqueta del llenguatge, a dalt a la dreta del bloc */
+.diapo pre[data-nom] {
+	position: relative;
+	padding-top: 58px;
+}
+.diapo pre[data-nom]::after {
+	content: attr(data-nom);
+	position: absolute;
+	top: 14px;
+	right: 40px;
+	font-family: var(--font-titol);
+	font-weight: 600;
+	font-size: 22px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--tinta-suau);
+}
+/* Colors del codi: dins de la paleta. Paraules clau en negreta (i corall en mode fosc) */
+.tk-clau {
+	font-weight: 700;
+	color: var(--accent-text);
+}
+.tk-com {
+	color: var(--tinta-suau);
+	font-style: italic;
+}
+.tk-cad {
+	color: var(--tinta-suau);
+}
+.tk-pre {
+	font-weight: 700;
+	color: var(--accent-text);
+}
+.tk-ordre {
+	font-weight: 700;
+}
+/* Línia destacada: barra corall a l'esquerra */
+.linia-destacada {
+	display: inline-block;
+	width: calc(100% + 44px);
+	margin-left: -44px;
+	padding-left: 32px;
+	border-left: 12px solid var(--corall);
+}
+
+/* Caixes: Nota, Compte!, Definició (com a la web) */
+.caixa {
+	margin: 0 0 32px;
+	padding: 34px 44px;
+	background: var(--fons-targeta);
+	border-left: 12px solid var(--vora);
+	clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+}
+.caixa.compte,
+.caixa.definicio {
+	border-left-color: var(--corall);
+}
+.caixa > :last-child {
+	margin-bottom: 0;
+}
+.cap-caixa {
+	display: flex;
+	align-items: baseline;
+	gap: 22px;
+	margin: 0 0 14px !important;
+	font-family: var(--font-titol);
+	font-size: 44px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+.cap-caixa .tipus {
+	font-size: 28px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--tinta-suau);
+}
+.compte .cap-caixa .tipus,
+.definicio .cap-caixa .tipus {
+	color: var(--accent-text);
+}
+
+/* Taules */
+.diapo table {
+	border-collapse: collapse;
+	margin: 0 0 32px;
+	font-size: 34px;
+	line-height: 1.35;
+}
+.diapo th,
+.diapo td {
+	text-align: left;
+	vertical-align: top;
+	padding: 16px 30px 16px 0;
+	border-bottom: 3px solid var(--vora);
+}
+.diapo th {
+	font-family: var(--font-titol);
+	font-weight: 600;
+	font-size: 30px;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--tinta-suau);
+	border-bottom-color: var(--corall);
+}
+.diapo table.petita {
+	font-size: 29px;
+}
+
+/* Maquetació */
+.costat {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 56px;
+	align-items: start;
+}
+.costat.tres {
+	grid-template-columns: 1fr 1fr 1fr;
+}
+.costat > * {
+	min-width: 0;
+}
+.centre {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.targeta {
+	padding: 40px 48px;
+	background: var(--fons-targeta);
+	clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+}
+.targeta > :last-child {
+	margin-bottom: 0;
+}
+.targeta h3 {
+	font-size: 44px;
+}
+.etiqueta {
+	display: inline-block;
+	padding: 6px 18px;
+	border: 3px solid var(--vora);
+	font-family: var(--font-titol);
+	font-size: 28px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--tinta-suau);
+}
+.travesser {
+	display: inline;
+	padding-bottom: 0.04em;
+	border-bottom: 0.12em solid var(--corall);
+}
+.frase {
+	font-family: var(--font-titol);
+	font-weight: 700;
+	font-size: 84px;
+	line-height: 1.15;
+	max-width: 1500px;
+}
+
+/* Portada: logo + capítol */
+.portada {
+	flex-direction: row !important;
+	align-items: center;
+	gap: 110px;
+	padding: 120px 160px;
+}
+.portada .logo {
+	flex: 0 0 auto;
+	width: 400px;
+	height: auto;
+}
+.portada .dades {
+	flex: 1;
+	min-width: 0;
+}
+.portada h1 {
+	font-size: 112px;
+	line-height: 1.05;
+	margin: 40px 0 48px;
+}
+.portada h1::after {
+	content: '';
+	display: block;
+	width: 180px;
+	height: 16px;
+	margin-top: 44px;
+	background: var(--corall);
+}
+.portada .resum {
+	font-size: 38px;
+	color: var(--tinta-suau);
+	max-width: 1000px;
+	margin: 0;
+}
+.portada .web {
+	position: absolute;
+	right: 160px;
+	bottom: 90px;
+	font-family: var(--font-titol);
+	font-weight: 700;
+	font-size: 36px;
+	color: var(--tinta-suau);
+}
+.portada .web b {
+	color: var(--accent-text);
+}
+
+/* Separador d'apartat: número gran en corall (el corall com a forma) */
+.seccio {
+	justify-content: center;
+}
+.seccio .num {
+	font-family: var(--font-titol);
+	font-weight: 700;
+	font-size: 220px;
+	line-height: 1;
+	color: var(--corall);
+	margin-bottom: 30px;
+}
+.seccio h2 {
+	font-size: 104px;
+	margin: 0 0 36px;
+}
+.seccio h2::before {
+	display: none;
+}
+.seccio p {
+	font-size: 44px;
+	color: var(--tinta-suau);
+	max-width: 1400px;
+}
+
+/* Última: l'imagotip (718×130, més prim que l'antic) i el capítol següent */
+.final {
+	justify-content: center;
+	align-items: flex-start;
+}
+.final .logotip {
+	width: 1000px;
+	height: auto;
+	margin-bottom: 70px;
+}
+.final .seguent {
+	display: inline-flex;
+	align-items: center;
+	gap: 28px;
+	margin-top: 20px;
+	padding: 26px 48px;
+	background: var(--corall);
+	color: var(--sobre-corall);
+	font-family: var(--font-titol);
+	font-weight: 700;
+	font-size: 44px;
+	clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+
+/* Peu de cada diapositiva (el posa diapos.js) */
+.peu {
+	position: absolute;
+	left: 140px;
+	right: 140px;
+	bottom: 44px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-family: var(--font-titol);
+	font-weight: 600;
+	font-size: 24px;
+	letter-spacing: 0.04em;
+	color: var(--tinta-suau);
+}
+.peu .marca {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+.peu .marca img {
+	height: 40px;
+	width: auto;
+}
+.barra {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 10px;
+	background: var(--corall);
+}
+
+/* Figures (mateixes classes f-* que la web, a mida de vídeo) */
+.figura {
+	margin: 0 0 32px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+.figura svg {
+	display: block;
+	overflow: visible;
+	max-width: 100%;
+	height: auto;
+}
+.figura .peu-figura {
+	margin: 24px 0 0;
+	font-size: 32px;
+	color: var(--tinta-suau);
+	text-align: center;
+}
+.f-caixa {
+	fill: var(--fons-targeta);
+	stroke: var(--tinta);
+	stroke-width: 1.5;
+}
+.f-ressalt {
+	fill: var(--corall);
+	stroke: var(--tinta);
+	stroke-width: 1.5;
+}
+.f-buit {
+	fill: none;
+	stroke: var(--tinta-suau);
+	stroke-width: 1.5;
+	stroke-dasharray: 4 3;
+}
+.f-text,
+.f-text-ressalt {
+	fill: var(--tinta);
+	font-family: var(--font-codi);
+	font-size: 15px;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.f-text-ressalt {
+	fill: var(--sobre-corall);
+	font-weight: 700;
+}
+.f-etiqueta,
+.f-etiqueta-forta {
+	fill: var(--tinta-suau);
+	font-family: var(--font-text);
+	font-size: 13px;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.f-etiqueta-forta {
+	fill: var(--accent-text);
+	font-family: var(--font-codi);
+	font-weight: 700;
+}
+.f-linia,
+.f-linia-corall,
+.f-linia-suau {
+	fill: none;
+	stroke: var(--tinta);
+	stroke-width: 1.5;
+}
+.f-linia-corall {
+	stroke: var(--corall);
+	stroke-width: 2;
+}
+.f-linia-suau {
+	stroke: var(--tinta-suau);
+	stroke-dasharray: 4 3;
+}
+.f-punta {
+	fill: var(--tinta);
+}
+.f-punta-corall {
+	fill: var(--corall);
+}
+.f-inici {
+	text-anchor: start;
+}
+.f-final {
+	text-anchor: end;
+}
+
+/* Pas a pas: els elements .pas surten d'un en un */
+.pas {
+	transition: opacity 0.25s ease;
+}
+.pas.amagat {
+	opacity: 0;
+}
+
+/* Ajuda (tecla ?) */
+.ajuda {
+	position: fixed;
+	right: 20px;
+	bottom: 20px;
+	z-index: 10;
+	padding: 18px 24px;
+	background: var(--fons-targeta);
+	border: 2px solid var(--vora);
+	font: 15px/1.6 var(--font-text);
+	color: var(--tinta);
+}
+.ajuda[hidden] {
+	display: none;
+}
+.ajuda kbd {
+	font-family: var(--font-codi);
+	font-weight: 700;
+}
+
+/* Imprimir o desar en PDF: una diapositiva per pàgina, sense escalar */
+@media print {
+	@page {
+		size: 1920px 1080px;
+		margin: 0;
+	}
+	html,
+	body {
+		height: auto;
+		overflow: visible;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.escenari {
+		position: static;
+		transform: none;
+		width: auto;
+		height: auto;
+	}
+	.diapo {
+		position: relative;
+		display: flex !important;
+		width: 1920px;
+		height: 1080px;
+		break-after: page;
+	}
+	.pas.amagat {
+		opacity: 1;
+	}
+	.ajuda {
+		display: none;
+	}
+}

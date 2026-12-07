@@ -1,0 +1,748 @@
+---
+// <ProvaEstructura tipus="pila" />: una estructura de la STL dibuixada per dins, amb les fletxes
+// «següent» i el final ratllat. Les instruccions bàsiques surten en forma de checklist: cada una
+// que proves queda marcada. El botó «Recorre» en fa el recorregut pas a pas.
+// tipus: pila (stack), cua (queue), llista (list), map o set.
+// inicial: els elements del principi (per al map, parells [clau, valor]).
+type Tipus = 'pila' | 'cua' | 'llista' | 'map' | 'set';
+interface Props {
+	tipus: Tipus;
+	inicial?: (string | number)[] | [string, number][];
+}
+const { tipus, inicial } = Astro.props;
+
+const TITOLS: Record<Tipus, string> = {
+	pila: 'La pila per dins',
+	cua: 'La cua per dins',
+	llista: 'La llista i el seu iterador',
+	map: 'El map i el seu iterador',
+	set: 'El set i el seu iterador',
+};
+const PER_DEFECTE: Record<Tipus, unknown[]> = {
+	pila: [3, 7],
+	cua: [3, 7],
+	llista: [3, 8, 1],
+	map: [
+		['gat', 2],
+		['pa', 5],
+	],
+	set: [4, 9],
+};
+---
+
+<figure class="interactiu prova-estructura" data-prova-estructura data-tipus={tipus} data-inicial={JSON.stringify(inicial ?? PER_DEFECTE[tipus])}>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>{TITOLS[tipus]}</strong>
+	</figcaption>
+	<div class="entrades">
+		{
+			tipus === 'map' ? (
+				<>
+					<label>
+						clau <input type="text" data-clau value="mar" size="6" spellcheck="false" />
+					</label>
+					<label>
+						valor <input type="number" data-valor value="1" />
+					</label>
+				</>
+			) : (
+				<label>
+					x <input type="number" data-x value="5" />
+				</label>
+			)
+		}
+	</div>
+	<ul class="checklist" data-checklist></ul>
+	<p class="comptador suau" data-comptador></p>
+	<div class="dibuix" data-dibuix></div>
+	<pre class="codi" data-codi></pre>
+	<p class="missatge" data-missatge aria-live="polite"></p>
+	<div class="accions">
+		<button type="button" data-recorre>Recorre-la pas a pas</button>
+		<button type="button" data-reinicia>Torna a començar</button>
+	</div>
+	<p class="sortida" data-sortida></p>
+</figure>
+
+<script>
+	type Tipus = 'pila' | 'cua' | 'llista' | 'map' | 'set';
+	type Valor = number | string;
+	interface Op {
+		id: string;
+		codi: () => string;
+		desc: string;
+		fes: () => void;
+	}
+
+	const escapa = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	// «el 8», però «l'1» i «l'11»
+	const el = (v: unknown) => (/^(1|11|1\d{6})$/.test(String(v)) ? `l’${v}` : `el ${v}`);
+	const El = (v: unknown) => el(v).replace(/^./, (c) => c.toUpperCase());
+
+	document.querySelectorAll<HTMLElement>('[data-prova-estructura]').forEach((arrel) => {
+		const tipus = arrel.dataset.tipus as Tipus;
+		const inicial = JSON.parse(arrel.dataset.inicial ?? '[]');
+		const $ = <T extends HTMLElement>(s: string) => arrel.querySelector<T>(s)!;
+		const dibuix = $('[data-dibuix]');
+		const codi = $('[data-codi]');
+		const missatge = $('[data-missatge]');
+		const sortida = $('[data-sortida]');
+		const checklist = $('[data-checklist]');
+		const comptador = $('[data-comptador]');
+		const inX = arrel.querySelector<HTMLInputElement>('[data-x]');
+		const inClau = arrel.querySelector<HTMLInputElement>('[data-clau]');
+		const inValor = arrel.querySelector<HTMLInputElement>('[data-valor]');
+
+		// Estat. pila: del fons al cim; cua: del primer a l'últim; set i map: ordenats.
+		let els: Valor[] = [];
+		let parells: [string, number][] = [];
+		let it = 0; // posició de l'iterador (llista, map, set); n = end()
+		let ressalta: number | null = null;
+		let ocupat = false;
+		const fets = new Set<string>();
+
+		const n = () => (tipus === 'map' ? parells.length : els.length);
+		const x = () => Number(inX?.value || 0);
+		const clau = () => (inClau?.value.trim() || 'mar').replace(/\s+/g, '');
+		const valor = () => Number(inValor?.value || 0);
+		const nomVar = { pila: 'p', cua: 'c', llista: 'l', map: 'm', set: 's' }[tipus];
+
+		function reinicia() {
+			if (tipus === 'map') parells = (inicial as [string, number][]).map(([k, v]) => [k, v]);
+			else els = [...(inicial as Valor[])];
+			if (tipus === 'set') els = [...new Set(els as number[])].sort((a, b) => a - b);
+			if (tipus === 'map') parells.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+			it = 0;
+			ressalta = null;
+		}
+
+		// ——— Dibuix ———
+
+		const textNode = (i: number) => (tipus === 'map' ? `${parells[i][0]}: ${parells[i][1]}` : String(els[i]));
+
+		function dibuixaPila(): string {
+			const m = n();
+			const W = Math.max(46, ...els.map((e) => String(e).length * 9 + 18));
+			const H = 32;
+			const P = 16;
+			const G = 26;
+			const X = 78;
+			const yDe = (d: number) => 12 + d * (H + P + G);
+			let s = '';
+			for (let d = 0; d < m; d++) {
+				const i = m - 1 - d; // d = 0 és el cim
+				const y = yDe(d);
+				const r = i === ressalta;
+				s += `<rect class="${r ? 'pe-ressalt' : 'pe-node'}" x="${X}" y="${y}" width="${W}" height="${H + P}" />`;
+				s += `<line class="pe-linia" x1="${X}" y1="${y + H}" x2="${X + W}" y2="${y + H}" />`;
+				s += `<text class="${r ? 'pe-text-ressalt' : 'pe-text'}" x="${X + W / 2}" y="${y + H / 2}">${escapa(String(els[i]))}</text>`;
+				s += `<circle class="pe-punt" cx="${X + W / 2}" cy="${y + H + P / 2}" r="2.5" />`;
+				s += `<line class="pe-linia" x1="${X + W / 2}" y1="${y + H + P / 2}" x2="${X + W / 2}" y2="${yDe(d + 1) - 2}" marker-end="url(#pe-punta)" />`;
+				if (d === 0) s += `<text class="pe-etiqueta pe-inici" x="${X + W / 2 + 8}" y="${y + H + P + G / 2}">següent</text>`;
+			}
+			const yf = yDe(m);
+			s += `<rect class="pe-final" x="${X}" y="${yf}" width="${W}" height="${H}" /><text class="pe-etiqueta" x="${X + W / 2}" y="${yf + H / 2}">final</text>`;
+			const yc = m ? yDe(0) + H / 2 : yf + H / 2;
+			s += `<text class="pe-etiqueta-forta" x="22" y="${yc - 22}">cim</text>`;
+			s += `<rect class="pe-node" x="10" y="${yc - 12}" width="24" height="24" /><circle class="pe-punt" cx="22" cy="${yc}" r="2.5" />`;
+			s += `<line class="pe-linia" x1="22" y1="${yc}" x2="${X - 2}" y2="${yc}" marker-end="url(#pe-punta)" />`;
+			if (!m) s += `<text class="pe-etiqueta pe-inici" x="${X + W + 10}" y="${yc}">buida: el cim és el final</text>`;
+			return svg(X + W + (m ? 76 : 170), yf + H + 8, s);
+		}
+
+		function dibuixaFila(): string {
+			const m = n();
+			const doble = tipus === 'llista';
+			const textos = Array.from({ length: m }, (_, i) => textNode(i));
+			const W = Math.max(44, ...textos.map((t) => t.length * 9 + 18));
+			const P = 16;
+			const NW = W + P * (doble ? 2 : 1);
+			const H = 34;
+			const G = 32;
+			const X0 = tipus === 'cua' ? 30 : 8;
+			const ambVars = tipus === 'cua';
+			const ambIt = tipus !== 'cua';
+			const yN = ambVars ? 58 : 22;
+			const yc = yN + H / 2;
+			const yNext = doble ? yc - 7 : yc;
+			const yPrev = yc + 7;
+			const xDe = (i: number) => X0 + i * (NW + G);
+			const xVal = (i: number) => xDe(i) + (doble ? P : 0);
+			let s = '';
+			for (let i = 0; i < m; i++) {
+				const x = xDe(i);
+				const r = i === ressalta;
+				s += `<rect class="${r ? 'pe-ressalt' : 'pe-node'}" x="${x}" y="${yN}" width="${NW}" height="${H}" />`;
+				s += `<line class="pe-linia" x1="${xVal(i) + W}" y1="${yN}" x2="${xVal(i) + W}" y2="${yN + H}" />`;
+				if (doble) s += `<line class="pe-linia" x1="${xVal(i)}" y1="${yN}" x2="${xVal(i)}" y2="${yN + H}" />`;
+				s += `<text class="${r ? 'pe-text-ressalt' : 'pe-text'}" x="${xVal(i) + W / 2}" y="${yc}">${escapa(textos[i])}</text>`;
+				// següent
+				const xp = xVal(i) + W + P / 2;
+				s += `<circle class="pe-punt" cx="${xp}" cy="${yNext}" r="2.5" /><line class="pe-linia" x1="${xp}" y1="${yNext}" x2="${xDe(i + 1) - 2}" y2="${yNext}" marker-end="url(#pe-punta)" />`;
+				if (i === 0) s += `<text class="pe-etiqueta" x="${(xp + xDe(1)) / 2}" y="${yN - 8}">${tipus === 'map' || tipus === 'set' ? 'següent en ordre' : 'següent'}</text>`;
+				// anterior
+				if (doble) {
+					if (i === 0) s += `<line class="pe-linia" x1="${x + 3}" y1="${yN + H - 3}" x2="${x + P - 3}" y2="${yN + 3}" />`;
+					else s += `<circle class="pe-punt" cx="${x + P / 2}" cy="${yPrev}" r="2.5" /><line class="pe-linia" x1="${x + P / 2}" y1="${yPrev}" x2="${xDe(i - 1) + NW + 2}" y2="${yPrev}" marker-end="url(#pe-punta)" />`;
+					if (i === 1) s += `<text class="pe-etiqueta" x="${(xDe(0) + NW + x) / 2}" y="${yN + H + 10}">anterior</text>`;
+				}
+			}
+			// El final
+			const xf = xDe(m);
+			s += `<rect class="pe-final" x="${xf}" y="${yN}" width="${NW}" height="${H}" />`;
+			s += `<text class="pe-etiqueta" x="${xf + NW / 2}" y="${yc}">${tipus === 'cua' ? 'final' : 'end'}</text>`;
+			if (doble && m) s += `<circle class="pe-punt" cx="${xf + P / 2}" cy="${yPrev}" r="2.5" /><line class="pe-linia" x1="${xf + P / 2}" y1="${yPrev}" x2="${xDe(m - 1) + NW + 2}" y2="${yPrev}" marker-end="url(#pe-punta)" />`;
+			// front i back
+			if (ambVars) {
+				const vars: [string, number][] = m ? [['front', 0], ['back', m - 1]] : [];
+				vars.forEach(([nom, i], k) => {
+					const xc = xVal(i) + W / 2 + (m === 1 ? (k ? 24 : -24) : 0);
+					s += `<text class="pe-etiqueta-forta" x="${xc}" y="10">${nom}</text>`;
+					s += `<rect class="pe-node" x="${xc - 11}" y="20" width="22" height="20" /><circle class="pe-punt" cx="${xc}" cy="30" r="2.5" />`;
+					s += `<line class="pe-linia" x1="${xc}" y1="30" x2="${xVal(i) + W / 2}" y2="${yN - 2}" marker-end="url(#pe-punta)" />`;
+				});
+				if (!m) s += `<text class="pe-etiqueta pe-inici" x="${xf + NW + 10}" y="${yc}">buida</text>`;
+			}
+			// l'iterador
+			let alt = yN + H + (doble ? 18 : 10);
+			if (ambIt) {
+				const xi = (it < m ? xVal(it) + W / 2 : xf + NW / 2);
+				s += `<line class="pe-linia-corall" x1="${xi}" y1="${yN + H + 40}" x2="${xi}" y2="${yN + H + 4}" marker-end="url(#pe-punta-corall)" />`;
+				s += `<text class="pe-etiqueta-forta" x="${xi}" y="${yN + H + 50}">it</text>`;
+				alt = yN + H + 60;
+			}
+			return svg(xf + NW + (!m && ambVars ? 60 : 10), alt, s);
+		}
+
+		const svg = (w: number, h: number, cos: string) =>
+			`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${escapa(descripcio())}"><defs>
+				<marker id="pe-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="pe-punta" d="M0,0 L10,5 L0,10 z"/></marker>
+				<marker id="pe-punta-corall" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="pe-punta-corall" d="M0,0 L10,5 L0,10 z"/></marker>
+			</defs>${cos}</svg>`;
+
+		function descripcio() {
+			const m = n();
+			const llista = Array.from({ length: m }, (_, i) => textNode(i)).join(', ');
+			const base = m ? `${llista}` : 'buida';
+			if (tipus === 'pila') return `Pila amb ${base}, del fons al cim.`;
+			if (tipus === 'cua') return `Cua amb ${base}, del primer a l'últim.`;
+			return `${tipus} amb ${base}; l'iterador és ${it < m ? `a ${textNode(it)}` : 'a end()'}.`;
+		}
+
+		function pinta() {
+			dibuix.innerHTML = tipus === 'pila' ? dibuixaPila() : dibuixaFila();
+			checklist.querySelectorAll<HTMLElement>('[data-op]').forEach((li) => {
+				const op = ops.find((o) => o.id === li.dataset.op)!;
+				li.querySelector('code')!.textContent = op.codi();
+				li.classList.toggle('fet', fets.has(op.id));
+				li.querySelector('.marca')!.textContent = fets.has(op.id) ? '✓' : '';
+			});
+			comptador.textContent = `Has provat ${fets.size} de ${ops.length} instruccions.`;
+		}
+
+		function executa(op: Op) {
+			if (ocupat) return;
+			ressalta = null;
+			sortida.textContent = '';
+			codi.textContent = op.codi();
+			op.fes();
+			fets.add(op.id);
+			pinta();
+		}
+
+		const diu = (text: string) => (missatge.innerHTML = text);
+		const error = (text: string) => diu(`<strong>Error:</strong> ${text}`);
+
+		// ——— Les instruccions de cada estructura ———
+
+		const v = nomVar;
+		let ops: Op[] = [];
+		if (tipus === 'pila') {
+			ops = [
+				{ id: 'push', codi: () => `${v}.push(${x()});`, desc: 'Posa x a dalt de tot.', fes: () => {
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: treu-ne algun.');
+					els.push(x());
+					ressalta = els.length - 1;
+					diu(`El node nou apunta (següent) a l’antic cim, i el cim passa a ser el nou. No es mou cap altre element: Θ(1).`);
+				} },
+				{ id: 'top', codi: () => `${v}.top()`, desc: 'Retorna el de dalt, sense treure’l.', fes: () => {
+					if (!els.length) return error('top() d’una pila buida. Comprova-ho abans amb empty().');
+					ressalta = els.length - 1;
+					diu(`Retorna ${els[els.length - 1]}: el node on apunta el cim. Θ(1).`);
+				} },
+				{ id: 'pop', codi: () => `${v}.pop();`, desc: 'Treu el de dalt (no el retorna).', fes: () => {
+					if (!els.length) return error('pop() d’una pila buida. Comprova-ho abans amb empty().');
+					const t = els.pop();
+					diu(`Treu ${el(t)}. El cim passa a ser el seu següent. Θ(1).`);
+				} },
+				{ id: 'empty', codi: () => `${v}.empty()`, desc: 'És buida?', fes: () => diu(`Retorna ${els.length ? 'false' : 'true'}: ${els.length ? 'el cim apunta a un element' : 'el cim és el final'}.`) },
+				{ id: 'size', codi: () => `${v}.size()`, desc: 'Quants elements té.', fes: () => diu(`Retorna ${els.length}.`) },
+			];
+		} else if (tipus === 'cua') {
+			ops = [
+				{ id: 'push', codi: () => `${v}.push(${x()});`, desc: 'Posa x al final de la cua.', fes: () => {
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: treu-ne algun.');
+					els.push(x());
+					ressalta = els.length - 1;
+					diu(`L’últim node passa a apuntar (següent) al nou, i back passa a ser el nou. Θ(1).`);
+				} },
+				{ id: 'front', codi: () => `${v}.front()`, desc: 'Retorna el primer.', fes: () => {
+					if (!els.length) return error('front() d’una cua buida.');
+					ressalta = 0;
+					diu(`Retorna ${els[0]}: el node on apunta front. Θ(1).`);
+				} },
+				{ id: 'back', codi: () => `${v}.back()`, desc: 'Retorna l’últim.', fes: () => {
+					if (!els.length) return error('back() d’una cua buida.');
+					ressalta = els.length - 1;
+					diu(`Retorna ${els[els.length - 1]}: el node on apunta back. Θ(1).`);
+				} },
+				{ id: 'pop', codi: () => `${v}.pop();`, desc: 'Treu el primer (no el retorna).', fes: () => {
+					if (!els.length) return error('pop() d’una cua buida.');
+					const t = els.shift();
+					diu(`Treu ${el(t)}. front passa a ser el seu següent. Θ(1).`);
+				} },
+				{ id: 'empty', codi: () => `${v}.empty()`, desc: 'És buida?', fes: () => diu(`Retorna ${els.length ? 'false' : 'true'}.`) },
+				{ id: 'size', codi: () => `${v}.size()`, desc: 'Quants elements té.', fes: () => diu(`Retorna ${els.length}.`) },
+			];
+		} else if (tipus === 'llista') {
+			ops = [
+				{ id: 'begin', codi: () => `it = ${v}.begin();`, desc: 'L’iterador va al primer.', fes: () => {
+					it = 0;
+					diu(els.length ? `it assenyala ${el(els[0])}.` : 'La llista és buida: begin() és el mateix que end().');
+				} },
+				{ id: 'end', codi: () => `it = ${v}.end();`, desc: 'L’iterador va al final.', fes: () => {
+					it = els.length;
+					diu('it assenyala el final: la posició just després de l’últim. No hi ha cap element.');
+				} },
+				{ id: 'avanca', codi: () => `++it;`, desc: 'Avança al següent.', fes: () => {
+					if (it >= els.length) return error('++it quan it ja és end(). No hi ha res després del final.');
+					it++;
+					diu(`it segueix la fletxa «següent» i ara assenyala ${it < els.length ? `${el(els[it])}` : 'el final'}. Θ(1).`);
+				} },
+				{ id: 'retrocedeix', codi: () => `--it;`, desc: 'Retrocedeix a l’anterior.', fes: () => {
+					if (it <= 0) return error('--it quan it és begin(). No hi ha res abans del primer.');
+					it--;
+					diu(`it segueix la fletxa «anterior» i ara assenyala ${el(els[it])}. Θ(1).`);
+				} },
+				{ id: 'consulta', codi: () => `*it`, desc: 'L’element que assenyala it.', fes: () => {
+					if (it >= els.length) return error('*it quan it és end(). El final no té cap element.');
+					ressalta = it;
+					diu(`*it val ${els[it]}.`);
+				} },
+				{ id: 'insert', codi: () => `${v}.insert(it, ${x()});`, desc: 'Insereix x just abans de it.', fes: () => {
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: esborra’n algun.');
+					els.splice(it, 0, x());
+					ressalta = it;
+					it++;
+					diu(`El node nou queda entre ${it - 2 >= 0 ? `${el(els[it - 2])}` : 'el principi'} i ${it < els.length ? `${el(els[it])}` : 'el final'}: només canvien les seves fletxes. it continua assenyalant el mateix d’abans. Θ(1).`);
+				} },
+				{ id: 'erase', codi: () => `it = ${v}.erase(it);`, desc: 'Esborra el de it; it passa al següent.', fes: () => {
+					if (it >= els.length) return error('erase(it) quan it és end(). No hi ha cap element per esborrar.');
+					const t = els.splice(it, 1)[0];
+					diu(`Esborra ${el(t)}: l’anterior i el següent ara apunten l’un a l’altre. erase retorna el següent, i per això el guardem a it. Θ(1).`);
+				} },
+				{ id: 'push_back', codi: () => `${v}.push_back(${x()});`, desc: 'Afegeix x al final.', fes: () => {
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: esborra’n algun.');
+					const final = it === els.length;
+					els.push(x());
+					ressalta = els.length - 1;
+					if (final) it = els.length;
+					diu('El nou node queda entre l’últim i el final. Θ(1).');
+				} },
+				{ id: 'push_front', codi: () => `${v}.push_front(${x()});`, desc: 'Afegeix x al principi.', fes: () => {
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: esborra’n algun.');
+					els.unshift(x());
+					ressalta = 0;
+					it++;
+					diu('El nou node passa a ser el primer. it continua assenyalant el mateix d’abans. Θ(1).');
+				} },
+			];
+		} else if (tipus === 'set') {
+			const ordena = () => (els as number[]).sort((a, b) => a - b);
+			ops = [
+				{ id: 'insert', codi: () => `${v}.insert(${x()});`, desc: 'Afegeix x, si no hi era.', fes: () => {
+					const k = els.indexOf(x());
+					if (k >= 0) {
+						ressalta = k;
+						return diu(`${El(x())} ja hi era: un set no té repetits, i no canvia res.`);
+					}
+					if (els.length >= 7) return diu('Ja n’hi ha prou per veure-ho: esborra’n algun.');
+					const abans = it < els.length ? els[it] : null;
+					els.push(x());
+					ordena();
+					ressalta = els.indexOf(x());
+					it = abans === null ? els.length : els.indexOf(abans);
+					diu(`${El(x())} va al seu lloc en ordre, no al final. Θ(log n).`);
+				} },
+				{ id: 'count', codi: () => `${v}.count(${x()})`, desc: 'Hi és? (1 o 0).', fes: () => {
+					const k = els.indexOf(x());
+					ressalta = k >= 0 ? k : null;
+					diu(`Retorna ${k >= 0 ? 1 : 0}. Θ(log n).`);
+				} },
+				{ id: 'find', codi: () => `it = ${v}.find(${x()});`, desc: 'it a x, o a end() si no hi és.', fes: () => {
+					const k = els.indexOf(x());
+					it = k >= 0 ? k : els.length;
+					diu(k >= 0 ? `it assenyala ${el(x())}. Θ(log n).` : `${El(x())} no hi és: find retorna end(). Θ(log n).`);
+				} },
+				{ id: 'erase', codi: () => `${v}.erase(${x()});`, desc: 'Esborra x, si hi és.', fes: () => {
+					const k = els.indexOf(x());
+					if (k < 0) return diu(`${El(x())} no hi és: no canvia res.`);
+					const abans = it < els.length ? els[it] : null;
+					if (abans === x()) return error('esborrar l’element on és it deixa l’iterador invàlid. Mou-lo abans.');
+					els.splice(k, 1);
+					it = abans === null ? els.length : els.indexOf(abans);
+					diu(`Esborra ${el(x())}. Θ(log n).`);
+				} },
+				{ id: 'begin', codi: () => `it = ${v}.begin();`, desc: 'L’iterador va al més petit.', fes: () => {
+					it = 0;
+					diu(els.length ? `it assenyala ${el(els[0])}, el més petit.` : 'El set és buit: begin() és end().');
+				} },
+				{ id: 'avanca', codi: () => `++it;`, desc: 'Avança al següent en ordre.', fes: () => {
+					if (it >= els.length) return error('++it quan it ja és end().');
+					it++;
+					diu(`it passa al següent en ordre: ${it < els.length ? `${el(els[it])}` : 'el final'}.`);
+				} },
+				{ id: 'consulta', codi: () => `*it`, desc: 'L’element de it.', fes: () => {
+					if (it >= els.length) return error('*it quan it és end().');
+					ressalta = it;
+					diu(`*it val ${els[it]}. No el pots canviar: el set es desordenaria.`);
+				} },
+			];
+		} else {
+			const lloc = (k: string) => parells.findIndex(([c]) => c === k);
+			const ordena = () => parells.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+			ops = [
+				{ id: 'assigna', codi: () => `${v}["${clau()}"] = ${valor()};`, desc: 'Posa el valor de la clau (l’afegeix si no hi és).', fes: () => {
+					const k = lloc(clau());
+					if (k >= 0) {
+						parells[k][1] = valor();
+						ressalta = k;
+						return diu(`La clau «${clau()}» ja hi era: només en canvia el valor. Θ(log n).`);
+					}
+					if (parells.length >= 6) return diu('Ja n’hi ha prou per veure-ho: esborra’n alguna.');
+					const abans = it < parells.length ? parells[it][0] : null;
+					parells.push([clau(), valor()]);
+					ordena();
+					ressalta = lloc(clau());
+					it = abans === null ? parells.length : lloc(abans);
+					diu(`La clau «${clau()}» és nova: el parell va al seu lloc, en ordre de clau. Θ(log n).`);
+				} },
+				{ id: 'consulta-k', codi: () => `${v}["${clau()}"]`, desc: 'Consulta el valor. Compte: si la clau no hi és, la crea!', fes: () => {
+					let k = lloc(clau());
+					if (k >= 0) {
+						ressalta = k;
+						return diu(`Retorna ${parells[k][1]}, el valor de «${clau()}». Θ(log n).`);
+					}
+					if (parells.length >= 6) return diu('Ja n’hi ha prou per veure-ho: esborra’n alguna.');
+					const abans = it < parells.length ? parells[it][0] : null;
+					parells.push([clau(), 0]);
+					ordena();
+					k = lloc(clau());
+					ressalta = k;
+					it = abans === null ? parells.length : lloc(abans);
+					diu(`La clau «${clau()}» no hi era: <strong>només per consultar-la, s’ha creat amb valor 0</strong>. Per consultar sense crear, fes servir find o count.`);
+				} },
+				{ id: 'count', codi: () => `${v}.count("${clau()}")`, desc: 'Hi és la clau? (1 o 0).', fes: () => {
+					const k = lloc(clau());
+					ressalta = k >= 0 ? k : null;
+					diu(`Retorna ${k >= 0 ? 1 : 0}. Θ(log n).`);
+				} },
+				{ id: 'find', codi: () => `it = ${v}.find("${clau()}");`, desc: 'it a la clau, o a end() si no hi és.', fes: () => {
+					const k = lloc(clau());
+					it = k >= 0 ? k : parells.length;
+					diu(k >= 0 ? `it assenyala el parell de «${clau()}». Θ(log n).` : `La clau «${clau()}» no hi és: find retorna end(). Θ(log n).`);
+				} },
+				{ id: 'erase', codi: () => `${v}.erase("${clau()}");`, desc: 'Esborra la clau, si hi és.', fes: () => {
+					const k = lloc(clau());
+					if (k < 0) return diu(`La clau «${clau()}» no hi és: no canvia res.`);
+					const abans = it < parells.length ? parells[it][0] : null;
+					if (abans === clau()) return error('esborrar el parell on és it deixa l’iterador invàlid. Mou-lo abans.');
+					parells.splice(k, 1);
+					it = abans === null ? parells.length : lloc(abans);
+					diu(`Esborra el parell de «${clau()}». Θ(log n).`);
+				} },
+				{ id: 'begin', codi: () => `it = ${v}.begin();`, desc: 'L’iterador va a la clau més petita.', fes: () => {
+					it = 0;
+					diu(parells.length ? `it assenyala el parell de «${parells[0][0]}», la clau més petita.` : 'El map és buit: begin() és end().');
+				} },
+				{ id: 'avanca', codi: () => `++it;`, desc: 'Avança a la clau següent.', fes: () => {
+					if (it >= parells.length) return error('++it quan it ja és end().');
+					it++;
+					diu(`it passa a la clau següent: ${it < parells.length ? `«${parells[it][0]}»` : 'el final'}.`);
+				} },
+				{ id: 'consulta', codi: () => `it->first, it->second`, desc: 'La clau i el valor de it.', fes: () => {
+					if (it >= parells.length) return error('it->first quan it és end().');
+					ressalta = it;
+					diu(`it->first val "${parells[it][0]}" (la clau) i it->second val ${parells[it][1]} (el valor).`);
+				} },
+			];
+		}
+
+		checklist.innerHTML = ops
+			.map((o) => `<li data-op="${o.id}"><button type="button"><span class="marca" aria-hidden="true"></span><code></code><span class="desc">${escapa(o.desc)}</span></button></li>`)
+			.join('');
+		checklist.querySelectorAll<HTMLElement>('[data-op]').forEach((li) =>
+			li.querySelector('button')!.addEventListener('click', () => executa(ops.find((o) => o.id === li.dataset.op)!)),
+		);
+		[inX, inClau, inValor].forEach((e) => e?.addEventListener('input', pinta));
+
+		// ——— Recorregut pas a pas ———
+
+		const botoRecorre = $<HTMLButtonElement>('[data-recorre]');
+		const botoReinicia = $<HTMLButtonElement>('[data-reinicia]');
+		const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+		const CODI_RECORREGUT: Record<Tipus, string> = {
+			pila: `stack<int> c = ${v};      // una còpia: buidar-la no toca l'original\nwhile (not c.empty()) {\n    cout << c.top() << ' ';\n    c.pop();\n}`,
+			cua: `queue<int> c2 = ${v};     // una còpia: buidar-la no toca l'original\nwhile (not c2.empty()) {\n    cout << c2.front() << ' ';\n    c2.pop();\n}`,
+			llista: `for (list<int>::iterator it = ${v}.begin(); it != ${v}.end(); ++it) {\n    cout << *it << ' ';\n}`,
+			set: `for (set<int>::iterator it = ${v}.begin(); it != ${v}.end(); ++it) {\n    cout << *it << ' ';\n}`,
+			map: `for (map<string, int>::iterator it = ${v}.begin(); it != ${v}.end(); ++it) {\n    cout << it->first << ' ' << it->second << endl;\n}`,
+		};
+
+		botoRecorre.addEventListener('click', async () => {
+			if (ocupat) return;
+			ocupat = true;
+			arrel.classList.add('ocupat');
+			codi.textContent = CODI_RECORREGUT[tipus];
+			let escrit: string[] = [];
+			const mostra = () => (sortida.innerHTML = `<span class="suau">Surt:</span> <code>${escapa(escrit.join(tipus === 'map' ? ' · ' : ' '))}</code>`);
+			mostra();
+			if (tipus === 'pila' || tipus === 'cua') {
+				const original = [...els];
+				diu('Per veure-ho tot cal anar traient elements. Ho fem amb una còpia, que és la que veus ara.');
+				pinta();
+				await espera(1300);
+				while (els.length) {
+					ressalta = tipus === 'pila' ? els.length - 1 : 0;
+					diu(`${tipus === 'pila' ? 'c.top()' : 'c2.front()'} val ${els[ressalta]}: l’escrivim.`);
+					escrit.push(String(els[ressalta]));
+					mostra();
+					pinta();
+					await espera(1000);
+					ressalta = null;
+					if (tipus === 'pila') els.pop();
+					else els.shift();
+					diu(`${tipus === 'pila' ? 'c' : 'c2'}.pop(): el traiem, i el següent passa a ser el primer.`);
+					pinta();
+					await espera(900);
+				}
+				diu('La còpia ja és buida i el bucle s’acaba. L’original no ha canviat:');
+				await espera(1100);
+				els = original;
+				diu(`La ${tipus === 'pila' ? 'pila' : 'cua'} original, intacta. ${tipus === 'pila' ? 'Fixa’t que surten al revés de com van entrar: primer el cim.' : 'Surten en el mateix ordre que van entrar.'}`);
+			} else {
+				it = 0;
+				const m = n();
+				diu('it = begin(): comencem pel primer.');
+				pinta();
+				await espera(1100);
+				while (it < m) {
+					ressalta = it;
+					escrit.push(tipus === 'map' ? `${parells[it][0]} ${parells[it][1]}` : String(els[it]));
+					mostra();
+					diu(tipus === 'map' ? `it != end(): escrivim it->first i it->second.` : `it != end(): escrivim *it, que val ${els[it]}.`);
+					pinta();
+					await espera(1100);
+					ressalta = null;
+					it++;
+					diu('++it: seguim la fletxa «següent».');
+					pinta();
+					await espera(800);
+				}
+				diu('it == end(): el bucle s’acaba. Mai no s’ha fet *it al final.');
+			}
+			ressalta = null;
+			pinta();
+			ocupat = false;
+			arrel.classList.remove('ocupat');
+		});
+
+		botoReinicia.addEventListener('click', () => {
+			if (ocupat) return;
+			reinicia();
+			fets.clear();
+			codi.textContent = '';
+			sortida.textContent = '';
+			diu('');
+			pinta();
+		});
+
+		reinicia();
+		pinta();
+	});
+</script>
+
+<style>
+	.entrades {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-bottom: 0.75rem;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+	}
+	.entrades input {
+		width: 5.5rem;
+		margin-left: 0.3rem;
+		padding: 0.3rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	.checklist {
+		display: grid;
+		gap: 0.35rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.checklist :global(button) {
+		display: grid;
+		grid-template-columns: 1.4rem minmax(9.5rem, auto) 1fr;
+		align-items: center;
+		gap: 0.15rem 0.6rem;
+		padding: 0.3rem 0.6rem;
+		width: 100%;
+		text-align: left;
+	}
+	.checklist :global(.marca) {
+		display: grid;
+		place-items: center;
+		width: 1.2rem;
+		height: 1.2rem;
+		border: 1.5px solid var(--vora);
+		color: var(--sobre-corall);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+	}
+	.checklist :global(li.fet .marca) {
+		border-color: var(--corall);
+		background: var(--corall);
+	}
+	.checklist :global(code) {
+		font-weight: 600;
+	}
+	.checklist :global(.desc) {
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.comptador {
+		margin: 0.4rem 0 0;
+		font-size: var(--mida-xs);
+	}
+	.dibuix {
+		overflow-x: auto;
+		margin-top: 1rem;
+		padding: 0.75rem 0.5rem;
+		background: var(--fons);
+	}
+	.dibuix :global(svg) {
+		display: block;
+		max-width: none;
+	}
+	.codi {
+		min-height: 1.6em;
+		margin: 0.75rem 0 0;
+		padding: 0.5rem 0.75rem;
+		background: var(--fons);
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		white-space: pre;
+		overflow-x: auto;
+	}
+	.codi:empty {
+		display: none;
+	}
+	.missatge {
+		min-height: 1.5em;
+		margin: 0.6rem 0;
+		font-size: var(--mida-m);
+	}
+	.accions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.sortida {
+		min-height: 1.5em;
+		margin: 0.6rem 0 0;
+	}
+	.ocupat .checklist,
+	.ocupat .accions {
+		opacity: 0.5;
+		pointer-events: none;
+	}
+	@media (max-width: 560px) {
+		.checklist :global(button) {
+			grid-template-columns: 1.4rem 1fr;
+		}
+		.checklist :global(.desc) {
+			grid-column: 2;
+			font-size: var(--mida-xs);
+			line-height: 1.3;
+		}
+	}
+	.prova-estructura :global(.pe-node) {
+		fill: var(--fons-targeta);
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.prova-estructura :global(.pe-ressalt) {
+		fill: var(--corall);
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.prova-estructura :global(.pe-final) {
+		fill: none;
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 3;
+	}
+	.prova-estructura :global(.pe-linia),
+	.prova-estructura :global(.pe-linia-corall) {
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+	}
+	.prova-estructura :global(.pe-linia-corall) {
+		stroke: var(--corall);
+		stroke-width: 2;
+	}
+	.prova-estructura :global(.pe-punt),
+	.prova-estructura :global(.pe-punta) {
+		fill: var(--tinta);
+	}
+	.prova-estructura :global(.pe-punta-corall) {
+		fill: var(--corall);
+	}
+	.prova-estructura :global(.pe-text),
+	.prova-estructura :global(.pe-text-ressalt) {
+		fill: var(--tinta);
+		font-family: var(--font-codi);
+		font-size: 15px;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.prova-estructura :global(.pe-text-ressalt) {
+		fill: var(--sobre-corall);
+		font-weight: 700;
+	}
+	.prova-estructura :global(.pe-etiqueta),
+	.prova-estructura :global(.pe-etiqueta-forta) {
+		fill: var(--tinta-suau);
+		font-family: var(--font-text);
+		font-size: 12px;
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+	.prova-estructura :global(.pe-etiqueta-forta) {
+		fill: var(--accent-text);
+		font-family: var(--font-codi);
+		font-weight: 700;
+	}
+	.prova-estructura :global(.pe-inici) {
+		text-anchor: start;
+	}
+</style>

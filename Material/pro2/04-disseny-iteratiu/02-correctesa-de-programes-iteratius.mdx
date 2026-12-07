@@ -1,0 +1,322 @@
+---
+titol: "Correctesa de programes iteratius"
+numero: 2
+resum: "Justificar que un bucle fa el que diu en quatre passos: les inicialitzacions fan cert l'invariant, el cos el manté, en sortir l'invariant implica la postcondició, i una funció de fita garanteix que el bucle acaba."
+estat: esborrany
+interactius:
+  - invariant
+autors:
+  - roger-bitlloch
+---
+
+## Per què justificar?
+
+Has escrit un bucle i l'has provat amb cinc exemples. Funciona. Està bé? Potser sí, potser no: les proves poden demostrar que un programa **té** errors, però mai que **no** en té. Sempre pot haver-hi un sisè exemple (el vector buit, un sol element, tots iguals…) que falli.
+
+**Justificar** un bucle és raonar que funciona per a **totes** les entrades que compleixen la precondició. Sembla molta feina, però amb l'[invariant](/pro2/disseny-iteratiu/invariants) a la mà són quatre comprovacions curtes. I fer-les et fa trobar els errors abans de provar res.
+
+## La idea: inducció
+
+Recorda el **principi d'inducció** dels naturals: si una propietat és certa per al 0, i sempre que és certa per a un nombre també ho és per al següent, llavors és certa per a tots els naturals. És com una filera de fitxes de dòmino: si la primera cau i cada fitxa fa caure la següent, cauen totes.
+
+Amb un bucle és igual, però la propietat és l'**invariant** i els nombres són les **voltes**:
+
+- l'invariant és cert abans de la primera volta (la primera fitxa cau);
+- si és cert abans d'una volta, també ho és després (cada fitxa fa caure la següent);
+- per tant, és cert després de qualsevol nombre de voltes, i en particular quan el bucle acaba.
+
+## Els quatre passos
+
+Un bucle té aquesta forma:
+
+```cpp
+// Pre
+inicialitzacions
+// Inv
+while (B) {
+    S
+}
+// Post
+```
+
+Per justificar-lo, cal comprovar:
+
+1. **Inicialitzacions.** Si es compleix la Pre, després de les inicialitzacions es compleix l'invariant. S'escriu $\{Pre\}\ init\ \{Inv\}$.
+2. **Cos del bucle.** Si es compleix l'invariant i la condició $B$, després d'executar el cos $S$ es torna a complir l'invariant: $\{Inv \wedge B\}\ S\ \{Inv\}$.
+3. **Sortida.** Si es compleix l'invariant però no la condició, es compleix la postcondició: $Inv \wedge \neg B \Rightarrow Post$.
+4. **Acabament.** Hi ha una **funció de fita** $t$: una expressió amb les variables del bucle que és un natural ($t \ge 0$) quan es compleix l'invariant, i que **decreix** estrictament a cada volta. Com que un natural no pot decréixer per sempre, el bucle acaba.
+
+<Figura miniatura peu="Els quatre passos sobre el camí d'un bucle. Els tres primers diuen que, si acaba, el resultat és correcte; el quart diu que acaba.">
+	<svg viewBox="0 0 340 190" width="340" role="img" aria-label="Diagrama de flux d'un bucle. De Pre, per les inicialitzacions (pas 1), s'arriba a l'invariant. De l'invariant, si B és cert, s'executa el cos S i es torna a l'invariant (pas 2). Si B és fals, es va a Post (pas 3). Al cos, la fita t decreix (pas 4).">
+		<defs>
+			<marker id="ci-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="10" y="10" width="70" height="32" />
+		<text class="f-text" x="45" y="26">Pre</text>
+		<line class="f-linia" x1="45" y1="42" x2="45" y2="78" marker-end="url(#ci-punta)" />
+		<text class="f-etiqueta f-inici" x="52" y="60">1. init</text>
+		<rect class="f-ressalt" x="10" y="80" width="70" height="32" />
+		<text class="f-text-ressalt" x="45" y="96">Inv</text>
+		<line class="f-linia" x1="80" y1="96" x2="168" y2="96" marker-end="url(#ci-punta)" />
+		<text class="f-etiqueta" x="124" y="86">B</text>
+		<rect class="f-caixa" x="170" y="80" width="70" height="32" />
+		<text class="f-text" x="205" y="96">S</text>
+		<path class="f-linia" d="M205,112 V140 H45 V114" marker-end="url(#ci-punta)" />
+		<text class="f-etiqueta" x="125" y="152">2. torna a valer Inv</text>
+		<text class="f-etiqueta" x="205" y="168">4. t decreix</text>
+		<path class="f-linia" d="M80,86 C150,40 230,30 268,30" marker-end="url(#ci-punta)" />
+		<text class="f-etiqueta" x="170" y="34">no B</text>
+		<rect class="f-caixa" x="270" y="14" width="60" height="32" />
+		<text class="f-text" x="300" y="30">Post</text>
+		<text class="f-etiqueta" x="300" y="62">3.</text>
+	</svg>
+</Figura>
+
+Els passos 1 a 3 garanteixen la **correctesa parcial**: si el bucle acaba, el resultat és bo. El pas 4 garanteix que **acaba**. Tots quatre junts donen la **correctesa total**.
+
+<Nota titol="Les convencions de PRO2">
+Per fer les justificacions més senzilles, als apunts de l'assignatura es fan servir aquestes regles: els bucles són `while` (no `for`), una funció té un sol `return`, al final, i no se suposa que l'`and` i l'`or` s'aturin a mig avaluar. En C++ sí que s'aturen (ho vas fer servir a les [cerques amb llistes](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes)), però per justificar fem com si s'avaluessin totes dues bandes. Per això les cerques porten una variable `trobat`. Qualsevol programa es pot reescriure així, i en aquest capítol les seguim.
+</Nota>
+
+## Un exemple justificat pas a pas
+
+```cpp
+// Pre: cert. Post: retorna quants elements de v són positius.
+int positius(const vector<int>& v) {
+    int n = 0;
+    int i = 0;
+    // Inv: 0 <= i <= v.size(), n = nombre de positius de v[0..i-1]
+    // Fita: v.size() - i
+    while (i < int(v.size())) {
+        if (v[i] > 0) ++n;
+        ++i;
+    }
+    return n;
+}
+```
+
+Escrivim $N$ per a `v.size()`.
+
+1. **Inicialitzacions.** Amb $i = 0$: $0 \le 0 \le N$ és cert (fins i tot si el vector és buit). $v[0..-1]$ és el tros buit, que no té cap positiu, i $n = 0$. L'invariant es compleix.
+2. **Cos del bucle.** Suposem l'invariant i $i < N$. Com que $0 \le i < N$, `v[i]` és una posició vàlida. Si $v[i] > 0$, `n` passa a comptar els positius de $v[0..i]$; si no, ja els comptava. Després, `++i` fa que «$v[0..i]$» torni a ser «$v[0..i-1]$». I com que $i < N$ abans, ara $i \le N$. L'invariant es torna a complir.
+3. **Sortida.** L'invariant diu $i \le N$ i la condició és falsa, $i \ge N$: per tant $i = N$, i $n$ és el nombre de positius de $v[0..N-1]$, el vector sencer. És la Post.
+4. **Acabament.** $t = N - i$. Per l'invariant, $i \le N$, així que $t \ge 0$. A cada volta `i` augmenta 1 i $t$ disminueix 1.
+
+<Nota titol="Quant cal escriure?">
+A l'examen no cal escriure tant. N'hi ha prou amb una o dues frases per pas, però **tots quatre** han de ser-hi, i el pas del cos ha de dir per què cada accés a un vector és vàlid i com es restableix l'invariant.
+</Nota>
+
+## Una cerca: dues maneres de sortir
+
+Les cerques tenen una condició amb un `and`, i per tant **dues maneres de sortir**. Cal justificar totes dues.
+
+```cpp
+// Pre: cert.
+// Post: retorna la posició del primer element negatiu de v, o v.size() si no n'hi ha cap.
+int primer_negatiu(const vector<int>& v) {
+    int i = 0;
+    bool trobat = false;
+    // Inv: 0 <= i <= v.size(), v[0..i-1] no té cap negatiu,
+    //      si trobat, llavors i < v.size() i v[i] < 0
+    // Fita: v.size() - i, més 1 si no trobat
+    while (i < int(v.size()) and not trobat) {
+        if (v[i] < 0) trobat = true;
+        else ++i;
+    }
+    return i;
+}
+```
+
+1. **Inicialitzacions.** $i = 0$: el tros $v[0..-1]$ és buit i no té negatius. `trobat` és fals, i «si fals, llavors…» és sempre cert.
+2. **Cos.** Entrem amb `i < v.size()` (accés vàlid) i `trobat` fals. Si $v[i] < 0$: posem `trobat` a cert, i com que $i < N$ i $v[i] < 0$, la tercera part es compleix (i no toquem `i`, així que la segona també). Si no: $v[0..i]$ no té negatius, i després de `++i` es compleix la segona part, amb $i \le N$.
+3. **Sortida.** Per dues raons:
+   - Si `trobat` és cert: per l'invariant, $v[i] < 0$ i abans no n'hi ha cap. `i` és la posició del primer negatiu. ✓
+   - Si `trobat` és fals i $i = N$: no hi ha cap negatiu a tot el vector, i es retorna $N$. ✓
+4. **Acabament.** A cada volta, o bé `i` augmenta, o bé `trobat` passa a cert (i el bucle s'atura a la volta següent). Una fita que ho recull: $t = (N - i) + (\text{trobat} ? 0 : 1)$, que disminueix en tots dos casos.
+
+Fixa't per què **no** fem `++i` quan el trobem: l'invariant diu que, si `trobat`, $v[i]$ és el negatiu. Si avancéssim, `i` apuntaria al següent i retornaríem una posició equivocada. L'invariant és el que decideix com és el codi.
+
+## Un bucle més astut: la potència ràpida
+
+Calcular $x^n$ multiplicant $n$ vegades costa $n$ voltes. Amb aquest bucle, només $\lfloor \log_2 n \rfloor + 1$ (per a $n \ge 1$):
+
+```cpp
+// Pre: n >= 0. Post: retorna x elevat a n.
+long long potencia_rapida(long long x, int n) {
+    long long r = 1;
+    long long b = x;
+    int e = n;
+    // Inv: e >= 0, r * b^e = x^n
+    // Fita: e
+    while (e > 0) {
+        if (e % 2 == 1) r *= b;
+        b *= b;
+        e /= 2;
+    }
+    return r;
+}
+```
+
+Sense l'invariant, aquest codi és un misteri. Amb l'invariant, es justifica sol:
+
+1. **Inicialitzacions.** $1 \cdot x^n = x^n$. ✓
+2. **Cos.** Suposem $r \cdot b^e = x^n$ i $e > 0$.
+   - Si $e$ és parell, $e = 2k$: $b^e = (b^2)^k$. Fem $b \leftarrow b^2$ i $e \leftarrow k$, i $r \cdot b^e$ no canvia.
+   - Si $e$ és senar, $e = 2k + 1$: $b^e = b \cdot (b^2)^k$. Fem $r \leftarrow r \cdot b$, $b \leftarrow b^2$, $e \leftarrow k$, i tampoc no canvia.
+3. **Sortida.** $e = 0$: $r \cdot b^0 = r = x^n$. ✓
+4. **Acabament.** $e \ge 0$ i a cada volta es divideix per 2 (amb $e > 0$, $\lfloor e/2 \rfloor < e$).
+
+Amb $x = 3$ i $n = 13$:
+
+| $r$ | $b$ | $e$ | $r \cdot b^e$ |
+|---|---|---|---|
+| 1 | 3 | 13 | $3^{13}$ |
+| 3 | 9 | 6 | $3 \cdot 9^6 = 3^{13}$ |
+| 3 | 81 | 3 | $3 \cdot 81^3 = 3^{13}$ |
+| 243 | 6561 | 1 | $243 \cdot 6561 = 3^{13}$ |
+| 1594323 | … | 0 | $3^{13} = 1594323$ |
+
+Quatre voltes en lloc de tretze. Amb $n = 10^9$, unes 30 voltes en lloc de mil milions. (Un detall: a l'última volta, `b *= b` calcula un valor que ja no es fa servir. Amb exponents grans, pot desbordar el `long long` encara que el resultat hi càpiga.)
+
+## Errors habituals
+
+<Compte titol="Una fita que no decreix a totes les branques">
+Si el cos té un `if` i una de les branques no fa decréixer la fita, el bucle pot no acabar. Comprova la fita a **cada** camí del cos. A la cerca, la branca que troba l'element no incrementa `i`: per això la fita ha d'incloure `trobat`.
+</Compte>
+
+<Compte titol="Un invariant massa feble">
+«$0 \le i \le N$» és un invariant de gairebé qualsevol recorregut, però no diu res del resultat: amb ell no pots fer el pas 3. L'invariant ha de dir **què has calculat** fins ara.
+</Compte>
+
+<Compte titol="Oblidar els accessos">
+Al pas 2 has de justificar que `v[i]` és vàlid. Ho és perquè $0 \le i$ (de l'invariant) i $i < N$ (de la condició). Si fas servir `v[i + 1]`, necessites $i + 1 < N$, que la condició `i < N` no garanteix.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Justifica la posició del mínim">
+Justifica aquest bucle (els quatre passos).
+
+```cpp
+// Pre: v no és buit.
+// Post: retorna la posició del primer mínim de v.
+int pos_minim(const vector<int>& v) {
+    int p = 0;
+    int i = 1;
+    // Inv: 1 <= i <= v.size(), 0 <= p < i, v[p] és el primer mínim de v[0..i-1]
+    while (i < int(v.size())) {
+        if (v[i] < v[p]) p = i;
+        ++i;
+    }
+    return p;
+}
+```
+
+<Solucio>
+Sigui $N$ = `v.size()`.
+
+1. **Inicialitzacions.** Com que $N \ge 1$ (la Pre), $1 \le 1 \le N$. $0 \le 0 < 1$. El tros $v[0..0]$ només té $v[0]$, que és el seu primer mínim, i $p = 0$. ✓
+2. **Cos.** Suposem l'invariant i $i < N$. `v[i]` és vàlid ($1 \le i < N$) i `v[p]` també ($0 \le p < i$). Si $v[i] < v[p]$, $v[i]$ és més petit que tots els de $v[0..i-1]$, i és el primer mínim de $v[0..i]$: posem $p = i$. Si $v[i] \ge v[p]$, el primer mínim de $v[0..i]$ continua sent $v[p]$ (en cas d'empat no canviem `p`: ens quedem el de més a l'esquerra). Després de `++i`, l'invariant torna a valer, i $p < i$.
+3. **Sortida.** $i \le N$ i $i \ge N$, així que $i = N$: $v[p]$ és el primer mínim de tot el vector. ✓
+4. **Acabament.** $t = N - i \ge 0$ per l'invariant, i decreix 1 a cada volta.
+
+Fixa't en la comparació estricta `<`: és la que garanteix «el **primer** mínim». Amb `<=` obtindries l'últim, i l'invariant (i la Post) haurien de dir «l'últim mínim».
+</Solucio>
+</Exercici>
+
+<Exercici titol="Euclides">
+L'algorisme d'Euclides calcula el màxim comú divisor. Si $A$ i $B$ són els valors inicials:
+
+```cpp
+// Pre: a = A > 0, b = B > 0. Post: retorna mcd(A, B).
+int mcd(int a, int b) {
+    while (b != 0) {
+        int r = a % b;
+        a = b;
+        b = r;
+    }
+    return a;
+}
+```
+
+Fent servir que $\text{mcd}(a, b) = \text{mcd}(b, a \bmod b)$ i que $\text{mcd}(a, 0) = a$, escriu l'invariant i la fita, i justifica'l.
+
+<Solucio>
+- **Invariant**: $a > 0$, $b \ge 0$, $\text{mcd}(a, b) = \text{mcd}(A, B)$.
+- **Fita**: $b$.
+
+1. **Inicialitzacions.** No n'hi ha: $a = A > 0$, $b = B > 0$, i $\text{mcd}(a, b) = \text{mcd}(A, B)$ trivialment. ✓
+2. **Cos.** Amb $b \ne 0$ (és a dir, $b > 0$), $a \bmod b$ està definit i és $\ge 0$. Després del cos, el nou $a$ és l'antic $b > 0$, el nou $b$ és $a \bmod b \ge 0$, i $\text{mcd}(b, a \bmod b) = \text{mcd}(a, b) = \text{mcd}(A, B)$. ✓
+3. **Sortida.** $b = 0$: $\text{mcd}(A, B) = \text{mcd}(a, 0) = a$. ✓
+4. **Acabament.** $b \ge 0$ per l'invariant, i el nou $b$ és $a \bmod b < b$.
+
+Amb $A = 84$, $B = 36$: $(84, 36) \to (36, 12) \to (12, 0)$, i retorna 12.
+</Solucio>
+</Exercici>
+
+<Exercici titol="On falla la justificació?">
+Un company justifica aquest bucle, que hauria de comptar quants elements diferents té un vector **ordenat**:
+
+```cpp
+// Pre: v està ordenat de petit a gran.
+// Post: retorna quants elements diferents té v.
+int diferents(const vector<int>& v) {
+    int n = 1;
+    int i = 1;
+    // Inv: 1 <= i <= v.size(), n = nombre d'elements diferents de v[0..i-1]
+    while (i < int(v.size())) {
+        if (v[i] != v[i - 1]) ++n;
+        ++i;
+    }
+    return n;
+}
+```
+
+Diu: «Inicialitzacions: $i = 1$ i $v[0..0]$ té un element diferent, $n = 1$.» Què falla? Arregla el codi.
+
+<Solucio>
+Les inicialitzacions **no** fan cert l'invariant quan el vector és **buit**: llavors $1 \le i \le 0$ és fals, i $v[0..0]$ no existeix. La Pre no diu que el vector no sigui buit. Amb un vector buit, la funció retorna 1 en lloc de 0.
+
+Dues solucions: afegir «$v$ no és buit» a la Pre, o tractar el cas buit a part, per exemple així:
+
+```cpp
+int diferents(const vector<int>& v) {
+    int n = 0;
+    if (not v.empty()) {
+        n = 1;
+        int i = 1;
+        // Inv: 1 <= i <= v.size(), n = nombre d'elements diferents de v[0..i-1]
+        while (i < int(v.size())) {
+            if (v[i] != v[i - 1]) ++n;
+            ++i;
+        }
+    }
+    return n;
+}
+```
+
+Així el vector buit no entra al bucle i retorna 0, i només hi ha un `return`.
+
+La resta de la justificació va bé: al cos, `v[i - 1]` i `v[i]` són vàlids perquè $1 \le i < N$; com que el vector és **ordenat**, els iguals estan junts, i un element és nou si i només si és diferent de l'anterior. Aquest és el lloc on es fa servir la Pre.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Una fita per a cada bucle">
+Troba una funció de fita per a cada bucle (suposa que la Pre garanteix que acaben):
+
+1. `while (i < j) { ++i; --j; }`
+2. `while (x != 1) x = x / 2;` (amb $x \ge 1$)
+3. `while (i < n and not trobat) { if (v[i] == 0) trobat = true; else ++i; }`
+4. `while (a != b) { if (a > b) a -= b; else b -= a; }` (amb $a, b > 0$)
+
+<Solucio>
+1. $t = j - i$. Decreix 2 a cada volta, i mentre $i < j$ és positiu. (Si en sortir pot ser $-1$, es pot fer servir $t = \max(0, j - i)$.)
+2. $t = x$. Amb $x > 1$, $x / 2 < x$, i $x \ge 1$ sempre.
+3. $t = (n - i) + (\text{trobat} ? 0 : 1)$, com a la cerca del capítol: a cada volta, o `i` augmenta o `trobat` passa a cert.
+4. $t = a + b$. A cada volta es resta el més petit (que és positiu) del més gran, i tots dos es mantenen positius. (És la versió amb restes d'Euclides.)
+
+La fita no ha de ser exactament el nombre de voltes que queden: només ha de ser un natural que decreix a cada volta.
+</Solucio>
+</Exercici>

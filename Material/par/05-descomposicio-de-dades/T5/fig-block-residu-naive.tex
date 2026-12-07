@@ -1,0 +1,72 @@
+% fig-block-residu-naive.tex — Repartiment naïf: tot el residu a l'últim thread
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  x=0.672cm, y=1.26cm,
+  font=\small,
+]
+
+\def\N{14}
+\def\elh{0.55}
+
+\definecolor{P0col}{HTML}{BBDEFB}
+\definecolor{P1col}{HTML}{C8E6C9}
+\definecolor{P2col}{HTML}{FFE0B2}
+\definecolor{P3col}{HTML}{F8BBD0}
+\definecolor{P4col}{HTML}{D1C4E9}
+\definecolor{P4extra}{HTML}{B39DDB} % més fosc per marcar el sobrant
+
+% Fills: BS=2 per a tothom, P4 fa 2 normals + 4 extra
+\foreach \i in {0,1}       { \fill[P0col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {2,3}       { \fill[P1col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {4,5}       { \fill[P2col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+\foreach \i in {6,7}       { \fill[P3col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+% P4: 2 elements base
+\foreach \i in {8,9}       { \fill[P4col] (\i, -\elh/2) rectangle (\i+1, \elh/2); }
+% P4: 4 elements extra (color més fosc + pattern)
+\foreach \i in {10,...,13}  {
+  \fill[P4extra] (\i, -\elh/2) rectangle (\i+1, \elh/2);
+  \draw[P4col!40!black, thin] (\i+0.15, -\elh/2+0.05) -- (\i+0.85, \elh/2-0.05);
+  \draw[P4col!40!black, thin] (\i+0.5, -\elh/2+0.05) -- (\i+1, \elh/2-0.15);
+  \draw[P4col!40!black, thin] (\i, -\elh/2+0.15) -- (\i+0.5, \elh/2-0.05);
+}
+
+% Grid
+\foreach \x in {0,...,\N} {
+  \draw[black!70, semithick] (\x, -\elh/2) -- (\x, \elh/2);
+}
+\draw[black!70, semithick] (0,-\elh/2) -- (\N,-\elh/2);
+\draw[black!70, semithick] (0, \elh/2) -- (\N, \elh/2);
+
+% Braces
+\draw[decorate, decoration={brace, amplitude=3pt}] (0, \elh/2+0.08) -- (2, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P0: 2};
+\draw[decorate, decoration={brace, amplitude=3pt}] (2, \elh/2+0.08) -- (4, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P1: 2};
+\draw[decorate, decoration={brace, amplitude=3pt}] (4, \elh/2+0.08) -- (6, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P2: 2};
+\draw[decorate, decoration={brace, amplitude=3pt}] (6, \elh/2+0.08) -- (8, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P3: 2};
+% P4: brace en dues parts
+\draw[decorate, decoration={brace, amplitude=3pt}] (8, \elh/2+0.08) -- (10, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize] {P4: 2};
+\draw[decorate, decoration={brace, amplitude=3pt}, accentred, thick]
+  (10, \elh/2+0.08) -- (14, \elh/2+0.08)
+  node[midway, above, yshift=2pt, font=\footnotesize, accentred] {\textbf{+4}};
+
+% P4 label underneath
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}] (8, -\elh/2-0.08) -- (14, -\elh/2-0.08)
+  node[midway, below, yshift=-2pt, font=\footnotesize, accentred] {P4: \textbf{6 iters}};
+
+% Annotation (overlay per no descentrar la figura)
+\node[font=\small, accentred, anchor=west, overlay] at (\N+0.5, 0)
+  {desbalanceig = 4};
+
+% Info
+\node[font=\small, anchor=north] at (\N/2, +\elh/2+1.4)
+  {$N = 14$,\; $\text{nt} = 5$ \;$\Rightarrow$\; $\text{BS} = \lfloor 14/5 \rfloor = 2$,\; $\text{res} = 14 \bmod 5 = 4$};
+
+\end{tikzpicture}
+\caption*{L'últim thread acumula tot el residu $BS$ (2) + $N \bmod nt$(4) extres.}
+\label{fig:block-residu-naive}
+\end{figure}

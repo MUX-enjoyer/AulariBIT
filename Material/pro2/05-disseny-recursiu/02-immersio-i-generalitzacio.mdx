@@ -1,0 +1,247 @@
+---
+titol: "Immersió i generalització"
+numero: 2
+resum: "De vegades una funció no es pot fer recursiva tal com està: cal una funció més general, amb més paràmetres, que la contingui. Afeblir la postcondició o reforçar la precondició són les dues maneres de trobar-la."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Vols sumar els elements d'un vector recursivament:
+
+```cpp
+// Pre: cert. Post: retorna la suma dels elements de v.
+int suma(const vector<int>& v);
+```
+
+Quin és el cas recursiu? Amb els arbres, la crida era amb un fill, que és un arbre més petit. Però aquí, `suma` rep un vector sencer, i no hi ha cap «vector més petit» a mà (no vols copiar trossos del vector a cada crida: seria $\Theta(n)$ per crida).
+
+El que necessites és poder dir «suma **aquest tros** del vector». La funció original no té cap paràmetre per dir-ho. La solució és fer una funció **més general**, amb paràmetres de més, que sí que es pugui fer recursiva, i obtenir l'original com un cas particular. Això és una **immersió**.
+
+<Definicio terme="Immersió">
+Una funció més general que la que volem, amb **paràmetres** (o **resultats**) addicionals. La funció original s'obté cridant la immersió amb uns valors concrets dels paràmetres nous (la **crida inicial**), o ignorant-ne els resultats nous.
+</Definicio>
+
+Les immersions amb resultats de més les veuràs al [tema d'eficiència](/pro2/eficiencia/millores-d-eficiencia), on serveixen per no recalcular coses. Aquí ens centrem en els paràmetres de més.
+
+Ja n'has fet servir: la [cerca dicotòmica recursiva](/pro2/disseny-recursiu/correctesa-de-programes-recursius) té els paràmetres `esq` i `dre`, i la crida inicial és amb `0` i `v.size() - 1`. Hi ha dues maneres sistemàtiques de trobar la immersió adequada.
+
+## 1. Afeblir la postcondició
+
+La idea: en lloc de demanar el resultat per a **tot**, demana'l per a **una part**, marcada per un paràmetre nou. La postcondició és més feble (diu menys coses), i això dona espai per a la recursió.
+
+```cpp
+// Pre: 0 <= i <= v.size(). Post: retorna la suma de v[0..i-1].
+int suma_fins(const vector<int>& v, int i) {
+    if (i == 0) return 0;
+    return suma_fins(v, i - 1) + v[i - 1];  // HI: suma de v[0..i-2]
+}
+```
+
+La suma de $v[0..i-1]$ és la de $v[0..i-2]$ (que ens dona la crida recursiva) més $v[i-1]$. I la funció original és el cas particular $i = n$:
+
+```cpp
+// Pre: cert. Post: retorna la suma dels elements de v.
+int suma(const vector<int>& v) {
+    return suma_fins(v, v.size());
+}
+```
+
+<DibuixVector miniatura elements={[4, 1, 7, 3, 8]} marques={{ i: 4 }} trams={[{ de: 0, fins: 3, text: 'HI: suma_fins(v, 3)' }, { de: 3, fins: 4, text: '+ v[3]', ressalta: true }]} peu="suma_fins(v, 4) = suma_fins(v, 3) + v[3]. La crida recursiva resol el tros de l'esquerra; la funció només hi afegeix un element." />
+
+**Justificació.** Cas directe: la suma de $v[0..-1]$ (buit) és 0. Cas recursiu: $i - 1 \ge 0$ compleix la Pre; per HI la crida dona la suma de $v[0..i-2]$; sumant $v[i-1]$ (vàlid, perquè $0 \le i - 1 < n$) tenim la de $v[0..i-1]$. Fita: $i$.
+
+Fixa't que la Post de la immersió és **la postcondició original afeblida**, igual que l'[invariant d'un bucle](/pro2/disseny-iteratiu/invariants). No és casualitat.
+
+## 2. Reforçar la precondició
+
+L'altra manera: afegeix un paràmetre que porti **el que ja s'ha calculat**, i demana a la Pre que aquest paràmetre sigui correcte. La Pre és més forta (exigeix més a qui crida), i la funció només ha de continuar la feina.
+
+```cpp
+// Pre: 0 <= i <= v.size(), s = suma de v[0..i-1].
+// Post: retorna la suma de tots els elements de v.
+int suma_acum(const vector<int>& v, int i, int s) {
+    if (i == int(v.size())) return s;
+    return suma_acum(v, i + 1, s + v[i]);
+}
+```
+
+`s` és un **acumulador**: porta la suma de la part ja tractada. Si ja s'ha tractat tot ($i = n$), la resposta és `s`. Si no, s'afegeix $v[i]$ a l'acumulador i es continua des de $i + 1$.
+
+La crida inicial ha de complir la Pre reforçada: amb $i = 0$, la part tractada és buita i $s$ ha de ser 0.
+
+```cpp
+int suma2(const vector<int>& v) {
+    return suma_acum(v, 0, 0);
+}
+```
+
+**Justificació.** Cas directe: si $i = n$, per la Pre $s$ és la suma de $v[0..n-1]$, tot el vector. Cas recursiu: $i < n$, `v[i]` és vàlid, i la crida amb $i + 1$ i $s + v[i]$ compleix la Pre ($s + v[i]$ és la suma de $v[0..i]$). Per HI retorna la suma de tot el vector, que és el que volem. Fita: $n - i$.
+
+Ara la Pre reforçada de la immersió s'assembla a l'invariant del bucle que suma, i el codi s'assembla a un bucle: comença a 0, avança `i` i acumula a `s`. Tampoc no és casualitat: ho veuràs al [capítol següent](/pro2/disseny-recursiu/de-recursiu-a-iteratiu).
+
+### Recursió final
+
+Fixa't en la diferència entre les dues versions:
+
+- A `suma_fins`, després de la crida recursiva encara **cal fer feina** (sumar $v[i-1]$).
+- A `suma_acum`, el resultat de la crida recursiva **és directament** el resultat de la funció. No queda res per fer en tornar.
+
+Una funció recursiva on la crida recursiva és l'última cosa que es fa (i el seu resultat es retorna tal qual) és **recursiva final**. Les immersions per reforçament de la precondició acostumen a ser-ho, i es poden convertir en un bucle de manera mecànica.
+
+## Immersions amb accions
+
+Les accions (funcions `void` que modifiquen paràmetres) també fan immersions. Per invertir un vector, cal saber quin tros estem invertint:
+
+```cpp
+// Pre: v = V, 0 <= i <= j < v.size(), o bé i > j.
+// Post: v[i..j] és V[i..j] al revés; la resta de v no canvia.
+void inverteix(vector<int>& v, int i, int j) {
+    if (i < j) {
+        swap(v[i], v[j]);
+        inverteix(v, i + 1, j - 1);
+    }
+}
+```
+
+Crida inicial: `inverteix(v, 0, v.size() - 1)`. Intercanvia els dos extrems i inverteix el que queda entre ells. És una immersió per afebliment de la postcondició: en lloc d'invertir tot el vector, inverteix el tros $[i..j]$.
+
+**Justificació.** Si $i \ge j$, el tros té 0 o 1 elements: al revés és igual, i no cal tocar res. ✓ Si $i < j$, tots dos índexs són vàlids. Després del `swap`, $v[i] = V[j]$ i $v[j] = V[i]$. La crida amb $i + 1$ i $j - 1$ compleix la Pre, prenent com a $V$ el vector **tal com és després del `swap`**. Per HI, inverteix $v[i+1..j-1]$ i no toca la resta, ni $v[i]$ ni $v[j]$. En total, $v[i..j]$ és $V[i..j]$ al revés. ✓ Fita: $\max(0, j - i + 1)$, que baixa 2 a cada crida.
+
+Amb les accions, la $V$ de la HI és el valor del paràmetre **en el moment de la crida**, no el del principi.
+
+## Com triar?
+
+| | Afebliment de la Post | Reforçament de la Pre |
+|---|---|---|
+| Paràmetre nou | marca **fins on** s'ha de calcular | porta **el que ja s'ha calculat** (i on ets) |
+| La feina es fa… | en tornar de la crida | abans de la crida |
+| Crida inicial | el paràmetre cobreix tot el problema ($i = n$) | l'acumulador val el resultat del tros buit ($i = 0$, $s = 0$) |
+| Recursió final? | normalment no | normalment sí |
+
+Totes dues són correctes. Tria la que et faci el raonament més senzill. Si després vols passar-la a iterativa, la de reforçament és la més directa.
+
+## Errors habituals
+
+<Compte titol="Una crida inicial que no compleix la Pre">
+Amb una Pre reforçada, la crida inicial ha de deixar l'acumulador coherent. `suma_acum(v, 0, 1)` compila, però la Pre diu que $s$ ha de ser la suma de $v[0..-1]$, és a dir, 0. El resultat sortirà desplaçat en 1.
+</Compte>
+
+<Compte titol="Oblidar la funció original">
+Si l'enunciat demana `int suma(const vector<int>& v)`, has d'escriure aquesta funció (que crida la immersió), no només la immersió. A l'examen, especifica **les dues**.
+</Compte>
+
+<Compte titol="Copiar el vector a cada crida">
+Passar `const vector<int>&` a la immersió és imprescindible. Si el passes per valor, cada crida en fa una còpia, i una funció que hauria de ser $\Theta(n)$ passa a ser $\Theta(n^2)$.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Posició del màxim">
+Dissenya una funció recursiva que retorni la posició del primer màxim d'un vector no buit. Fes una immersió per afebliment de la postcondició i justifica-la.
+
+<Solucio>
+Afeblim la Post: «la posició del primer màxim de $v[0..i-1]$».
+
+```cpp
+// Pre: 1 <= i <= v.size(). Post: retorna la posició del primer màxim de v[0..i-1].
+int pos_maxim(const vector<int>& v, int i) {
+    if (i == 1) return 0;
+    int p = pos_maxim(v, i - 1);  // HI: primer màxim de v[0..i-2]
+    if (v[i - 1] > v[p]) return i - 1;
+    return p;
+}
+
+// Pre: v no és buit. Post: retorna la posició del primer màxim de v.
+int pos_maxim(const vector<int>& v) {
+    return pos_maxim(v, v.size());
+}
+```
+
+- **Cas directe.** $i = 1$: el tros $v[0..0]$ té un sol element, a la posició 0. ✓
+- **Cas recursiu.** $i > 1$: $i - 1 \ge 1$ compleix la Pre. Per HI, $p$ és la posició del primer màxim de $v[0..i-2]$. Si $v[i-1]$ és estrictament més gran, és el nou primer màxim; si no, continua sent $p$ (amb un empat, ens quedem el de més a l'esquerra). ✓
+- **Fita**: $i$. ✓
+
+El cas directe és $i = 1$ i no $i = 0$, perquè un tros buit no té màxim. Per això la Pre de la funció original demana que el vector no sigui buit.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Producte escalar">
+El producte escalar de dos vectors de la mateixa mida és $\sum_k u[k] \cdot v[k]$. Dissenya una funció recursiva que el calculi amb una immersió per **reforçament de la precondició**. Quina és la crida inicial?
+
+<Solucio>
+L'acumulador porta el producte escalar de les posicions ja tractades:
+
+```cpp
+// Pre: u.size() = v.size(), 0 <= i <= u.size(), s = suma de u[k]*v[k] per a 0 <= k < i.
+// Post: retorna el producte escalar de u i v.
+int escalar(const vector<int>& u, const vector<int>& v, int i, int s) {
+    if (i == int(u.size())) return s;
+    return escalar(u, v, i + 1, s + u[i] * v[i]);
+}
+```
+
+Crida inicial: `escalar(u, v, 0, 0)`. Amb $i = 0$ no s'ha tractat cap posició i la suma és 0.
+
+- **Cas directe.** $i = n$: per la Pre, $s$ ja és la suma de totes les posicions. ✓
+- **Cas recursiu.** $i < n$: les posicions $u[i]$ i $v[i]$ són vàlides; la crida amb $i + 1$ i $s + u[i] \cdot v[i]$ compleix la Pre, i per HI retorna el producte escalar. ✓
+- **Fita**: $n - i$. ✓
+
+Amb $[1, 2, 3]$ i $[4, 5, 6]$: $4 + 10 + 18 = 32$. És recursiva final.
+</Solucio>
+</Exercici>
+
+<Exercici titol="És un prefix?">
+Dissenya una funció recursiva que digui si un `string p` és prefix d'un altre `string s` (és a dir, si `s` comença per `p`). Fes servir una immersió amb un paràmetre `i` que marqui fins on ja s'ha comprovat que coincideixen.
+
+<Solucio>
+Reforcem la Pre: ja sabem que els $i$ primers caràcters coincideixen.
+
+```cpp
+// Pre: 0 <= i <= p.size(), i <= s.size(), p[0..i-1] = s[0..i-1].
+// Post: retorna si p és un prefix de s.
+bool es_prefix(const string& p, const string& s, int i) {
+    if (i == int(p.size())) return true;
+    if (i == int(s.size()) or p[i] != s[i]) return false;
+    return es_prefix(p, s, i + 1);
+}
+```
+
+Crida inicial: `es_prefix(p, s, 0)` (el tros buit sempre coincideix).
+
+- **Casos directes.** Si $i = |p|$, tot `p` coincideix amb l'inici de `s`: és prefix. Si `s` s'ha acabat abans que `p`, o el caràcter $i$ és diferent, no ho és. ✓
+- **Cas recursiu.** Si $p[i] = s[i]$, els $i + 1$ primers coincideixen i la crida compleix la Pre. ✓
+- **Fita**: $|p| - i$. ✓
+
+L'ordre dels casos directes importa: la comprovació $i = |s|$ va abans de `s[i]`, perquè `s[i]` amb $i = |s|$ no és un caràcter de `s`.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Nivells parells d'un arbre">
+Dissenya una funció que sumi els valors dels nodes d'un arbre binari que són a una **profunditat parella** (l'arrel és a la profunditat 1). Amb l'arbre $(5\ (3\ 1\ 4)\ (8\ .\ 9))$, els nodes de profunditat 2 són el 3 i el 8, i la suma és 11. Quin paràmetre nou necessites?
+
+<Solucio>
+Cada node necessita saber **a quina profunditat** és, i això depèn dels seus avantpassats, no d'ell. Afegim un paràmetre amb la profunditat de l'arrel del subarbre (és un reforçament de la precondició: diu alguna cosa del context des del qual es crida).
+
+```cpp
+// Pre: p >= 1 és la profunditat de l'arrel de a dins de l'arbre original.
+// Post: retorna la suma dels valors de a que són a una profunditat parella.
+int suma_parells(const BinTree<int>& a, int p) {
+    if (a.empty()) return 0;
+    int s = suma_parells(a.left(), p + 1) + suma_parells(a.right(), p + 1);
+    if (p % 2 == 0) s += a.value();
+    return s;
+}
+```
+
+Crida inicial: `suma_parells(a, 1)`. Els fills són un nivell més avall, i per això es criden amb $p + 1$.
+
+1. **Cas directe.** Arbre buit: suma 0. ✓
+2. **Cas recursiu.** Les arrels dels fills són a profunditat $p + 1 \ge 1$: les crides compleixen la Pre. Per HI, retornen la suma dels nodes de profunditat parella de cada fill. Hi falta l'arrel, que es compta si $p$ és parell. ✓
+3. **Fita.** La mida de l'arbre. ✓
+
+És el mateix que vas fer a la [suma per nivells dels arbres generals](/pro2/arbres/arbres-generals): quan una funció sobre arbres necessita informació «de dalt», s'hi afegeix un paràmetre.
+</Solucio>
+</Exercici>

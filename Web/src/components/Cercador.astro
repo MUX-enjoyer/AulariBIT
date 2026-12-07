@@ -1,0 +1,372 @@
+---
+import { ICONES } from '../lib/icones';
+// El cercador de capítols. L'índex el fa Pagefind en compilar (npm run build: «pagefind --site
+// dist/client»), només amb els capítols (data-pagefind-body a [capitol].astro), i es descarrega a
+// trossos quan cerques: no cal cap servidor. Els botons que l'obren són a la capçalera
+// (data-obre-cerca); la tecla «/» també l'obre.
+// En local amb «npm run dev» no hi ha índex: la finestra ho diu.
+---
+
+<dialog class="dialeg-cerca tallat" data-dialeg-cerca aria-label="Cerca a AulariBIT">
+	<div class="camp-cerca">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.cerca}></path></svg>
+		<input
+			type="search"
+			placeholder="Cerca un concepte o un capítol"
+			aria-label="Què busques?"
+			aria-controls="resultats-cerca"
+			autocomplete="off"
+			spellcheck="false"
+			data-camp-cerca
+		/>
+		<button type="button" class="tanca-cerca" aria-label="Tanca" title="Tanca" data-tanca-cerca>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.creu}></path></svg>
+		</button>
+	</div>
+	<p class="estat-cerca suau" role="status" data-estat-cerca>Escriu el que busques: un concepte, un tema, un capítol…</p>
+	<ul class="resultats" id="resultats-cerca" data-resultats></ul>
+	<p class="peu-cerca suau">↑ ↓ per moure't · Enter per obrir-lo · Esc per tancar</p>
+</dialog>
+
+<script>
+	interface ResultatPagefind {
+		url: string;
+		excerpt: string;
+		content: string;
+		meta: { title?: string; on?: string; num?: string };
+	}
+	interface Pagefind {
+		options(o: Record<string, unknown>): Promise<void>;
+		init(): Promise<void>;
+		search(q: string): Promise<{ results: { data(): Promise<ResultatPagefind> }[] }>;
+	}
+
+	const dialeg = document.querySelector<HTMLDialogElement>('[data-dialeg-cerca]');
+	if (dialeg) {
+		const camp = dialeg.querySelector<HTMLInputElement>('[data-camp-cerca]')!;
+		const llista = dialeg.querySelector<HTMLUListElement>('[data-resultats]')!;
+		const estat = dialeg.querySelector<HTMLElement>('[data-estat-cerca]')!;
+		const INICI = estat.textContent;
+		let pagefind: Promise<Pagefind | null> | null = null;
+		let actiu = -1;
+		// Cada cerca porta un número: només es pinta la de l'última tecla (les anteriors poden
+		// arribar més tard i no han de trepitjar-la)
+		let torn = 0;
+		let espera: ReturnType<typeof setTimeout> | undefined;
+
+		// Pagefind es carrega el primer cop que obres el cercador (i no abans: no pesa a cap pàgina)
+		const carrega = () =>
+			(pagefind ??= (async () => {
+				try {
+					// L'import es fa amb una Function perquè Vite no el vegi: si el veu, l'embolica amb el seu
+					// «preload» (__VITE_PRELOAD__), que en un script en línia no existeix, i la càrrega falla
+					const importa = new Function('u', 'return import(u)') as (u: string) => Promise<Pagefind>;
+					const pf = await importa('/pagefind/pagefind.js');
+					await pf.options({ excerptLength: 22 });
+					await pf.init();
+					return pf;
+				} catch (e) {
+					console.warn('No s’ha pogut carregar el cercador:', e);
+					return null;
+				}
+			})());
+
+		const obre = () => {
+			if (dialeg.open) return;
+			dialeg.showModal();
+			camp.focus();
+			camp.select();
+			void carrega();
+		};
+		document.querySelectorAll('[data-obre-cerca]').forEach((b) => b.addEventListener('click', obre));
+		dialeg.querySelector('[data-tanca-cerca]')!.addEventListener('click', () => dialeg.close());
+		// Clic fora del quadre: es tanca
+		dialeg.addEventListener('click', (e) => {
+			if (e.target === dialeg) dialeg.close();
+		});
+		// «/» obre el cercador (si no estàs escrivint en un camp)
+		document.addEventListener('keydown', (e) => {
+			const t = e.target as HTMLElement;
+			if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || document.querySelector('dialog[open]')) return;
+			e.preventDefault();
+			obre();
+		});
+
+		// Les pàgines es compilen com a «par/tema/capitol.html», però a la web van sense «.html»
+		const neta = (url: string) => url.replace(/(\/index)?\.html$/, '') || '/';
+
+		// Quan una paraula no és a cap capítol, Pagefind la va escurçant fins que coincideix amb
+		// alguna cosa («asdfqwer» acaba trobant «ase»). Per això comprovem nosaltres que cada
+		// capítol tingui, per a cada paraula de la cerca, una paraula que hi comenci o que s'hi
+		// assembli molt (una o dues lletres de diferència: «paralelisme» troba «paral·lelisme»).
+		// Es compara sense accents, sense majúscules i sense el punt volat.
+		const normalitza = (t: string) =>
+			t
+				.normalize('NFD')
+				.replace(/[\u0300-\u036f]/g, '')
+				.toLowerCase()
+				.replace(/([a-z])[·•.]([a-z])/g, '$1$2');
+		const paraules = (t: string) => normalitza(t).split(/[^a-z0-9]+/).filter(Boolean);
+		const distancia = (a: string, b: string) => {
+			let ant = Array.from({ length: b.length + 1 }, (_, j) => j);
+			for (let i = 1; i <= a.length; i++) {
+				const ara = [i];
+				for (let j = 1; j <= b.length; j++)
+					ara[j] = Math.min(ant[j] + 1, ara[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+				ant = ara;
+			}
+			return ant[b.length];
+		};
+		const sassembla = (terme: string, paraula: string) => {
+			if (paraula.startsWith(terme)) return true;
+			if (terme.length < 4) return false;
+			const d = terme.length >= 8 ? 2 : 1;
+			for (let l = terme.length - d; l <= terme.length + d; l++)
+				if (l > 0 && l <= paraula.length && distancia(terme, paraula.slice(0, l)) <= d) return true;
+			return false;
+		};
+		// Les paraules d'una o dues lletres no es comproven (Pagefind ja les tracta com vol)
+		const termes = (q: string) => paraules(q).filter((t) => t.length > 2);
+		const hiEs = (d: ResultatPagefind, ts: string[], semblants: boolean) => {
+			const del = new Set(paraules(`${d.meta.title ?? ''} ${d.content}`));
+			return ts.every((t) => [...del].some((p) => (semblants ? sassembla(t, p) : p.startsWith(t))));
+		};
+
+		const marca = (i: number) => {
+			const items = [...llista.querySelectorAll<HTMLAnchorElement>('a')];
+			if (!items.length) return;
+			actiu = (i + items.length) % items.length;
+			items.forEach((a, j) => a.toggleAttribute('data-actiu', j === actiu));
+			items[actiu].scrollIntoView({ block: 'nearest' });
+		};
+
+		camp.addEventListener('input', () => {
+			clearTimeout(espera);
+			const meu = ++torn;
+			const q = camp.value.trim();
+			if (!q) {
+				llista.replaceChildren();
+				estat.textContent = INICI;
+				return;
+			}
+			// Una mica d'espera: mentre escrius no cal cercar cada lletra
+			espera = setTimeout(() => void cerca(q, meu), 150);
+		});
+
+		async function cerca(q: string, meu: number) {
+			const pf = await carrega();
+			if (meu !== torn) return;
+			if (!pf) {
+				estat.textContent = 'La cerca només funciona a la web compilada (npm run build).';
+				return;
+			}
+			const r = await pf.search(q);
+			const ts = termes(q);
+			let dades: ResultatPagefind[];
+			let total = r.results.length;
+			const primer = r.results[0] ? await r.results[0].data() : null;
+			if (!primer || !ts.length || hiEs(primer, ts, false)) {
+				// Totes les paraules hi són de debò: els resultats de Pagefind són bons
+				dades = await Promise.all(r.results.slice(0, 8).map((x) => x.data()));
+			} else {
+				// Pagefind ha hagut d'escurçar alguna paraula: ens quedem només amb els capítols que
+				// s'hi assemblen de debò (cal mirar-los tots perquè el comptador quadri)
+				const tots = await Promise.all(r.results.map((x) => x.data()));
+				const bons = tots.filter((d) => hiEs(d, ts, true));
+				total = bons.length;
+				dades = bons.slice(0, 8);
+				// Si n'hi ha, es torna a cercar amb la paraula ben escrita que hi hem trobat
+				// («paralelisme» → «parallelisme»): surten tots els capítols que la tenen, no només
+				// els que l'escurçament de Pagefind havia atrapat
+				if (bons[0]) {
+					const del = [...new Set(paraules(`${bons[0].meta.title ?? ''} ${bons[0].content}`))];
+					const bones = paraules(q).map((t) =>
+						t.length <= 2 || del.some((p) => p.startsWith(t)) ? t : (del.find((p) => sassembla(t, p)) ?? t),
+					);
+					const r2 = await pf.search(bones.join(' '));
+					const primer2 = r2.results[0] ? await r2.results[0].data() : null;
+					if (primer2 && hiEs(primer2, termes(bones.join(' ')), false)) {
+						total = r2.results.length;
+						dades = await Promise.all(r2.results.slice(0, 8).map((x) => x.data()));
+					}
+				}
+			}
+			if (meu !== torn) return; // mentrestant has escrit més: aquesta ja no toca
+			llista.replaceChildren(
+				...dades.map((d) => {
+					const li = document.createElement('li');
+					const a = document.createElement('a');
+					a.href = neta(d.url);
+					const on = document.createElement('span');
+					on.className = 'on';
+					on.textContent = d.meta.on ?? '';
+					const titol = document.createElement('strong');
+					titol.textContent = `${d.meta.num ? `${d.meta.num} ` : ''}${d.meta.title ?? ''}`;
+					const tros = document.createElement('span');
+					tros.className = 'tros';
+					// L'extracte ve de Pagefind amb el text escapat i les coincidències dins de <mark>
+					tros.innerHTML = d.excerpt;
+					// appendChild i no append: els tipus de Cloudflare (Workers) en defineixen un altre
+					for (const fill of [on, titol, tros]) a.appendChild(fill);
+					li.appendChild(a);
+					return li;
+				}),
+			);
+			actiu = -1;
+			if (dades.length) marca(0);
+			estat.textContent = dades.length
+				? `${total} ${total === 1 ? 'capítol' : 'capítols'}${total > 8 ? ' (els 8 primers)' : ''}`
+				: `No hem trobat cap capítol amb «${q}».`;
+		}
+
+		camp.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				e.preventDefault();
+				marca(actiu + (e.key === 'ArrowDown' ? 1 : -1));
+			} else if (e.key === 'Enter') {
+				const a = llista.querySelectorAll<HTMLAnchorElement>('a')[actiu];
+				if (a) {
+					e.preventDefault();
+					location.href = a.href;
+				}
+			}
+		});
+	}
+</script>
+
+<style>
+	.dialeg-cerca {
+		--tall: 0.75rem;
+		width: min(40rem, calc(100vw - 2rem));
+		max-height: min(36rem, calc(100dvh - 6rem));
+		margin: 5rem auto auto;
+		padding: 0;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+		box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+	}
+	.dialeg-cerca[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.dialeg-cerca::backdrop {
+		background: rgb(30 27 75 / 0.45);
+	}
+	.camp-cerca {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.9rem 1.1rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.camp-cerca svg {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		fill: none;
+		stroke: var(--tinta);
+		stroke-width: 2.2;
+		stroke-linecap: round;
+	}
+	.camp-cerca input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-text);
+		outline: none;
+	}
+	.camp-cerca input::-webkit-search-cancel-button {
+		display: none;
+	}
+	/* La creu sola, del color del text i sense corall, com la dels pop-ups. Per sobre, al darrere
+	   hi surt un quadrat del fons de targeta */
+	.tanca-cerca {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.tanca-cerca:hover {
+		background: var(--fons-sobre);
+	}
+	.camp-cerca .tanca-cerca svg {
+		width: 1.4rem;
+		height: 1.4rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+	}
+	.estat-cerca {
+		margin: 0;
+		padding: 0.6rem 1.1rem 0;
+		font-size: var(--mida-s);
+	}
+	/* Els resultats els crea el script: per això els estils de dins porten :global (els estils
+	   d'Astro només arriben als elements escrits aquí) */
+	.resultats {
+		flex: 1;
+		margin: 0;
+		padding: 0.4rem 0;
+		overflow-y: auto;
+		list-style: none;
+	}
+	.resultats :global(a) {
+		display: grid;
+		gap: 0.15rem;
+		padding: 0.65rem 1.1rem;
+		border-left: 4px solid transparent;
+		color: inherit;
+		text-decoration: none;
+	}
+	/* Per sobre, el fons s'enfosqueix; el resultat triat amb el teclat (on ets), a més, la línia corall */
+	.resultats :global(a:hover),
+	.resultats :global(a[data-actiu]) {
+		background: var(--fons-targeta);
+	}
+	.resultats :global(a[data-actiu]) {
+		border-left-color: var(--corall);
+	}
+	.resultats :global(.on) {
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.resultats :global(strong) {
+		font-family: var(--font-titol);
+	}
+	.resultats :global(.tros) {
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	/* La paraula trobada, invertida dins del text (res de corall translúcid) */
+	.resultats :global(mark) {
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.peu-cerca {
+		margin: 0;
+		padding: 0.55rem 1.1rem;
+		border-top: 1.5px solid var(--vora);
+		font-size: var(--mida-xs);
+	}
+	@media (max-width: 40rem) {
+		.dialeg-cerca {
+			margin-top: 1rem;
+			max-height: calc(100dvh - 2rem);
+		}
+		.peu-cerca {
+			display: none;
+		}
+	}
+</style>

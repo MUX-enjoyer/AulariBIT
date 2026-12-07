@@ -1,0 +1,191 @@
+---
+// Llei d'Amdahl interactiva: tries la fracció paral·lelitzable i el nombre de processadors,
+// i veus el speed-up, l'eficiència i el sostre. La gràfica compara amb el speed-up ideal.
+---
+
+<figure class="interactiu amdahl tallat" data-amdahl>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Llei d'Amdahl</strong>
+	</figcaption>
+	<div class="controls">
+		<label>
+			<span>Fracció paral·lelitzable <var>φ</var> = <output data-sortida="phi">90%</output></span>
+			<input type="range" min="0" max="100" step="1" value="90" data-control="phi" />
+		</label>
+		<label>
+			<span>Processadors <var>p</var> = <output data-sortida="p">8</output></span>
+			<input type="range" min="0" max="8" step="1" value="3" data-control="p" />
+		</label>
+	</div>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="s">4,71</span><span class="nom">speed-up <var>S<sub>p</sub></var></span></div>
+		<div><span class="valor" data-sortida="e">59%</span><span class="nom">eficiència <var>E<sub>p</sub></var></span></div>
+		<div><span class="valor" data-sortida="limit">10</span><span class="nom">sostre amb <var>p</var> → ∞</span></div>
+	</div>
+	<svg class="grafica" viewBox="0 0 320 180" role="img" aria-label="Gràfica del speed-up segons el nombre de processadors">
+		<g class="eixos">
+			<line x1="40" y1="150" x2="310" y2="150"></line>
+			<line x1="40" y1="10" x2="40" y2="150"></line>
+		</g>
+		<g class="marques" data-marques></g>
+		<polyline class="ideal" data-ideal></polyline>
+		<line class="sostre" data-sostre x1="40" x2="310"></line>
+		<polyline class="real" data-real></polyline>
+		<circle class="punt" r="5" data-punt></circle>
+	</svg>
+	<p class="formula">
+		<var>S<sub>p</sub></var> = 1 / ((1 − <var>φ</var>) + <var>φ</var>/<var>p</var>). La part que no es pot paral·lelitzar
+		posa un sostre: encara que tinguis infinits processadors, no passaràs mai de 1/(1 − <var>φ</var>).
+	</p>
+	<p class="llegenda suau"><span class="mostra real"></span> real <span class="mostra ideal"></span> ideal (<var>S<sub>p</sub></var> = <var>p</var>) <span class="mostra sostre"></span> sostre</p>
+</figure>
+
+<script>
+	const PROCS = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+	const num = (x: number, dec = 2) => x.toLocaleString('ca', { maximumFractionDigits: dec });
+
+	document.querySelectorAll<HTMLElement>('[data-amdahl]').forEach((arrel) => {
+		const phiIn = arrel.querySelector<HTMLInputElement>('[data-control=phi]')!;
+		const pIn = arrel.querySelector<HTMLInputElement>('[data-control=p]')!;
+		const sortida = (nom: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${nom}]`)!;
+		const svg = (nom: string) => arrel.querySelector<SVGElement>(`[data-${nom}]`)!;
+
+		// Escales: x logarítmica (1..256 processadors), y lineal fins a 32 (o el que calgui)
+		const x = (p: number) => 40 + (Math.log2(p) / 8) * 270;
+		let ymax = 32;
+		const y = (s: number) => 150 - (Math.min(s, ymax) / ymax) * 140;
+
+		const marques = svg('marques');
+		function pintaEixos() {
+			const passos = ymax <= 16 ? [4, 8, 12, 16] : [8, 16, 24, 32].map((v) => (v * ymax) / 32);
+			marques.innerHTML =
+				PROCS.map((p) => `<text x="${x(p)}" y="166" text-anchor="middle">${p}</text>`).join('') +
+				passos.map((s) => `<text x="34" y="${y(s) + 4}" text-anchor="end">${num(s, 0)}</text><line class="guia" x1="40" x2="310" y1="${y(s)}" y2="${y(s)}"></line>`).join('');
+		}
+
+		function actualitza() {
+			const phi = Number(phiIn.value) / 100;
+			const p = PROCS[Number(pIn.value)];
+			const s = 1 / (1 - phi + phi / p);
+			const limit = phi === 1 ? Infinity : 1 / (1 - phi);
+			sortida('phi').textContent = `${phiIn.value}%`;
+			sortida('p').textContent = String(p);
+			sortida('s').textContent = num(s);
+			sortida('e').textContent = `${num((100 * s) / p, 0)}%`;
+			sortida('limit').textContent = Number.isFinite(limit) ? num(limit, 1) : '∞';
+
+			const nouMax = Number.isFinite(limit) && limit < 14 ? 16 : 32;
+			if (nouMax !== ymax) ((ymax = nouMax), pintaEixos());
+			// La corba s'atura on surt de la gràfica (no s'aplana a dalt, que enganyaria)
+			const corba = (f: (p: number) => number) => {
+				const punts: string[] = [];
+				for (let l = 0; l <= 8.001; l += 0.1) {
+					if (f(2 ** l) > ymax) {
+						// Punt exacte on la corba arriba al límit de dalt (bisecció)
+						let a = l - 0.1;
+						let b = l;
+						for (let k = 0; k < 20; k++) {
+							const m = (a + b) / 2;
+							if (f(2 ** m) > ymax) b = m;
+							else a = m;
+						}
+						punts.push(`${x(2 ** a).toFixed(1)},${y(ymax).toFixed(1)}`);
+						break;
+					}
+					punts.push(`${x(2 ** l).toFixed(1)},${y(f(2 ** l)).toFixed(1)}`);
+				}
+				return punts.join(' ');
+			};
+			svg('ideal').setAttribute('points', corba((q) => q));
+			svg('real').setAttribute('points', corba((q) => 1 / (1 - phi + phi / q)));
+			const sostre = svg('sostre');
+			sostre.setAttribute('y1', String(y(limit)));
+			sostre.setAttribute('y2', String(y(limit)));
+			sostre.style.display = Number.isFinite(limit) && limit <= ymax ? '' : 'none';
+			const punt = svg('punt');
+			punt.setAttribute('cx', String(x(p)));
+			punt.setAttribute('cy', String(y(s)));
+		}
+
+		pintaEixos();
+		phiIn.addEventListener('input', actualitza);
+		pIn.addEventListener('input', actualitza);
+		actualitza();
+	});
+</script>
+
+<style>
+	.amdahl .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 1rem 2rem;
+	}
+	.amdahl label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		font-size: var(--mida-m);
+	}
+	.grafica {
+		width: 100%;
+		max-width: 36rem;
+		height: auto;
+		margin: 0.5rem auto 0;
+		display: block;
+		overflow: visible;
+	}
+	.grafica :global(text) {
+		fill: var(--tinta-suau);
+		font-family: var(--font-codi);
+		font-size: 9px;
+	}
+	.eixos line {
+		stroke: var(--tinta-suau);
+		stroke-width: 1.5;
+	}
+	.grafica :global(.guia) {
+		stroke: var(--vora);
+		stroke-width: 1;
+		stroke-dasharray: 2 3;
+	}
+	.ideal,
+	.real {
+		fill: none;
+		stroke-width: 2.5;
+	}
+	.ideal {
+		stroke: var(--tinta-suau);
+		stroke-dasharray: 5 4;
+	}
+	.real {
+		stroke: var(--corall);
+	}
+	.sostre {
+		stroke: var(--tinta);
+		stroke-width: 1.5;
+		stroke-dasharray: 1 3;
+	}
+	.punt {
+		fill: var(--corall);
+		stroke: var(--fons);
+		stroke-width: 2;
+	}
+	.mostra {
+		display: inline-block;
+		width: 1.25rem;
+		height: 0;
+		margin: 0 0.25rem 0 0.75rem;
+		vertical-align: middle;
+		border-top: 2.5px solid var(--corall);
+	}
+	.mostra.ideal {
+		border-top: 2.5px dashed var(--tinta-suau);
+	}
+	.mostra.sostre {
+		border-top: 2px dotted var(--tinta);
+	}
+	.mostra:first-child {
+		margin-left: 0;
+	}
+</style>

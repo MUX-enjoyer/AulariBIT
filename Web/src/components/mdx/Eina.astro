@@ -1,0 +1,26 @@
+---
+// <Eina nom="amdahl">Què n'has de treure…</Eina>: una eina interactiva dins del text, a l'apartat on toca,
+// seguida de les conclusions que n'has de treure. Si el capítol porta l'eina al camp «interactius»
+// i també la fa servir així, la pàgina ja no la repeteix a dalt.
+import type { NomInteractiu } from '../../lib/interactius';
+import Interactiu from '../interactius/Interactiu.astro';
+import Caixa from './Caixa.astro';
+interface Props {
+	nom: NomInteractiu;
+}
+const { nom } = Astro.props;
+---
+
+<div class="eina">
+	<Interactiu nom={nom} />
+	{Astro.slots.has('default') && <Caixa tipus="conclusio"><slot /></Caixa>}
+</div>
+
+<style>
+	.eina {
+		margin: 2rem 0;
+	}
+	.eina :global(.caixa) {
+		margin-top: 0.75rem;
+	}
+</style>

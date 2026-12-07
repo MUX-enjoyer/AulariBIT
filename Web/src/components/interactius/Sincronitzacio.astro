@@ -1,0 +1,197 @@
+---
+// Test-and-set vs test-and-test-and-set: trànsit al bus mentre uns processadors esperen un lock.
+// Simulació cicle a cicle: tots els processadors volen entrar a la secció crítica una vegada.
+// Amb test-and-set, cada intent és una escriptura (BusRdX) i la línia del lock va saltant de
+// cache en cache. Amb test-and-test-and-set, s'espera llegint la còpia local (sense bus) i
+// només s'intenta l'escriptura quan el lock queda lliure.
+const codi = `// test-and-set
+while (test_and_set(&lock) == 1) ;
+
+// test-and-test-and-set
+do {
+  while (lock == 1) ;            // espera llegint la còpia de la cache
+} while (test_and_set(&lock) == 1);`;
+---
+
+<figure class="interactiu sincro tallat" data-sincro>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Test-and-set vs test-and-test-and-set</strong>
+	</figcaption>
+	<div class="controls">
+		<label><span>Processadors = <output data-sortida="p">4</output></span><input type="range" min="2" max="16" value="4" data-control="p" /></label>
+		<label><span>Cicles dins de la secció crítica = <output data-sortida="k">8</output></span><input type="range" min="1" max="30" value="8" data-control="k" /></label>
+	</div>
+	<div class="comparativa">
+		<div class="fila-sincro">
+			<span class="nom-sincro">test-and-set</span>
+			<div class="barra-sincro"><span data-barra="tas"></span></div>
+			<span class="valor-sincro" data-sortida="tas"></span>
+		</div>
+		<svg class="trafic" data-trafic="tas" preserveAspectRatio="none" role="img" aria-label="Transaccions al bus per cicle amb test-and-set"></svg>
+		<div class="fila-sincro">
+			<span class="nom-sincro">test-and-test-and-set</span>
+			<div class="barra-sincro"><span data-barra="ttas"></span></div>
+			<span class="valor-sincro" data-sortida="ttas"></span>
+		</div>
+		<svg class="trafic" data-trafic="ttas" preserveAspectRatio="none" role="img" aria-label="Transaccions al bus per cicle amb test-and-test-and-set"></svg>
+	</div>
+	<p class="formula" data-explicacio></p>
+	<pre class="codi-sincro" set:text={codi} />
+</figure>
+
+<script>
+	type Estat = 'M' | 'S' | 'I';
+
+	/** Retorna les transaccions al bus de cada cicle fins que tots han passat per la secció crítica. */
+	function simula(p: number, k: number, ttas: boolean): number[] {
+		const cache: Estat[] = Array(p).fill('I');
+		let lock = 0; // 0 lliure, 1 agafat
+		let titular = -1;
+		let restant = 0;
+		const pendents = new Set([...Array(p).keys()]);
+		const perCicle: number[] = [];
+
+		// Llegir: si la línia no és vàlida, BusRd (i qui la tingués en M passa a S)
+		const llegeix = (i: number): number => {
+			if (cache[i] !== 'I') return 0;
+			for (let j = 0; j < p; j++) if (cache[j] === 'M') cache[j] = 'S';
+			cache[i] = 'S';
+			return 1;
+		};
+		// Escriure (o test-and-set): si no es té en M, BusRdX i s'invaliden les altres còpies
+		const escriu = (i: number): number => {
+			if (cache[i] === 'M') return 0;
+			for (let j = 0; j < p; j++) if (j !== i) cache[j] = 'I';
+			cache[i] = 'M';
+			return 1;
+		};
+
+		for (let cicle = 0; cicle < 10000 && (pendents.size > 0 || titular >= 0); cicle++) {
+			let bus = 0;
+			if (titular >= 0) {
+				restant--;
+				if (restant === 0) {
+					bus += escriu(titular); // allibera: lock = 0
+					lock = 0;
+					titular = -1;
+				}
+			}
+			for (const i of [...pendents]) {
+				if (ttas) {
+					bus += llegeix(i);
+					if (lock === 1) continue; // continua esperant amb la còpia local
+				}
+				bus += escriu(i); // test-and-set
+				if (lock === 0) {
+					lock = 1;
+					titular = i;
+					restant = k;
+					pendents.delete(i);
+				}
+			}
+			perCicle.push(bus);
+		}
+		return perCicle;
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-sincro]').forEach((arrel) => {
+		const control = (n: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${n}]`)!;
+		const sortida = (n: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${n}]`)!;
+
+		function pinta() {
+			const p = Number(control('p').value);
+			const k = Number(control('k').value);
+			sortida('p').textContent = String(p);
+			sortida('k').textContent = String(k);
+			const res = { tas: simula(p, k, false), ttas: simula(p, k, true) };
+			const totals = { tas: res.tas.reduce((a, b) => a + b, 0), ttas: res.ttas.reduce((a, b) => a + b, 0) };
+			const max = Math.max(totals.tas, totals.ttas);
+			const maxCicle = Math.max(...res.tas, ...res.ttas, 1);
+			const cicles = Math.max(res.tas.length, res.ttas.length);
+			for (const nom of ['tas', 'ttas'] as const) {
+				arrel.querySelector<HTMLElement>(`[data-barra=${nom}]`)!.style.width = `${(100 * totals[nom]) / max}%`;
+				sortida(nom).textContent = `${totals[nom]} transaccions`;
+				const svg = arrel.querySelector<SVGSVGElement>(`[data-trafic=${nom}]`)!;
+				svg.setAttribute('viewBox', `0 0 ${cicles} ${maxCicle}`);
+				svg.innerHTML = res[nom].map((v, c) => (v ? `<rect x="${c + 0.1}" y="${maxCicle - v}" width="0.8" height="${v}"></rect>` : '')).join('');
+			}
+			arrel.querySelector('[data-explicacio]')!.textContent = `Cada barra petita és un cicle; l'alçada, les transaccions al bus en aquell cicle. Amb test-and-set, mentre algú és a dins, els altres ${p - 1} processadors fan una escriptura cada cicle i la línia salta de cache en cache. Amb test-and-test-and-set només hi ha trànsit quan el lock s'allibera: ${(totals.tas / Math.max(1, totals.ttas)).toLocaleString('ca', { maximumFractionDigits: 1 })} vegades menys transaccions.`;
+		}
+
+		arrel.querySelectorAll('input').forEach((i) => i.addEventListener('input', pinta));
+		pinta();
+	});
+</script>
+
+<style>
+	.sincro .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		gap: 0.75rem 2rem;
+	}
+	.sincro label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.comparativa {
+		margin-top: 1.25rem;
+	}
+	.fila-sincro {
+		display: grid;
+		grid-template-columns: 11rem 1fr auto;
+		gap: 0.75rem;
+		align-items: center;
+		margin-top: 0.75rem;
+	}
+	@media (max-width: 34rem) {
+		.fila-sincro {
+			grid-template-columns: 1fr auto;
+		}
+		.barra-sincro {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+	}
+	.nom-sincro {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		font-weight: 600;
+	}
+	.barra-sincro {
+		height: 0.75rem;
+		background: var(--vora);
+	}
+	.barra-sincro span {
+		display: block;
+		height: 100%;
+		background: var(--corall);
+		transition: width 0.25s;
+	}
+	.valor-sincro {
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		white-space: nowrap;
+	}
+	.trafic {
+		display: block;
+		width: 100%;
+		height: 2.5rem;
+		margin-top: 0.35rem;
+		background: var(--fons);
+		border-bottom: 1.5px solid var(--tinta-suau);
+	}
+	.trafic :global(rect) {
+		fill: var(--tinta-suau);
+	}
+	.codi-sincro {
+		margin: 0.75rem 0 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+</style>

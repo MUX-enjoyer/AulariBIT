@@ -1,0 +1,113 @@
+---
+// Les diferències d'una proposta de canvi, línia a línia (src/lib/editor/diferencies.ts): els trossos
+// que canvien amb unes línies al voltant, i les paraules que canvien marcades dins de cada línia.
+// Surt a /admin i al fil de la proposta al Fòrum.
+import type { LiniaAmbParaules } from '../lib/editor/diferencies';
+
+interface Props {
+	grups: LiniaAmbParaules[][];
+}
+const { grups } = Astro.props;
+const signe = (l: LiniaAmbParaules) => (l.tipus === 'treta' ? '−' : l.tipus === 'posada' ? '+' : ' ');
+---
+
+<div class="diff">
+	{
+		grups.map((grup, i) => (
+			<>
+				{i > 0 && (
+					<p class="salt suau" aria-hidden="true">
+						⋯
+					</p>
+				)}
+				{grup.map((l) => (
+					<div class:list={['linia', l.tipus]}>
+						<span class="num" aria-hidden="true">
+							{l.abans ?? ''}
+						</span>
+						<span class="num" aria-hidden="true">
+							{l.despres ?? ''}
+						</span>
+						<span class="signe">{signe(l)}</span>
+						<code>{l.trossos ? l.trossos.map((t) => (t.canviat ? <mark>{t.text}</mark> : t.text)) : l.text}</code>
+					</div>
+				))}
+			</>
+		))
+	}
+</div>
+
+<style>
+	/* Diferències: corall per al que es treu, indi per al que es posa. El signe («+» i «−») i el
+	   fons també ho diuen, perquè es distingeixi sense mirar el color. En mode fosc l'indi queda
+	   massa fosc sobre la nit: hi fa de marca la tinta suau, que és el mateix indi aclarit. */
+	.diff {
+		margin: 0.5rem 0 1.5rem;
+		padding: 0.4rem 0;
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-family: var(--font-codi);
+		font-size: var(--mida-s);
+		line-height: 1.5;
+	}
+	.linia {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		padding: 0 0.6rem;
+		/* Les línies llargues es parteixen: el canvi pot ser al final */
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.linia code {
+		flex: 1 1 auto;
+		min-width: 0;
+		font-size: inherit;
+	}
+	/* Dins d'una línia, les paraules que canvien: més fosques que la línia */
+	.linia mark {
+		color: inherit;
+		background: color-mix(in srgb, var(--marca) 30%, transparent);
+		box-shadow: 0 1px 0 var(--marca);
+	}
+	.num {
+		flex: none;
+		width: 2.6rem;
+		text-align: right;
+		color: var(--tinta-suau);
+		opacity: 0.8;
+		user-select: none;
+	}
+	.signe {
+		flex: none;
+		width: 1ch;
+		font-weight: 700;
+	}
+	.treta {
+		--marca: var(--corall);
+		background: color-mix(in srgb, var(--corall) 14%, var(--fons));
+		box-shadow: inset 3px 0 0 var(--marca);
+	}
+	.posada {
+		--marca: var(--indi);
+		background: color-mix(in srgb, var(--indi) 12%, var(--fons));
+		box-shadow: inset 3px 0 0 var(--marca);
+	}
+	:global(:root[data-mode='fosc']) .posada {
+		--marca: var(--tinta-suau);
+		background: color-mix(in srgb, var(--tinta-suau) 16%, var(--fons));
+	}
+	.treta .signe,
+	.posada .signe {
+		color: var(--marca);
+	}
+	:global(:root:not([data-mode='fosc'])) .treta .signe {
+		color: var(--accent-text);
+	}
+	.salt {
+		margin: 0.2rem 0;
+		padding: 0 0.6rem;
+		letter-spacing: 0.3em;
+	}
+
+</style>

@@ -1,0 +1,9 @@
+---
+import { getEntry } from 'astro:content';
+import PaginaPersona from '../components/PaginaPersona.astro';
+
+const persona = await getEntry('persones', 'roger-bitlloch');
+if (!persona) throw new Error('Falta src/content/persones/roger-bitlloch.yaml');
+---
+
+<PaginaPersona persona={persona} />

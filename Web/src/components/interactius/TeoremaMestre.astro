@@ -1,0 +1,125 @@
+---
+// Teorema mestre per a recurrències divisores: T(n) = a·T(n/b) + Θ(n^k).
+// Tries a, b i k (o un algorisme conegut) i diu quin cas és i quina és la solució.
+---
+
+<figure class="interactiu mestre tallat" data-mestre>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Teorema mestre</strong>
+	</figcaption>
+	<div class="exemples" role="group" aria-label="Exemples">
+		<button type="button" data-ex="1,2,0">Cerca binària</button>
+		<button type="button" data-ex="2,2,1" aria-pressed="true">Mergesort</button>
+		<button type="button" data-ex="3,2,1">Karatsuba</button>
+		<button type="button" data-ex="7,2,2">Strassen</button>
+		<button type="button" data-ex="1,2,1">Selecció (quickselect, cas mitjà)</button>
+	</div>
+	<p class="recurrencia" data-recurrencia></p>
+	<div class="controls">
+		<label><span><var>a</var> (crides recursives) = <output data-sortida="a">2</output></span><input type="range" min="1" max="16" value="2" data-control="a" /></label>
+		<label><span><var>b</var> (es divideix la mida per) = <output data-sortida="b">2</output></span><input type="range" min="2" max="8" value="2" data-control="b" /></label>
+		<label><span><var>k</var> (cost de dividir i combinar, Θ(n<sup>k</sup>)) = <output data-sortida="k">1</output></span><input type="range" min="0" max="4" step="0.5" value="1" data-control="k" /></label>
+	</div>
+	<div class="resultat-mestre">
+		<span class="suau">α = log<sub><var>b</var></sub> <var>a</var> = <output data-sortida="alfa"></output></span>
+		<span class="solucio" data-solucio></span>
+	</div>
+	<p class="formula" data-cas></p>
+	<p class="llegenda suau">
+		Si <var>k</var> &lt; α: domina la recursió, Θ(n<sup>α</sup>). Si <var>k</var> = α: hi ha un factor log n de més,
+		Θ(n<sup>k</sup> log n). Si <var>k</var> &gt; α: domina el treball de cada crida, Θ(n<sup>k</sup>).
+	</p>
+</figure>
+
+<script>
+	const num = (x: number) => x.toLocaleString('ca', { maximumFractionDigits: 2 });
+	const pot = (e: number) => (e === 0 ? '1' : e === 1 ? 'n' : `n<sup>${num(e)}</sup>`);
+
+	document.querySelectorAll<HTMLElement>('[data-mestre]').forEach((arrel) => {
+		const control = (k: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${k}]`)!;
+		const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+
+		function pinta() {
+			const a = Number(control('a').value);
+			const b = Number(control('b').value);
+			const k = Number(control('k').value);
+			for (const x of ['a', 'b', 'k']) sortida(x).textContent = control(x).value;
+			const alfa = Math.log(a) / Math.log(b);
+			const iguals = Math.abs(alfa - k) < 1e-9;
+			sortida('alfa').textContent = num(alfa);
+			arrel.querySelector('[data-recurrencia]')!.innerHTML =
+				`T(n) = ${a === 1 ? '' : a}T(n/${b}) + Θ(${pot(k)})`;
+			let sol: string;
+			let cas: string;
+			if (iguals) {
+				sol = k === 0 ? 'Θ(log n)' : `Θ(${pot(k)} log n)`;
+				cas = `k = α: cada nivell de l'arbre de recursió costa el mateix, i n'hi ha log n.`;
+			} else if (k < alfa) {
+				sol = `Θ(${pot(alfa)})`;
+				cas = `k < α: les fulles de l'arbre de recursió (n<sup>α</sup> crides) dominen el cost.`;
+			} else {
+				sol = `Θ(${pot(k)})`;
+				cas = `k > α: el treball de la primera crida domina; els nivells de sota costen cada vegada menys.`;
+			}
+			arrel.querySelector('[data-solucio]')!.innerHTML = `T(n) = ${sol}`;
+			arrel.querySelector('[data-cas]')!.innerHTML = cas;
+			arrel.querySelectorAll<HTMLButtonElement>('[data-ex]').forEach((boto) => {
+				boto.setAttribute('aria-pressed', String(boto.dataset.ex === `${a},${b},${k}`));
+			});
+		}
+
+		arrel.querySelectorAll<HTMLButtonElement>('[data-ex]').forEach((boto) =>
+			boto.addEventListener('click', () => {
+				const [a, b, k] = boto.dataset.ex!.split(',');
+				control('a').value = a;
+				control('b').value = b;
+				control('k').value = k;
+				pinta();
+			}),
+		);
+		arrel.querySelectorAll('input').forEach((i) => i.addEventListener('input', pinta));
+		pinta();
+	});
+</script>
+
+<style>
+	.exemples {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.recurrencia {
+		margin: 1rem 0;
+		font-family: var(--font-codi);
+		font-size: var(--mida-h3);
+		text-align: center;
+	}
+	.mestre .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		gap: 0.75rem 2rem;
+	}
+	.mestre label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.resultat-mestre {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+		margin-top: 1.25rem;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border-left: 4px solid var(--corall);
+	}
+	.solucio {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 700;
+	}
+</style>

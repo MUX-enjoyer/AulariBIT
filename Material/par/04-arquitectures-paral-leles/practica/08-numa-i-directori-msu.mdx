@@ -1,0 +1,240 @@
+---
+titol: "NUMA amb directoris: el protocol MSU"
+numero: 8
+resum: "Comprova que saps on és el directori de cada línia, què volen dir els estats M, S i U, què guarden els bits de presència i quin paper té cada node."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="On és el directori?">
+Una NUMA de 4 nodes, N0 a N3.
+La línia X és a la memòria física de N2.
+
+On es guarda l'entrada del directori de X?
+
+<Opcio bona>
+Al directori de N2.
+</Opcio>
+
+<Opcio>
+Al directori de N0, que guarda el de tota la màquina.
+
+<Explicacio>
+Un sol directori per a tothom seria un nou coll d'ampolla, com el bus del snooping.
+Com està repartit el directori?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Al directori del node que fa servir X més sovint.
+
+<Explicacio>
+El directori no es mou segons qui fa servir la línia.
+Hi ha un node que és sempre el mateix per a X: quin?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+A tots els nodes, cadascun amb la seva còpia.
+
+<Explicacio>
+Llavors caldria mantenir coherents les còpies del directori, i tornaríem a tenir el problema del principi.
+Cada línia té un sol responsable: quin?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El directori està **repartit**: cada node guarda l'estat de les línies de **la seva memòria**, aquelles de les quals és el *home node*. X viu a la memòria de N2, i per tant N2 és el seu home node i qui en porta el directori.
+</Justificacio>
+</Tria>
+
+<Tria titol="U no és I">
+L'entrada del directori de la línia X diu **U**.
+Què vol dir?
+
+<Opcio bona>
+Cap cache del sistema té X: el home node la pot servir des de la memòria sense preguntar ningú.
+</Opcio>
+
+<Opcio>
+La còpia de X del home node no és vàlida.
+
+<Explicacio>
+Això sembla la I del MSI, que és un estat d'**una cache**.
+U és un estat del **directori**: parla de tot el sistema. Què diu?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Algun node té X modificada, i la memòria està desactualitzada.
+
+<Explicacio>
+Això és l'estat M del directori.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Diversos nodes tenen còpies netes de X.
+
+<Explicacio>
+Això és l'estat S del directori.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+**U** (*Uncached*) vol dir que **cap cache** té la línia: la memòria és l'única que la té, i està al dia. El home node no ha de demanar res ni invalidar ningú.
+
+No la confonguis amb la **I** del MSI. La I és l'estat de la línia **en una cache** («la meva còpia no serveix»). La U és l'estat **global** que guarda el directori («ningú no en té còpia»).
+</Justificacio>
+</Tria>
+
+<Tria titol="Qui té el valor bo?">
+Al directori del home node N0, la línia X és així:
+
+<DibuixNuma nodes={[{ nom: 'N0', home: true, dir: 'M', pb: [0, 0, 1] }, { nom: 'N1' }, { nom: 'N2', estat: 'M' }]} alt="El directori de N0 diu que X és en M, amb els bits de presència 0, 0, 1. N2 té X en M." />
+
+Qui té el valor bo de X?
+
+<Opcio bona>
+N2, i només N2.
+</Opcio>
+
+<Opcio>
+La memòria de N0, perquè N0 és el home node.
+
+<Explicacio>
+X viu a la memòria de N0, sí. Però l'estat M, què diu de la memòria?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+N2 i la memòria de N0, que tenen el mateix valor.
+
+<Explicacio>
+Si fossin iguals, la línia estaria neta. M vol dir *dirty*: com està la memòria respecte de la còpia de N2?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+L'estat **M** diu que un sol node, l'*owner*, té la línia modificada, i que la memòria està desactualitzada. Els bits de presència [0, 0, 1] diuen qui és: **N2**.
+
+Si algú altre vol X, el home node no la pot servir de la seva memòria: l'ha de demanar a N2. Ho veuràs al capítol següent.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Estat o presència?">
+Cada entrada del directori té els bits d'estat (M, S o U) i els bits de presència.
+Quins responen cada pregunta?
+
+<Grup nom="estat">Bits d'estat (MSU)</Grup>
+<Grup nom="presencia">Bits de presència</Grup>
+
+<Peca va="estat">
+La línia està modificada o neta?
+
+<Explicacio>
+Aquesta pregunta és sobre la **situació** de la línia, no sobre on és.
+</Explicacio>
+</Peca>
+
+<Peca va="estat">
+La memòria està al dia?
+
+<Explicacio>
+Que la memòria estigui al dia depèn de si algú ha modificat la línia. Quins bits ho diuen?
+</Explicacio>
+</Peca>
+
+<Peca va="presencia">
+Quins nodes en tenen còpia?
+
+<Explicacio>
+L'estat diu **com** està la línia, però no **qui** la té.
+</Explicacio>
+</Peca>
+
+<Peca va="presencia">
+A quins nodes cal enviar una invalidació?
+
+<Explicacio>
+Per invalidar, cal saber **on** són les còpies. Quins bits fan de mapa?
+</Explicacio>
+</Peca>
+
+<Peca va="presencia">
+Quina part de l'entrada creix si hi ha més nodes?
+
+<Explicacio>
+L'estat és sempre M, S o U, siguin quants siguin els nodes. Quina part té un bit per node?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Els **bits d'estat** responen «en quina situació és la línia?»: M (modificada, memòria vella), S (còpies netes) o U (ningú la té).
+
+Els **bits de presència** responen «on és?»: un bit per node, que diu quins nodes en tenen còpia. Són els que permeten avisar només qui toca, i per això en calen tants com nodes.
+</Justificacio>
+</Classifica>
+
+<Relaciona titol="Qui és qui?">
+N1 fa un `load` de la línia X i té un miss.
+X viu a la memòria de N0.
+N3 té X modificada.
+
+Relaciona cada rol amb el seu node.
+
+<Grup nom="home">
+Home node
+</Grup>
+
+<Grup nom="local">
+Local node
+</Grup>
+
+<Grup nom="owner">
+Owner
+</Grup>
+
+<Peca va="home">
+N0
+
+<Explicacio si="owner">
+N0 no té X a la cache: només la té a la memòria, i desactualitzada.
+Quin és el paper del node on viu la línia?
+</Explicacio>
+
+<Explicacio>
+N0 no ha fet cap `load`. Què el fa especial per a X?
+</Explicacio>
+</Peca>
+
+<Peca va="local">
+N1
+
+<Explicacio>
+N1 és qui ha fet el `load` i ha tingut el miss. Com es diu el node que inicia la petició?
+</Explicacio>
+</Peca>
+
+<Peca va="owner">
+N3
+
+<Explicacio si="home">
+X no viu a la memòria de N3: viu a la de N0.
+Però N3 té una cosa que no té ningú més. Quina?
+</Explicacio>
+
+<Explicacio>
+N3 té X modificada: és l'únic amb el valor bo. Com es diu aquest paper?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Home node** (N0): on viu la línia, i qui en porta el directori.
+- **Local node** (N1): qui fa l'accés i té el miss.
+- **Owner** (N3): el node remot que té la línia modificada, i que haurà de donar les dades.
+
+Si hi hagués nodes amb còpies netes que calgués invalidar, serien els *sharers*.
+</Justificacio>
+</Relaciona>

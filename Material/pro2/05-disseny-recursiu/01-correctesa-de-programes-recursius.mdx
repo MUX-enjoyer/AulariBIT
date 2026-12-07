@@ -1,0 +1,278 @@
+---
+titol: "Correctesa de programes recursius"
+numero: 1
+resum: "Una funció recursiva és correcta si els casos directes compleixen la postcondició i les crides recursives compleixen la precondició. Suposant que aquestes crides retornen el que toca (hipòtesi d'inducció), el resultat ha de ser bo. Una fita que decreix a cada crida garanteix que acaba."
+estat: esborrany
+interactius:
+  - crides
+autors:
+  - roger-bitlloch
+---
+
+## Per què?
+
+Ja has escrit moltes funcions recursives: totes les d'[arbres](/pro2/arbres/arbres-binaris) ho són. I segurament has notat una cosa estranya: per escriure `mida(a)`, has fet servir `mida(a.left())` **sense saber encara si `mida` funciona**. Com pot ser que això sigui correcte?
+
+La resposta és la mateixa **inducció** que justifica els [bucles](/pro2/disseny-iteratiu/correctesa-de-programes-iteratius). En aquest capítol veuràs com s'aplica a la recursió, i tindràs una manera sistemàtica de dissenyar funcions recursives i de convèncer-te (i convèncer qui corregeix l'examen) que són correctes.
+
+## La idea: confia en la crida recursiva
+
+Una funció recursiva té, sempre:
+
+- **Casos directes** (o casos base): entrades prou petites per resoldre-les sense cridar-se a ella mateixa.
+- **Casos recursius**: entrades on la funció es crida amb una entrada **més petita** i, a partir del resultat, construeix el seu.
+
+El truc per dissenyar-les: quan escrius un cas recursiu, **suposa que la crida recursiva ja funciona** i retorna exactament el que diu l'especificació. Aquesta suposició és la **hipòtesi d'inducció** (HI). No és trampa: com que la crida és amb una entrada més petita, i les més petites de totes (els casos directes) són correctes, la correcció «puja» d'entrada en entrada com les fitxes del dòmino.
+
+Un exemple. Vols escriure un natural en binari: el 6 és `110`. Observes que les xifres binàries de $n$ són les de $n / 2$ seguides de $n \bmod 2$ (el 6 és el 3, `11`, seguit d'un 0).
+
+```cpp
+// Pre: n >= 0. Post: ha escrit n en binari (sense zeros a l'esquerra; 0 s'escriu "0").
+void binari(int n) {
+    if (n < 2) cout << n;
+    else {
+        binari(n / 2);  // HI: ha escrit n/2 en binari
+        cout << n % 2;
+    }
+}
+```
+
+Quan escrius `binari(n / 2)` no penses «i ara la crida farà això i allò…». Penses: «per HI, això escriu $n/2$ en binari. Només em falta escriure l'última xifra.»
+
+## Els tres passos de la justificació
+
+Per a una funció amb Pre $Q$ i Post $R$:
+
+1. **Casos directes.** Per a cada cas directe: si es compleix la Pre i la condició del cas, el que fa la funció compleix la Post.
+2. **Casos recursius.** Per a cada cas recursiu:
+   - els paràmetres de cada crida recursiva es poden calcular sense error i **compleixen la Pre**;
+   - suposant (HI) que cada crida retorna el que diu la Post, el que fa la funció després compleix la Post.
+3. **Acabament.** Hi ha una **funció de fita** $t$ dels paràmetres que és un natural quan es compleix la Pre, i que és **més petita a cada crida recursiva** que a la crida original.
+
+Els passos 1 i 2 són la base i el pas d'inducció; el 3 garanteix que les crides no són infinites (i per tant que la inducció «arriba» a tots els casos).
+
+### Justifiquem `binari`
+
+1. **Cas directe.** Si $n < 2$, és a dir, $n = 0$ o $n = 1$, el número en binari és ell mateix. ✓
+2. **Cas recursiu.** Si $n \ge 2$: $n / 2 \ge 1 \ge 0$, compleix la Pre. Per HI, `binari(n / 2)` escriu $\lfloor n/2 \rfloor$ en binari. Com que $n = 2 \lfloor n/2 \rfloor + (n \bmod 2)$, el binari de $n$ és el de $\lfloor n/2 \rfloor$ seguit de la xifra $n \bmod 2$, que és el que s'escriu. ✓
+3. **Acabament.** $t = n$. Amb $n \ge 2$, $n / 2 < n$, i $n \ge 0$ per la Pre. ✓
+
+### Justifiquem `mida`
+
+```cpp
+// Pre: cert. Post: retorna el nombre de nodes de a.
+int mida(const BinTree<int>& a) {
+    if (a.empty()) return 0;
+    return 1 + mida(a.left()) + mida(a.right());
+}
+```
+
+1. **Cas directe.** Un arbre buit té 0 nodes. ✓
+2. **Cas recursiu.** `a` no és buit, i per això `a.left()` i `a.right()` es poden calcular. Les dues crides compleixen la Pre (cert). Per HI retornen la mida de cada fill. Els nodes de `a` són l'arrel més els dels dos fills. ✓
+3. **Acabament.** $t = $ mida de `a`. Cada fill té, com a mínim, un node menys que `a` (l'arrel). ✓
+
+## La pila de crides
+
+Què passa de debò quan s'executa `binari(6)`? Cada crida té les seves pròpies variables i ha de recordar per on anava quan la crida de dins acabi. L'ordinador ho guarda a la **pila de crides**: cada crida que comença hi posa un marc, i quan acaba, el treu.
+
+<PasAPas
+	titol="La pila de crides de binari(6)"
+	codi={`void binari(int n) {
+    if (n < 2) cout << n;
+    else {
+        binari(n / 2);
+        cout << n % 2;
+    }
+}`}
+>
+	<Pas linia="1" text="Comença `binari(6)`: un marc nou a la pila, amb la seva pròpia `n`.">
+		<DibuixPila elements={['binari(6)']} ressalta={[0]} nom="escrit: (res)" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="6 no és < 2: crida `binari(3)`. La crida de fora **s'atura** a la línia 4 i espera.">
+		<DibuixPila elements={['binari(6)', 'binari(3)']} ressalta={[1]} nom="escrit: (res)" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="3 tampoc: crida `binari(1)`. Ara hi ha tres marcs, cadascun amb la seva `n`.">
+		<DibuixPila miniatura elements={['binari(6)', 'binari(3)', 'binari(1)']} ressalta={[2]} nom="escrit: (res)" capacitat={3} />
+	</Pas>
+	<Pas linia="2" text="1 < 2: cas directe. Escriu 1 i la crida acaba: el seu marc surt de la pila.">
+		<DibuixPila elements={['binari(6)', 'binari(3)']} nom="escrit: 1" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="Torna a `binari(3)`, que continua on s'havia quedat: escriu 3 % 2 = 1.">
+		<DibuixPila elements={['binari(6)', 'binari(3)']} ressalta={[1]} nom="escrit: 11" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="`binari(3)` acaba. Torna a `binari(6)`, que escriu 6 % 2 = 0.">
+		<DibuixPila elements={['binari(6)']} ressalta={[0]} nom="escrit: 110" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="Pila buida: s'ha escrit 110, el 6 en binari. Les xifres surten en l'ordre bo perquè cada crida escriu **en tornar**.">
+		<DibuixPila elements={[]} nom="escrit: 110" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+La crida que acaba primer és l'última que ha començat: per això és una [pila](/pro2/estructures-de-dades-lineals/piles). I per això les xifres surten en l'ordre bo, encara que la funció «calcula» primer l'última: l'escriptura es fa **en tornar** de la crida recursiva.
+
+Prova-ho a l'eina «La pila de crides» de dalt de tot, amb el factorial, la potència i Fibonacci.
+
+<Nota titol="Raonar amb la HI, no amb la pila">
+La pila de crides explica **com** s'executa, i és útil per entendre un error. Però per **dissenyar** i **justificar** una funció recursiva, no la segueixis: és llarga i fàcil de perdre's. Fes servir la hipòtesi d'inducció.
+</Nota>
+
+## Més d'un cas recursiu: la potència
+
+Per calcular $x^n$, si coneixes $p = x^{\lfloor n/2 \rfloor}$:
+
+- si $n$ és parell, $x^n = p \cdot p$;
+- si $n$ és senar, $x^n = p \cdot p \cdot x$.
+
+```cpp
+// Pre: n >= 0. Post: retorna x elevat a n.
+long long potencia(long long x, int n) {
+    if (n == 0) return 1;
+    long long p = potencia(x, n / 2);
+    // HI: p = x^(n/2)
+    if (n % 2 == 0) return p * p;
+    return p * p * x;
+}
+```
+
+1. **Cas directe.** $x^0 = 1$. ✓
+2. **Cas recursiu.** Amb $n > 0$, $n/2 \ge 0$ compleix la Pre. Per HI, $p = x^{\lfloor n/2 \rfloor}$. Si $n = 2k$, $p \cdot p = x^{2k}$; si $n = 2k + 1$, $p \cdot p \cdot x = x^{2k+1}$. ✓
+3. **Acabament.** $t = n$; amb $n > 0$, $n / 2 < n$. ✓
+
+Fixa't que la crida es fa **una sola vegada** i el resultat es guarda a `p`. Si escrivissis `return potencia(x, n/2) * potencia(x, n/2);`, seria igual de correcte, però faria dues crides a cada nivell i el cost passaria de $\Theta(\log n)$ a $\Theta(n)$. Ho veuràs al [tema d'eficiència](/pro2/eficiencia/cost-de-programes-recursius).
+
+## Recursió sobre un tros de vector
+
+Una cerca dicotòmica també es pot escriure recursivament. La funció necessita saber **quin tros** del vector ha de mirar, i per això té dos paràmetres més, `esq` i `dre`:
+
+```cpp
+// Pre: v està ordenat, 0 <= esq <= dre + 1 <= v.size().
+// Post: retorna si x és a v[esq..dre].
+bool dicotomica(const vector<int>& v, int x, int esq, int dre) {
+    if (esq > dre) return false;
+    int mig = (esq + dre) / 2;
+    if (v[mig] == x) return true;
+    if (v[mig] < x) return dicotomica(v, x, mig + 1, dre);
+    return dicotomica(v, x, esq, mig - 1);
+}
+```
+
+1. **Casos directes.** Si `esq > dre`, el tros és buit i $x$ no hi és. Si no és buit, $esq \le mig \le dre < n$ (per la Pre, $dre + 1 \le n$): `v[mig]` és vàlid i és dins del tros. Si $v[mig] = x$, hi és. ✓
+2. **Casos recursius.** Si $v[mig] < x$: com que $v$ està ordenat, $x$ no pot ser a $v[esq..mig]$, així que és a $v[esq..dre]$ si i només si és a $v[mig+1..dre]$. La crida compleix la Pre ($mig + 1 \le dre + 1$) i, per HI, ho respon. Simètric si $v[mig] > x$. ✓
+3. **Acabament.** $t = dre - esq + 1$, la mida del tros, que és $\ge 0$ per la Pre i es redueix a cada crida. ✓
+
+La crida inicial és `dicotomica(v, x, 0, v.size() - 1)`. Afegir paràmetres a una funció per poder-la fer recursiva és una **immersió**, i és el tema del [capítol següent](/pro2/disseny-recursiu/immersio-i-generalitzacio).
+
+## Errors habituals
+
+<Compte titol="Sense cas directe, o un que no s'arriba mai">
+Si cap entrada no arriba a un cas directe, la recursió no acaba (i el programa peta quan s'omple la pila de crides, amb un *stack overflow* o una *violació de segment*). Comprova amb la fita que **tota** crida s'acosta a un cas directe.
+</Compte>
+
+<Compte titol="Un cas directe que no cobreix l'entrada més petita">
+Si `potencia` tingués com a cas directe només `n == 1`, `potencia(x, 0)` (que la Pre permet) no l'atraparia: cridaria `potencia(x, 0 / 2)`, és a dir, `potencia(x, 0)` un altre cop, per sempre. La crida compleix la Pre, però falla l'acabament: amb $n = 0$, el nou valor $n / 2$ no és més petit que $n$. Comprova que els casos directes cobreixen els valors més petits que permet la Pre.
+</Compte>
+
+<Compte titol="Una crida que no compleix la Pre">
+Abans de cada crida recursiva, comprova que els paràmetres nous compleixen la Pre. A l'exercici «Troba l'error» en veuràs un exemple.
+</Compte>
+
+<Compte titol="Fer feina de més amb la HI">
+Si per HI la crida ja retorna el resultat per a l'entrada petita, no cal tornar a calcular res d'aquella part. Si et trobes recorrent un vector sencer dins d'un cas recursiu, segurament no estàs aprofitant la HI.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Quantes xifres?">
+Dissenya i justifica una funció recursiva que retorni el nombre de xifres en base 10 d'un natural (el 0 en té una).
+
+<Solucio>
+Les xifres de $n$ són les de $n / 10$ més una (l'última). Quan $n$ ja és d'una sola xifra, s'ha acabat.
+
+```cpp
+// Pre: n >= 0. Post: retorna quantes xifres té n en base 10 (0 en té una).
+int xifres(int n) {
+    if (n < 10) return 1;
+    return 1 + xifres(n / 10);
+}
+```
+
+1. **Cas directe.** $0 \le n < 10$: té una xifra. ✓
+2. **Cas recursiu.** $n \ge 10$: $n/10 \ge 1$ compleix la Pre; per HI, `xifres(n / 10)` dona les xifres de $\lfloor n/10 \rfloor$, que són les de $n$ menys l'última. Sumant-hi 1, les de $n$. ✓
+3. **Acabament.** $t = n$; amb $n \ge 10$, $n / 10 < n$. ✓
+
+Fixa't que el cas directe és $n < 10$ i no $n = 0$. Si fos `if (n == 0) return 0;`, el 7 sortiria bé ($1 + \text{xifres}(0) = 1$), però el 0 tindria zero xifres, i n'ha de tenir una.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Capicua, recursivament">
+Dissenya i justifica una funció recursiva que digui si el tros `s[i..j]` d'un `string` és capicua. Com la crides per saber si tot el `string` ho és?
+
+<Solucio>
+Un tros és capicua si els dos extrems són iguals i el que queda entre ells també és capicua. Un tros de 0 o 1 caràcters sempre ho és.
+
+```cpp
+// Pre: 0 <= i <= j < s.size(), o bé i > j.
+// Post: retorna si s[i..j] és capicua.
+bool capicua(const string& s, int i, int j) {
+    if (i >= j) return true;
+    return s[i] == s[j] and capicua(s, i + 1, j - 1);
+}
+```
+
+1. **Cas directe.** $i \ge j$: el tros té 0 o 1 caràcters. ✓
+2. **Cas recursiu.** $i < j$: tots dos índexs són vàlids. La crida amb $i + 1$ i $j - 1$ compleix la Pre (o bé són vàlids, o bé $i + 1 > j - 1$). Per HI, retorna si $s[i+1..j-1]$ és capicua; el tros sencer ho és si i només si, a més, $s[i] = s[j]$. ✓
+3. **Acabament.** $t = \max(0, j - i + 1)$, la mida del tros, que es redueix en 2. ✓
+
+Per a tot el `string`: `capicua(s, 0, s.size() - 1)`. Amb un `string` buit queda `capicua(s, 0, -1)`, que retorna cert.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba l'error">
+Aquesta funció hauria de calcular el producte $a \cdot b$ de dos naturals fent només sumes. Té un error. Fes la justificació i troba a quin pas falla.
+
+```cpp
+// Pre: a >= 0, b >= 0. Post: retorna a * b.
+int producte(int a, int b) {
+    if (b == 1) return a;
+    return a + producte(a, b - 1);
+}
+```
+
+<Solucio>
+- **Cas directe**: si $b = 1$, $a \cdot 1 = a$. ✓
+- **Cas recursiu**: si $b \ne 1$… la crida és amb $b - 1$, que ha de complir la Pre ($b - 1 \ge 0$). Però si $b = 0$, que és $\ne 1$ i la Pre permet, la crida és amb $b - 1 = -1$. **Falla aquí**: la crida no compleix la Pre.
+- I la fita: amb $b = 0$, les crides són amb $-1, -2, \dots$, i la fita $t = b$ deixa de ser un natural. No acaba mai.
+
+Arreglat, amb el cas directe que correspon al «més petit» que permet la Pre:
+
+```cpp
+int producte(int a, int b) {
+    if (b == 0) return 0;
+    return a + producte(a, b - 1);
+}
+```
+</Solucio>
+</Exercici>
+
+<Exercici titol="Pujar escales">
+Pots pujar una escala fent passes d'**un** o de **dos** graons. De quantes maneres pots pujar una escala de $n$ graons? (Amb 3 graons hi ha 3 maneres: 1+1+1, 1+2 i 2+1.) Dissenya una funció recursiva i justifica-la. Per què és lenta amb $n = 50$?
+
+<Solucio>
+La **primera passa** és d'un graó o de dos. Si és d'un, queden $n - 1$ graons; si és de dos, $n - 2$. Les maneres totals són la suma de les dues possibilitats.
+
+```cpp
+// Pre: n >= 1. Post: retorna de quantes maneres es pot pujar una escala de n graons
+//      fent passes d'1 o de 2 graons.
+long long escala(int n) {
+    if (n <= 2) return n;
+    return escala(n - 1) + escala(n - 2);
+}
+```
+
+1. **Casos directes.** $n = 1$: una manera. $n = 2$: dues (1+1 i 2). ✓
+2. **Cas recursiu.** $n \ge 3$: $n - 1 \ge 2$ i $n - 2 \ge 1$ compleixen la Pre. Per HI, les crides compten les maneres de pujar $n - 1$ i $n - 2$ graons. Cada manera de pujar $n$ graons comença amb una passa d'1 (i continua com una de les de $n - 1$) o amb una de 2 (i continua com una de les de $n - 2$), i no hi ha cap manera repetida. ✓
+3. **Acabament.** $t = n$, que decreix a les dues crides. ✓
+
+És **correcta però lentíssima**: `escala(50)` crida `escala(49)` i `escala(48)`; `escala(49)` torna a cridar `escala(48)`… El mateix valor es calcula una vegada i una altra, i el nombre de crides creix com els mateixos resultats (són els nombres de Fibonacci), exponencialment. Amb l'eina «La pila de crides» (Fibonacci) ho veuràs. Al [tema d'eficiència](/pro2/eficiencia/millores-d-eficiencia) en faràs una versió que costa $\Theta(n)$.
+</Solucio>
+</Exercici>

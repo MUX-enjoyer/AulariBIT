@@ -1,0 +1,470 @@
+---
+titol: "Llistes i iteradors"
+numero: 4
+resum: "Una llista et deixa inserir i esborrar en qualsevol punt, en temps constant. Per moure-t'hi fas servir iteradors: marcadors que apunten a un element i que pots avançar i retrocedir."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què una llista?
+
+Fas un editor de text que guarda les línies del document. L'usuari escriu una línia nova **al mig** del document. Amb un `vector`, totes les línies de després s'han de desplaçar una posició: si el document té 100.000 línies, són 100.000 còpies per cada tecla de retorn. I esborrar una línia del mig, igual.
+
+Una **llista** resol això: pots inserir i esborrar a qualsevol punt en temps constant, sense moure res. A canvi, perds una cosa: **no pots anar directament a la posició $i$** com amb `v[i]`. Has d'arribar-hi pas a pas, des d'un extrem.
+
+Per «estar» en un punt de la llista i moure-t'hi, fas servir un **iterador**.
+
+## La idea: un dit sobre la llista
+
+Imagina que la llista és una fila de caixes i l'iterador és el teu dit, que apunta a una de les caixes. Pots:
+
+- **mirar** què hi ha a la caixa que assenyales (`*it`);
+- **moure el dit** a la caixa següent (`++it`) o a l'anterior (`--it`);
+- **inserir** una caixa nova just davant del dit (`l.insert(it, x)`);
+- **treure** la caixa que assenyales (`l.erase(it)`).
+
+Hi ha dues posicions especials:
+
+- **`l.begin()`**: un iterador al primer element.
+- **`l.end()`**: un iterador a una posició **fictícia**, just després de l'últim element. No hi ha cap element: és la marca de «ja t'has passat».
+
+<DibuixLlista miniatura elements={[5, 8, 2]} iteradors={{ 'begin()': 0, it: 1, 'end()': 3 }} peu="Una llista de tres elements. `end()` no és l'últim element: és la posició de després, on no hi ha res." />
+
+Si la llista és buida, `l.begin() == l.end()`.
+
+Al chuletari, l'iterador es descriu com un «punter per recórrer qualsevol format de dades». És una bona imatge: s'assembla molt a un punter, com veuràs al [tema 7](/pro2/implementacio-d-estructures-amb-punters/llistes-doblement-enllacades).
+
+## Com és per dins: les fletxes
+
+Cada element de la llista va en un **node**, i cada node té **dues** fletxes:
+
+- **següent**: el node de després;
+- **anterior**: el node d'abans.
+
+<DibuixEnllac elements={[5, 8, 2, null]} doble peu="La llista [5, 8, 2] per dins. Les fletxes de dalt van al següent i les de baix, a l'anterior. El node ratllat és end(): no té dada, però existeix a la memòria i té fletxa cap a l'últim." />
+
+Les operacions de l'iterador són seguir aquestes fletxes:
+
+- **`++it`** segueix la fletxa «següent».
+- **`--it`** segueix la fletxa «anterior».
+- Com que `end()` és un node de debò, des d'`end()` també pots fer `--it` i arribes a l'últim.
+
+Inserir i esborrar és canviar fletxes, sense moure cap element:
+
+- **`l.insert(it, x)`**: es crea un node nou i s'enganxa entre l'anterior de `it` i `it`.
+
+<DibuixEnllac elements={[5, 6, 8, 2, null]} doble ressalta={[1]} peu="insert(it, 6) amb it al 8: el següent del 5 passa a ser el 6, l'anterior del 8 també, i el 6 apunta a tots dos. Només canvien quatre fletxes." />
+
+- **`l.erase(it)`**: l'anterior i el següent del node de `it` passen a apuntar-se l'un a l'altre, i el node desapareix.
+
+<DibuixEnllac elements={[5, 6, 2, null]} doble peu="erase(it) amb it al 8: el 6 i el 2 ara s'apunten l'un a l'altre. El 8 ja no és a la llista." />
+
+Per això totes dues costen $\Theta(1)$, sigui on sigui l'iterador.
+
+## Iteradors a C++
+
+Cada contenidor té el seu tipus d'iterador:
+
+```cpp
+list<int> l = {5, 8, 2};
+list<int>::iterator it = l.begin();   // apunta al 5
+cout << *it;                          // escriu 5
+++it;                                 // apunta al 8
+*it = 80;                             // la llista és [5, 80, 2]
+--it;                                 // torna al 5
+```
+
+- **`*it`** és l'element on apunta. Es pot llegir i, si l'iterador no és constant, modificar.
+- **`it->metode()`** és el mateix que `(*it).metode()`: per cridar mètodes dels elements (per exemple, en una `list<Fraccio>`, `it->numerador()`).
+- **`++it`** i **`--it`** el mouen una posició.
+- Dos iteradors es comparen amb `==` i `!=`: són iguals si apunten al mateix lloc.
+
+Escriure `list<int>::iterator` és llarg. C++ et deixa fer servir **`auto`**, que dedueix el tipus sol: `auto it = l.begin();`. És còmode, però al principi va bé escriure el tipus sencer per saber què tens a les mans.
+
+<Compte titol="Una llista no té l[i] ni it + 3">
+Una llista no té accés per posició: `l[2]` no compila. Tampoc no pots fer `it + 3` o `it - it2`: els iteradors de llista només avancen i retrocedeixen d'un en un. Si necessites anar a la posició $k$, fas $k$ vegades `++it` (o `advance(it, k)`, que fa el mateix). Costa $\Theta(k)$.
+</Compte>
+
+## Les operacions de la llista
+
+### Pels extrems
+
+Com una pila i una cua alhora:
+
+```cpp
+l.push_front(x);   l.push_back(x);    // afegeix al principi / al final
+l.pop_front();     l.pop_back();      // treu el primer / l'últim
+l.front();         l.back();          // consulta el primer / l'últim
+l.empty();         l.size();
+```
+
+### Amb iteradors
+
+Aquí és on la llista guanya:
+
+- **`l.insert(it, x)`** insereix `x` **davant** de l'element on apunta `it`. L'iterador `it` **continua apuntant al mateix element** (que ara té un element nou davant). Si `it == l.end()`, `x` va al final.
+- **`it = l.erase(it)`** esborra l'element on apunta `it` i **retorna un iterador al següent**. L'iterador vell queda **invàlid**: l'element ja no existeix.
+
+Les dues operacions costen $\Theta(1)$, sigui on sigui l'iterador.
+
+Seguim un exemple pas a pas. Fixa't sobretot en **on queda l'iterador** després de cada operació. Pots provar-ne d'altres a l'eina «Llista amb iterador» de dalt de tot.
+
+<PasAPas
+	titol="insert i erase amb un iterador"
+	codi={`list<int> l = {5, 8, 2};
+list<int>::iterator it = l.begin();
+++it;
+l.insert(it, 6);
+it = l.erase(it);
+++it;
+l.insert(it, 9);
+--it;`}
+>
+	<Pas linia="1" text="Una llista de tres elements. Després de l'últim hi ha `end()`, una posició fictícia.">
+		<DibuixLlista elements={[5, 8, 2]} iteradors={{  }} capacitat={4} />
+	</Pas>
+	<Pas linia="2" text="`l.begin()` és un iterador al primer element, el 5.">
+		<DibuixLlista elements={[5, 8, 2]} iteradors={{ it: 0 }} capacitat={4} />
+	</Pas>
+	<Pas linia="3" text="`++it` avança una posició: ara `it` apunta al 8.">
+		<DibuixLlista elements={[5, 8, 2]} iteradors={{ it: 1 }} capacitat={4} />
+	</Pas>
+	<Pas linia="4" text="`insert(it, 6)` posa el 6 **davant** de l'element on apunta `it`. I `it` no es mou: continua al 8.">
+		<DibuixLlista elements={[5, 6, 8, 2]} iteradors={{ it: 2 }} ressalta={[1]} capacitat={4} />
+	</Pas>
+	<Pas linia="5" text="`erase(it)` treu el 8. L'iterador vell ja no val res, però `erase` **en retorna un de nou**, al següent: el 2.">
+		<DibuixLlista elements={[5, 6, 2]} iteradors={{ it: 2 }} capacitat={4} />
+	</Pas>
+	<Pas linia="6" text="`++it` des de l'últim element porta a `end()`. Aquí no hi ha cap element: `*it` seria un error.">
+		<DibuixLlista elements={[5, 6, 2]} iteradors={{ it: 3 }} capacitat={4} />
+	</Pas>
+	<Pas linia="7" text="Inserir a `end()` és inserir **al final**: el 9 va darrere del 2. `it` continua a `end()`.">
+		<DibuixLlista elements={[5, 6, 2, 9]} iteradors={{ it: 4 }} ressalta={[3]} capacitat={4} />
+	</Pas>
+	<Pas linia="8" text="`--it` des d'`end()` va a l'últim element, el 9.">
+		<DibuixLlista elements={[5, 6, 2, 9]} iteradors={{ it: 3 }} capacitat={4} />
+	</Pas>
+</PasAPas>
+
+## Instruccions bàsiques
+
+| Instrucció | Què fa | Cost |
+|---|---|---|
+| `l.begin()` | Retorna un iterador al primer element. | $\Theta(1)$ |
+| `l.end()` | Retorna un iterador al final: la posició de després de l'últim. | $\Theta(1)$ |
+| `*it` | L'element on apunta `it`. <br />**Pre:** `it` no és `end()`. | $\Theta(1)$ |
+| `++it` | Avança `it` al següent. <br />**Pre:** `it` no és `end()`. | $\Theta(1)$ |
+| `--it` | Retrocedeix `it` a l'anterior. <br />**Pre:** `it` no és `begin()`. | $\Theta(1)$ |
+| `l.insert(it, x)` | Insereix `x` just davant de `it`. `it` no es mou. | $\Theta(1)$ |
+| `it = l.erase(it)` | Esborra l'element de `it` i deixa `it` al següent. <br />**Pre:** `it` no és `end()`. | $\Theta(1)$ |
+| `l.push_back(x)` <br />`l.push_front(x)` | Afegeix `x` al final / al principi. | $\Theta(1)$ |
+| `l.front()` <br />`l.back()` | Retorna el primer / l'últim. <br />**Pre:** la llista no és buida. | $\Theta(1)$ |
+| `l.empty()` <br />`l.size()` | Retorna si és buida / quants elements té. | $\Theta(1)$ |
+
+### Com es recorre
+
+Del principi al final: comences a `begin()` i avances amb `++it` fins que arribes a `end()`.
+
+```cpp
+for (list<int>::iterator it = l.begin(); it != l.end(); ++it) {
+    cout << *it << ' ';
+}
+```
+
+Del final al principi: comences a `end()` i, **abans** de mirar cada element, retrocedeixes.
+
+```cpp
+list<int>::iterator it = l.end();
+while (it != l.begin()) {
+    --it;
+    cout << *it << ' ';
+}
+```
+
+- *Al primer, mai no es fa `*it` amb `it` a `end()`. Al segon, mai no es fa `--it` des de `begin()`.*
+
+Prova totes les instruccions a l'interactiu: cada una que facis queda marcada.
+Fixa't en les fletxes: `++it` segueix la de dalt, `--it` la de baix.
+
+<ProvaEstructura tipus="llista" />
+
+## L'especificació
+
+Escrivim la llista com $[a_1, \dots, a_n]$ i diem que un iterador «apunta a $a_i$» o «és `end()`».
+
+```cpp
+template <class T> class list {
+public:
+    class iterator;        // tipus dels iteradors
+    class const_iterator;  // iteradors que no deixen modificar els elements
+
+    // Pre: cert. Post: una llista buida.
+    list();
+
+    // Pre: la llista és [a1, ..., an] i it apunta a ai o és end() (i = n + 1).
+    // Post: la llista és [a1, ..., a(i-1), x, ai, ..., an]; it continua apuntant a ai.
+    void insert(iterator it, const T& x);
+
+    // Pre: la llista és [a1, ..., an] i it apunta a ai (no és end()).
+    // Post: la llista és [a1, ..., a(i-1), a(i+1), ..., an]; retorna un iterador
+    //       a a(i+1), o end() si i = n.
+    iterator erase(iterator it);
+
+    // Pre: cert. Post: un iterador al primer element (end() si és buida).
+    iterator begin();
+    // Pre: cert. Post: un iterador a la posició de després de l'últim element.
+    iterator end();
+
+    // ... push_front, push_back, pop_front, pop_back, front, back, empty, size, clear
+};
+```
+
+<Nota titol="insert també retorna un iterador">
+A la STL, `l.insert(it, x)` també retorna un iterador a l'element que acaba d'entrar. Si l'ignores, `it` continua on era, i és el que farem servir gairebé sempre. Però compte: `it = l.insert(it, x);` mou `it` a l'element nou, que queda **davant** del que tenies.
+</Nota>
+
+La Pre d'`erase` és important: **no es pot esborrar `end()`**, perquè no hi ha cap element.
+
+## Iteradors constants
+
+Si una funció rep una llista per referència constant, no pot modificar-ne els elements, i un `iterator` normal li permetria fer `*it = …`. Per això no compila: has de fer servir un **`const_iterator`**, que deixa llegir però no escriure.
+
+```cpp
+// Pre: cert. Post: escriu els elements de l separats per espais.
+void escriu(const list<int>& l) {
+    for (list<int>::const_iterator it = l.begin(); it != l.end(); ++it) {
+        cout << *it << ' ';
+    }
+    cout << endl;
+}
+```
+
+Amb `const_iterator`, `*it = 0;` dona error de compilació. Si fas servir `auto it = l.begin();` amb una llista constant, C++ ja et dona un `const_iterator`.
+
+Per a un recorregut complet sense modificar res, també pots fer servir el `for` de rang, com amb els vectors:
+
+```cpp
+for (int x : l) cout << x << ' ';
+```
+
+## Un recorregut que esborra
+
+Vols esborrar d'una llista tots els nombres parells. La clau és com avança l'iterador: si esborres, l'`erase` ja et deixa al següent; si no, avances tu.
+
+```cpp
+// Pre: cert. Post: s'han esborrat de l tots els elements parells.
+void esborra_parells(list<int>& l) {
+    list<int>::iterator it = l.begin();
+    while (it != l.end()) {
+        if (*it % 2 == 0) it = l.erase(it);  // erase ja ens deixa al següent
+        else ++it;
+    }
+}
+```
+
+<PasAPas
+	titol="esborra_parells amb [4, 7, 2, 2, 9]"
+	codi={`list<int>::iterator it = l.begin();
+while (it != l.end()) {
+    if (*it % 2 == 0) it = l.erase(it);
+    else ++it;
+}`}
+>
+	<Pas linia="1" text="`it` comença al primer element.">
+		<DibuixLlista elements={[4, 7, 2, 2, 9]} iteradors={{ it: 0 }} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`*it` és 4, parell.">
+		<DibuixLlista elements={[4, 7, 2, 2, 9]} iteradors={{ it: 0 }} ressalta={[0]} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`erase` el treu i ens deixa **al següent**. No cal fer `++it`: si el féssim, ens saltaríem un element.">
+		<DibuixLlista elements={[7, 2, 2, 9]} iteradors={{ it: 0 }} capacitat={5} />
+	</Pas>
+	<Pas linia="4" text="`*it` és 7, senar: no l'esborrem i avancem amb `++it`.">
+		<DibuixLlista elements={[7, 2, 2, 9]} iteradors={{ it: 1 }} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`*it` és 2, parell.">
+		<DibuixLlista elements={[7, 2, 2, 9]} iteradors={{ it: 1 }} ressalta={[1]} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`erase` el treu i ens deixa **al següent**. No cal fer `++it`: si el féssim, ens saltaríem un element.">
+		<DibuixLlista elements={[7, 2, 9]} iteradors={{ it: 1 }} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`*it` és 2, parell.">
+		<DibuixLlista elements={[7, 2, 9]} iteradors={{ it: 1 }} ressalta={[1]} capacitat={5} />
+	</Pas>
+	<Pas linia="3" text="`erase` el treu i ens deixa **al següent**. No cal fer `++it`: si el féssim, ens saltaríem un element.">
+		<DibuixLlista elements={[7, 9]} iteradors={{ it: 1 }} capacitat={5} />
+	</Pas>
+	<Pas linia="4" text="`*it` és 9, senar: no l'esborrem i avancem amb `++it`.">
+		<DibuixLlista elements={[7, 9]} iteradors={{ it: 2 }} capacitat={5} />
+	</Pas>
+	<Pas linia="2" text="`it` és `end()`: s'ha acabat. Només queden els senars.">
+		<DibuixLlista elements={[7, 9]} iteradors={{ it: 2 }} capacitat={5} />
+	</Pas>
+</PasAPas>
+
+Cost: $\Theta(n)$, perquè cada pas del bucle avança una posició (o esborra, cosa que també fa avançar) i fa una feina constant. Amb un `vector`, cada esborrat desplaçaria tots els elements de després, i podria arribar a $\Theta(n^2)$.
+
+## Errors habituals
+
+Gairebé tots els errors amb iteradors són d'un d'aquests tipus. Són **errors d'execució**: compila, i el programa peta o fa coses estranyes.
+
+<Compte titol="Fer servir un iterador després d'esborrar-lo">
+```cpp
+l.erase(it);
+++it;            // it ja no és vàlid: comportament indefinit
+```
+Correcte: `it = l.erase(it);`. Si després vols avançar, mira primer si ja ets al final.
+</Compte>
+
+<Compte titol="Desreferenciar end()">
+`*l.end()` no és l'últim element: no és res. Tampoc no es pot fer `l.erase(l.end())` ni `++` des d'`end()`. L'últim element és `*(--l.end())`, si la llista no és buida.
+</Compte>
+
+<Compte titol="Retrocedir des de begin()">
+`--l.begin()` no existeix. Si recorres la llista cap enrere, atura't quan arribis a `begin()` **abans** de retrocedir.
+</Compte>
+
+<Compte titol="Barrejar iteradors de llistes diferents">
+Un iterador pertany a una llista concreta. `l1.erase(it)` amb un `it` que ve de `l2` és un error greu. Ni tan sols té sentit comparar `it1 != l2.end()` si `it1` és de `l1`.
+</Compte>
+
+<Compte titol="Modificar una llista dins d'un for de rang">
+`for (int x : l) { if (...) l.erase(...); }` no funciona: el `for` de rang fa servir un iterador intern que l'`erase` invalida. Per esborrar mentre recorres, fes servir un `while` amb un iterador explícit, com a `esborra_parells`.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Què escriu?">
+```cpp
+list<char> l = {'a', 'b', 'c', 'd'};
+list<char>::iterator it = l.end();
+--it;
+--it;
+l.insert(it, 'x');
+it = l.erase(it);
+l.insert(l.begin(), *it);
+for (char c : l) cout << c;
+cout << endl;
+cout << *(--it) << endl;
+```
+
+<Solucio>
+```
+dabxd
+x
+```
+
+<DibuixLlista
+	llistes={[
+		{ nom: '--it dues vegades des d\'end()', elements: ['a', 'b', 'c', 'd'], iteradors: { it: 2 } },
+		{ nom: "insert(it, 'x')", elements: ['a', 'b', 'x', 'c', 'd'], ressalta: [2], iteradors: { it: 3 } },
+		{ nom: 'it = erase(it)', elements: ['a', 'b', 'x', 'd'], iteradors: { it: 3 } },
+		{ nom: 'insert(begin(), *it)', elements: ['d', 'a', 'b', 'x', 'd'], ressalta: [0], iteradors: { it: 4 } },
+	]}
+/>
+
+- Des d'`end()`, dos passos enrere porten a la `c`.
+- La `x` entra davant de la `c`, i `it` continua a la `c`.
+- L'`erase` treu la `c` i deixa `it` a la `d`.
+- S'insereix una còpia de `*it` (una `d`) al principi. `it` continua a la `d` de l'última posició.
+- `--it` porta a la `x`.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba l'error">
+Aquesta funció hauria d'esborrar totes les aparicions de `x` d'una llista. A vegades funciona i a vegades peta. Per què?
+
+```cpp
+void esborra(list<int>& l, int x) {
+    for (list<int>::iterator it = l.begin(); it != l.end(); ++it) {
+        if (*it == x) l.erase(it);
+    }
+}
+```
+
+<Solucio>
+Després de `l.erase(it)`, l'iterador `it` és **invàlid**: apunta a un element que ja no existeix. El `++it` del `for` el fa servir igualment, i això té un comportament indefinit: pot semblar que funciona, pot saltar-se elements o pot petar.
+
+I si l'arregles només a mitges, posant `it = l.erase(it);` dins del mateix `for`, encara falla. L'`erase` ja et deixa al següent, i el `++it` del `for` se'l salta. Si esborres l'últim element, el `++it` es fa des d'`end()`. Per això cal un `while` que només avanci quan no esborra:
+
+```cpp
+// Pre: cert. Post: s'han esborrat de l tots els elements iguals a x.
+void esborra(list<int>& l, int x) {
+    list<int>::iterator it = l.begin();
+    while (it != l.end()) {
+        if (*it == x) it = l.erase(it);
+        else ++it;
+    }
+}
+```
+
+(La STL té un mètode que fa exactament això, `l.remove(x)`. Però a l'examen et demanaran que sàpigues fer-lo.)
+</Solucio>
+</Exercici>
+
+<Exercici titol="Duplica cada element">
+Escriu una acció que dupliqui cada element d'una llista: $[3, 1, 4]$ ha de quedar $[3, 3, 1, 1, 4, 4]$. Ha de costar $\Theta(n)$.
+
+<Solucio>
+Recorrem la llista i, per a cada element, n'inserim una còpia **davant**. Com que `insert` deixa l'iterador al mateix element, després de l'`++it` passem al següent element original, i la còpia nova no es torna a visitar.
+
+```cpp
+// Pre: l = [a1, ..., an]. Post: l = [a1, a1, a2, a2, ..., an, an].
+void duplica(list<int>& l) {
+    for (list<int>::iterator it = l.begin(); it != l.end(); ++it) {
+        l.insert(it, *it);  // insereix una còpia davant; it continua al mateix element
+    }
+}
+```
+
+Si inserissis **darrere** (cosa que exigiria avançar abans d'inserir), hauries d'anar amb compte de no visitar la còpia nova, o el bucle no acabaria mai.
+
+Cada volta fa un `insert` ($\Theta(1)$) i avança una posició: $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Anar a la posició k">
+Escriu una funció que retorni un iterador a l'element de la posició $k$ d'una llista (començant per 0), o `end()` si $k$ és la mida. Fes-la servir per inserir un 0 a la posició 2 de $[7, 7, 9, 9]$. Quin cost té? Per què una llista no ofereix `l[k]`?
+
+<Solucio>
+```cpp
+// Pre: 0 <= k <= l.size().
+// Post: retorna un iterador a l'element de la posició k (end() si k = l.size()).
+list<int>::iterator posicio(list<int>& l, int k) {
+    list<int>::iterator it = l.begin();
+    for (int i = 0; i < k; ++i) ++it;
+    return it;
+}
+
+// ...
+l.insert(posicio(l, 2), 0);   // [7, 7, 0, 9, 9]
+```
+
+Cost: $\Theta(k)$, perquè cal avançar $k$ vegades.
+
+Una llista no ofereix `l[k]` justament per això: no hi ha manera d'anar a la posició $k$ en temps constant, perquè els elements no estan seguits a la memòria (cada element sap on és el següent, però no on és el desè). Si existís `l[k]`, seria temptador fer `for (int i = 0; i < n; ++i) cout << l[i];`, que costaria $\Theta(n^2)$ sense que se'n veiés el motiu. Sense `l[k]`, el cost queda a la vista.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Llista o vector?">
+Per a cada operació, digues quant costa amb un `vector` i amb una `list` de $n$ elements:
+
+1. Consultar l'element de la posició $n/2$.
+2. Inserir un element al principi.
+3. Inserir un element al final.
+4. Esborrar l'element on tens un iterador, que és al mig.
+5. Recórrer tots els elements.
+
+<Solucio>
+| Operació | `vector` | `list` |
+|---|---|---|
+| Consultar la posició $n/2$ | $\Theta(1)$ | $\Theta(n)$: cal arribar-hi |
+| Inserir al principi | $\Theta(n)$: es desplacen tots | $\Theta(1)$ |
+| Inserir al final | $\Theta(1)$ (`push_back`, en mitjana) | $\Theta(1)$ |
+| Esborrar al mig amb un iterador | $\Theta(n)$: es desplacen els de després | $\Theta(1)$ |
+| Recórrer-ho tot | $\Theta(n)$ | $\Theta(n)$ |
+
+Conclusió: si accedeixes per posició, `vector`. Si insereixes i esborres per enmig mentre recorres, `list`.
+</Solucio>
+</Exercici>

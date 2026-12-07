@@ -1,0 +1,33 @@
+---
+// Una icona de traç de src/lib/icones.ts. Decorativa (aria-hidden): el text o l'aria-label el
+// posa qui la fa servir. La mida, amb `class` (per defecte 1.25rem).
+import { ICONES, type NomIcona } from '../lib/icones';
+
+interface Props {
+	nom: NomIcona;
+	class?: string;
+}
+const { nom, class: classe } = Astro.props;
+// Les fletxes porten una classe que les fa avançar en passar-hi el ratolí (Base.astro)
+const FLETXES: Partial<Record<NomIcona, string>> = {
+	fletxaDreta: 'fletxa-endavant',
+	fletxaEsq: 'fletxa-enrere',
+	fletxaFora: 'fletxa-fora',
+	baixa: 'fletxa-baixa',
+};
+---
+
+<svg class:list={['icona', FLETXES[nom], classe]} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[nom]} /></svg>
+
+<style>
+	.icona {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>

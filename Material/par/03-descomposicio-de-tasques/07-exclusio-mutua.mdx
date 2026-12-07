@@ -1,0 +1,89 @@
+---
+titol: "Exclusió mútua: critical, locks i atomic"
+numero: 7
+resum: "Quan diversos threads modifiquen la mateixa dada cal protegir-la. OpenMP et dona tres eines d'exclusió mútua, de més general a més lleugera: seccions crítiques, locks i operacions atòmiques."
+estat: esborrany
+interactius:
+  - carrera
+paginaPdf: 18
+autors:
+  - roger-bitlloch
+---
+
+En càlcul paral·lel és habitual acumular resultats parcials en una variable compartida (per exemple, un producte escalar). Múltiples threads accedint i modificant simultàniament la mateixa variable provoquen **data races** (les has vist al tema 1). OpenMP ofereix diversos mecanismes per gestionar-ho. En aquest capítol veuràs els tres d'exclusió mútua, i al següent, les reduccions.
+
+## Secció crítica (`critical`)
+
+Garanteix que només un thread executa el bloc cada vegada. És la solució més general però la menys eficient, ja que **serialitza tots els accessos**, fins i tot quan no hi ha conflicte real. (Tots els `critical` sense nom del programa comparteixen el mateix bloqueig; amb `critical(nom)` en pots tenir de separats.)
+
+```c
+#pragma omp parallel
+{
+    int val = compute_local(...);
+    #pragma omp critical
+    {
+        insert_sorted(shared_list, val); // operació arbitrària
+    }
+}
+```
+
+## Locks
+
+Ofereixen un control més fi que `critical`. En lloc de bloquejar globalment un bloc de codi, cada lock s'associa a un **recurs concret** (per exemple, una posició d'una taula hash), permetent que threads treballin en paral·lel sobre recursos independents. Si tots accedeixen al mateix recurs, el rendiment serà similar a `critical`.
+
+Per utilitzar-los cal declarar variables de tipus `omp_lock_t`, inicialitzar-les i destruir-les:
+
+- `omp_init_lock(&lock)`: inicialitza el lock.
+- `omp_set_lock(&lock)`: si el lock està lliure, el bloqueja i continua; si està ocupat, el thread queda bloquejat esperant.
+- `omp_unset_lock(&lock)`: allibera el lock perquè un altre thread el pugui adquirir.
+- `omp_destroy_lock(&lock)`: destrueix el lock.
+
+```c
+omp_lock_t v_locks[M]; // un lock per cada recurs
+for (int i = 0; i < M; i++)
+    omp_init_lock(&v_locks[i]);
+
+#pragma omp parallel
+{
+    while (...) {
+        int index = ...;
+        omp_set_lock(&v_locks[index]);    // bloqueja index
+        function(v[index], ...);          // accés protegit
+        omp_unset_lock(&v_locks[index]);  // desbloqueja index
+    }
+}
+
+for (int i = 0; i < M; i++)
+    omp_destroy_lock(&v_locks[i]);
+```
+
+<Figura miniatura peu="Quatre threads que, després de calcular, han d'actualitzar una dada. Amb `critical`, només un hi pot entrar alhora i els altres esperen (ratllat). Amb un lock per recurs, T0 i T1 van a v[3] i s'esperen; T2 i T3 van a recursos diferents i no esperen ningú.">
+<DibuixCronograma nu titol="critical: un sol thread a dins" files={['T0', 'T1', 'T2', 'T3']} fins={12} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 3, text: 'càlcul' }, { f: 0, de: 3, a: 5, text: 'crit', tipus: 'recurs' }, { f: 1, de: 0, a: 3, text: 'càlcul' }, { f: 1, de: 3, a: 5, tipus: 'espera' }, { f: 1, de: 5, a: 7, text: 'crit', tipus: 'recurs' }, { f: 2, de: 0, a: 3, text: 'càlcul' }, { f: 2, de: 3, a: 7, tipus: 'espera' }, { f: 2, de: 7, a: 9, text: 'crit', tipus: 'recurs' }, { f: 3, de: 0, a: 3, text: 'càlcul' }, { f: 3, de: 3, a: 9, tipus: 'espera' }, { f: 3, de: 9, a: 11, text: 'crit', tipus: 'recurs' }]} noms={{ recurs: 'a dins', espera: 'esperant' }} />
+<DibuixCronograma nu titol="un lock per recurs" files={['T0 → v[3]', 'T1 → v[3]', 'T2 → v[0]', 'T3 → v[7]']} fins={12} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 3, text: 'càlcul' }, { f: 0, de: 3, a: 5, text: 'v[3]', tipus: 'recurs' }, { f: 1, de: 0, a: 3, text: 'càlcul' }, { f: 1, de: 3, a: 5, tipus: 'espera' }, { f: 1, de: 5, a: 7, text: 'v[3]', tipus: 'recurs' }, { f: 2, de: 0, a: 3, text: 'càlcul' }, { f: 2, de: 3, a: 5, text: 'v[0]', tipus: 'recurs' }, { f: 3, de: 0, a: 3, text: 'càlcul' }, { f: 3, de: 3, a: 5, text: 'v[7]', tipus: 'recurs' }]} noms={{ recurs: 'a dins', espera: 'esperant' }} />
+</Figura>
+
+## Operació atòmica (`atomic`)
+
+Garanteix que una operació d'actualització simple sigui indivisible. Només funciona per a operacions bàsiques (`+`, `-`, `*`, `/`, `&`, `|`, `^`, `<<`, `>>`). Té menys sobrecost que `critical`, però genera una operació atòmica **per cada actualització**, de manera que amb molts threads sobre la mateixa variable la contenció pot ser elevada.
+
+```c
+int count = 0;
+#pragma omp parallel
+{
+    // ... cada thread fa feina ...
+    if (found_match(...)) {
+        #pragma omp atomic
+        count++; // actualització atòmica puntual
+    }
+}
+```
+
+<Eina nom="carrera">
+
+- `x = x + 1` no és una sola operació: són tres (llegir, sumar i escriure). Si els dos threads llegeixen abans que cap escrigui, es perd un increment.
+- L'error depèn de l'ordre, i per això a vegades surt i a vegades no: que un programa funcioni una vegada no vol dir que sigui correcte.
+- `critical` i `atomic` ho arreglen fent que l'actualització no es pugui tallar. `atomic` és més barat, però només serveix per a una actualització simple.
+
+</Eina>
+
+<IdeaClau>Com més fi és el bloqueig, menys es serialitza: `critical` tanca tot el bloc per a tothom, un lock només el recurs que toques i `atomic` només una operació. Però totes tres paguen un cost cada vegada que s'usen.</IdeaClau>

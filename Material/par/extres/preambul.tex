@@ -1,0 +1,114 @@
+% Preàmbul comú dels apunts de PAR: el fan servir par-teoria.tex (tots els temes) i par-tema.tex (la plantilla d'un tema).
+% Cal XeLaTeX o Tectonic. Per compilar-los tots i deixar els PDF al seu lloc: python Web/eines/compila-apunts.py par
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm, top=3cm, bottom=2.5cm, headheight=45pt, headsep=0.5cm]{geometry}
+\setlength{\parindent}{0pt}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[catalan]{babel}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{matrix, calc, arrows.meta, positioning, decorations.pathreplacing, decorations.markings, shadows, fit}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{pgfplots}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings, skins, breakable}
+\usepackage{array}
+\usepackage{amssymb}
+\usepackage{tocloft}
+\usepackage[parfill]{parskip}
+\usepackage[colorlinks=true, linkcolor=black, urlcolor=RoyalBlue]{hyperref}
+
+% Colors per codi i caixes
+\definecolor{codeblue}{HTML}{1E3A5F}
+\definecolor{codegray}{HTML}{F5F5F5}
+\definecolor{codegreen}{HTML}{2E7D32}
+\definecolor{codepurple}{HTML}{7B1FA2}
+\definecolor{codered}{HTML}{C62828}
+\definecolor{accentblue}{HTML}{1565C0}
+\definecolor{accentred}{HTML}{C62828}
+\definecolor{accentgreen}{HTML}{2E7D32}
+\definecolor{lightblue}{HTML}{E3F2FD}
+\definecolor{lightyellow}{HTML}{FFF8E1}
+\definecolor{lightgreen}{HTML}{E8F5E9}
+\definecolor{lightred}{HTML}{FFEBEE}
+
+% Caixes tcolorbox
+\newtcolorbox{ideaclau}{
+  enhanced, breakable,
+  colback=lightblue, colframe=accentblue,
+  fonttitle=\bfseries, title=Idea clau,
+  arc=4pt, boxrule=1pt
+}
+\newtcolorbox{alerta}{
+  enhanced, breakable,
+  colback=lightred, colframe=accentred,
+  fonttitle=\bfseries, title=Alerta,
+  arc=4pt, boxrule=1pt
+}
+\newtcolorbox{consell}{
+  enhanced, breakable,
+  colback=lightgreen, colframe=accentgreen,
+  fonttitle=\bfseries, title=Consell,
+  arc=4pt, boxrule=1pt
+}
+\newtcolorbox{definicio}[1][]{
+  enhanced, breakable,
+  colback=lightyellow, colframe=accentblue,
+  fonttitle=\bfseries,
+  title={#1},
+  arc=4pt, boxrule=1pt
+}
+
+% lstset i comandes
+\lstdefinestyle{cstyle}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codeblue}\bfseries,
+  commentstyle=\color{codegreen}\itshape,
+  stringstyle=\color{codepurple},
+  backgroundcolor=\color{codegray},
+  numbers=none,
+  breaklines=true,
+  frame=none,
+  language=C,
+  morekeywords={pragma,omp,parallel,taskloop, taskgroup,sections,task,taskwait,barrier,critical,atomic,reduction,private,shared,firstprivate,lastprivate,nowait,schedule,num_threads,single,master}
+}
+\lstset{style=cstyle}
+\newcommand{\omp}[1]{\lstinline[style=cstyle]|#1|}
+\newcommand{\code}[1]{\lstinline[style=cstyle]|#1|}
+
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage{enumitem}
+\setlength{\emergencystretch}{3em}
+% Els temes 4 i 5 permeten línies més llargues sense avisar, com al dossier original.
+\hfuzz=600pt
+\hbadness=10000
+
+% --- Dades comunes de les portades ---
+\newcommand{\Autor}{RogeR Bitlloch}
+\newcommand{\Assignatura}{Para\lgem{}elisme}
+\newcommand{\MainTitle}{PAR}
+% Títol de cada tema, com a la web (tema.yaml)
+\newcommand{\TitolTema}[1]{\ifcase#1\or
+  Introducció al para\lgem{}elisme\or
+  Mesurar el para\lgem{}elisme\or
+  Descomposició de tasques\or
+  Arquitectures para\lgem{}eles\or
+  Descomposició de dades\fi}
+
+% Personalització del TOC
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecnumwidth}{2em} % Amplada per al número de secció
+
+% Portada, capçaleres, peus i contraportada d'AulariBIT
+\input{../../comu/aularibit-dossier.tex}

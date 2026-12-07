@@ -1,0 +1,328 @@
+---
+titol: "Punters"
+numero: 1
+resum: "Comprova que saps llegir la notació dels punters, seguir les fletxes per saber què escriu un programa, i fer que una funció canviï una variable de qui la crida."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Les peces">
+Relaciona cada tros de codi amb el que vol dir.
+Hi ha una peça que no va enlloc.
+
+<Grup nom="decl">
+`int* p;`
+</Grup>
+
+<Grup nom="adreca">
+`&x`
+</Grup>
+
+<Grup nom="dada">
+`*p` (fora d'una declaració)
+</Grup>
+
+<Grup nom="nul">
+`nullptr`
+</Grup>
+
+<Grup nom="camp">
+`p->camp`
+</Grup>
+
+<Peca va="decl">
+Declara `p` com un punter a `int`.
+
+<Explicacio si="dada">
+Fora d'una declaració, `*p` no declara res: fa alguna cosa amb un punter que ja existeix.
+Mira on hi ha un tipus al davant.
+</Explicacio>
+
+<Explicacio>
+Busca el tros de codi que comença amb un tipus.
+</Explicacio>
+</Peca>
+
+<Peca va="adreca">
+L'adreça de `x`.
+
+<Explicacio si="dada">
+`*` i `&` fan coses contràries: un dona on és una variable; l'altre segueix una fletxa fins a la dada.
+Quin dels dos fa cada cosa?
+</Explicacio>
+
+<Explicacio>
+Una adreça diu **on** és una variable. Quin símbol s'escriu davant d'una variable per saber on és?
+</Explicacio>
+</Peca>
+
+<Peca va="dada">
+La dada a la qual apunta `p`, per llegir-la o canviar-la.
+
+<Explicacio si="decl">
+A `int* p;`, l'asterisc forma part del tipus: diu què és `p`, no segueix cap fletxa.
+</Explicacio>
+
+<Explicacio si="adreca">
+`&x` no segueix cap fletxa: `x` és una variable normal.
+Quin tros de codi parteix d'un punter i arriba a l'altra banda?
+</Explicacio>
+
+<Explicacio>
+Per arribar a la dada cal partir d'un punter i seguir-ne la fletxa.
+</Explicacio>
+</Peca>
+
+<Peca va="nul">
+El valor d'un punter que no apunta enlloc.
+
+<Explicacio>
+Aquesta peça no parla de cap dada ni de cap adreça concreta: parla d'un valor especial que pot tenir un punter.
+</Explicacio>
+</Peca>
+
+<Peca va="camp">
+El camp de l'struct a la qual apunta `p`, igual que `(*p).camp`.
+
+<Explicacio si="dada">
+`*p` arriba a l'struct sencer. Quin tros de codi arriba directament a un dels seus camps?
+</Explicacio>
+
+<Explicacio>
+Busca el tros de codi que porta un nom de camp.
+</Explicacio>
+</Peca>
+
+<Peca>
+L'adreça on és guardat el punter `p`.
+
+<Explicacio si="dada">
+`*p` no parla del punter, sinó del que hi ha a l'altra banda de la seva fletxa.
+</Explicacio>
+
+<Explicacio si="adreca">
+`&x` és l'adreça de `x`, no la d'un punter.
+</Explicacio>
+
+<Explicacio>
+Un punter també és una variable, i té la seva adreça. Mira si algun tros de codi de l'esquerra en parla.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+| Codi | Què vol dir |
+|---|---|
+| `int* p;` | Declara `p` com un punter a `int` (el tipus és `int*`) |
+| `&x` | L'adreça de `x` |
+| `*p` | La dada a la qual apunta `p`: segueix la fletxa |
+| `nullptr` | El valor d'un punter que no apunta enlloc |
+| `p->camp` | El camp de l'struct a la qual apunta `p`, com `(*p).camp` |
+
+L'adreça del punter `p` seria `&p`, que no surt a l'esquerra.
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', nom: 'x', valor: 7 }]} titols={['punter', 'dada']} peu="p guarda l'adreça de x (p = &x), i *p és la casella de x." />
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Què escriu?">
+Què escriu aquest fragment?
+
+```cpp
+int a = 4, b = 9;
+int* p = &a;
+int* q = &b;
+*p = *q + 1;
+p = q;
+*p = 0;
+cout << a << ' ' << b << ' ' << *p << ' ' << *q << endl;
+```
+
+<Opcio bona>
+`10 0 0 0`
+</Opcio>
+
+<Opcio>
+`0 9 0 9`
+
+<Explicacio>
+Això passaria si `p = q` copiés el 9 de `b` dins de `a`.
+Però `p = q` copia **l'adreça**, no la dada.
+Mira on apunta `p` després d'aquesta línia, i a quina casella escriu el `*p = 0`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`4 0 0 0`
+
+<Explicacio>
+Seria així si `p` fos una còpia de `a`.
+Però `int* p = &a` guarda l'adreça de `a`.
+Què vol dir, llavors, escriure a `*p`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`10 9 0 9`
+
+<Explicacio>
+Això passaria si, després de `p = q`, `p` i `q` tinguessin cada un la seva còpia de `b`.
+Copiar un punter no crea cap enter nou.
+Quants `b` hi ha a la memòria, i on apunten `p` i `q`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`*p = …` escriu a l'altra banda de la fletxa; `p = q` canvia la fletxa.
+
+<PasAPas
+	titol="Què escriu?"
+	codi={`int a = 4, b = 9;
+int* p = &a;
+int* q = &b;
+*p = *q + 1;
+p = q;
+*p = 0;`}
+>
+	<Pas linia="1-3" text="`p` apunta a `a` i `q` apunta a `b`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', valor: 4 }, { id: 'b', nom: 'b', valor: 9 }]} titols={['punters', 'dades']} />
+	</Pas>
+	<Pas linia="4" text="`*p = *q + 1`: llegeix el 9 de l'altra banda de `q` i escriu 10 a l'altra banda de `p`, que és `a`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', valor: 10 }, { id: 'b', nom: 'b', valor: 9 }]} titols={['punters', 'dades']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="5" text="`p = q` copia l'adreça: ara `p` també apunta a `b`. `a` no canvia.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', valor: 10 }, { id: 'b', nom: 'b', valor: 9 }]} titols={['punters', 'dades']} />
+	</Pas>
+	<Pas linia="6" text="`*p = 0` escriu a `b`. `*p` i `*q` són la mateixa casella: totes dues valen 0.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', valor: 10 }, { id: 'b', nom: 'b', valor: 0 }]} titols={['punters', 'dades']} ressalta={['b']} />
+	</Pas>
+</PasAPas>
+
+Escriu `10 0 0 0`.
+</Justificacio>
+</Tria>
+
+<Omple
+	titol="Una funció que duplica"
+	codi={`// Pre: p apunta a un enter. Post: l'enter s'ha doblat.
+void duplica(int* p) {
+    ___ = 2 * ___;
+}
+
+int x = 5;
+duplica(___);
+cout << x;      // ha d'escriure 10`}
+>
+Completa la funció i la crida perquè `x` passi a valer 10.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`*p`
+
+<Explicacio>
+A la crida no hi ha cap `p`: és el paràmetre de dins de la funció.
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`*p`
+
+<Explicacio>
+A la crida no hi ha cap `p`: és el paràmetre de dins de la funció.
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`&x`
+
+<Explicacio si="1">
+Dins de la funció no hi ha cap `x`: és una variable de qui crida, i la funció no la veu pel nom.
+</Explicacio>
+
+<Explicacio si="2">
+Dins de la funció no hi ha cap `x`: la funció només en sap el que li arriba pel paràmetre.
+</Explicacio>
+</Peca>
+
+<Peca>
+`p`
+
+<Explicacio si="1">
+Assignar a `p` canvia la fletxa de la funció. La `x` de qui crida, què en sap?
+</Explicacio>
+
+<Explicacio si="2">
+`p` és una adreça. Quin valor vols doblar?
+</Explicacio>
+
+<Explicacio si="3">
+A qui crida no hi ha cap `p`: és el paràmetre de dins de la funció.
+</Explicacio>
+</Peca>
+
+<Peca>
+`x`
+
+<Explicacio si="3">
+Amb `duplica(x)`, la funció rebria una còpia del 5, i un `int` no és un `int*`: no compilaria.
+Què ha de rebre la funció per poder arribar a la `x` original?
+</Explicacio>
+
+<Explicacio>
+Dins de la funció no hi ha cap `x`: és una variable de qui crida.
+</Explicacio>
+</Peca>
+
+<Peca>
+`*x`
+
+<Explicacio>
+`x` és un `int`, no un punter: no té cap fletxa per seguir.
+</Explicacio>
+</Peca>
+
+<Peca>
+`&p`
+
+<Explicacio si="3">
+A qui crida no hi ha cap `p`.
+</Explicacio>
+
+<Explicacio>
+`&p` és l'adreça del punter, no la dada a la qual apunta.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+La crida passa l'adreça de `x` (`&x`), i la funció segueix la fletxa (`*p`) per llegir el 5 i escriure-hi el 10.
+
+<PasAPas
+	titol="duplica(&x)"
+	codi={`*p = 2 * *p;`}
+>
+	<Pas text="**Abans de la crida.** `x` val 5.">
+		<DibuixMemoria heap={[{ id: 'x', nom: 'x', valor: 5 }]} titols={['funció', 'qui crida']} />
+	</Pas>
+	<Pas text="**En entrar.** `p` rep l'adreça de `x`: una fletxa cap a l'original, no cap còpia del 5.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', nom: 'x', valor: 5 }]} titols={['funció', 'qui crida']} />
+	</Pas>
+	<Pas linia="1" text="`*p = 2 * *p`: llegeix el 5 de l'altra banda de la fletxa i hi escriu el 10. Qui canvia és `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', nom: 'x', valor: 10 }]} titols={['funció', 'qui crida']} ressalta={['x']} />
+	</Pas>
+	<Pas text="**Després de la crida.** `p` desapareix, però el canvi s'ha fet a `x`: escriu 10.">
+		<DibuixMemoria heap={[{ id: 'x', nom: 'x', valor: 10 }]} titols={['funció', 'qui crida']} />
+	</Pas>
+</PasAPas>
+
+```cpp
+void duplica(int* p) {
+    *p = 2 * *p;
+}
+
+int x = 5;
+duplica(&x);
+```
+
+Es veu `&` a la crida i `*` a dins.
+</Justificacio>
+</Omple>

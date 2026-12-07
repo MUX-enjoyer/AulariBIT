@@ -1,0 +1,37 @@
+% fig-Snooping.tex — Figura de Snooping (broadcast)
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    >=Stealth, scale=0.9, every node/.style={transform shape},
+    core/.style={draw, thick, rounded corners=4pt, fill=lightblue,
+      minimum width=1.6cm, minimum height=0.7cm,
+      font=\small\bfseries, text=codeblue},
+    cache/.style={draw, fill=lightblue!25, rounded corners=2pt,
+      minimum width=1.6cm, minimum height=0.45cm,
+      font=\scriptsize\bfseries, text=codeblue},
+    bus/.style={draw, very thick, color=accentblue, fill=accentblue!15,
+      minimum width=8.5cm, minimum height=0.5cm,
+      font=\bfseries\small, text=accentblue, rounded corners=2pt},
+    mem/.style={draw, thick, rounded corners=4pt, fill=lightgreen,
+      minimum width=2.8cm, minimum height=0.8cm,
+      font=\small\bfseries, text=accentgreen!80!black},
+    conn/.style={thick, color=codeblue!60},
+  ]
+  \node[core] (cA) at (-3.2, 2.4) {Core A};
+  \node[core] (cB) at (0, 2.4) {Core B};
+  \node[core] (cC) at (3.2, 2.4) {Core C};
+  \node[cache, below=0.15cm of cA] (ccA) {Caché A};
+  \node[cache, below=0.15cm of cB] (ccB) {Caché B};
+  \node[cache, below=0.15cm of cC] (ccC) {Caché C};
+  \node[bus] (busS) at (0, 0.3) {BUS (broadcast)};
+  \node[mem] (memS) at (0, -1.1) {Memòria principal};
+  \foreach \c in {ccA,ccB,ccC}{
+    \draw[conn, ->] ([xshift=-2pt]\c.south) -- ([xshift=-2pt]\c.south |- busS.north);
+    \draw[conn, <-] ([xshift=2pt]\c.south) -- ([xshift=2pt]\c.south |- busS.north);
+  }
+  \draw[conn, ->] ([xshift=-2pt]busS.south) -- ([xshift=-2pt]memS.north);
+  \draw[conn, <-] ([xshift=2pt]busS.south) -- ([xshift=2pt]memS.north);
+  \node[font=\footnotesize\itshape, color=accentred] at (0, -2.1) {Totes les cachés veuen totes les transaccions};
+\end{tikzpicture}
+\label{fig:snooping}
+\end{figure}

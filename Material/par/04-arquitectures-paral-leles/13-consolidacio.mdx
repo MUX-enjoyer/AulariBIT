@@ -1,0 +1,64 @@
+---
+titol: "Consolidació"
+numero: 13
+resum: "Les taules per repassar el tema 4: transicions del MSI, estats del directori MSU i com es calculen els bits de coherència en UMA i en NUMA."
+estat: esborrany
+paginaPdf: 43
+autors:
+  - roger-bitlloch
+---
+
+## UMA/SMP: protocol MSI
+
+| Estat | Esdeveniment | Acció al bus | Estat nou |
+|---|---|---|---|
+| I | PrRd | BusRd | S |
+| I | PrWr | BusRdX | M |
+| S | PrRd | — | S |
+| S | PrWr | BusUpgr | M |
+| S | Snoop BusRd | — | S |
+| S | Snoop BusRdX / BusUpgr | — | I |
+| M | PrRd | — | M |
+| M | PrWr | — | M |
+| M | Snoop BusRd | Flush | S |
+| M | Snoop BusRdX | Flush | I |
+
+Si alguna cache té la línia en **M** → ella fa **Flush**; si és en S/I → la **memòria principal**.
+
+## NUMA: protocol MSU, bits de presència i missatges
+
+**Estats globals al directori (*home node*):**
+
+| Estat | Significat | Qui proveeix |
+|---|---|---|
+| U (*Uncached*) | Cap cache té la línia | Memòria principal |
+| S (*Shared*) | Un o més nodes tenen còpies netes | Memòria principal |
+| M (*Modified*) | Un node (*owner*) té còpia bruta | *Owner* (Fetch) |
+
+**Bits de presència:** 1 bit per node al directori. Registren exactament quins nodes tenen còpia d'una línia, permetent missatges **punt a punt** en lloc de *broadcast*.
+
+## Càlcul de bits de coherència
+
+**UMA: bits d'estat per cache.**
+
+$$
+\text{Bits coherència} = \frac{\text{Mida cache}}{\text{Mida línia}} \times \lceil \log_2(\text{nombre d'estats}) \rceil
+$$
+
+(2 bits per MSI/MESI/MOSI; 3 bits a partir de MOESI.)
+
+**NUMA: bits de directori per node (sobre la memòria local).**
+
+$$
+\text{Bits directori} = \frac{\text{Mida MM local}}{\text{Mida línia}} \times (\underbrace{2}_{\text{MSU}} + \underbrace{N}_{\text{1 bit/node}})
+$$
+
+on $N$ és el nombre total de nodes del sistema. El cost creix linealment amb $N$: afegir nodes augmenta els *presence bits* de totes les entrades de tots els directoris.
+
+## A més, hauries de saber
+
+- Diferenciar UMA, NUMA i memòria distribuïda.
+- Explicar el problema de la coherència i la diferència entre **true** i **false sharing**.
+- Write-update vs write-invalidate, i snooping vs directori.
+- Per què la política **first touch** obliga a inicialitzar les dades en paral·lel.
+- Per què el **test-and-test-and-set** genera menys trànsit que el test-and-set.

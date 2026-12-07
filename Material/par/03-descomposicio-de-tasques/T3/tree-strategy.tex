@@ -1,0 +1,78 @@
+% fig-tree-strategy.tex
+% Tree Strategy: tasks created at every level of the recursion tree
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    scale=0.58, transform shape,
+    level distance=1.5cm,
+    level 1/.style={sibling distance=13cm},
+    level 2/.style={sibling distance=6.5cm},
+    level 3/.style={sibling distance=3.6cm},
+    level 4/.style={sibling distance=1.9cm},
+    every node/.style={circle, draw, minimum size=6mm, inner sep=0pt, font=\scriptsize},
+    edge from parent/.style={draw, ->, >=stealth, blue!70!black},
+    taskg/.style={rectangle, draw, fill=green!40, minimum width=7mm, minimum height=5mm, rounded corners=1pt, font=\scriptsize\bfseries},
+    tasko/.style={rectangle, draw, fill=orange!60, minimum width=7mm, minimum height=5mm, rounded corners=1pt, font=\scriptsize\bfseries}
+]
+% Tree
+\node (root) at (0,0) {}
+    child {node[tasko] (l1) {task}
+        child {node[tasko] (l2a) {task}
+            child {node[tasko] (l3a) {task}
+                child {node[taskg] (t1) {task}}
+                child {node[taskg] (t2) {task}}
+            }
+            child {node[tasko] (l3b) {task}
+                child {node[taskg] (t3) {task}}
+                child {node[taskg] (t4) {task}}
+            }
+        }
+        child {node[tasko] (l2b) {task}
+            child {node[tasko] (l3c) {task}
+                child {node[taskg] (t5) {task}}
+                child {node[taskg] (t6) {task}}
+            }
+            child {node[tasko] (l3d) {task}
+                child {node[taskg] (t7) {task}}
+                child {node[taskg] (t8) {task}}
+            }
+        }
+    }
+    child {node[tasko] (r1) {task}
+        child {node[tasko] (r2a) {task}
+            child {node[tasko] (r3a) {task}
+                child {node[taskg] (t9) {task}}
+                child {node[taskg] (t10) {task}}
+            }
+            child {node[tasko] (r3b) {task}
+                child {node[taskg] (t11) {task}}
+                child {node[taskg] (t12) {task}}
+            }
+        }
+        child {node[tasko] (r2b) {task}
+            child {node[tasko] (r3c) {task}
+                child {node[taskg] (t13) {task}}
+                child {node[taskg] (t14) {task}}
+            }
+            child {node[tasko] (r3d) {task}
+                child {node[taskg] (t15) {task}}
+                child {node[taskg] (t16) {task}}
+            }
+        }
+    };
+% Labels — placed with reset transform so font stays at normal size
+\begin{scope}[reset cm]
+    \node[draw=none, rectangle, font=\footnotesize, inner sep=0pt, minimum size=0pt, anchor=east]
+        at ([xshift=-3mm]t1.west  |- root)  {$n = 1024$};
+    \node[draw=none, rectangle, font=\footnotesize, inner sep=0pt, minimum size=0pt, anchor=east]
+        at ([xshift=-3mm]t1.west  |- l1)    {$n = 512$};
+    \node[draw=none, rectangle, font=\footnotesize, inner sep=0pt, minimum size=0pt, anchor=east]
+        at ([xshift=-3mm]t1.west  |- l2a)   {$n = 256$};
+    \node[draw=none, rectangle, font=\footnotesize, inner sep=0pt, minimum size=0pt, anchor=east]
+        at ([xshift=-3mm]t1.west  |- l3a)   {$n = 128$};
+    \node[draw=none, rectangle, font=\footnotesize, inner sep=0pt, minimum size=0pt, anchor=east]
+        at ([xshift=-3mm]t1.west  |- t1)    {$n = 64$};
+\end{scope}
+\end{tikzpicture}
+\label{fig:tree-strategy}
+\end{figure}

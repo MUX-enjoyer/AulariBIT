@@ -1,0 +1,180 @@
+---
+titol: "La política first touch"
+numero: 11
+resum: "Comprova que saps a quin node va cada pàgina amb first touch, per què inicialitzar en sèrie fa lent el càlcul paral·lel i quin repartiment cal fer servir per inicialitzar."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="On va la pàgina?">
+Una NUMA de 4 nodes, amb un thread a cada node.
+El thread 2 és el primer que escriu en una pàgina.
+Després, el thread 0 la fa servir milers de vegades i el thread 2 no hi torna.
+
+A quin node queda la pàgina?
+
+<Opcio bona>
+Al node del thread 2.
+</Opcio>
+
+<Opcio>
+Al node del thread 0, perquè és qui més la fa servir.
+
+<Explicacio>
+Seria el millor lloc, és cert. Però el sistema operatiu no compta qui la fa servir més.
+Què diu el nom de la política?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Es mou al node del thread 0 quan aquest la comença a fer servir.
+
+<Explicacio>
+Amb first touch, la pàgina es queda on la va posar el **primer** accés.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Al node 0, perquè és on hi ha el thread principal.
+
+<Explicacio>
+Això només passa quan el thread principal és el primer que la toca.
+Aquí, qui la toca primer?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Amb **first touch**, la pàgina va a la memòria del node del **primer** thread que la toca, i s'hi queda. Aquí és el thread 2, encara que després no hi torni mai.
+
+Tots els accessos del thread 0 seran **remots**. Per això importa tant qui toca primer les dades.
+</Justificacio>
+</Tria>
+
+<Assenyala
+	titol="Per què va lent?"
+	linia="2"
+	pregunta="Ara, per què va lent?"
+	codi={`for (int i = 0; i < N; i++)
+    a[i] = 0;
+#pragma omp parallel num_threads(4)
+{
+    int id = omp_get_thread_num();
+    int BS = N / 4;
+    for (int i = id*BS; i < (id+1)*BS; i++)
+        a[i] = a[i] + 1;
+}`}
+>
+Una NUMA de 4 nodes, amb un thread a cada node.
+Aquest codi calcula bé, però el bucle paral·lel va molt més lent del que hauria.
+Toca la línia que en té la culpa.
+
+<Explicacio linia="1">
+Aquesta línia només fa el bucle. Mira què es fa a dins: qui toca `a` per primera vegada?
+</Explicacio>
+
+<Explicacio linia="7,8">
+El repartiment del càlcul és correcte: cada thread fa el seu tros.
+El problema és on són les dades quan el thread hi arriba. Qui les ha posades allà?
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Busca quin és el primer accés al vector `a`.
+</Explicacio>
+
+<Opcio bona>
+Un sol thread toca totes les pàgines de `a`, i totes queden al seu node: després, els altres tres threads hi accedeixen remotament.
+</Opcio>
+
+<Opcio>
+Els quatre threads escriuen al mateix vector, i això fa false sharing.
+
+<Explicacio>
+Cada thread escriu el seu tros sencer, de `N/4` elements seguits: només comparteixen línia als extrems.
+El problema és un altre: a quin node és cada tros?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Posar `a` a zero en sèrie fa que el resultat del bucle paral·lel sigui incorrecte.
+
+<Explicacio>
+L'enunciat diu que calcula bé, i és cert: el vector està a zero quan comença el bucle paral·lel.
+La pregunta és per què **tarda**.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El bucle de la línia 2 l'executa **un sol thread**, que toca totes les pàgines de `a` per primera vegada. Amb first touch, totes queden a la memòria del seu node.
+
+Després, al bucle paral·lel, els threads 1, 2 i 3 han de llegir i escriure el seu tros a una memòria remota, i aquest node es converteix en un coll d'ampolla.
+
+La solució és inicialitzar `a` dins d'un `parallel`, amb el **mateix repartiment** que el càlcul: així cada thread toca primer el seu tros, i les pàgines queden al seu node.
+</Justificacio>
+</Assenyala>
+
+<Escriu titol="Quants accessos remots?" resposta="75">
+Una NUMA de 4 nodes, amb un thread a cada node.
+El vector `a` s'inicialitza en sèrie, des del node 0: amb first touch, totes les seves pàgines queden al node 0.
+Després, els 4 threads fan cadascun una quarta part del vector.
+
+Quin percentatge dels accessos del bucle paral·lel són remots?
+
+<Explicacio valor="100">
+El thread 0 també treballa, i és al node 0. Els seus accessos, on van?
+</Explicacio>
+
+<Explicacio valor="25">
+25 % és la part del thread 0, que és local. Et demanen la resta.
+</Explicacio>
+
+<Explicacio valor="0">
+Les dades són totes al node 0. Els threads 1, 2 i 3, on són?
+</Explicacio>
+
+<Explicacio>
+Cada thread fa una quarta part dels accessos. Quins threads són al mateix node que les dades?
+</Explicacio>
+
+<Justificacio>
+Tot el vector és al node 0. El thread 0 fa el 25 % dels accessos, i són locals. Els threads 1, 2 i 3 fan el **75 %** restant, i tots són remots.
+
+A més, tots aquests accessos van a la mateixa memòria, la del node 0: les altres tres memòries no fan res.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Inicialitzar en paral·lel n'hi ha prou?">
+Una NUMA de 4 nodes, amb un thread a cada node, i `a` partit en quatre trossos.
+S'inicialitza en paral·lel: el thread `id` posa a zero el tros `id`.
+
+Però al càlcul, el thread `id` fa el tros `3 - id` (el thread 0 fa l'últim, el thread 3 el primer…).
+
+Com van els accessos del càlcul?
+
+<Opcio bona>
+Tots són remots: cada thread fa un tros que ha tocat primer un altre thread.
+</Opcio>
+
+<Opcio>
+Són locals, perquè s'ha inicialitzat en paral·lel.
+
+<Explicacio>
+En paral·lel, sí. Però el tros que inicialitza cada thread, és el mateix que després calcula?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Són tots al node 0, com amb la inicialització en sèrie.
+
+<Explicacio>
+Ara cada tros l'ha tocat primer un thread diferent, i les pàgines s'han repartit entre els quatre nodes.
+El problema és un altre: cada tros, a quin node és, i qui el fa servir?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Inicialitzar en paral·lel reparteix les pàgines entre els quatre nodes, però cada tros queda al node del thread que l'ha **inicialitzat**. Si després el calcula un altre thread, a un altre node, els accessos són remots.
+
+Per això no n'hi ha prou amb inicialitzar en paral·lel: cal fer-ho amb el **mateix repartiment** que el càlcul. Cal repartir les dades, no només la feina.
+</Justificacio>
+</Tria>

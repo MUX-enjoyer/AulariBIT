@@ -1,0 +1,537 @@
+---
+titol: "Punters"
+numero: 1
+resum: "Un punter és una variable que guarda l'adreça d'una dada. Amb `&x` obtens l'adreça d'una variable, i amb `*p` arribes a la dada a la qual apunta el punter, per llegir-la o per canviar-la."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què punters?
+
+Al llarg del curs hem estat fent servir piles, cues, llistes i arbres com a estructures de dades abstractes, sense saber com estaven fetes.
+En aquest tema les obrirem per dins i veurem com funcionen i com gestionen la memòria.
+Ho fan mitjançant els **punters** i la **memòria dinàmica**.
+
+En lloc d'emmagatzemar els elements de forma contigua a la memòria (com un `vector`), cada element es guarda en un **node** a part, que sap **on és** el següent element.
+D'aquesta manera podem guardar les dades a la memòria sense necessitar un gran espai seguit, i, com veuràs més endavant, tenim molta més flexibilitat per organitzar les dades.
+
+<DibuixFilaMemoria pas={4} caselles={[null, 3, 7, 1, 4, null, null, null]} marques={{ v: 1 }} trams={[{ de: 1, fins: 5, text: 'vector: tot seguit' }]} alt="Un vector de quatre elements, 3, 7, 1 i 4, ocupa quatre caselles seguides de la memòria." peu="Un vector necessita un bloc de caselles seguides: per créixer, cal trobar un bloc més gran i copiar-hi tot." />
+
+<DibuixFilaMemoria pas={4} caselles={[7, null, 3, null, null, 1, null, 4]} enllacos={[[2, 0], [0, 5], [5, 7]]} marques={{ primer: 2 }} alt="Els mateixos quatre elements repartits per la memòria: el 3 és a la casella 0x108, el 7 a la 0x100, l'1 a la 0x114 i el 4 a la 0x11c. Cada un té una fletxa cap al següent." peu="Amb nodes, cada element pot ser a qualsevol lloc: el que els uneix són les fletxes (cada node sap on és el següent). Les caselles buides són d'altres dades." />
+## La memòria i les adreces
+
+La memòria de l'ordinador és una seqüència de bytes, i cada byte té un número que l'identifica: la seva **adreça**.
+Les adreces s'escriuen en hexadecimal, amb `0x` al davant (`0x100`, `0x101`, `0x102`…).
+
+Quan declarem una variable, el programa li reserva espai a la memòria i hi guarda el valor.
+El nom de la variable és la manera que tenim de referir-nos a aquest valor emmagatzemat a la memòria.
+L'adreça no la triem nosaltres: el compilador decideix on va cada variable dins de l'espai del programa, i el sistema operatiu decideix on comença aquest espai a cada execució.
+
+<Nota titol="Les adreces de veritat">
+Al dibuix, les adreces són curtes i cada variable ocupa una casella.
+Però a la realitat les adreces són números molt més llargs (com `0x7ffc074d1e94`), i segons el tipus de variable que estiguem utilitzant ocuparà més o menys espai.
+Per exemple, un `int` ocupa 4 bytes, i ocupa més que un `char`, que només n'ocupa 1.
+</Nota>
+
+### L'adreça d'una variable: `&<variable>`
+
+L'operador `&` davant d'una variable dona la seva adreça.
+No et diu el valor que hi ha, sinó on és.
+
+<PasAPas
+	titol="El valor i l'adreça de x"
+	codi={`int x = 5;
+cout << x << endl;
+cout << &x << endl;`}
+>
+	<Pas linia="1" text="El programa reserva espai per a `x` a l'adreça `0x104` i hi guarda un 5.">
+		<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, null]} alt="La variable x és a l'adreça 0x104 i val 5." />
+	</Pas>
+	<Pas linia="2" text="`x` és el **valor** de la variable." surt="5">
+		<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, null]} ressalta={[1]} alt="La variable x és a l'adreça 0x104 i val 5." />
+	</Pas>
+	<Pas linia="3" text="`&x` és la seva **adreça** (a la realitat, un número més llarg, i diferent a cada execució)." surt="0x104">
+		<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, null]} marquesSota={{ '&x': 1 }} alt="La variable x és a l'adreça 0x104 i val 5. &x és 0x104." />
+	</Pas>
+</PasAPas>
+
+<Nota titol="Per això funcionen les referències">
+Quan una funció rep un paràmetre per valor (`int n`), rep una **còpia** del valor, en un espai nou de la memòria.
+Si la funció la canvia, la variable de qui la crida no se n'assabenta.
+
+Quan el rep per referència (`int& n`), no es fa cap còpia: per dins, la funció rep l'**adreça** de la variable de qui la crida.
+Quan la funció canvia `n`, escriu al mateix lloc de la memòria que la variable del `main`, i per això el `main` veu el canvi.
+
+El `&` de `int& n` (una referència) i el de `&x` (l'adreça de `x`) s'escriuen igual però no són el mateix: els distingeix el lloc on són.
+</Nota>
+
+## Què és un punter
+
+Un **punter** o **apuntador** és una variable que, en lloc de guardar un valor, guarda una **adreça**.
+Com qualsevol variable, el punter també ocupa espai a la memòria; l'únic és que, en lloc d'un valor, hi emmagatzema l'adreça de la dada que ens interessa.
+
+- *Un punter `p` que guarda `0x104`, per exemple, sap on és `x`.*
+
+<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, 'p = 0x104', '', null]} blocs={[{ de: 3, fins: 5 }]} enllacos={[[3, 1]]} dalt alt="A l'adreça 0x104 hi ha x, que val 5. La variable p, a l'adreça 0x10c, ocupa 8 bytes i guarda l'adreça 0x104. Una fletxa va de p a x." peu="p és a l'adreça 0x10c i hi guarda 0x104, l'adreça de x. Per això diem que p apunta a x." />
+
+Els números de les adreces no ens diuen gaire, ja que, segons el compilador i el sistema operatiu, a cada execució les variables (i, per tant, els punters) seran possiblement en un lloc diferent de la memòria.
+El que sí que ens interessa, per tant, és a quina dada apunta.
+Per això, d'ara endavant, un punter es dibuixarà com una **fletxa** cap a la dada a la qual apunta.
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} miniatura alt="La variable p és un punter que apunta a la variable x, que val 5." peu="El mateix d'abans, dibuixat amb una fletxa: p apunta a x, que val 5." />
+
+## Punters a C++
+
+### 1. Declarar un punter i fer que apunti: `<T>* <nom> = &<variable>;`
+
+Un punter a una dada de tipus `T` és de tipus `T*`.
+`T` vol dir un tipus qualsevol: `int`, `string`, un struct…
+Un `T*` només pot apuntar a dades de tipus `T`.
+
+```cpp
+int* p;      // p és un punter a int: podrà apuntar a un int
+string* s;   // s és un punter a string: podrà apuntar a un string
+```
+
+<Compte titol="Un punter acabat de declarar no apunta a cap lloc en concret">
+Val el que hi hagués abans en aquell espai de la memòria: una adreça qualsevol.
+Si el fem servir abans de donar-li una adreça, el programa llegirà o escriurà en un lloc qualsevol de la memòria.
+
+<DibuixMemoria variables={[{ nom: 'p', valor: '?' }]} titols={['punter', 'dada']} alt="La variable p, acabada de declarar, val ?: no se sap on apunta." peu="Després de int* p;, p val qualsevol cosa (?). No el fem servir fins que li hàgim donat una adreça." />
+</Compte>
+
+<Compte titol="Un * per a cada punter">
+A `int* p, q;` només `p` és un punter: `q` és un `int`.
+Per fer-ho correctament, cal declarar cada punter en una línia.
+
+<Costat>
+
+```cpp
+// ✗ Malament: q és un int
+int* p, q;
+```
+
+```cpp
+// ✓ Bé: p i q són punters
+int* p;
+int* q;
+```
+
+</Costat>
+</Compte>
+
+Per fer que un punter apunti a una variable, li donem l'adreça de la variable amb `&`.
+Es pot fer en declarar-lo o més tard:
+
+<Costat>
+
+```cpp
+// En declarar-lo
+int* p = &x;
+```
+
+```cpp
+// Més tard
+int* p;
+p = &x;
+```
+
+</Costat>
+
+<PasAPas
+	titol="p apunta a x"
+	codi={`int x = 5;
+int* p = &x;`}
+>
+	<Pas linia="1" text="`x` és una variable normal, que val 5.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`&x` és l'adreça de `x`, i `p` la guarda. Ara `p` **apunta** a `x` (la fletxa). `p` no conté cap 5: només sap on és.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+</PasAPas>
+
+A l'hora de declarar un punter, el tipus és important, perquè el punter només guarda l'adreça del **primer byte** de la dada.
+Cada tipus ocupa un nombre diferent de bytes (un `char`, 1; un `int`, 4; un `double`, 8), i és el tipus del punter el que diu quants bytes s'han de llegir a partir d'aquella adreça, i com s'han d'interpretar.
+
+Per exemple, amb un `char` i un `int`:
+
+```cpp
+char c = 'A';
+int x = 5;
+char* q = &c;   // q sap que la dada ocupa 1 byte
+int* p = &x;    // p sap que la dada ocupa 4 bytes
+```
+
+<DibuixFilaMemoria caselles={[null, "c = 'A'", null, null, 'x = 5', '', '', '', null]} blocs={[{ de: 4, fins: 8 }]} ressalta={[1, 4]} marques={{ q: 1, p: 4 }} trams={[{ de: 1, fins: 2, text: '1 byte' }, { de: 4, fins: 8, text: '4 bytes' }]} alt="c ocupa un byte, a l'adreça 0x101, i q hi apunta. x ocupa quatre bytes, de 0x104 a 0x107, i p apunta al primer." peu="q i p guarden només l'adreça del primer byte. Gràcies al tipus, *q llegeix 1 byte i *p en llegeix 4 (la clau)." />
+
+### 2. Llegir la dada: `*<punter>`
+
+L'operador `*` davant d'un punter vol dir «segueix la fletxa i mira què hi ha».
+Accedir a la dada d'un punter se'n diu **desreferenciar-lo**.
+Sense el `*`, el que tenim és el valor del punter: l'adreça.
+
+<PasAPas
+	titol="*p i p"
+	codi={`int x = 5;
+int* p = &x;
+cout << *p << endl;
+cout << p << endl;`}
+>
+	<Pas linia="1" text="`x` val 5.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`p` apunta a `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="`*p` segueix la fletxa i hi troba el valor de `x`." surt="5">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="4" text="`p`, sense `*`, és el que guarda el punter: l'adreça de `x` (a la realitat, un número llarg)." surt="0x104">
+		<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, 'p = 0x104', '', null]} blocs={[{ de: 3, fins: 5 }]} enllacos={[[3, 1]]} dalt ressalta={[3]} />
+	</Pas>
+</PasAPas>
+
+<Nota titol="Un mateix símbol, diverses coses">
+El `*` de `int* p` (a la declaració) diu que `p` és un punter.
+El `*` de `*p` (a una instrucció) vol dir «la dada on apunta `p`».
+I entre dues variables numèriques, `a * b`, és la multiplicació de sempre.
+</Nota>
+
+### 3. Escriure la dada: `*<punter> = <valor>;`
+
+Si `*p` és a l'esquerra d'un `=`, segueix la fletxa i **escriu** a l'altra banda.
+El punter no canvia: continua apuntant al mateix lloc.
+El que canvia és la dada.
+
+<PasAPas
+	titol="Canviem *p, i x ho veu"
+	codi={`int x = 5;
+int* p = &x;
+cout << x << endl;
+*p = 7;
+cout << x << endl;`}
+>
+	<Pas linia="1" text="`x` val 5.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`p` apunta a `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="Escrivim `x`." surt="5">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="4" text="`*p = 7` segueix la fletxa i escriu un 7 a l'altra banda. No hem escrit `x` enlloc, però `x` ara val 7.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 7' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="5" text="Tornem a escriure `x`: ha canviat, tot i que no l'hem tocat pel seu nom." surt="7">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 7' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+</PasAPas>
+
+### 4. `x` i `*p` són la mateixa dada
+
+Si `p` apunta a `x`, `x` i `*p` són **dos noms de la mateixa dada**.
+Per això, el que canviem per un dels dos noms es veu per l'altre.
+A l'apartat anterior hem canviat `*p` i ho ha vist `x`; al revés també funciona:
+
+<PasAPas
+	titol="Canviem x, i *p ho veu"
+	codi={`int x = 5;
+int* p = &x;
+cout << *p << endl;
+x = 8;
+cout << *p << endl;`}
+>
+	<Pas linia="1" text="`x` val 5.">
+		<DibuixMemoria heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`p` apunta a `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="`*p` segueix la fletxa fins a `x`." surt="5">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 5' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="4" text="Canviem `x` pel seu nom, sense tocar `p`. Ara `x` val 8.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 8' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="5" text="`*p` torna a seguir la fletxa, que arriba al mateix lloc, i hi troba el valor nou." surt="8">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 8' }]} fuites={false} titols={['punter', 'dada']} ressalta={['x']} />
+	</Pas>
+</PasAPas>
+
+### 5. Dos punters a la mateixa dada: àlies
+
+Si copiem un punter, **no copiem la dada**: copiem l'adreça.
+Tenim dos punters que apunten al mateix lloc, i en diem **àlies**.
+El que canviem a través d'un es veu a través de l'altre.
+
+Però cada punter continua sent una variable a part: si després fem que un apunti a un altre lloc, l'altre no se n'assabenta.
+
+<PasAPas
+	titol="Dos punters, una dada"
+	codi={`int x = 3;
+int* p = &x;
+int* q = p;
+*q = 10;
+cout << *p << endl;
+q = nullptr;
+cout << *p << endl;`}
+>
+	<Pas linia="1-2" text="`x` val 3, i `p` hi apunta.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 3' }]} fuites={false} titols={['punters', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="`q = p` copia **l'adreça**, no el 3. Ara hi ha dues fletxes cap a la mateixa dada: `p` i `q` són àlies.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 3' }]} fuites={false} titols={['punters', 'dada']} />
+	</Pas>
+	<Pas linia="4" text="`*q = 10` canvia l'única dada que hi ha: `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 10' }]} fuites={false} titols={['punters', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="5" text="Per això `*p` també val 10." surt="10">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: 'x' }]} heap={[{ id: 'x', valor: 'x = 10' }]} fuites={false} titols={['punters', 'dada']} ressalta={['x']} />
+	</Pas>
+	<Pas linia="6" text="`q = nullptr` només canvia `q`. `p` continua apuntant a `x`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: null }]} heap={[{ id: 'x', valor: 'x = 10' }]} fuites={false} titols={['punters', 'dada']} />
+	</Pas>
+	<Pas linia="7" text="`*p` arriba a `x`, com abans." surt="10">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: null }]} heap={[{ id: 'x', valor: 'x = 10' }]} fuites={false} titols={['punters', 'dada']} ressalta={['x']} />
+	</Pas>
+</PasAPas>
+
+Els àlies són molt útils: és com un node d'una estructura sabrà on és el següent sense copiar-lo.
+Però també són la font de molts errors: al [7.2](/pro2/implementacio-d-estructures-amb-punters/memoria-dinamica) veurem què passa quan destruïm una dada que encara té àlies.
+
+### 6. Un punter que no apunta enlloc: `nullptr`
+
+`nullptr` és el valor d'un punter que **no apunta enlloc**.
+El dibuixarem amb una ratlla en lloc de la fletxa.
+
+No és el mateix que un punter sense inicialitzar:
+
+<Costat>
+<div>
+
+- Un punter que val **`nullptr`** té un valor conegut, que vol dir «ara mateix no tinc cap dada». Es pot comprovar amb `p == nullptr` o `p != nullptr`.
+- Un punter **sense inicialitzar** té una adreça qualsevol, que no es pot distingir d'una de bona. No hi ha manera de comprovar si apunta a alguna cosa.
+
+</div>
+
+<DibuixMemoria variables={[{ nom: 'n', a: null, nota: 'nullptr' }, { nom: 'u', valor: '?', nota: 'sense inicialitzar' }]} titols={['punters', 'dada']} escala={1.4} alt="El punter n val nullptr (una ratlla); el punter u no està inicialitzat i val ?." peu="n val nullptr: sabem que no apunta enlloc. u no està inicialitzat: no sabem on apunta." />
+</Costat>
+
+Si els fem servir, passa això:
+
+| Què fem | `int* n = nullptr;` | `int* u;` (sense inicialitzar) |
+| --- | --- | --- |
+| Escriure'l: `cout << n;` | ✓ Escriu `0` | ✗ Escriu una adreça qualsevol |
+| Desreferenciar-lo: `cout << *n;` | ✗ **Peta sempre** | ✗ **Pot petar o escriure qualsevol cosa** |
+| Comprovar-lo: `n != nullptr` | ✓ Funciona | ✗ No serveix de res |
+
+Escriure `n` dona `0` perquè, per dins, `nullptr` és l'adreça 0. Per això també peta en desreferenciar-lo: al [7.2](/pro2/implementacio-d-estructures-amb-punters/memoria-dinamica) veurem per què.
+
+<Compte>
+En el cas d'un punter sense inicialitzar, el compilador ja avisa (*is used uninitialized*).
+És el cas pitjor: de vegades no peta, i l'error pot passar desapercebut.
+</Compte>
+
+Per això, si un punter encara no ha d'apuntar enlloc, el declarem amb `nullptr`, i abans d'utilitzar-lo, si pot valer `nullptr`, ho comprovem:
+
+<Costat>
+
+```cpp
+// ✗ Malament
+int* p;
+// ...
+cout << *p << endl;
+// pot petar
+```
+
+```cpp
+// ✓ Bé
+int* p = nullptr;
+// ...
+if (p != nullptr) {
+    cout << *p << endl;
+}
+```
+
+</Costat>
+
+### 7. Punters a structs i a objectes: `(*<punter>).<camp>` i `<punter>-><camp>`
+
+Un punter també pot apuntar a un struct.
+Llavors `*p` és l'struct sencer, i per arribar a un dels seus camps hi afegim `.camp`, com sempre: `(*p).camp`.
+
+Els parèntesis calen perquè el `.` té prioritat i es calcula abans que el `*`.
+Sense parèntesis, `*p.camp` voldria dir `*(p.camp)`: el camp `camp` d'un `p` que no és cap struct, i el compilador hi donaria error.
+
+Per exemple, amb aquest struct, que té dos camps de tipus diferents:
+
+```cpp
+struct Alumne {
+    string nom;
+    int nota;
+};
+```
+
+<PasAPas
+	titol="Amb (*p).camp"
+	codi={`Alumne a = {"Anna", 6};
+Alumne* p = &a;
+(*p).nota = 9;
+cout << (*p).nom << endl;`}
+>
+	<Pas linia="1" text="`a` és un `Alumne`: `nom` val Anna i `nota` val 6 (els valors van en l'ordre dels camps).">
+		<DibuixMemoria heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }]} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`p` és un punter a `Alumne` i apunta a `a`, l'struct sencer.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }]} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="`(*p).nota`: `*p` és l'struct `a` sencer, i `.nota` en tria el camp `nota`. Hi posa un 9.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 9]], columna: true }]} titols={['punter', 'dada']} ressalta={['a.nota']} />
+	</Pas>
+	<Pas linia="4" text="`(*p).nom` llegeix el camp `nom` de l'struct on apunta `p`." surt="Anna">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 9]], columna: true }]} titols={['punter', 'dada']} ressalta={['a.nom']} />
+	</Pas>
+</PasAPas>
+
+Escriure `(*p).` cada vegada és pesat, i als nodes d'aquest tema ho farem a cada línia.
+Per això C++ té una altra manera d'escriure-ho, més curta: **`p->camp`**.
+Vol dir «segueix la fletxa de `p` i tria el camp `camp`», i fa exactament el mateix que `(*p).camp`:
+
+<Costat>
+
+```cpp
+// Amb * i .
+(*p).camp
+```
+
+```cpp
+// Amb ->
+p->camp
+```
+
+</Costat>
+
+El mateix exemple d'abans, amb `->`:
+
+<PasAPas
+	titol="Amb p->camp"
+	codi={`Alumne a = {"Anna", 6};
+Alumne* p = &a;
+p->nota = 9;
+cout << p->nom << endl;`}
+>
+	<Pas linia="1" text="`a` és un `Alumne`: `nom` val Anna i `nota` val 6 (els valors van en l'ordre dels camps).">
+		<DibuixMemoria heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }]} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="2" text="`p` és un punter a `Alumne` i apunta a `a`, l'struct sencer.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }]} titols={['punter', 'dada']} />
+	</Pas>
+	<Pas linia="3" text="`p->nota` segueix la fletxa i tria el camp `nota`: fa el mateix que `(*p).nota`. Hi posa un 9.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 9]], columna: true }]} titols={['punter', 'dada']} ressalta={['a.nota']} />
+	</Pas>
+	<Pas linia="4" text="`p->nom` segueix la fletxa i llegeix el camp `nom`." surt="Anna">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 9]], columna: true }]} titols={['punter', 'dada']} ressalta={['a.nom']} />
+	</Pas>
+</PasAPas>
+
+Amb un objecte d'una classe passa el mateix, i també serveix per cridar-ne els mètodes: `(*p).metode()` o `p->metode()`.
+
+Per exemple, amb aquesta classe, que compta quantes vegades es crida `incrementa`:
+
+```cpp
+class Comptador {
+private:
+    int n = 0;
+public:
+    void incrementa() {
+        n++;
+    }
+    int valor() const {
+        return n;
+    }
+};
+```
+
+Els dos codis fan el mateix: creen un comptador, l'incrementen a través del punter i n'escriuen el valor, 1.
+
+<Costat>
+
+```cpp
+// Amb * i .
+Comptador c;
+Comptador* pc = &c;
+(*pc).incrementa();
+cout << (*pc).valor();
+```
+
+```cpp
+// Amb ->
+Comptador c;
+Comptador* pc = &c;
+pc->incrementa();
+cout << pc->valor();
+```
+
+</Costat>
+
+A partir d'ara, farem servir sempre `->`.
+
+## Tot junt
+
+Un exemple que fa servir tot el que hem vist: dos punters que van apuntant a llocs diferents, i a vegades enlloc.
+
+<PasAPas
+	titol="Dos punters, dues variables"
+	codi={`int a = 3;
+int b = 8;
+int* p = nullptr;
+int* q = &b;
+if (p != nullptr) cout << *p;
+p = &a;
+if (p != nullptr) cout << *p;
+*p = *p + *q;
+q = nullptr;
+p = &b;
+*p = 0;
+cout << " " << a << " " << b << endl;`}
+>
+	<Pas linia="1-2" text="Dues variables normals: `a` val 3 i `b` val 8.">
+		<DibuixMemoria heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="3" text="`p` es declara amb `nullptr`: de moment, no apunta enlloc (la ratlla).">
+		<DibuixMemoria variables={[{ nom: 'p', a: null }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="4" text="`q` es declara amb l'adreça de `b`: apunta a `b`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: null }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="5" text="`p` val `nullptr`, així que la condició és falsa i **no** es desreferencia: no surt res. Sense l'`if`, el programa petaria.">
+		<DibuixMemoria variables={[{ nom: 'p', a: null }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="6" text="Ara `p` rep l'adreça de `a`: apunta a `a`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="7" text="Ara `p` no val `nullptr`: la condició és certa i `*p` segueix la fletxa fins a `a`." surt="3">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="8" text="`*p + *q` llegeix les dues dades (3 + 8 = 11), i `*p =` escriu el resultat on apunta `p`: ara `a` val 11.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} ressalta={['a']} />
+	</Pas>
+	<Pas linia="9" text="`q` passa a valer `nullptr`: ja no apunta enlloc. `b` no canvia: només hem canviat el punter.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="10" text="`p` deixa d'apuntar a `a` i passa a apuntar a `b`. `a` no canvia.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+	<Pas linia="11" text="`*p = 0` escriu on apunta `p` ara: `b` val 0.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 0' }]} fuites={false} titols={['punters', 'variables']} ressalta={['b']} />
+	</Pas>
+	<Pas linia="12" text="No hem escrit mai `a =` ni `b =`: tots dos han canviat a través dels punters." surt=" 11 0">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 0' }]} fuites={false} titols={['punters', 'variables']} />
+	</Pas>
+</PasAPas>
+
+A PRO2, per modificar les variables de qui crida una funció faràs servir referències.
+Els punters els faràs servir per a una altra cosa: la memòria dinàmica.

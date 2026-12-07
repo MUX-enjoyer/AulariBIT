@@ -1,0 +1,248 @@
+---
+titol: "Exclusió mútua: critical, locks i atomic"
+numero: 7
+resum: "Comprova que saps què fa una data race amb un comptador, quan toca `critical`, un lock o `atomic`, i per què un bloqueig més fi deixa treballar més threads alhora."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Quant val count?">
+`count` és compartida i comença a 0.
+
+```c
+#pragma omp parallel num_threads(4)
+{
+    for (int i = 0; i < 1000; i++)
+        count++;
+}
+```
+
+En acabar, quant pot valer `count`?
+
+<Opcio bona>
+4000 o menys, i pot canviar d'una execució a una altra.
+</Opcio>
+
+<Opcio>
+Sempre 4000.
+
+<Explicacio>
+`count++` sembla una sola operació, però són tres: llegir, sumar i escriure.
+Què passa si dos threads llegeixen el mateix valor abans que cap l'escrigui?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sempre menys de 4000.
+
+<Explicacio>
+Es perden increments quan dos threads es trepitgen, però no cal que passi sempre.
+Si cap thread trepitja cap altre, quant val?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Pot valer més de 4000.
+
+<Explicacio>
+Una data race fa **perdre** increments: dos threads llegeixen el mateix valor i escriuen el mateix resultat.
+Pot fer que se'n compti un de més?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`count++` és llegir, sumar i escriure. Si dos threads llegeixen el mateix valor abans que cap escrigui, tots dos escriuen el mateix: s'ha perdut un increment.
+
+Depèn de com s'entrellacin els threads: a vegades surt 4000 i a vegades menys. Que surti bé una vegada **no** vol dir que sigui correcte.
+</Justificacio>
+</Tria>
+
+<Tria titol="atomic o critical?">
+Per arreglar el comptador, tens dues versions:
+
+```c
+#pragma omp atomic
+count++;
+```
+
+```c
+#pragma omp critical
+count++;
+```
+
+Quina va més de pressa?
+
+<Opcio bona>
+La d'`atomic`: per a una actualització simple, té menys sobrecost.
+</Opcio>
+
+<Opcio>
+La de `critical`: és més general.
+
+<Explicacio>
+Més general vol dir que serveix per a qualsevol bloc, no que vagi més de pressa.
+Per poder protegir qualsevol cosa, quin preu paga?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Van igual: totes dues fan que l'increment no es pugui tallar.
+
+<Explicacio>
+Totes dues són correctes, sí. Però la pregunta és quant costen.
+Pensa en què pot protegir cadascuna: un bloc qualsevol o una sola operació simple?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Totes dues fan que `count++` no es pugui tallar, i totes dues donen 4000.
+
+Però `critical` serialitza un bloc sencer, i això té un sobrecost alt. `atomic` només fa indivisible **una** operació simple, i és més barat. Quan l'actualització és tan simple com un `++`, tria `atomic`.
+</Justificacio>
+</Tria>
+
+<Relaciona titol="Quin mecanisme?">
+Relaciona cada situació amb el mecanisme més adequat.
+
+<Grup nom="critical">
+`critical`
+</Grup>
+
+<Grup nom="lock">
+Un lock per recurs
+</Grup>
+
+<Grup nom="atomic">
+`atomic`
+</Grup>
+
+<Peca va="critical">
+Inserir un valor en una llista ordenada compartida.
+
+<Explicacio si="atomic">
+`atomic` només serveix per a una operació simple (`+`, `-`, `*`…).
+Inserir en una llista ordenada ho és?
+</Explicacio>
+
+<Explicacio si="lock">
+Hi ha una sola llista, i tothom la toca.
+Un lock per recurs ajuda quan hi ha **molts** recursos independents.
+</Explicacio>
+</Peca>
+
+<Peca va="lock">
+Actualitzar una posició d'una taula hash, i cada thread acostuma a tocar una posició diferent.
+
+<Explicacio si="critical">
+Amb `critical`, dos threads que toquen posicions diferents s'esperarien igualment.
+Com pots fer que només s'esperin si toquen **la mateixa** posició?
+</Explicacio>
+
+<Explicacio si="atomic">
+Actualitzar una entrada d'una taula hash no és una sola operació simple.
+</Explicacio>
+</Peca>
+
+<Peca va="atomic">
+Sumar 1 a un comptador cada vegada que trobes una coincidència.
+
+<Explicacio si="critical">
+Funcionaria, però és una actualització simple d'una variable.
+Hi ha alguna cosa més lleugera que `critical`?
+</Explicacio>
+
+<Explicacio si="lock">
+Hi ha una sola variable: un lock seria com un `critical` amb més feina per escriure.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- `critical` per a una **operació arbitrària**: és el més general, però el més car.
+- Un **lock per recurs** quan hi ha molts recursos independents: només s'esperen els threads que toquen el mateix.
+- `atomic` per a una **actualització simple** d'una variable: és el més lleuger.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Locks que no ajuden">
+Tens un lock per cada posició de `v`.
+Però resulta que tots els threads acaben tocant `v[0]`.
+
+```c
+omp_set_lock(&v_locks[0]);
+function(v[0]);
+omp_unset_lock(&v_locks[0]);
+```
+
+Comparat amb un `critical`, com va?
+
+<Opcio bona>
+Més o menys igual: tots els threads s'esperen al mateix lock.
+</Opcio>
+
+<Opcio>
+Molt més de pressa: els locks són més fins que `critical`.
+
+<Explicacio>
+Són més fins perquè cada lock bloqueja **un** recurs.
+Però si tots els threads volen el mateix recurs, quants poden entrar alhora?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Malament: dos threads poden entrar alhora a `v[0]`.
+
+<Explicacio>
+El lock és correcte: mentre un el té, els altres queden bloquejats a `omp_set_lock`.
+La pregunta és com va de pressa, no si és correcte.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Un lock per recurs deixa treballar alhora els threads que toquen recursos **diferents**.
+Si tots van al mateix, s'esperen tots en fila, com amb un `critical`: el rendiment és similar.
+</Justificacio>
+</Tria>
+
+<Tria titol="Dos critical que s'esperen">
+`a` i `b` són dues llistes compartides diferents.
+
+```c
+#pragma omp critical
+insereix(a, x);
+
+// ...
+#pragma omp critical
+insereix(b, y);
+```
+
+Un thread és dins del primer `critical`. Un altre vol entrar al segon. Què passa?
+
+<Opcio bona>
+L'ha d'esperar: tots els `critical` sense nom comparteixen el mateix bloqueig.
+</Opcio>
+
+<Opcio>
+Hi entra de seguida: protegeixen llistes diferents.
+
+<Explicacio>
+Tu saps que són llistes diferents, però `critical` no ho mira.
+Quants bloquejos hi ha si no poses cap nom?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Hi entra de seguida: cada `critical` és un bloc diferent del codi.
+
+<Explicacio>
+Són blocs diferents, sí, però sense nom comparteixen alguna cosa.
+Mira el parèntesi de `critical` al capítol.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Tots els `critical` **sense nom** del programa comparteixen el mateix bloqueig: mentre un thread és dins de qualsevol, ningú no pot entrar a cap altre. Aquí s'esperen sense necessitat.
+
+Amb `critical(llista_a)` i `critical(llista_b)` tindrien bloquejos separats, i podrien anar alhora.
+</Justificacio>
+</Tria>

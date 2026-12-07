@@ -1,0 +1,27 @@
+---
+// <Boto href="…">text</Boto>: un botó corall amb fletxa, per enviar a un altre capítol.
+// Per als enllaços que són el pas següent; dins del text, un enllaç normal.
+import Icona from '../Icona.astro';
+interface Props {
+	href: string;
+}
+const { href } = Astro.props;
+---
+
+<p class="boto-capitol">
+	<a class="boto" href={href}>
+		<span><slot /></span>
+		<Icona nom="fletxaDreta" />
+	</a>
+</p>
+
+<style>
+	.boto-capitol {
+		margin: 1.5rem 0;
+	}
+	/* El botó principal de sempre, de la mida de tots */
+	.boto-capitol .boto {
+		color: var(--sobre-corall);
+		text-decoration: none;
+	}
+</style>

@@ -1,0 +1,213 @@
+---
+titol: "Barreres de tasques: taskwait i taskgroup"
+numero: 4
+resum: "Comprova que saps qui espera un `taskwait` i qui un `taskgroup`, què passa si treus l'espera i quines directives porten barrera implícita al final."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Tria titol="Qui espera el taskwait?" diverses>
+La tasca T executa aquest codi.
+B, a dins, crea una altra tasca, B₁.
+
+```c
+#pragma omp task        // A
+a();
+
+#pragma omp task        // B
+{
+    #pragma omp task    // B1
+    b1();
+
+    b();
+}
+#pragma omp taskwait
+```
+
+Quan T passa del `taskwait`, quines tasques segur que han acabat?
+
+<Opcio bona>
+A
+</Opcio>
+
+<Opcio bona>
+B
+</Opcio>
+
+<Opcio>
+B₁
+
+<Explicacio>
+B₁ no l'ha creada T: l'ha creada B.
+El `taskwait` de T espera **totes** les tasques de sota, o només les que ha creat ella?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`taskwait` espera les **filles directes** de la tasca que l'executa: A i B.
+B₁ és filla de B (néta de T): B pot acabar abans que B₁, i llavors T continua mentre B₁ encara s'executa.
+</Justificacio>
+</Tria>
+
+<Tria titol="I si també vols B₁?" diverses>
+La tasca T executa aquest codi.
+B, a dins, crea una altra tasca, B₁.
+
+```c
+#pragma omp task        // A
+a();
+
+#pragma omp task        // B
+{
+    #pragma omp task    // B1
+    b1();
+
+    b();
+}
+#pragma omp taskwait
+```
+
+Vols que T no continuï fins que A, B **i** B₁ hagin acabat.
+Quins canvis ho aconsegueixen?
+
+<Opcio bona>
+Treure el `taskwait` i posar les dues creacions de T dins d'un `#pragma omp taskgroup`.
+</Opcio>
+
+<Opcio bona>
+Posar un `taskwait` al final de B, després de `b()`.
+</Opcio>
+
+<Opcio>
+Posar un segon `taskwait` a T, just després del primer.
+
+<Explicacio>
+El segon `taskwait` és de T, igual que el primer: espera les mateixes filles, que ja han acabat.
+B₁ continua sense ser filla de T.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Afegir `nowait` al `taskwait`.
+
+<Explicacio>
+`nowait` treu una espera, no l'allarga.
+I el `taskwait` no porta `nowait`: és la barrera mateixa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Hi ha dues maneres:
+
+- Amb un **`taskgroup`**, T espera al final del bloc totes les tasques creades a dins, a **qualsevol nivell**: A, B i B₁.
+- Amb un **`taskwait` dins de B**, B no acaba fins que acaba B₁, perquè B₁ és filla directa de B. I com que el `taskwait` de T espera B, també espera B₁, indirectament.
+
+La segona no surt tal qual al capítol: es dedueix de la regla del `taskwait` (cada tasca espera les seves filles) aplicada dues vegades, a B i a T.
+</Justificacio>
+</Tria>
+
+<Tria titol="I si treus el taskwait?">
+`x` és una variable compartida.
+
+```c
+#pragma omp task
+x = calcula();
+
+#pragma omp taskwait
+printf("%d\n", x);
+```
+
+Què pot passar si treus el `taskwait`?
+
+<Opcio bona>
+Que el `printf` escrigui `x` abans que la tasca l'hagi calculat.
+</Opcio>
+
+<Opcio>
+Res: la tasca s'executa en el moment de crear-la.
+
+<Explicacio>
+Crear una tasca és deixar-la a la pool.
+Quan s'executa, i qui l'executa?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Res: la barrera del final del `parallel` ja ho espera.
+
+<Explicacio>
+La barrera del final espera la tasca, sí. Però on és el `printf`: abans o després d'aquesta barrera?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Que el programa es pengi esperant la tasca.
+
+<Explicacio>
+Sense el `taskwait` no s'espera res en aquest punt.
+El problema no és esperar massa, sinó no esperar prou.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La tasca pot executar-se **més tard** i en un altre thread.
+Sense el `taskwait`, el creador continua de seguida i el `printf` pot llegir `x` quan encara no té el valor de `calcula()`.
+
+Si una tasca escriu una cosa que després llegeixes, l'has d'esperar abans de llegir-la.
+</Justificacio>
+</Tria>
+
+<Classifica titol="Qui porta barrera?">
+Posa cada directiva al seu grup segons si, al final, espera la feina que s'ha fet a dins.
+
+<Grup nom="si">Té barrera o espera implícita al final</Grup>
+<Grup nom="no">No en té</Grup>
+
+<Peca va="si">
+`#pragma omp parallel`
+
+<Explicacio si="no">
+Recorda el model fork-join: el codi de després pot començar mentre algun thread és a dins?
+</Explicacio>
+</Peca>
+
+<Peca va="si">
+`#pragma omp single`
+
+<Explicacio si="no">
+Els threads que no fan el `single`, què fan mentre un altre l'executa?
+</Explicacio>
+</Peca>
+
+<Peca va="no">
+`#pragma omp single nowait`
+
+<Explicacio si="si">
+Què és el que treu el `nowait`?
+</Explicacio>
+</Peca>
+
+<Peca va="no">
+`#pragma omp task`
+
+<Explicacio si="si">
+Si el creador s'esperés que cada tasca acabés, en podria crear una altra mentrestant?
+</Explicacio>
+</Peca>
+
+<Peca va="si">
+`#pragma omp taskloop`
+
+<Explicacio si="no">
+Al contrari que `task`, el `taskloop` porta una cosa implícita al final.
+Mira la taula del capítol.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- `parallel` i `single` tenen **barrera implícita** al final. La del `single` es treu amb `nowait`.
+- `taskloop` porta un **`taskgroup` implícit**: no se'n surt fins que totes les seves tasques han acabat.
+- `task` **no espera res**: crea la tasca i continua. Si l'has d'esperar, cal un `taskwait` o un `taskgroup`.
+</Justificacio>
+</Classifica>

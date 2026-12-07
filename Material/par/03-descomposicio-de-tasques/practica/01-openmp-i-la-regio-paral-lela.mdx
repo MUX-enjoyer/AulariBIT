@@ -1,0 +1,195 @@
+---
+titol: "OpenMP i la regió paral·lela"
+numero: 1
+resum: "Comprova que saps què fa `#pragma omp parallel`: quants threads executen el bloc, qui fa el codi de fora i què garanteix la barrera implícita del final."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Escriu titol="Quantes línies escriu?" resposta="6">
+Aquest programa s'executa en un ordinador de 4 cores.
+
+```c
+printf("Abans\n");
+#pragma omp parallel num_threads(4)
+{
+    printf("Hola\n");
+}
+printf("Adéu\n");
+```
+
+Quantes línies escriu en total?
+
+<Explicacio valor="12">
+Has fet que els 4 threads escriguin les tres línies.
+Però el team només existeix dins del bloc del `parallel`. Qui executa el codi de fora?
+</Explicacio>
+
+<Explicacio valor="4">
+4 són els «Hola», i està bé.
+Però «Abans» i «Adéu» també s'escriuen: compta'ls.
+</Explicacio>
+
+<Explicacio valor="3">
+Seria així sense OpenMP.
+El `parallel` crea un team de 4 threads, i **tots** executen el bloc.
+</Explicacio>
+
+<Explicacio>
+Compta per separat: el codi d'abans i el de després, quantes vegades s'executa? I el bloc del `parallel`?
+</Explicacio>
+
+<Justificacio>
+El codi de fora del `parallel` l'executa **un sol thread**, el master: «Abans» i «Adéu» surten una vegada cadascun.
+
+El bloc del `parallel` l'executa **cada thread del team**, i `num_threads(4)` en demana 4: «Hola» surt 4 vegades.
+
+En total, 1 + 4 + 1 = **6** línies.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Pot sortir Adéu abans d'un Hola?">
+Aquest programa:
+
+```c
+#pragma omp parallel num_threads(4)
+{
+    printf("Hola\n");
+}
+printf("Adéu\n");
+```
+
+Pot sortir «Adéu» abans que algun dels «Hola»?
+
+<Opcio bona>
+No, mai: el master no surt del `parallel` fins que tots els threads han acabat el bloc.
+</Opcio>
+
+<Opcio>
+Sí: si el master acaba el seu «Hola» abans que els altres, ja pot continuar.
+
+<Explicacio>
+Acabar el bloc no vol dir poder sortir.
+Mira què hi ha al final de la regió `parallel`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Sí: els threads van alhora i l'ordre no es pot saber.
+
+<Explicacio>
+L'ordre **entre els «Hola»** no es pot saber, és cert.
+Però «Adéu» és fora del `parallel`. Pot començar mentre algun thread encara és a dins?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Depèn de quants cores tingui l'ordinador.
+
+<Explicacio>
+Els cores canvien quant tarda, no què es garanteix.
+El que es garanteix ve de la regió `parallel` mateixa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La regió `parallel` té una **barrera implícita al final**: cap thread en surt fins que tots han acabat.
+Els «Hola» poden sortir en qualsevol ordre, però «Adéu» sempre és l'últim.
+
+<Figura peu="Cada thread fa el seu «Hola» quan pot. Qui acaba abans espera a la barrera (ratllat), i només llavors el master escriu «Adéu».">
+<DibuixCronograma nu files={['T0', 'T1', 'T2', 'T3']} fins={10} pas={0} escala={30} trams={[{ f: 0, de: 0, a: 2, text: 'Hola' }, { f: 0, de: 2, a: 6, tipus: 'espera' }, { f: 0, de: 6, a: 8, text: 'Adéu', tipus: 't1' }, { f: 1, de: 0, a: 4, text: 'Hola' }, { f: 1, de: 4, a: 6, tipus: 'espera' }, { f: 2, de: 0, a: 6, text: 'Hola' }, { f: 3, de: 0, a: 3, text: 'Hola' }, { f: 3, de: 3, a: 6, tipus: 'espera' }]} marques={[{ t: 6, text: 'barrera' }]} noms={{ espera: 'esperant a la barrera' }} />
+</Figura>
+</Justificacio>
+</Tria>
+
+<Classifica titol="Qui ho executa?">
+Tens un `parallel` amb un team de 4 threads.
+Posa cada cosa al seu grup.
+
+<Grup nom="master">Només el master</Grup>
+<Grup nom="tots">Tots els threads del team</Grup>
+
+<Peca va="master">
+El codi d'abans del `parallel`.
+
+<Explicacio si="tots">
+Abans del `parallel`, el team encara no existeix. Quants threads hi ha?
+</Explicacio>
+</Peca>
+
+<Peca va="master">
+Crear el team en arribar al `parallel` (el fork).
+
+<Explicacio si="tots">
+Els altres threads encara no existeixen: algú els ha de crear. Qui arriba al `parallel`?
+</Explicacio>
+</Peca>
+
+<Peca va="tots">
+El codi de dins del bloc.
+
+<Explicacio si="master">
+Si només el fes el master, de què serviria crear el team?
+</Explicacio>
+</Peca>
+
+<Peca va="tots">
+Esperar a la barrera implícita del final.
+
+<Explicacio si="master">
+La barrera és el punt on **s'esperen els uns als altres**.
+Hi arriba només un thread?
+</Explicacio>
+</Peca>
+
+<Peca va="master">
+El codi de després del `parallel`.
+
+<Explicacio si="tots">
+Després de la barrera ve el join: el team s'acaba. Qui continua?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+És el model **fork-join**.
+Fins al `parallel` només hi ha el master (id 0). En arribar-hi, crea el team (fork). Tots els threads executen el bloc i s'esperen a la barrera. Després, només continua el master (join).
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Quants threads hi ha?" resposta="3">
+L'ordinador té 8 cores.
+
+```c
+#pragma omp parallel num_threads(3)
+{
+    printf("Hola\n");
+}
+```
+
+Quantes vegades s'escriu «Hola»?
+
+<Explicacio valor="8">
+8 seria el que tria el runtime si no li dius res.
+Aquí, però, li has dit alguna cosa.
+</Explicacio>
+
+<Explicacio valor="24">
+El team no té un thread per core i per `num_threads`: té un sol nombre de threads.
+Quin és?
+</Explicacio>
+
+<Explicacio valor="1">
+Dins del `parallel`, el bloc no el fa només el master.
+</Explicacio>
+
+<Explicacio>
+Cada thread del team escriu un «Hola». Quants threads té el team?
+</Explicacio>
+
+<Justificacio>
+`num_threads(3)` fixa el team a **3** threads, encara que hi hagi 8 cores: «Hola» surt 3 vegades.
+
+Sense `num_threads`, el nombre de threads el decideix el runtime, normalment un per core: aquí en serien 8.
+</Justificacio>
+</Escriu>

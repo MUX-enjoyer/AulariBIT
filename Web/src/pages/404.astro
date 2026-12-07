@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import IsotipTrist from '../components/IsotipTrist.astro';
+import Icona from '../components/Icona.astro';
+---
+
+<Base titol="Pàgina no trobada" descripcio="Aquesta pàgina no existeix.">
+	<section class="contenidor-text error">
+		<IsotipTrist />
+		<p class="codi">404</p>
+		<h1>Aquí no hi ha res</h1>
+		<p>Potser l'enllaç és antic o hi ha una lletra canviada.<br />Torna a la portada i tria una assignatura.</p>
+		<p><a class="boto" href="/"><Icona nom="fletxaEsq" /> Torna a la portada</a></p>
+	</section>
+</Base>
+
+<style>
+	.error {
+		padding-top: 4rem;
+		text-align: center;
+	}
+	.error :global(.isotip-trist) {
+		margin: 0 auto 1.5rem;
+	}
+	.codi {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-aparador);
+		font-weight: 700;
+		line-height: 1;
+		color: var(--accent-text);
+	}
+</style>

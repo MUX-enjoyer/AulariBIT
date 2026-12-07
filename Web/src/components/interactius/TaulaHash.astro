@@ -1,0 +1,248 @@
+---
+// Taules de hash (EDA): insereixes claus amb h(k) = k mod m i veus les col·lisions,
+// amb encadenament separat o amb adreçament obert (sondeig lineal), i el factor de càrrega.
+import Icona from '../Icona.astro';
+---
+
+<figure class="interactiu hash tallat" data-hash>
+	<figcaption>
+		<span class="etiqueta-int">Prova-ho</span>
+		<strong>Taules de hash</strong>
+	</figcaption>
+	<div class="metodes" role="group" aria-label="Com es resolen les col·lisions">
+		<button type="button" data-metode="encadenament" aria-pressed="true">Encadenament separat</button>
+		<button type="button" data-metode="lineal">Adreçament obert (sondeig lineal)</button>
+	</div>
+	<div class="controls">
+		<label><span>Mida de la taula <var>m</var> = <output data-sortida="m">7</output></span><input type="range" min="3" max="16" value="7" data-control="m" /></label>
+		<form class="insereix" data-form>
+			<label>Clau <input type="number" min="0" max="9999" required data-clau /></label>
+			<button type="submit" class="boto"><Icona nom="mes" /> Insereix</button>
+			<button type="button" data-accio="atzar">+1 a l'atzar</button>
+			<button type="button" data-accio="buida">Buida</button>
+		</form>
+	</div>
+	<p class="formula">h(k) = k mod <span data-m>7</span></p>
+	<div class="taula-hash" data-taula></div>
+	<p class="pas-actual" data-missatge aria-live="polite"></p>
+	<div class="xifres-int">
+		<div><span class="valor" data-sortida="n">0</span><span class="nom">claus</span></div>
+		<div><span class="valor" data-sortida="alfa">0</span><span class="nom">factor de càrrega α = n/m</span></div>
+		<div><span class="valor" data-sortida="col">0</span><span class="nom">col·lisions</span></div>
+	</div>
+	<p class="llegenda suau" data-consell></p>
+</figure>
+
+<script>
+	type Metode = 'encadenament' | 'lineal';
+
+	document.querySelectorAll<HTMLElement>('[data-hash]').forEach((arrel) => {
+		const control = arrel.querySelector<HTMLInputElement>('[data-control=m]')!;
+		const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
+		let metode: Metode = 'encadenament';
+		let claus: number[] = [12, 25, 5, 18, 30];
+		let darrera: number | null = null;
+
+		function construeix() {
+			const m = Number(control.value);
+			const cubetes: number[][] = Array.from({ length: m }, () => []);
+			const caselles: (number | null)[] = Array(m).fill(null);
+			let col = 0;
+			const sondeigs = new Map<number, number[]>();
+			const acceptades: number[] = [];
+			for (const k of claus) {
+				const h = k % m;
+				if (metode === 'encadenament') {
+					if (cubetes[h].length) col++;
+					cubetes[h].push(k);
+					acceptades.push(k);
+				} else {
+					const cami: number[] = [];
+					let i = h;
+					while (caselles[i] !== null && cami.length < m) {
+						cami.push(i);
+						i = (i + 1) % m;
+					}
+					if (cami.length >= m) continue; // plena
+					if (cami.length) col++;
+					caselles[i] = k;
+					sondeigs.set(k, [...cami, i]);
+					acceptades.push(k);
+				}
+			}
+			return { m, cubetes, caselles, col, sondeigs, acceptades };
+		}
+
+		function pinta() {
+			const r = construeix();
+			arrel.querySelector('[data-m]')!.textContent = String(r.m);
+			sortida('m').textContent = String(r.m);
+			const taula = arrel.querySelector<HTMLElement>('[data-taula]')!;
+			if (metode === 'encadenament') {
+				taula.innerHTML = r.cubetes
+					.map((c, i) => `<div class="cubeta"><span class="index">${i}</span>${c.map((k) => `<span class="clau${k === darrera ? ' nova' : ''}">${k}</span>`).join('<span class="fletxa" aria-hidden="true">→</span>')}</div>`)
+					.join('');
+			} else {
+				const cami = darrera !== null ? r.sondeigs.get(darrera) ?? [] : [];
+				taula.innerHTML = r.caselles
+					.map((k, i) => `<div class="cubeta${cami.slice(0, -1).includes(i) ? ' sondejada' : ''}"><span class="index">${i}</span>${k !== null ? `<span class="clau${k === darrera ? ' nova' : ''}">${k}</span>` : '<span class="buida">buida</span>'}</div>`)
+					.join('');
+			}
+			taula.classList.toggle('obert', metode === 'lineal');
+			const n = r.acceptades.length;
+			sortida('n').textContent = String(n);
+			sortida('alfa').textContent = (n / r.m).toLocaleString('ca', { maximumFractionDigits: 2 });
+			sortida('col').textContent = String(r.col);
+			arrel.querySelector('[data-consell]')!.textContent =
+				metode === 'encadenament'
+					? 'Amb encadenament, α pot passar d’1: cada cubeta és una llista. El cost mitjà d’una cerca és Θ(1 + α). Quan α creix massa, es fa la taula més gran i es redispersa.'
+					: 'Amb adreçament obert, α no pot passar d’1. Les claus que col·lisionen s’acumulen en blocs seguits (agrupament primari), i les cerques s’allarguen molt quan α s’acosta a 1.';
+		}
+
+		function afegeix(k: number) {
+			const m = Number(control.value);
+			if (metode === 'lineal' && construeix().acceptades.length >= m) {
+				missatge.textContent = 'La taula és plena: amb adreçament obert no hi cap res més. Caldria fer-la més gran.';
+				return;
+			}
+			claus.push(k);
+			darrera = k;
+			const r = construeix();
+			const h = k % m;
+			if (metode === 'encadenament') {
+				const llargada = r.cubetes[h].length;
+				missatge.textContent = `h(${k}) = ${k} mod ${m} = ${h}. ${llargada > 1 ? `Col·lisió: la cubeta ${h} ja tenia ${llargada - 1} clau${llargada > 2 ? 's' : ''}; s'afegeix a la llista.` : 'La cubeta era buida.'}`;
+			} else {
+				const cami = r.sondeigs.get(k) ?? [];
+				missatge.textContent = `h(${k}) = ${k} mod ${m} = ${h}. ${cami.length > 1 ? `Col·lisió: provo ${cami.join(', ')} fins trobar una casella buida (${cami.length} sondejos).` : 'La casella era buida.'}`;
+			}
+			pinta();
+		}
+
+		arrel.querySelector<HTMLFormElement>('[data-form]')!.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const camp = arrel.querySelector<HTMLInputElement>('[data-clau]')!;
+			if (camp.value === '') return;
+			afegeix(Math.abs(Math.trunc(Number(camp.value))));
+			camp.value = '';
+			camp.focus();
+		});
+		arrel.querySelector('[data-accio=atzar]')!.addEventListener('click', () => afegeix(Math.floor(Math.random() * 100)));
+		arrel.querySelector('[data-accio=buida]')!.addEventListener('click', () => {
+			claus = [];
+			darrera = null;
+			missatge.textContent = '';
+			pinta();
+		});
+		control.addEventListener('input', () => {
+			darrera = null;
+			missatge.textContent = 'Canvia m i es tornen a inserir totes les claus (redispersió).';
+			pinta();
+		});
+		arrel.querySelectorAll<HTMLButtonElement>('[data-metode]').forEach((b) =>
+			b.addEventListener('click', () => {
+				arrel.querySelectorAll('[data-metode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+				metode = b.dataset.metode as Metode;
+				darrera = null;
+				missatge.textContent = '';
+				pinta();
+			}),
+		);
+		pinta();
+	});
+</script>
+
+<style>
+	.metodes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.hash .controls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0.75rem 2rem;
+		align-items: end;
+		margin-top: 1rem;
+	}
+	.hash label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-size: var(--mida-s);
+	}
+	.insereix {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: end;
+	}
+	.hash .insereix label {
+		flex-direction: row;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.insereix input {
+		width: 5rem;
+		padding: 0.35rem 0.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font-family: var(--font-codi);
+	}
+	.taula-hash {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		font-family: var(--font-codi);
+	}
+	.taula-hash.obert {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+	.taula-hash :global(.cubeta) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 2.1rem;
+		padding: 0.2rem 0.4rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+	}
+	.taula-hash.obert :global(.cubeta) {
+		flex-direction: column;
+		min-width: 3.2rem;
+	}
+	.taula-hash :global(.cubeta.sondejada) {
+		border-color: var(--corall);
+		border-style: dashed;
+	}
+	.taula-hash :global(.index) {
+		min-width: 1.5rem;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.taula-hash :global(.clau) {
+		padding: 0.1rem 0.45rem;
+		background: var(--vora);
+		font-weight: 700;
+	}
+	.taula-hash :global(.clau.nova) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.taula-hash :global(.buida) {
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.taula-hash :global(.fletxa) {
+		color: var(--tinta-suau);
+	}
+	.pas-actual {
+		min-height: 1.5em;
+		margin: 0.75rem 0 0;
+		font-size: var(--mida-m);
+	}
+</style>

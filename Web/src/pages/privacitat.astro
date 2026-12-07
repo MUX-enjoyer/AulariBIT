@@ -1,0 +1,100 @@
+---
+// Això ha de dir la veritat sobre el que fa el codi. Si canvies què es desa a src/lib/bd/esquema.ts
+// o quant de temps es guarda (netejaCaducats i INACTIVITAT_MAXIMA, a src/lib/acces.ts), canvia-ho aquí.
+import PaginaText from '../layouts/PaginaText.astro';
+import { INACTIVITAT_MAXIMA, DIA } from '../lib/acces';
+
+const anysInactivitat = Math.round(INACTIVITAT_MAXIMA / (365 * DIA));
+---
+
+<PaginaText
+	avantitol="El projecte"
+	titol="Privacitat"
+	icona="escut"
+	descripcio="Quines dades guardem, per a què i com les pots esborrar. Guardem el mínim imprescindible."
+>
+	<h2>Sense compte</h2>
+	<p>
+		Pots llegir tota la web sense compte. No guardem cap dada teva ni fem servir galetes de seguiment, publicitat o
+		analítica. L'únic que es desa al teu navegador és si prefereixes el mode clar o el fosc, quants cops hi has entrat i
+		quins avisos ja has vist, perquè no et surtin repetits. No surt mai del navegador.
+	</p>
+	<p>
+		Per saber què es llegeix, comptem quantes vegades s'obre cada pàgina cada dia. És un número per pàgina i dia, separat
+		només segons si qui mira ha entrat amb un compte o no: no desem res de qui la mira, ni la IP, ni el navegador, ni cap galeta.
+	</p>
+
+	<h2>Amb compte</h2>
+	<p>
+		El compte serveix per marcar els capítols que has fet, triar les assignatures que curses i proposar millores. Per
+		tenir-ne, només et demanem el <strong>correu</strong> i un <strong>àlies</strong>: no hi ha contrasenya ni cal cap
+		altra dada.
+	</p>
+	<p>Si te'n fas un, guardem:</p>
+	<ul>
+		<li>El teu correu, quan et vas fer el compte i quan hi vas entrar per última vegada.</li>
+		<li>
+			L'<strong>àlies</strong> que tries en crear el compte. És públic: surt a les contribucions que acceptem. El pots
+			canviar quan vulguis a <a href="/compte">el teu compte</a>, o deixar-lo buit per sortir com a «un lector».
+		</li>
+		<li>Si vols rebre avisos per correu.</li>
+		<li>Quins capítols has marcat com a fets i quan, quins has desat per a després i quines assignatures curses.</li>
+		<li>Com t'han anat els exercicis de les pràctiques (encertat, fallat, saltat) i quan.</li>
+		<li>Les propostes de millora i les contribucions que ens envies, amb els fitxers que hi adjuntes i les respostes.</li>
+	</ul>
+	<p>
+		Al <a href="/forum">Fòrum</a>, els administradors poden amagar o esborrar respostes (per exemple, si són brossa o
+		falten al respecte).
+	</p>
+
+	<h2>Què no guardem</h2>
+	<ul>
+		<li>
+			<strong>La teva adreça IP, mai.</strong> Per evitar que algú ens buidi la bústia de correus, en desem una empremta
+			que canvia cada dia i que no permet recuperar la IP. S'esborra al cap d'un dia.
+		</li>
+		<li>
+			<strong>Ni els codis ni els enllaços per entrar.</strong> A la base de dades només hi ha el seu resum
+			criptogràfic: ni nosaltres els podem llegir. Caduquen al cap de 15 minuts.
+		</li>
+		<li><strong>Ni el contingut de la galeta de sessió</strong>, de la qual també en desem només el resum.</li>
+	</ul>
+
+	<h2>Quant de temps</h2>
+	<p>
+		Mentre tinguis el compte. Si no hi entres durant <strong>{anysInactivitat} anys</strong>, s'esborra sol amb tot el que
+		hi havia. I si l'esborres tu, s'esborra tot de seguida.
+	</p>
+	<p>
+		Hi ha una excepció que has de saber: quan acceptem una proposta de millora, el canvi passa a formar part del
+		<strong>repositori públic</strong> del projecte, amb el teu àlies si en tens. Això queda a l'historial i no es pot
+		desfer, ni esborrant el compte.
+	</p>
+
+	<h2>Qui més hi toca</h2>
+	<ul>
+		<li><strong>Cloudflare</strong>: hi viu la web, la base de dades (a la Unió Europea) i els fitxers que ens envies.</li>
+		<li>
+			<strong>Brevo</strong>: envia els correus per entrar i els avisos, i els que ens escrius des del <a href="/forum"
+				>Fòrum</a
+			> (aquests no els desem a la web: ens arriben a la bústia).
+		</li>
+		<li><strong>GitHub</strong>: hi viu el repositori públic, amb els canvis acceptats.</li>
+		<li><strong>YouTube</strong>: els vídeos van amb el mode sense galetes, i no es carrega res fins que el prems.</li>
+	</ul>
+	<p>No venem ni cedim les teves dades a ningú, i no les fem servir per a res més que fer anar la web.</p>
+
+	<h2>Els teus drets</h2>
+	<p>
+		Des de <a href="/compte">el teu compte</a> pots <strong>descarregar</strong> tot el que sabem de tu en un fitxer,
+		canviar l'àlies i els avisos, i <strong>esborrar el compte</strong> sencer. No cal demanar-nos permís ni esperar
+		resposta.
+	</p>
+	<p>
+		També pots escriure'ns per a qualsevol cosa. Si creus que no tractem bé les teves dades, pots reclamar a l'Autoritat
+		Catalana de Protecció de Dades.
+	</p>
+
+	<h2>Responsable</h2>
+	<p>RogeR Bitlloch Galceran · <a href="mailto:contacte@aularibit.cat">contacte@aularibit.cat</a></p>
+</PaginaText>

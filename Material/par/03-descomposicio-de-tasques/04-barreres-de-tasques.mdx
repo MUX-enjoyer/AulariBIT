@@ -1,0 +1,51 @@
+---
+titol: "Barreres de tasques: taskwait i taskgroup"
+numero: 4
+resum: "Per esperar la feina que has creat tens `taskwait` i `taskgroup`. La diferència entre les dues barreres és qui esperen."
+estat: esborrany
+paginaPdf: 16
+autors:
+  - roger-bitlloch
+---
+
+## Barreres de tasques
+
+- `#pragma omp taskwait`: suspèn la tasca actual fins que totes les seves tasques **filles directes** hagin acabat. No espera descendents de nivells més profunds.
+- `#pragma omp taskgroup`: suspèn la tasca actual al final del bloc, esperant totes les tasques **filles i tots els seus descendents**.
+
+<Figura miniatura peu="La tasca T crea A i B, i B crea B₁. Amb `taskwait`, T només espera les seves filles (A i B): B₁ pot continuar després (corall). Amb `taskgroup`, T espera també B₁.">
+	<svg viewBox="0 0 520 220" width="520" role="img" aria-label="Arbre de tasques: T crea A i B, i B crea B1. Amb taskwait, la barrera espera A i B però no B1. Amb taskgroup, la barrera espera A, B i B1.">
+		<text class="f-titol" x="125" y="12">taskwait</text>
+		<rect class="f-t1" x="105" y="30" width="40" height="26" /><text class="f-tt1" x="125" y="43">T</text>
+		<rect class="f-caixa" x="45" y="86" width="40" height="26" /><text class="f-text" x="65" y="99" style="font-size: 13px">A</text>
+		<rect class="f-caixa" x="165" y="86" width="40" height="26" /><text class="f-text" x="185" y="99" style="font-size: 13px">B</text>
+		<rect class="f-ressalt" x="165" y="176" width="40" height="26" /><text class="f-text-ressalt" x="185" y="189" style="font-size: 13px">B₁</text>
+		<line class="f-linia" x1="118" y1="56" x2="70" y2="86" /><line class="f-linia" x1="132" y1="56" x2="180" y2="86" />
+		<line class="f-linia" x1="185" y1="112" x2="185" y2="176" />
+		<rect class="f-buit" x="30" y="76" width="190" height="46" style="stroke: var(--corall)" />
+		<text class="f-etiqueta f-inici" x="20" y="140" style="font-size: 12px">T espera aquestes</text>
+		<text class="f-etiqueta-forta f-inici" x="212" y="189" style="font-family: var(--font-text); font-size: 12px">no l'espera</text>
+		<text class="f-titol" x="395" y="12">taskgroup</text>
+		<rect class="f-t1" x="375" y="30" width="40" height="26" /><text class="f-tt1" x="395" y="43">T</text>
+		<rect class="f-caixa" x="315" y="86" width="40" height="26" /><text class="f-text" x="335" y="99" style="font-size: 13px">A</text>
+		<rect class="f-caixa" x="435" y="86" width="40" height="26" /><text class="f-text" x="455" y="99" style="font-size: 13px">B</text>
+		<rect class="f-caixa" x="435" y="176" width="40" height="26" /><text class="f-text" x="455" y="189" style="font-size: 13px">B₁</text>
+		<line class="f-linia" x1="388" y1="56" x2="340" y2="86" /><line class="f-linia" x1="402" y1="56" x2="450" y2="86" />
+		<line class="f-linia" x1="455" y1="112" x2="455" y2="176" />
+		<rect class="f-buit" x="300" y="76" width="190" height="136" style="stroke: var(--corall)" />
+		<text class="f-etiqueta f-inici" x="308" y="150" style="font-size: 12px">T les espera totes</text>
+	</svg>
+</Figura>
+
+## Resum: qui porta barrera implícita
+
+| Directiva | Què fa | Barrera implícita al final? |
+|---|---|---|
+| `parallel` | Crea el team (una tasca implícita per thread) | Sí |
+| `single` | Un sol thread executa el bloc | Sí (es treu amb `nowait`) |
+| `task` | Crea una tasca explícita a la pool | No |
+| `taskloop` | Crea tasques amb les iteracions d'un bucle | Sí (`taskgroup` implícit) |
+| `taskwait` | Espera les filles directes | (és una barrera) |
+| `taskgroup` | Espera filles i descendents al final del bloc | (és una barrera) |
+
+<IdeaClau>`taskwait` espera només les tasques que ha creat directament la tasca actual; `taskgroup` espera tot el que s'ha creat a dins del bloc, a qualsevol nivell.</IdeaClau>

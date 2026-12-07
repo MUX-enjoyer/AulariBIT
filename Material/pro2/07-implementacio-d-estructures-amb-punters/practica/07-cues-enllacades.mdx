@@ -1,0 +1,258 @@
+---
+titol: "Cues enllaçades"
+numero: 7
+resum: "Comprova que saps afegir un element al final d'una cua enllaçada, què passa si el `push` s'oblida de la cua buida, i com es fa una cua amb un sol punter."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Omple
+	titol="El push de la cua"
+	codi={`void push(const T& x) {
+    node_cua* aux = new node_cua;
+    aux->info = x;
+    aux->seg = nullptr;
+    if (___) primer = aux;
+    else ___ = aux;
+    ___ = aux;
+    ++mida;
+}`}
+>
+Completa el `push` de la `queue` enllaçada.
+Hi ha peces que no van enlloc.
+
+<Peca va="1">
+`primer == nullptr`
+
+<Explicacio>
+Aquesta condició diu si la cua és buida. On cal saber-ho?
+</Explicacio>
+</Peca>
+
+<Peca va="2">
+`ultim->seg`
+
+<Explicacio si="3">
+`ultim->seg = aux` enganxa el nou a la cadena. En quin cas hi ha un últim node on enganxar-lo?
+</Explicacio>
+
+<Explicacio>
+`ultim->seg` és un punter, no una pregunta. On s'enganxa el nou a la cadena?
+</Explicacio>
+</Peca>
+
+<Peca va="3">
+`ultim`
+
+<Explicacio si="2">
+Si la cua no era buida, `ultim = aux` sense res més deixaria el nou fora de la cadena: cap node no hi apuntaria.
+</Explicacio>
+
+<Explicacio>
+`ultim` és un punter, no una pregunta. Què ha de passar amb `ultim` després d'afegir un element?
+</Explicacio>
+</Peca>
+
+<Peca>
+`primer != nullptr`
+
+<Explicacio si="1">
+Amb `!=`, el nou passaria a ser el primer quan la cua **no** és buida. Quan cal canviar `primer`?
+</Explicacio>
+
+<Explicacio>
+Aquesta condició diu si la cua té algun element.
+</Explicacio>
+</Peca>
+
+<Peca>
+`primer->seg`
+
+<Explicacio si="2">
+`primer->seg = aux` enganxa el nou darrere del **primer**. Amb una cua de tres elements, què passaria amb el segon i el tercer?
+</Explicacio>
+
+<Explicacio>
+`primer->seg` és el segon node de la cua, no el lloc on s'afegeixen els elements.
+</Explicacio>
+</Peca>
+
+<Peca>
+`primer`
+
+<Explicacio si="3">
+Si `primer` passa a ser el nou a cada `push`, el `pop` traurà l'últim que ha entrat. Una cua, quin treu?
+</Explicacio>
+
+<Explicacio si="2">
+`primer = aux` en una cua que no era buida deixaria tota la resta de la cadena sense cap punter.
+</Explicacio>
+
+<Explicacio>
+`primer` és un punter, no una pregunta.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+S'afegeix pel final: si hi ha un últim node, el nou s'hi enganxa darrere; si la cua era buida, el nou també és el primer. En tots dos casos, el nou passa a ser l'últim.
+
+```cpp
+void push(const T& x) {
+    node_cua* aux = new node_cua;
+    aux->info = x;
+    aux->seg = nullptr;
+    if (primer == nullptr) primer = aux;  // era buida
+    else ultim->seg = aux;
+    ultim = aux;
+    ++mida;
+}
+```
+
+<DibuixEnllac elements={['Anna', 'Biel']} variables={[{ nom: 'primer', a: 0 }, { nom: 'ultim', a: 1 }]} peu="Abans de push(Carla)." />
+<DibuixEnllac elements={['Anna', 'Biel', 'Carla']} variables={[{ nom: 'primer', a: 0 }, { nom: 'ultim', a: 2 }]} ressalta={[2]} peu="Després: el nou va darrere de l'antic últim, i ultim hi passa a apuntar." />
+
+Per l'invariant, quan la cua és buida `primer` i `ultim` valen tots dos `nullptr`: comprovar `ultim == nullptr` seria el mateix.
+</Justificacio>
+</Omple>
+
+<Tria titol="Un push que s'oblida de la cua buida">
+Un company ha escrit el `push` de la `queue` sense el cas de la cua buida:
+
+```cpp
+void push(const T& x) {
+    node_cua* aux = new node_cua;
+    aux->info = x;
+    aux->seg = nullptr;
+    ultim->seg = aux;
+    ultim = aux;
+    ++mida;
+}
+```
+
+Què passa si fas `push(x)` en una cua buida?
+
+<Opcio bona>
+Peta en desreferenciar `ultim`, que val `nullptr`.
+</Opcio>
+
+<Opcio>
+Funciona: el nou queda com a primer i com a últim.
+
+<Explicacio>
+Seria així si alguna línia toqués `primer`.
+Si la cua és buida, què val `ultim` quan s'arriba a `ultim->seg`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No peta, però `primer` es queda a `nullptr`.
+
+<Explicacio>
+És cert que cap línia no toca `primer`. Però abans d'arribar-hi, una altra línia ja ha fet alguna cosa amb `ultim`. Què val, en una cua buida?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Una fuita: el node nou no s'enganxa enlloc.
+
+<Explicacio>
+El nou sí que queda apuntat per `ultim`, a l'última línia. Mira què passa abans, a la línia `ultim->seg = aux`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+En una cua buida, per l'invariant, `primer` i `ultim` valen `nullptr`. La línia `ultim->seg = aux` desreferencia `nullptr`: violació de segment.
+
+<DibuixMemoria variables={[{ nom: 'primer', a: null }, { nom: 'ultim', a: null }, { nom: 'aux', a: 'n' }]} heap={[{ id: 'n', valor: 'x' }]} titols={['cua i aux', 'node nou']} peu="Cua buida: ultim és nullptr, i ultim->seg no existeix." />
+
+Per això el `push` del capítol té dos casos: si la cua era buida, el nou és també el primer; si no, s'enganxa darrere de l'últim.
+
+```cpp
+if (primer == nullptr) primer = aux;  // era buida
+else ultim->seg = aux;
+```
+</Justificacio>
+</Tria>
+
+<Obert titol="Una cua amb un sol punter">
+Una manera alternativa de fer una cua: una cadena **circular** (l'últim node apunta al primer) i un sol punter, `ultim`. Com s'accedeix al primer? Escriu `front()`, `push` i `pop` per a aquesta representació.
+
+<Justificacio>
+Com que l'últim apunta al primer, el primer és `ultim->seg`.
+
+<DibuixEnllac elements={['A', 'B', 'C']} circular variables={[{ nom: 'ultim', a: 2 }]} peu="Una cua circular: el primer és el següent de l'últim." />
+
+```cpp
+// Invariant: si la cua és buida, ultim = nullptr; si no, ultim apunta a l'últim node
+//            i la cadena és circular (l'últim apunta al primer).
+
+T front() const {
+    return ultim->seg->info;
+}
+
+void push(const T& x) {
+    node_cua* aux = new node_cua;
+    aux->info = x;
+    if (ultim == nullptr) aux->seg = aux;  // un sol node: apunta a si mateix
+    else {
+        aux->seg = ultim->seg;              // el nou apunta al primer
+        ultim->seg = aux;                   // l'antic últim apunta al nou
+    }
+    ultim = aux;
+}
+
+void pop() {
+    node_cua* primer = ultim->seg;
+    if (primer == ultim) ultim = nullptr;  // només n'hi havia un
+    else ultim->seg = primer->seg;
+    delete primer;
+}
+```
+
+Totes les operacions continuen sent $\Theta(1)$, amb un punter menys. A canvi, el codi té més casos especials (un node que apunta a si mateix).
+</Justificacio>
+</Obert>
+
+<Tria titol="Un pop que s'oblida de l'únic element">
+Un company ha escrit el `pop` de la `queue` sense el cas d'un sol element:
+
+```cpp
+void pop() {
+    node_cua* aux = primer;
+    primer = primer->seg;
+    delete aux;
+    --mida;
+}
+```
+
+La cua només té un 5. Com queden `primer` i `ultim` després del `pop`?
+
+<Opcio bona>
+`primer` val `nullptr`, però `ultim` apunta al node alliberat.
+</Opcio>
+
+<Opcio>
+Tots dos valen `nullptr`.
+
+<Explicacio>
+Quina línia d'aquest `pop` canvia `ultim`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Tots dos apunten al node alliberat.
+
+<Explicacio>
+Mira la segona línia: què val el `seg` de l'únic node d'una cua?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`primer = primer->seg` copia el `seg` de l'únic node, que és `nullptr`. Però ningú no toca `ultim`, que continua apuntant al node que acaba d'alliberar el `delete`.
+
+<DibuixNodes marc={[3, 2]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }]} fletxes={[{ de: 'ultim', a: 'n5', costat: 'dalt' }]} alt="primer val nullptr i ultim apunta a un node alliberat." peu="L'invariant diu que, amb mida = 0, primer i ultim valen nullptr. Aquí ultim és un punter penjant." />
+
+Per això el `pop` del capítol mira `if (primer == ultim)`: si era l'únic, posa tots dos a `nullptr`.
+</Justificacio>
+</Tria>

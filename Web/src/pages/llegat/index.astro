@@ -1,0 +1,702 @@
+---
+// Llegat fiber: el que passa d'una generació de fibers a la següent, en quatre pestanyes (PESTANYES).
+// La primera és la que es veu en entrar.
+// Les entrades són a la llista ENTRADES. Cada entrada és un requadre de tota l'amplada amb una foto a
+// l'esquerra i, si cal, una altra a la dreta. Les fotos van a src/assets/llegat/ amb el nom de les claus
+// «imatge» i «imatgeDreta» i qualsevol extensió (jpg, png, webp o svg). Si la de l'esquerra no hi és, hi surt
+// la icona del tipus. En fer clic a una foto, vas a l'enllaç de l'entrada.
+// Les fotos dels vídeos surten dins d'una pantalla amb el botó de play; les dels comptes d'Instagram,
+// rodones i amb una anella, com les fotos de perfil.
+
+import PaginaText from '../../layouts/PaginaText.astro';
+import Pestanyes from '../../components/Pestanyes.astro';
+import Icona from '../../components/Icona.astro';
+
+const PESTANYES = [
+	{
+		id: 'patrimoni',
+		text: 'Patrimoni',
+		icona: '<rect class="ombra" x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
+		intro: 'Vídeos i mems que val la pena immortalitzar.',
+	},
+	{
+		id: 'associacions',
+		text: 'Associacions',
+		icona: '<circle class="ombra" cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 6"/>',
+		intro: 'Gent que s’organitza per fer coses al campus.',
+	},
+	{
+		id: 'orientacions',
+		text: 'Orientacions',
+		icona: '<circle class="ombra" cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+		intro: 'Per conèixer millor la FIB: especialitats, assignatures i com moure-t’hi.',
+	},
+	{
+		id: 'materials-externs',
+		text: 'Materials d’estudi externs',
+		icona: '<path class="ombra" d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+		intro: 'Webs d’apunts i altres materials d’altres bandes.',
+	},
+] as const;
+
+type Tipus = 'Vídeo' | 'Instagram' | 'Text' | 'Web';
+
+/** Icona de cada tipus (SVG de 24×24, de traç): la que surt quan l'entrada no té foto */
+const ICONES: Record<Tipus, string> = {
+	Vídeo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
+	Instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
+	Text: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+	Web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>',
+};
+
+type Nivell = 'novato' | 'veterà';
+
+/** Orientacions i Materials es parteixen en dues columnes, una al costat de l'altra (al mòbil,
+ *  una sota l'altra): primer el que serveix quan acabes d'arribar i després el de més endavant */
+const GRUPS: { nivell: Nivell; titol: string }[] = [
+	{ nivell: 'novato', titol: 'Si acabes d’arribar' },
+	{ nivell: 'veterà', titol: 'Si ja hi portes temps' },
+];
+const AMB_GRUPS = ['orientacions', 'materials-externs'];
+
+interface Entrada {
+	seccio: (typeof PESTANYES)[number]['id'];
+	tipus: Tipus;
+	titol: string;
+	autor?: string;
+	/** Enllaç de l'autor (perfil de YouTube o d'Instagram); si no n'hi ha, l'autor surt sense enllaç */
+	autorHref?: string;
+	descripcio?: string;
+	href: string;
+	/** Text del botó */
+	accio: string;
+	/** D'on ve, si no és evident: surt a sota amb «Font:» i és on porten les fotos */
+	font?: { text: string; href: string };
+	/** Assignatura de la qual és el material (surt com a etiqueta) */
+	assignatura?: { sigla: string; ruta: string };
+	imatge?: string;
+	imatgeDreta?: string;
+	/** A Orientacions i a Materials: a quina de les dues columnes va (vegeu GRUPS) */
+	nivell?: Nivell;
+}
+
+const ENTRADES: Entrada[] = [
+	{
+		tipus: 'Vídeo',
+		seccio: 'patrimoni',
+		titol: 'El judici final s’apropa',
+		autor: 'Plopez_',
+		autorHref: 'https://www.youtube.com/@plopez_',
+		descripcio: 'Vídeo animat sobre l’examen final del Jutge.',
+		href: 'https://www.youtube.com/watch?v=GbkfM6lk-K0',
+		accio: 'Mira’l a YouTube',
+		imatge: 'judici-final',
+	},
+	{
+		tipus: 'Vídeo',
+		seccio: 'patrimoni',
+		titol: 'Submissió al Jutge IRL',
+		autor: 'Jordi Riba i Aleix Jordana',
+		href: 'https://www.youtube.com/shorts/RSQ3tbaKuJM',
+		accio: 'Mira’l a YouTube',
+		imatge: 'submissio-jutge',
+		font: {
+			text: 'Fòrum del Racó: «Millor submissió del Jutge»',
+			href: 'https://raco.fib.upc.edu/forum/posts/list/1320007.page',
+		},
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'patrimoni',
+		titol: '@bar_fib',
+		autor: '@bar_fib',
+		autorHref: 'https://www.instagram.com/bar_fib/',
+		descripcio:
+			'No és un compte de mems pròpiament dit, però el seu contingut audiovisual és tan bo que val la pena destacar-lo com a patrimoni fiber.',
+		href: 'https://www.instagram.com/bar_fib/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'bar-fib',
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'associacions',
+		titol: '@festafib',
+		autor: '@festafib',
+		autorHref: 'https://www.instagram.com/festafib/',
+		descripcio: 'Organitzen la millor festa universitària 🦐',
+		href: 'https://www.instagram.com/festafib/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'festa-fib',
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'associacions',
+		titol: '@oasiupc',
+		autor: '@oasiupc',
+		autorHref: 'https://www.instagram.com/oasiupc/',
+		descripcio:
+			'La revista de la FIB. Ara està mig morta, però de tant en tant ressusciten i per 2 € hi trobes consells, lore de la uni, entrevistes a professors que són llegendes o crítiques al sistema.\nQuan treuen una edició nova, fins i tot el degà o la degana baixa a comprar-la.',
+		href: 'https://www.instagram.com/oasiupc/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'oasiupc',
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'associacions',
+		titol: '@campusnord_assemblea',
+		autor: '@campusnord_assemblea',
+		autorHref: 'https://www.instagram.com/campusnord_assemblea/',
+		descripcio: 'L’Assemblea Campus Nord. S’estan movent per organitzar-se políticament al campus.',
+		href: 'https://www.instagram.com/campusnord_assemblea/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'campusnord-assemblea',
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'patrimoni',
+		titol: '@fiber.mems',
+		autor: '@fiber.mems',
+		autorHref: 'https://www.instagram.com/fiber.mems/',
+		descripcio: 'Únic compte de mems de la FIB.',
+		href: 'https://www.instagram.com/fiber.mems/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'fiber-mems',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'patrimoni',
+		titol: 'lavabos-fib',
+		descripcio: 'La guia definitiva dels lavabos de la FIB, amb galeria d’imatges inclosa.',
+		href: 'https://lavabos-fib.microones.cat/',
+		accio: 'Obre la web',
+		imatge: 'lavabos-fib-logo',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'orientacions',
+		titol: 'Mentories entre iguals',
+		nivell: 'novato',
+		descripcio:
+			'Estudiants veterans t’acompanyen durant el primer quadrimestre, en 7 sessions d’una hora. T’ajuden a situar-te a la facultat i al grau, i és una bona manera de conèixer gent nova.',
+		href: 'https://www.fib.upc.edu/ca/graus/pla-daccio-tutorial/mentories-entre-iguals',
+		accio: 'Obre la web',
+		imatge: 'fib',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'orientacions',
+		titol: 'Aula Lliure',
+		nivell: 'novato',
+		descripcio:
+			'Classes de repàs impartides per estudiants de cursos superiors. Són gratuïtes i no cal ni que estiguis matriculat per assistir-hi. Són un lloc excel·lent per posar-te al dia amb l’assignatura i resoldre tots els dubtes davant d’algú que s’ha trobat en la mateixa situació que tu.',
+		href: 'https://www.fib.upc.edu/ca/graus/pla-daccio-tutorial/aula-lliure',
+		accio: 'Obre la web',
+		imatge: 'fib',
+	},
+	{
+		tipus: 'Instagram',
+		seccio: 'orientacions',
+		titol: '@new_fiber',
+		nivell: 'novato',
+		autor: '@new_fiber',
+		autorHref: 'https://www.instagram.com/new_fiber/',
+		href: 'https://www.instagram.com/p/DdmqPU2s5j-g4pL7_yRw-Hki0JFuAU25eccjyY0/',
+		accio: 'Obre-ho a Instagram',
+		imatge: 'new-fiber',
+	},
+	{
+		tipus: 'Text',
+		seccio: 'orientacions',
+		titol: 'El meu punt de vista sobre l’especialitat de Computació',
+		nivell: 'veterà',
+		descripcio:
+			'Assignatura per assignatura, com repartir-les i uns quants consells. Amb la resposta d’un professor que també la va fer.',
+		href: '/llegat/especialitat-computacio',
+		accio: 'Llegeix-lo',
+		imatge: 'raco',
+		font: { text: 'Fòrum del Racó', href: 'https://raco.fib.upc.edu/forum/posts/list/1342605.page' },
+	},
+	{
+		tipus: 'Web',
+		seccio: 'materials-externs',
+		titol: 'RepoFIBtori',
+		nivell: 'veterà',
+		descripcio: 'Apunts, pràctiques, exàmens, enllaços i recursos de tot el grau, en un repositori de GitHub que van actualitzant els estudiants.',
+		href: 'https://repofibtori.github.io/RepoFIBtori/',
+		accio: 'Obre la web',
+		imatge: 'repofibtori',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'materials-externs',
+		titol: 'Fibernalia',
+		nivell: 'novato',
+		descripcio: 'Blog amb apunts i recursos de la FIB.',
+		href: 'https://fibernalia.blogspot.com/',
+		accio: 'Obre el blog',
+		imatge: 'fibernalia',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'materials-externs',
+		titol: 'Wuolah',
+		nivell: 'novato',
+		descripcio: 'Plataforma on estudiants de moltes universitats pugen i descarreguen apunts. També n’hi ha de la FIB.',
+		href: 'https://wuolah.com/upc-facultad-informatica-barcelona-fib/grado-ingenieria-informatica?course=1',
+		accio: 'Obre la web',
+		imatge: 'wuolah',
+	},
+	{
+		tipus: 'Web',
+		seccio: 'materials-externs',
+		titol: 'Busca a GitHub',
+		nivell: 'veterà',
+		descripcio:
+			'Molts estudiants hi pugen apunts, pràctiques i exercicis resolts. Busca la sigla de l’assignatura amb «FIB» o «UPC» i segur que hi trobes alguna cosa.',
+		href: 'https://github.com/search?q=FIB+UPC&type=repositories',
+		accio: 'Busca a GitHub',
+		imatge: 'github',
+	},
+];
+
+const totes = ENTRADES;
+
+const imatges = import.meta.glob<{ default: ImageMetadata }>('../../assets/llegat/*.{jpg,jpeg,png,webp,svg}', { eager: true });
+const imatge = (nom?: string) =>
+	nom ? Object.entries(imatges).find(([cami]) => cami.split('/').pop()!.replace(/\.[^.]+$/, '') === nom)?.[1].default : undefined;
+/** Els enllaços de fora s'obren en una pestanya nova */
+const nova = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
+---
+
+<PaginaText
+	icona="pergami"
+	titol="Llegat fiber"
+	descripcio="Contingut variat que he anat recopilant al llarg del temps."
+>
+	<div class="barra">
+		<Pestanyes pestanyes={[...PESTANYES]} etiqueta="Llegat fiber" />
+	</div>
+
+	{
+		PESTANYES.map((p) => (
+			<section id={`seccio-${p.id}`} aria-labelledby={p.id} class:list={{ 'amb-grups': AMB_GRUPS.includes(p.id) }}>
+				<p class="suau intro">{p.intro}</p>
+				<div class="grups">
+					{(AMB_GRUPS.includes(p.id) ? GRUPS : [{ nivell: undefined, titol: '' }]).map((g) => (
+						<div class="grup">
+							{g.titol && <h2 class="titol-grup">{g.titol}</h2>}
+							<ul class="entrades">
+								{totes
+									.filter((e) => e.seccio === p.id && (!g.nivell || e.nivell === g.nivell))
+									.map((e) => {
+										const esq = imatge(e.imatge);
+										const dre = imatge(e.imatgeDreta);
+										const forma = !esq ? 'buida' : e.tipus === 'Instagram' ? 'perfil' : e.tipus === 'Vídeo' ? 'pantalla' : 'marc';
+										// L'autor va a baix, al costat del botó; a les columnes, a dalt, al costat de la foto
+										const autor = e.autor && (
+											<p class="autor suau">
+												{e.tipus === 'Text' ? 'Escrit per ' : 'De '}
+												{e.autorHref ? (
+													<a href={e.autorHref} {...nova(e.autorHref)}>
+														{e.autor}
+													</a>
+												) : (
+													e.autor
+												)}
+											</p>
+										);
+										return (
+											<li class="entrada tallat">
+												<a class:list={['foto', 'esquerra', forma]} href={e.href} {...nova(e.href)} tabindex="-1" aria-hidden="true">
+													{esq ? (
+														<img src={esq.src} width={esq.width} height={esq.height} alt="" loading="lazy" />
+													) : (
+														<svg viewBox="0 0 24 24" set:html={ICONES[e.tipus]} />
+													)}
+													{forma === 'pantalla' && (
+														<span class="play">
+															<svg viewBox="0 0 24 24">
+																<path d="M9 7v10l8-5z" />
+															</svg>
+														</span>
+													)}
+													{forma === 'perfil' && (
+														<span class="insignia">
+															<svg viewBox="0 0 24 24" set:html={ICONES.Instagram} />
+														</span>
+													)}
+												</a>
+												<div class="cos">
+													<div class="cap">
+														<p class="etiquetes">
+															<span class="etiqueta">{e.tipus}</span>
+															{e.assignatura && (
+																<a class="etiqueta" href={e.assignatura.ruta}>
+																	{e.assignatura.sigla}
+																</a>
+															)}
+														</p>
+														<h3>{e.titol}</h3>
+														{e.font && (
+															<p class="suau petit">
+																Font: <a href={e.font.href} {...nova(e.font.href)}>{e.font.text}</a>
+															</p>
+														)}
+														{g.nivell && autor}
+													</div>
+													{e.descripcio && <p class="descripcio">{e.descripcio}</p>}
+													<div class="peu">
+														{!g.nivell && autor}
+														{/* A les targetes estretes (amb grups), el botó va a la fila de baix */}
+														{g.nivell && (
+															<a class="boto tallat" href={e.href} {...nova(e.href)}>
+																{e.accio} <Icona nom={e.href.startsWith('http') ? 'fletxaFora' : 'fletxaDreta'} />
+															</a>
+														)}
+													</div>
+												</div>
+												{dre && (
+													<a class="foto dreta marc" href={e.href} {...nova(e.href)} tabindex="-1" aria-hidden="true">
+														<img src={dre.src} width={dre.width} height={dre.height} alt="" loading="lazy" />
+													</a>
+												)}
+												{/* A les targetes amples, el botó és una columna a la dreta, centrat de dalt a baix */}
+												{!g.nivell && (
+													<a class="boto tallat accio-lateral" href={e.href} {...nova(e.href)}>
+														{e.accio} <Icona nom={e.href.startsWith('http') ? 'fletxaFora' : 'fletxaDreta'} />
+													</a>
+												)}
+											</li>
+										);
+									})}
+							</ul>
+						</div>
+					))}
+				</div>
+			</section>
+		))
+	}
+	<p class="suau">Tens alguna cosa que hauria de ser aquí? <a href="/forum">Explica-m'ho</a>.</p>
+</PaginaText>
+
+<style>
+	/* La barra ocupa tot el contenidor (no només l'amplada de text): així la línia de sota de les
+	   pestanyes, que es calcula des del centre, travessa tota la pantalla */
+	:global(.pagina-text) > .barra {
+		max-width: none;
+	}
+	/* Les targetes de Patrimoni i d'Associacions també ocupen tot el contenidor */
+	:global(.pagina-text) > #seccio-patrimoni,
+	:global(.pagina-text) > #seccio-associacions {
+		max-width: none;
+	}
+	.intro {
+		margin-top: 0;
+	}
+	/* Orientacions i Materials: dues columnes més amples que el text, una al costat de l'altra.
+	   Al mòbil (i a la tauleta estreta), una sota l'altra. */
+	:global(.pagina-text) > .amb-grups {
+		max-width: 64rem;
+	}
+	/* Una línia separa les dues columnes: horitzontal si van una sota l'altra, vertical si van de costat */
+	.amb-grups .grups {
+		display: grid;
+		gap: 0 2rem;
+	}
+	.amb-grups .grup + .grup {
+		padding-top: 1.5rem;
+		border-top: 1.5px solid var(--vora);
+	}
+	@media (min-width: 52rem) {
+		.amb-grups .grups {
+			grid-template-columns: 1fr 1fr;
+		}
+		.amb-grups .grup + .grup {
+			padding: 0 0 0 2rem;
+			border-top: none;
+			border-left: 1.5px solid var(--vora);
+		}
+	}
+	.titol-grup {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0 0 1rem;
+		font-size: var(--mida-text);
+	}
+	/* Una ratlla curta abans del títol, com a marca de la columna */
+	.titol-grup::before {
+		content: '';
+		width: 1.25rem;
+		height: 3px;
+		background: var(--tinta);
+	}
+	/* A les columnes, les targetes són estretes: la foto a dalt, petita, i el text a sota */
+	.amb-grups .entrada {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.9rem 1rem;
+		padding: 1.25rem;
+	}
+	.amb-grups .cos {
+		display: contents;
+	}
+	.amb-grups .cap {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: center;
+		gap: 0.3rem;
+	}
+	.amb-grups .cap h3 {
+		font-size: var(--mida-text);
+	}
+	.amb-grups .descripcio,
+	.amb-grups .peu {
+		grid-column: 1 / -1;
+	}
+	.amb-grups .foto {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.amb-grups .foto {
+		flex: none;
+		width: 5rem;
+	}
+	.amb-grups .perfil {
+		width: 5rem;
+	}
+	.amb-grups .perfil img {
+		width: 5rem;
+	}
+	.amb-grups .insignia {
+		right: -0.2rem;
+		bottom: -0.1rem;
+		width: 1.8rem;
+		height: 1.8rem;
+	}
+	.amb-grups .insignia svg {
+		width: 1.2rem;
+		height: 1.2rem;
+	}
+	.amb-grups .buida {
+		display: none;
+	}
+	/* Sense foto, la capçalera ocupa tota la fila */
+	.amb-grups .buida + .cos .cap {
+		grid-column: 1 / -1;
+	}
+	.amb-grups .cos {
+		flex: none;
+		align-self: stretch;
+	}
+	.entrades {
+		display: grid;
+		gap: 1.25rem;
+		margin: 0 0 2rem;
+		padding: 0;
+		list-style: none;
+	}
+	/* Requadre de tota l'amplada: foto a l'esquerra, text al mig i, si n'hi ha, foto a la dreta */
+	.entrada {
+		--tall: 0.75rem;
+		display: flex;
+		gap: 1.25rem;
+		margin: 0;
+		padding: 1.25rem 1.5rem;
+		background: var(--fons-targeta);
+	}
+	/* Totes les fotos ocupen la mateixa columna, perquè els textos quedin alineats */
+	.foto {
+		position: relative;
+		flex: 0 0 9rem;
+		align-self: flex-start;
+		transition: transform 0.2s ease;
+	}
+	.foto:hover {
+		transform: translateY(-3px);
+	}
+	.foto img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	/* Vídeo: la miniatura dins d'una pantalla amb vora i el botó de play a baix a la dreta */
+	.pantalla {
+		--tall: 0.5rem;
+		padding: 0.3rem;
+		background: var(--vora);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+		transition:
+			transform 0.2s ease,
+			background 0.2s ease;
+	}
+	.pantalla:hover {
+		background: var(--tinta-suau);
+	}
+	.pantalla img {
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		object-position: top;
+	}
+	.play {
+		position: absolute;
+		right: 0.6rem;
+		bottom: 0.6rem;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.play svg {
+		width: 1rem;
+		height: 1rem;
+		margin-left: 0.1rem;
+		fill: currentColor;
+	}
+	/* Instagram: rodona amb una anella corall (com les fotos de perfil) i la icona a sota a la dreta */
+	.perfil {
+		display: grid;
+		justify-items: center;
+	}
+	.perfil img {
+		width: 7rem;
+		aspect-ratio: 1;
+		padding: 0.25rem;
+		border: 2.5px solid var(--corall);
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	.insignia {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0;
+		display: grid;
+		place-items: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		border-radius: 50%;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+	}
+	.insignia svg {
+		width: 1.4rem;
+		height: 1.4rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* Qualsevol altra foto, amb una vora fina */
+	.marc img {
+		padding: 0.25rem;
+		border: 1.5px solid var(--vora);
+	}
+	/* Sense foto, un quadre amb la icona del tipus */
+	.buida {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		border: 1.5px solid var(--vora);
+		color: var(--tinta-suau);
+	}
+	.buida:hover {
+		background: var(--fons-sobre);
+	}
+	.buida svg {
+		width: 2.5rem;
+		height: 2.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.cos {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+		min-width: 0;
+	}
+	.cos p {
+		margin: 0;
+	}
+	/* Tipus, títol i font (i, a les columnes, l'autor), un sota l'altre */
+	.cap {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+	}
+	/* Un \n dins del text de la descripció és un salt de línia */
+	.descripcio {
+		white-space: pre-line;
+	}
+	/* L'última fila: l'autor a l'esquerra i el botó a la dreta. Si no hi caben, el botó baixa
+	   (a la dreta) */
+	.peu {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		align-self: stretch;
+		margin-top: auto;
+		padding-top: 0.4rem;
+	}
+	.etiquetes {
+		display: flex;
+		gap: 0.4rem;
+	}
+	a.etiqueta {
+		text-decoration: none;
+	}
+	a.etiqueta:hover {
+		border-color: var(--tinta);
+	}
+	.cos h3 {
+		margin: 0.15rem 0 0;
+		font-size: var(--mida-h3);
+		font-weight: 700;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+	.peu .boto {
+		margin-left: auto;
+		white-space: nowrap;
+	}
+	/* Targetes amples: el botó, centrat verticalment a la dreta de la targeta */
+	.accio-lateral {
+		flex: none;
+		align-self: center;
+		white-space: nowrap;
+	}
+	/* Mòbil: les fotos a dalt, una al costat de l'altra, i el text a sota. El quadre de la icona
+	   no hi surt: ocuparia lloc sense dir res. */
+	@media (max-width: 40rem) {
+		.entrada {
+			flex-wrap: wrap;
+			padding: 1.25rem;
+		}
+		.foto {
+			flex-basis: 6rem;
+		}
+		.buida {
+			display: none;
+		}
+		.cos {
+			flex-basis: 100%;
+			order: 3;
+		}
+		/* Al mòbil, el botó baixa a sota del text, a la dreta */
+		.accio-lateral {
+			order: 4;
+			margin-left: auto;
+		}
+	}
+</style>

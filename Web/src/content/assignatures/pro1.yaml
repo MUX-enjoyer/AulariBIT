@@ -1,0 +1,10 @@
+sigla: PRO1
+nom: Programació 1
+quadrimestre: 1
+ordre: 4
+descripcio: >-
+  Els fonaments de la programació en C++. Variables, condicionals i bucles,
+  funcions, recursivitat, vectors i matrius, i els primers algorismes de cerca
+  i d'ordenació.
+autors:
+  - roger-bitlloch

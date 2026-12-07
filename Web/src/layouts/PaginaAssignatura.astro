@@ -1,0 +1,174 @@
+---
+// Pàgina d'una assignatura: el nom, els apunts per descarregar i els temes en pestanyes.
+// La fan servir /par (amb el primer tema) i /par/<tema> (amb aquell tema): és la mateixa vista
+// amb una altra pestanya marcada.
+import Base from './Base.astro';
+import TemesAssignatura from '../components/TemesAssignatura.astro';
+import DescarregaApunts from '../components/DescarregaApunts.astro';
+import EnllacosInteres from '../components/EnllacosInteres.astro';
+import QuadreDubtes from '../components/QuadreDubtes.astro';
+import { ICONES } from '../lib/icones';
+import { persones, nomQuadrimestre, plural, type AssignaturaAmbTemes, type Tema } from '../lib/contingut';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	actiu: Tema;
+	titol: string;
+	descripcio: string;
+}
+
+const { a, actiu, titol, descripcio } = Astro.props;
+const d = a.entrada.data;
+const autors = await persones(d.autors);
+---
+
+<Base titol={titol} descripcio={descripcio}>
+	<div class="contenidor pagina-assig">
+		{/* Tornar enrere: el mateix botó que «← Torna a PRO2» de la barra dels capítols */}
+		<a class="torna" href="/#assignatures">
+			<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
+			Torna a les assignatures
+		</a>
+		<header class="cap-assig">
+			<div class="titol-assig">
+				<p class="sigla"><span class="travesser">{d.sigla}</span></p>
+				<h1>{d.nom}</h1>
+				<p class="meta suau">
+					{nomQuadrimestre(d.quadrimestre)} · {plural(a.temes.length, 'tema', 'temes')} · {
+						plural(a.nCapitols, 'capítol', 'capítols')
+					}
+				</p>
+			</div>
+
+			<div class="costat">
+				<DescarregaApunts a={a}>
+					{
+						autors.length > 0 && (
+							<p class="autors suau">
+								Per{' '}
+								{autors.map((p, i) => (
+									<>
+										{i > 0 && ', '}
+										<a href={`/${p.data.pagina}`}>{p.data.nomCurt ?? p.data.nom}</a>
+									</>
+								))}
+							</p>
+						)
+					}
+				</DescarregaApunts>
+				<EnllacosInteres a={a} />
+			</div>
+		</header>
+
+		<QuadreDubtes a={a} />
+		<TemesAssignatura a={a} actiu={actiu} />
+	</div>
+</Base>
+
+<style>
+	.torna {
+		--tall: 0.35rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 1.5rem;
+		padding: 0.45rem 0.8rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 700;
+		line-height: 1.3;
+		text-decoration: none;
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.torna:hover {
+		background: var(--fons-sobre);
+	}
+	.torna svg {
+		flex-shrink: 0;
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* A dalt: el nom a l'esquerra i, a la dreta, els enllaços i els apunts l'un al costat de l'altre */
+	.cap-assig {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 1.5rem 3rem;
+		align-items: start;
+		padding: 1.5rem 0 2rem;
+	}
+	/* Al mòbil, les pestanyes just sota el nom: els apunts sencers baixen al final */
+	@media (max-width: 56rem) {
+		.pagina-assig {
+			display: flex;
+			flex-direction: column;
+		}
+		.cap-assig {
+			display: contents;
+		}
+		.titol-assig {
+			padding: 1.5rem 0 2rem;
+		}
+		.costat {
+			order: 1;
+			margin-bottom: 2.5rem;
+		}
+		/* El dubte, també a baix: el primer que veus són els temes */
+		.pagina-assig > :global(.franja) {
+			order: 1;
+		}
+	}
+	/* A la dreta: els apunts i, a la seva esquerra, els enllaços d'interès. Al codi els apunts
+	   van primer perquè surtin primer quan es posen un sota l'altre (mòbil i pantalles mitjanes). */
+	.costat {
+		display: flex;
+		flex-direction: row-reverse;
+		gap: 1rem;
+	}
+	/* Només les targetes: dins hi ha també les finestres que obren */
+	.costat > :global(.targeta) {
+		flex: 0 0 18rem;
+	}
+	@media (max-width: 72rem) {
+		.costat {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.costat > :global(.targeta) {
+			flex: none;
+			width: 20rem;
+		}
+	}
+	@media (max-width: 56rem) {
+		.costat > :global(.targeta) {
+			width: auto;
+		}
+	}
+	.sigla {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-size: var(--mida-aparador);
+		font-weight: 700;
+		line-height: 1;
+		color: var(--accent-text);
+	}
+	h1 {
+		margin: 0.25rem 0 0.5rem;
+	}
+	.meta {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	.autors {
+		margin: 0;
+		font-size: var(--mida-m);
+	}
+
+</style>

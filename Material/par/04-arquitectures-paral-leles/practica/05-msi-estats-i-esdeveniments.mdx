@@ -1,0 +1,204 @@
+---
+titol: "Protocol MSI: estats i esdeveniments"
+numero: 5
+resum: "Comprova que saps què vol dir cada estat del MSI, quines combinacions són possibles i quins esdeveniments són del processador i quins del bus."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Relaciona titol="Què vol dir cada estat?">
+Relaciona cada estat d'una línia amb el que vol dir.
+
+<Grup nom="m">
+M (*Modified*)
+</Grup>
+
+<Grup nom="s">
+S (*Shared*)
+</Grup>
+
+<Grup nom="i">
+I (*Invalid*)
+</Grup>
+
+<Peca va="m">
+Tinc l'única còpia bona, i la memòria està desactualitzada.
+
+<Explicacio si="s">
+En S, la còpia és igual que la memòria, i en pot haver més d'una.
+Aquí la memòria està al dia?
+</Explicacio>
+
+<Explicacio>
+Aquí la còpia és bona. Quin és l'estat de qui ha escrit la línia?
+</Explicacio>
+</Peca>
+
+<Peca va="s">
+Tinc una còpia bona, igual que la memòria, i potser altres caches també en tenen.
+
+<Explicacio si="m">
+En M, ningú més pot tenir la línia, i la memòria està desactualitzada.
+</Explicacio>
+
+<Explicacio>
+Aquí la còpia és bona i neta. Quin estat permet que n'hi hagi diverses?
+</Explicacio>
+</Peca>
+
+<Peca va="i">
+No puc fer servir la meva còpia: si hi accedeixo, tindré un miss.
+
+<Explicacio>
+Aquí la còpia no és bona. Quin és l'únic estat sense còpia vàlida?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Pensa-hi amb dues preguntes:
+
+- **La meva còpia és bona?** Si no, **I**.
+- **És igual que la memòria?** Si sí, **S** (*clean*), i n'hi pot haver a diverses caches. Si no, **M** (*dirty*): l'he escrit jo, i soc l'únic que la té.
+</Justificacio>
+</Relaciona>
+
+<Tria titol="Quines són possibles?" diverses>
+Tres caches i una mateixa línia X.
+Quines d'aquestes situacions es poden donar amb MSI?
+
+<Opcio bona>
+Core 0: S · Core 1: S · Core 2: I
+</Opcio>
+
+<Opcio bona>
+Core 0: M · Core 1: I · Core 2: I
+</Opcio>
+
+<Opcio bona>
+Core 0: I · Core 1: I · Core 2: I
+</Opcio>
+
+<Opcio>
+Core 0: M · Core 1: S · Core 2: I
+
+<Explicacio>
+Si Core 0 té la línia en M, el seu valor és diferent del de la memòria.
+I la còpia de Core 1, en S, hauria de ser igual que la memòria. Poden ser bones totes dues?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Core 0: M · Core 1: M · Core 2: I
+
+<Explicacio>
+M vol dir que tinc l'**única** còpia bona. Ho poden dir dos cores alhora?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+La regla és: si una cache té la línia en **M**, totes les altres la tenen en **I**. En canvi, en **S** n'hi pot haver tantes com vulguis, perquè totes són iguals que la memòria. I que ningú no la tingui (tot I) també és possible: és com comença tot.
+
+<DibuixCaches cores={[{ nom: 'Core 0', linia: 'línia X', estat: 'M', ressalta: true }, { nom: 'Core 1', estat: 'I' }, { nom: 'Core 2', estat: 'I' }]} nomMemoria="Memòria (X desactualitzada)" peu="Si Core 0 té X en M, la seva és l'única còpia bona: la memòria està desactualitzada i les altres caches la tenen en I." />
+</Justificacio>
+</Tria>
+
+<Classifica titol="Del processador o del bus?">
+Posa cada esdeveniment del MSI al seu grup.
+
+<Grup nom="cpu">Del processador (CPU event)</Grup>
+<Grup nom="bus">Al bus (bus event)</Grup>
+
+<Peca va="cpu">
+PrRd
+
+<Explicacio>
+El *Pr* és de *Processor*: és el processador local que vol llegir.
+</Explicacio>
+</Peca>
+
+<Peca va="cpu">
+PrWr
+
+<Explicacio>
+El *Pr* és de *Processor*: és el processador local que vol escriure.
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+BusRd
+
+<Explicacio>
+És el que diu el controlador de cache al bus quan necessita la línia per llegir-la.
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+BusRdX
+
+<Explicacio>
+És el que diu el controlador de cache al bus quan necessita la línia per escriure-la.
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+BusUpgr
+
+<Explicacio>
+És un avís que surt al bus perquè les altres caches s'invalidin.
+</Explicacio>
+</Peca>
+
+<Peca va="bus">
+Flush
+
+<Explicacio>
+És una cache que posa la línia al bus per servir-la a una altra o a la memòria.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+El processador només fa dues coses: **llegir** (PrRd) i **escriure** (PrWr).
+
+La resta són el que el controlador de cache diu al bus quan cal: demanar la línia per llegir (BusRd), demanar-la per escriure (BusRdX), demanar només el permís d'escriure (BusUpgr) o posar la línia al bus (Flush). Les altres caches ho escolten i reaccionen.
+</Justificacio>
+</Classifica>
+
+<Tria titol="Ja la té en S">
+Core 0 té la línia X en S i ara la vol escriure.
+Què diu al bus?
+
+<Opcio bona>
+BusUpgr
+</Opcio>
+
+<Opcio>
+BusRdX
+
+<Explicacio>
+BusRdX demana la línia **amb les dades**. Core 0 les necessita, si ja té una còpia bona?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Res: és un hit, perquè ja té la línia.
+
+<Explicacio>
+Per llegir, sí, seria un hit. Però si escriu sense dir res, què passa amb les còpies que puguin tenir els altres?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Flush
+
+<Explicacio>
+Flush és posar la línia al bus per servir-la. Aquí ningú no l'ha demanada: és Core 0 qui vol alguna cosa.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Core 0 ja té les dades (la línia és en S, i és bona). El que li falta és el **permís** per escriure: que les altres còpies s'invalidin.
+
+Per això diu **BusUpgr**: no es transfereix cap dada, però totes les altres còpies passen a I. BusRdX es fa servir quan la línia és en I i, a més del permís, calen les dades.
+</Justificacio>
+</Tria>

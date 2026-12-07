@@ -1,0 +1,34 @@
+---
+titol: "Models d'execució"
+numero: 1
+resum: "Un programa es pot executar de maneres molt diferents: seqüencial, en sèrie, concurrent, paral·lela o multiprocés. Aquí veuràs què les distingeix i per què el resultat ha de ser sempre el mateix."
+estat: esborrany
+paginaPdf: 3
+autors:
+  - roger-bitlloch
+---
+
+Abans de paral·lelitzar, cal tenir clar de quines maneres es pot executar un programa (o diversos) en un ordinador.
+
+## Models d'execució
+
+**Execució seqüencial**: una sola CPU executa un **únic programa** de principi a fi, seguint estrictament l'ordre de les seves instruccions.
+
+**Execució en sèrie**: una sola CPU executa **diversos programes** un rere l'altre, sense solapament en el temps.
+
+**Execució concurrent**: una sola CPU alterna l'execució de **diferents processos** mitjançant *time-slicing* (commutació de context). En cada instant només s'executa una tasca, però totes progressen de manera intercalada, donant així una sensació de simultaneïtat (tot i que, amb una sola CPU, no va més de pressa).
+
+**Execució paral·lela**: un **únic procés** es divideix en tasques que es poden executar **simultàniament** en **diferents nuclis o CPUs**. Això ens permet reduir el temps d'execució d'un sol procés. Tot dividint la càrrega de treball entre diferents CPUs, aconseguint més rendiment per a un únic programa.
+
+**Execució multiprocés**: diversos **processos independents** s'executen en paral·lel utilitzant **múltiples CPUs**, millorant el rendiment global del sistema.
+
+<Figura miniatura peu="Quatre dels models, amb el temps cap a la dreta (la seqüencial és com la sèrie amb un sol programa). Cada lletra és un procés. Al paral·lel, el procés **A** es reparteix entre tres CPUs i acaba tres vegades abans.">
+<DibuixCronograma nu titol="Sèrie" files={['CPU']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 4, text: 'A', tipus: 't0' }, { f: 0, de: 4, a: 6, text: 'B', tipus: 't1' }, { f: 0, de: 6, a: 8, text: 'C', tipus: 't2' }]} />
+<DibuixCronograma nu titol="Concurrent" files={['CPU']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 1, text: 'A', tipus: 't0' }, { f: 0, de: 1, a: 2, text: 'B', tipus: 't1' }, { f: 0, de: 2, a: 3, text: 'C', tipus: 't2' }, { f: 0, de: 3, a: 4, text: 'A', tipus: 't0' }, { f: 0, de: 4, a: 5, text: 'B', tipus: 't1' }, { f: 0, de: 5, a: 6, text: 'C', tipus: 't2' }, { f: 0, de: 6, a: 8, text: 'A', tipus: 't0' }]} />
+<DibuixCronograma nu titol="Paral·lel" files={['CPU 1', 'CPU 2', 'CPU 3']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 1.33, text: 'A', tipus: 'ressalt' }, { f: 1, de: 0, a: 1.33, text: 'A', tipus: 'ressalt' }, { f: 2, de: 0, a: 1.33, text: 'A', tipus: 'ressalt' }]} />
+<DibuixCronograma nu titol="Multiprocés" files={['CPU 1', 'CPU 2', 'CPU 3']} fins={8} pas={0} escala={26} trams={[{ f: 0, de: 0, a: 4, text: 'A', tipus: 't0' }, { f: 1, de: 0, a: 2, text: 'B', tipus: 't1' }, { f: 2, de: 0, a: 2, text: 'C', tipus: 't2' }]} />
+</Figura>
+
+Fixa't en la diferència entre els dos de baix: al **paral·lel** hi ha un sol procés que es reparteix entre les CPUs (per això acaba abans); al **multiprocés** hi ha processos diferents, i cadascun tarda el mateix que si anés sol.
+
+<IdeaClau>Cal garantir que el resultat **sempre** sigui el **mateix** independentment del model d'execució: paral·lelitzar només ha de canviar quant tarda el programa, mai què calcula.</IdeaClau>

@@ -1,0 +1,41 @@
+---
+titol: "Overheads"
+numero: 5
+resum: "Paral·lelitzar no surt gratis. Crear i gestionar tasques, esperar recursos compartits i quedar-se sense feina fan que $T_P$ sigui més gran que $T_1/P$."
+estat: esborrany
+paginaPdf: 10
+autors:
+  - roger-bitlloch
+---
+
+Paral·lelitzar un programa no és perfecte. Fins i tot si un codi és totalment paral·lelitzable, en executar-lo sobre $P$ processadors no obtindrem $T_1/P$:
+
+$$
+T_P \neq \frac{T_1}{P} \qquad\Rightarrow\qquad T_P = \frac{T_1}{P} + T_{\text{overheads}}
+$$
+
+Els **overheads** són costos addicionals que apareixen per coordinar l'execució en paral·lel.
+
+- **Gestió de threads i tasques**: el simple fet de paral·lelitzar un programa implica crear i mantenir threads i gestionar tasques (encuar, planificar, repartir i sincronitzar…). Aquesta feina es fa en temps d'execució i consumeix temps de CPU, de manera que es dedica a fer gestions i no a càlcul útil del programa.
+- **Accés a recursos compartits**: com has vist al tema 1, en paral·lelitzar poden aparèixer problemes de concurrència. Per evitar-los, sovint cal protegir les dades compartides amb mecanismes de sincronització (els veuràs al tema 3), fent que un thread hagi d'esperar que un altre acabi d'utilitzar la dada, perdent temps de còmput.
+- **Load imbalance**: sovint alguns processadors acaben les tasques que tenen assignades abans que d'altres. Quan volen continuar, poden quedar-se inactius perquè no hi ha cap tasca disponible: o bé perquè la resta de feina encara està en execució en altres CPUs, o bé perquè cal esperar que es resolguin dependències abans de poder iniciar la següent tasca.
+- **Altres pèrdues**: jerarquia de memòria, replicació de càlculs, enviaments de dades, etc.
+
+## Un exemple amb tots els overheads
+
+Prenem un TDG semblant al del capítol 1: ara D té dues filles (E i F), i B i C fan servir un mateix recurs compartit.
+
+<DibuixTdg nodes={[['A', 4, 1, 0], ['B', 3, 0, 1], ['C', 3, 1, 1], ['D', 6, 2, 1], ['F', 1, 1.5, 2], ['E', 1, 2.5, 2]]} arestes={['A>B', 'A>C', 'A>D', 'D>E', 'D>F', 'B~C']} textos={[[0.5, 1.45, 'recurs compartit']]} peu="B i C no depenen l'una de l'altra, però comparteixen un recurs (línia discontínua): no hi poden accedir alhora." />
+
+<DibuixCronograma miniatura files={['P0', 'P1', 'P2']} fins={13} escala={42} trams={[{ f: 0, de: 0, a: 1, tipus: 'gestio' }, { f: 1, de: 0, a: 1, tipus: 'gestio' }, { f: 2, de: 0, a: 1, tipus: 'gestio' }, { f: 1, de: 1, a: 5.2, text: 'espera A', tipus: 'espera' }, { f: 2, de: 1, a: 5.2, text: 'espera A', tipus: 'espera' }, { f: 0, de: 1, a: 1.2, tipus: 'gestio' }, { f: 0, de: 1.2, a: 5.2, text: 'A' }, { f: 0, de: 5.2, a: 5.4, tipus: 'gestio' }, { f: 0, de: 5.4, a: 11.4, text: 'D' }, { f: 0, de: 11.4, a: 11.6, tipus: 'gestio' }, { f: 0, de: 11.6, a: 12.6, text: 'E' }, { f: 1, de: 5.2, a: 5.4, tipus: 'gestio' }, { f: 1, de: 5.4, a: 6.4, text: 'B' }, { f: 1, de: 6.4, a: 6.7, tipus: 'recurs' }, { f: 1, de: 6.7, a: 7.6, text: 'B' }, { f: 1, de: 7.6, a: 7.9, tipus: 'espera' }, { f: 1, de: 7.9, a: 8.2, tipus: 'recurs' }, { f: 1, de: 8.2, a: 9, text: 'B' }, { f: 1, de: 9, a: 11.4, text: 'espera D', tipus: 'espera' }, { f: 1, de: 11.4, a: 11.6, tipus: 'gestio' }, { f: 1, de: 11.6, a: 12.6, text: 'F' }, { f: 2, de: 5.2, a: 5.4, tipus: 'gestio' }, { f: 2, de: 5.4, a: 6.4, text: 'C' }, { f: 2, de: 6.4, a: 6.7, tipus: 'espera' }, { f: 2, de: 6.7, a: 7, tipus: 'recurs' }, { f: 2, de: 7, a: 7.6, text: 'C' }, { f: 2, de: 7.6, a: 7.9, tipus: 'recurs' }, { f: 2, de: 7.9, a: 9, text: 'C' }, { f: 2, de: 9, a: 12.6, text: 'idle', tipus: 'idle' }]} marques={[{ t: 12.6, text: 'TP' }]} noms={{ recurs: 'accés exclusiu al recurs', espera: 'espera (dependència o recurs)' }} peu="El mateix TDG executat en 3 processadors, amb tots els overheads a la vista." />
+
+Podem veure diversos **overheads** que fan créixer $T_P$ respecte l'ideal:
+
+- **Gestió** (corall clar): petits trams al crear cada thread i també abans de crear cada tasca.
+- **Espera per dependències** (ratllat): al principi, P1 i P2 esperen fins que acaba $A$; més endavant, P1 torna a esperar fins que $D$ es resol per poder executar $F$.
+- **Accés a recurs compartit** entre $B$ i $C$ (corall): les barres de $B$ i $C$ apareixen fragmentades perquè alternen càlcul amb seccions d'accés exclusiu, i això fa que s'esperin quan el recurs és ocupat per l'altra tasca.
+- ***Idleness*** (inactiu, discontinu): després d'acabar $C$, P2 queda inactiu fins al final perquè no té cap tasca disponible a executar. És un exemple de temps perdut per desbalanceig de càrrega.
+
+<Compte>Com més augmentem el nombre de tasques i el nombre de processadors, més grans poden esdevenir els costos d'overhead. Pot arribar a passar que el programa dediqui més temps a crear i gestionar tasques que a executar-les. Amb certes estratègies, utilitzar més processadors i crear més tasques **no sempre** equival a millor rendiment.</Compte>
+
+<IdeaClau>Cada overhead és temps en què un processador no fa càlcul útil: gestionar, esperar o no tenir feina. Per això, a la pràctica, $T_P$ queda per sobre de $T_1/P$.</IdeaClau>

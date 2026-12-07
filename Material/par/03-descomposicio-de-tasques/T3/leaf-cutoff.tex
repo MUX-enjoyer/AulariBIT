@@ -1,0 +1,64 @@
+% fig-leaf-cutoff.tex
+% Leaf strategy with cut-off: at a certain depth, the creator thread
+% stops sequential traversal and spawns new tasks that continue the recursion.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    every node/.style={font=\footnotesize},
+    block/.style={rectangle, draw, minimum height=8mm, rounded corners=1pt, font=\scriptsize\bfseries, text=black},
+    blocko/.style={block, fill=orange!60},
+    blockg/.style={block, fill=green!40},
+    label left/.style={anchor=east, font=\footnotesize},
+    arr/.style={->, >=stealth, blue!70!black, thick}
+]
+
+% Depth and n labels
+\node[label left] at (-0.5, 0)    {$d\!=\!0,\ n\!=\!1024$};
+\node[label left] at (-0.5, -1.3) {$d\!=\!1,\ n\!=\!512$};
+\node[label left] at (-0.5, -2.6) {$d\!=\!2,\ n\!=\!256$};
+\node[label left] at (-0.5, -3.9) {$d\!=\!3,\ n\!=\!128$};
+\node[label left] at (-0.5, -5.2) {$d\!=\!4,\ n\!=\!64$};
+
+% Root node (sequential traversal)
+\filldraw[blue!70!black] (4, 0) circle (3pt);
+
+% Depth 1: sequential traversal by single thread
+\filldraw[blue!70!black] (2, -1.3) circle (3pt);
+\filldraw[blue!70!black] (6, -1.3) circle (3pt);
+\draw[arr] (4, 0) -- (2, -1.3);
+\draw[arr] (4, 0) -- (6, -1.3);
+
+% Cut-off line
+\draw[red, dashed, very thick] (0, -1.95) -- (8.5, -1.95)
+    node[right, red, font=\footnotesize\bfseries] {cut-off};
+
+% Depth 2: tasks created here
+\node[blocko, minimum width=18mm] (t1) at (1.2, -2.6) {task};
+\node[blockg, minimum width=18mm] (t2) at (3.2, -2.6) {task};
+\node[blocko, minimum width=18mm] (t3) at (5.2, -2.6) {task};
+\node[blockg, minimum width=18mm] (t4) at (7.2, -2.6) {task};
+
+\draw[arr] (2, -1.3) -- (t1.north);
+\draw[arr] (2, -1.3) -- (t2.north);
+\draw[arr] (6, -1.3) -- (t3.north);
+\draw[arr] (6, -1.3) -- (t4.north);
+
+% Below cut-off: each task continues recursion sequentially (represented by triangles)
+\foreach \x/\fillcol/\strokecol/\lightcol in {
+    1.2/orange!60/orange!80!black/orange!30,
+    3.2/green!40/green!80!black/green!30,
+    5.2/orange!60/orange!80!black/orange!30,
+    7.2/green!40/green!80!black/green!30} {
+    % Triangle representing sequential subtree
+    \draw[thick, \strokecol, fill=\lightcol] (\x-0.7, -5.2) -- (\x, -3.2) -- (\x+0.7, -5.2) -- cycle;
+}
+
+% Small boxes at the bottom to represent leaf tasks
+\foreach \x in {0.6, 1.0, 1.4, 1.8, 2.6, 3.0, 3.4, 3.8, 4.6, 5.0, 5.4, 5.8, 6.6, 7.0, 7.4, 7.8} {
+    \node[rectangle, draw, fill=orange!30, minimum width=3mm, minimum height=3mm, inner sep=0pt] at (\x, -5.2) {};
+}
+
+\end{tikzpicture}
+\caption*{Estratègia \textit{Leaf} amb \textit{cut-off}: a partir de la profunditat de tall ($d=2$), el thread creador deixa de recórrer seqüencialment i genera noves tasques que continuen la recursió de manera independent.}
+\label{fig:leaf-cutoff}
+\end{figure}

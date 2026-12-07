@@ -1,0 +1,225 @@
+---
+titol: "Granularitat"
+numero: 6
+resum: "Comprova que saps què guanyes i què perds amb tasques grans i amb tasques petites, i que la millor mida és un compromís entre desbalanceig i gestió."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Grans o petites?">
+Posa cada cosa amb la granularitat que la provoca.
+
+<Grup nom="gruixuda">Granularitat gruixuda (poques tasques grans)</Grup>
+<Grup nom="fina">Granularitat fina (moltes tasques petites)</Grup>
+
+<Peca va="gruixuda">
+Poc cost de crear i planificar tasques.
+
+<Explicacio si="fina">
+Com més tasques, més n'hi ha a crear i a planificar. On n'hi ha menys?
+</Explicacio>
+</Peca>
+
+<Peca va="gruixuda">
+Una tasca més llarga que les altres fixa el $T_P$.
+
+<Explicacio si="fina">
+Amb tasques petites, cap tasca sola no pot allargar gaire el total.
+On hi ha tasques prou grans per fer esperar tothom?
+</Explicacio>
+</Peca>
+
+<Peca va="gruixuda">
+Processadors idle esperant que acabi la tasca més llarga.
+
+<Explicacio si="fina">
+Amb moltes tasques, quan un processador acaba, n'agafa una altra.
+On es pot quedar sense feina?
+</Explicacio>
+</Peca>
+
+<Peca va="fina">
+Molt temps de gestió abans de cada tasca.
+
+<Explicacio si="gruixuda">
+Cada tasca té el seu tram de gestió. On n'hi ha més, de tasques?
+</Explicacio>
+</Peca>
+
+<Peca va="fina">
+Quan un processador acaba, agafa una altra tasca disponible.
+
+<Explicacio si="gruixuda">
+Amb poques tasques grans, quan un processador acaba la seva, no en queda cap més per agafar.
+</Explicacio>
+</Peca>
+
+<Justificacio>
+- **Tasques grans** (gruixuda): poca gestió, però risc de **load imbalance**. Si una tasca és més llarga, fixa el $T_P$, i els altres processadors es queden idle.
+- **Tasques petites** (fina): la feina es reparteix bé i ningú no es queda parat, però cada tasca paga la seva **gestió**.
+</Justificacio>
+</Classifica>
+
+<Escriu titol="Poques tasques grans" resposta="9.5">
+Tens 24 s de feina útil i 4 processadors.
+Cada tasca, abans de començar, paga 0,5 s de gestió.
+
+Parteixes la feina en 4 tasques, una per processador, de 9, 5, 5 i 5 s.
+Quant tarda el programa?
+
+<Explicacio valor="6">
+6 s seria el repartiment perfecte, 24 / 4. Però les tasques no són iguals.
+Quin processador acaba l'últim?
+</Explicacio>
+
+<Explicacio valor="9">
+Has trobat la tasca que mana. Però abans de començar-la, també paga la gestió.
+</Explicacio>
+
+<Explicacio valor="5.5">
+Els processadors amb una tasca de 5 s acaben als 5,5 s, sí. Però el programa no acaba fins que acaba l'**últim**.
+</Explicacio>
+
+<Explicacio>
+Cada processador fa una tasca: gestió i tasca. El programa acaba quan acaba el més lent.
+</Explicacio>
+
+<Justificacio>
+El processador de la tasca de 9 s acaba a $0{,}5 + 9 = 9{,}5$ s. Els altres acaben a 5,5 s i es queden idle.
+
+<DibuixCronograma files={['P0', 'P1', 'P2', 'P3']} fins={10} escala={40} trams={[{ f: 0, de: 0, a: 0.5, tipus: 'gestio' }, { f: 0, de: 0.5, a: 9.5, text: '9', tipus: 't1' }, { f: 1, de: 0, a: 0.5, tipus: 'gestio' }, { f: 1, de: 0.5, a: 5.5, text: '5', tipus: 't1' }, { f: 1, de: 5.5, a: 9.5, text: 'idle', tipus: 'idle' }, { f: 2, de: 0, a: 0.5, tipus: 'gestio' }, { f: 2, de: 0.5, a: 5.5, text: '5', tipus: 't1' }, { f: 2, de: 5.5, a: 9.5, text: 'idle', tipus: 'idle' }, { f: 3, de: 0, a: 0.5, tipus: 'gestio' }, { f: 3, de: 0.5, a: 5.5, text: '5', tipus: 't1' }, { f: 3, de: 5.5, a: 9.5, text: 'idle', tipus: 'idle' }]} marques={[{ t: 9.5, text: 'TP = 9,5' }]} />
+
+Poca gestió (només 4 trams), però molt **load imbalance**: la tasca grossa fixa el $T_P$.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Moltes tasques petites" resposta="12">
+Tens 24 s de feina útil i 4 processadors.
+Cada tasca, abans de començar, paga 0,5 s de gestió.
+
+Parteixes la feina en 48 tasques de 0,5 s, i cada processador en fa 12.
+Quant tarda el programa?
+
+<Explicacio valor="6">
+6 s és la feina útil de cada processador.
+Però cadascuna de les 12 tasques paga, a més, la seva gestió.
+</Explicacio>
+
+<Explicacio valor="6.5">
+Has comptat la gestió una sola vegada. Es paga a **cada** tasca.
+</Explicacio>
+
+<Explicacio valor="30">
+Has sumat la gestió de les 48 tasques com si les fes un sol processador.
+Cada processador en fa 12.
+</Explicacio>
+
+<Explicacio>
+Cada processador fa 12 tasques, i cadascuna costa 0,5 s de gestió més 0,5 s de feina.
+</Explicacio>
+
+<Justificacio>
+Cada processador fa 12 tasques de $0{,}5 + 0{,}5 = 1$ s: en total, **12 s**.
+
+Ningú no es queda idle, però la meitat del temps és gestió.
+Va més lent que amb 4 tasques grans (9,5 s): les tasques són tan petites que passes tant de temps creant-les com executant-les.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Quina mida tries?">
+Tens 24 s de feina útil i 4 processadors.
+Cada tasca, abans de començar, paga 0,5 s de gestió.
+
+Amb 4 tasques, la feina no surt igual: són de 9, 5, 5 i 5 s.
+Amb 8 tasques o més, sí que la pots partir en tasques iguals, i cada processador en fa les mateixes.
+
+Amb quina opció el programa acaba abans?
+
+<Opcio bona>
+8 tasques de 3 s.
+</Opcio>
+
+<Opcio>
+4 tasques (9, 5, 5 i 5 s).
+
+<Explicacio>
+Hi ha poca gestió, però la tasca de 9 s fa esperar tothom.
+Quan acaba el processador que la fa?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+12 tasques de 2 s.
+
+<Explicacio>
+És a prop, però calcula-ho: quantes tasques fa cada processador, i quant li costa cadascuna amb la gestió?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+48 tasques de 0,5 s.
+
+<Explicacio>
+Cada processador en fa 12, i cadascuna paga 0,5 s de gestió per només 0,5 s de feina.
+Quina part del temps és gestió?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El programa acaba quan acaba el processador que en té més. Amb tasques iguals, cada processador en fa la quarta part, i cada tasca costa el seu temps més 0,5 s de gestió:
+
+| Tasques | Temps |
+|---|---|
+| 4 (9, 5, 5 i 5 s) | $0{,}5 + 9 = 9{,}5$ s |
+| 8 de 3 s | $2 \cdot 3{,}5 = 7$ s |
+| 12 de 2 s | $3 \cdot 2{,}5 = 7{,}5$ s |
+| 48 de 0,5 s | $12 \cdot 1 = 12$ s |
+
+Amb tasques massa grans, el desbalanceig; amb tasques massa petites, la gestió.
+El millor és **entremig**.
+
+Compte: si la feina es pogués partir en 4 tasques iguals de 6 s, aquesta seria la millor opció ($0{,}5 + 6 = 6{,}5$ s).
+El risc de les tasques grans és que no surtin iguals: n'hi ha prou que una s'allargui perquè tothom l'esperi.
+</Justificacio>
+</Tria>
+
+<Tria titol="Crear tasques costa més">
+En un altre ordinador, crear i planificar cada tasca passa a costar molt més.
+Cap on es mou la millor mida de tasca?
+
+<Opcio bona>
+Cap a tasques més grans.
+</Opcio>
+
+<Opcio>
+Cap a tasques més petites, per repartir millor la feina.
+
+<Explicacio>
+Amb tasques més petites n'hi ha més, i cadascuna paga la gestió, que ara és més cara.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+No es mou: la millor mida només depèn de la feina i dels processadors.
+
+<Explicacio>
+La millor mida és un compromís entre gestió i desbalanceig.
+Si un dels dos costos creix, el compromís es queda igual?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Ja no val la pena paral·lelitzar.
+
+<Explicacio>
+La gestió és més cara, però encara pots fer poques tasques i repartir-les. Amb quina mida pagues menys gestió?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Si cada tasca costa més de crear, val la pena fer-ne **menys**, i per tant més grans: pagues menys trams de gestió, encara que arrisquis una mica més de desbalanceig.
+
+La millor mida és sempre un **compromís**: prou petita perquè tots els processadors tinguin feina, prou gran perquè la gestió no se'n mengi el guany.
+</Justificacio>
+</Tria>

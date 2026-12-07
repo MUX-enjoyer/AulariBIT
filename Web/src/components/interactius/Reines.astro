@@ -1,0 +1,173 @@
+---
+// Backtracking (PRO2, EDA): les n reines pas a pas. Es veu cada casella que es prova, la reina que
+// l'ataca (poda) i les tornades enrere; compta posicions provades, tornades enrere i solucions.
+// Fa servir el marc comú dels pas a pas («Mira-ho»): la mida del tauler, a les opcions.
+import MarcPasAPas from '../pas-a-pas/MarcPasAPas.astro';
+---
+
+<div class="reines" data-reines>
+	<MarcPasAPas tipus="mira-ho" titol="Backtracking: les n reines" interval={0.5} velocitat>
+		<Fragment slot="opcions">
+			<label><span>Mida del tauler <var>n</var> = <output data-sortida="n">5</output></span><input type="range" min="4" max="8" value="5" data-control="n" /></label>
+		</Fragment>
+		<button slot="botons" type="button" data-accio-reines="solucio" title="Fins a la solució següent">Solució ⏭</button>
+		<div class="tauler" data-tauler aria-hidden="true"></div>
+		<p class="explicacio-pas fixa" data-pas aria-live="polite"></p>
+		<div class="xifres-int">
+			<div><span class="valor" data-sortida="nodes">0</span><span class="nom">posicions provades</span></div>
+			<div><span class="valor" data-sortida="enrere">0</span><span class="nom">tornades enrere</span></div>
+			<div><span class="valor" data-sortida="sol">0</span><span class="nom">solucions trobades</span></div>
+			<div><span class="valor" data-sortida="forca"></span><span class="nom">sense poda (força bruta)</span></div>
+		</div>
+		<pre class="codi-reines" set:text={`void reines(int fila) {
+  if (fila == n) { solucio(); return; }
+  for (int col = 0; col < n; col++) {
+    if (pot_anar(fila, col)) {      // poda: no l'ataca cap reina
+      posa(fila, col);
+      reines(fila + 1);
+      treu(fila, col);              // tornada enrere
+    }
+  }
+}`} />
+	</MarcPasAPas>
+</div>
+
+<script>
+	import { controlaPasAPas } from '../../lib/pas-a-pas/control';
+
+	interface Pas {
+		reines: number[]; // columna de la reina de cada fila col·locada
+		prova: [number, number] | null; // casella que s'està provant
+		atac: [number, number] | null; // reina que ataca la casella provada
+		text: string;
+		nodes: number;
+		enrere: number;
+		sol: number;
+		esSolucio: boolean;
+	}
+
+	function* genera(n: number): Generator<Pas> {
+		const reines: number[] = [];
+		let nodes = 0;
+		let enrere = 0;
+		let sol = 0;
+		const ataca = (f: number, c: number): [number, number] | null => {
+			for (let i = 0; i < reines.length; i++) {
+				if (reines[i] === c || Math.abs(reines[i] - c) === f - i) return [i, reines[i]];
+			}
+			return null;
+		};
+		function* rec(f: number): Generator<Pas> {
+			if (f === n) {
+				sol++;
+				yield { reines: [...reines], prova: null, atac: null, text: `Solució ${sol}! Totes les reines col·locades sense atacar-se.`, nodes, enrere, sol, esSolucio: true };
+				return;
+			}
+			for (let c = 0; c < n; c++) {
+				nodes++;
+				const a = ataca(f, c);
+				if (a) {
+					yield { reines: [...reines], prova: [f, c], atac: a, text: `Fila ${f + 1}, columna ${c + 1}: l'ataca la reina de la fila ${a[0] + 1}. Descartada (poda).`, nodes, enrere, sol, esSolucio: false };
+					continue;
+				}
+				reines.push(c);
+				yield { reines: [...reines], prova: null, atac: null, text: `Poso una reina a la fila ${f + 1}, columna ${c + 1}.`, nodes, enrere, sol, esSolucio: false };
+				yield* rec(f + 1);
+				reines.pop();
+				enrere++;
+				yield { reines: [...reines], prova: null, atac: null, text: `Torno enrere: trec la reina de la fila ${f + 1} i provo la columna següent.`, nodes, enrere, sol, esSolucio: false };
+			}
+		}
+		yield* rec(0);
+		yield { reines: [], prova: null, atac: null, text: `Fet! He explorat tot l'arbre: ${sol} solucions per a n = ${n}.`, nodes, enrere, sol, esSolucio: false };
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-reines]').forEach((arrel) => {
+		const control = (k: string) => arrel.querySelector<HTMLInputElement>(`[data-control=${k}]`)!;
+		const sortida = (k: string) => arrel.querySelector<HTMLElement>(`[data-sortida=${k}]`)!;
+		const tauler = arrel.querySelector<HTMLElement>('[data-tauler]')!;
+		let n = 5;
+		// El pas 0 és el tauler buit (null); després, tots els de l'arbre de cerca
+		let llista: (Pas | null)[] = [null];
+		function pinta(p: Pas | null) {
+			tauler.style.setProperty('--n', String(n));
+			let html = '';
+			for (let f = 0; f < n; f++)
+				for (let c = 0; c < n; c++) {
+					const reina = p && p.reines[f] === c;
+					const prova = p?.prova && p.prova[0] === f && p.prova[1] === c;
+					const atac = p?.atac && p.atac[0] === f && p.atac[1] === c;
+					html += `<span class="casella${(f + c) % 2 ? ' fosca' : ''}${prova ? ' prova' : ''}${atac ? ' ataca' : ''}${reina && p!.esSolucio ? ' solucio' : ''}">${reina ? '♛' : prova ? '×' : ''}</span>`;
+				}
+			tauler.innerHTML = html;
+			arrel.querySelector('[data-pas]')!.textContent = p?.text ?? 'El tauler buit: la primera reina anirà a la fila 1.';
+			sortida('nodes').textContent = String(p?.nodes ?? 0);
+			sortida('enrere').textContent = String(p?.enrere ?? 0);
+			sortida('sol').textContent = String(p?.sol ?? 0);
+			sortida('forca').textContent = (n ** n).toLocaleString('ca');
+		}
+
+		const pasAPas = controlaPasAPas(arrel.querySelector<HTMLElement>('[data-marc-pas-a-pas]')!, {
+			total: 1,
+			pinta: (i) => pinta(llista[i] ?? null),
+		});
+
+		function reinicia() {
+			n = Number(control('n').value);
+			sortida('n').textContent = String(n);
+			llista = [null, ...genera(n)];
+			pasAPas.canviaTotal(llista.length);
+		}
+		// Fins a la solució següent (o al final, si no n'hi ha cap més)
+		arrel.querySelector('[data-accio-reines=solucio]')!.addEventListener('click', () => {
+			const k = llista.findIndex((p, i) => i > pasAPas.actual() && p?.esSolucio);
+			pasAPas.ves(k === -1 ? llista.length - 1 : k);
+		});
+		control('n').addEventListener('input', reinicia);
+		reinicia();
+	});
+</script>
+
+<style>
+	.tauler {
+		display: grid;
+		grid-template-columns: repeat(var(--n), 1fr);
+		width: min(100%, 22rem);
+		aspect-ratio: 1;
+		margin: 0 auto;
+		border: 2px solid var(--tinta);
+	}
+	.tauler :global(.casella) {
+		display: grid;
+		place-items: center;
+		background: var(--fons);
+		font-size: clamp(1rem, 6vw, 1.7rem);
+		line-height: 1;
+		color: var(--tinta);
+	}
+	.tauler :global(.casella.fosca) {
+		background: var(--vora);
+	}
+	.tauler :global(.casella.prova) {
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		outline: 2px dashed var(--corall);
+		outline-offset: -3px;
+	}
+	.tauler :global(.casella.ataca) {
+		outline: 3px solid var(--corall);
+		outline-offset: -3px;
+	}
+	.tauler :global(.casella.solucio) {
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.codi-reines {
+		margin: 0.75rem 0 0;
+		padding: 0.75rem 1rem;
+		background: var(--fons);
+		border: 1.5px solid var(--vora);
+		overflow-x: auto;
+		font-size: var(--mida-xs);
+	}
+</style>

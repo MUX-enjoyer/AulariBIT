@@ -1,0 +1,28 @@
+---
+// Embolcall dels dibuixos parametritzables: una <Figura> amb peu, o només el dibuix si `nu` és cert
+// (per posar-ne uns quants l'un al costat de l'altre dins d'una mateixa <Figura peu="…">).
+// Amb `nu` i `miniatura`, només aquesta peça fa de miniatura del capítol (p. ex. un pas d'una seqüència).
+import Figura from './Figura.astro';
+interface Props {
+	nu?: boolean;
+	peu?: string;
+	miniatura?: boolean;
+}
+const { nu = false, peu, miniatura = false } = Astro.props;
+---
+
+{
+	nu ? (
+		miniatura ? (
+			<div data-miniatura style="display: contents">
+				<slot />
+			</div>
+		) : (
+			<slot />
+		)
+	) : (
+		<Figura peu={peu} miniatura={miniatura}>
+			<slot />
+		</Figura>
+	)
+}

@@ -1,0 +1,2612 @@
+---
+// El teu compte: a dalt el quadre de les assignatures que curses, una per fila (progrés, per on
+// continuar i els capítols preferits). El llapis obre un panell per afegir-ne, treure-les i reordenar-les. A sota, la resta en tres
+// pestanyes (compte, missatges, dades i info). Es genera al servidor, amb sessió: aquí no hi
+// ha res que es pugui veure sense entrar.
+import Base from '../../layouts/Base.astro';
+import TitolPagina from '../../components/TitolPagina.astro';
+import FilaEditaAssignatura from '../../components/FilaEditaAssignatura.astro';
+import { capitolsLlegits } from '../../lib/acces';
+import { APARENCES, esAparenca, INFO_APARENCA } from '../../lib/aparenca';
+import { assignaturesCursant, capitolsDesats, COLLABORA, comSurt, MAX_ALIES, MAX_CURSANT, MAX_COLLABORA_ALTRES, MIN_ALIES, perfil, SENSE_ALIES } from '../../lib/compte';
+import { seguentDe } from '../../lib/continua';
+import { PUBLICADES, totesLesAssignatures } from '../../lib/contingut';
+import {
+	contribucionsAmbFilDe,
+	esTipus,
+	NOMS_TIPUS,
+	teEstat,
+	propostesDe,
+	RAJOLES_TIPUS,
+	respostesNoves,
+	TIPUS_TRIABLES,
+	type Tipus,
+} from '../../lib/contribucions';
+import { rutaWeb } from '../../lib/editor/camins';
+import { ICONES } from '../../lib/icones';
+import { db, esEditor, usuariActual } from '../../lib/servidor';
+
+export const prerender = false;
+
+const usuari = await usuariActual(Astro.cookies);
+if (!usuari) return Astro.redirect('/login?torna=/compte', 303);
+Astro.response.headers.set('x-robots-tag', 'noindex');
+Astro.response.headers.set('cache-control', 'no-store');
+
+// Hi arribes així si has clicat «Esborra el compte» sense marcar la casella
+const faltaConfirmar = Astro.url.searchParams.get('error') === 'confirma';
+
+const [jo, fets, desats, cursant, totes, propostes, contribucions, noves] = await Promise.all([
+	perfil(db(), usuari.id),
+	capitolsLlegits(db(), usuari.id),
+	capitolsDesats(db(), usuari.id),
+	assignaturesCursant(db(), usuari.id),
+	totesLesAssignatures(),
+	propostesDe(db(), usuari.id),
+	contribucionsAmbFilDe(db(), usuari.id),
+	respostesNoves(db(), usuari.id),
+]);
+
+// L'àlies és obligatori: els comptes d'abans que ho fos el trien a /benvinguda i tornen aquí
+if (!jo?.alies) return Astro.redirect(`/benvinguda?torna=${encodeURIComponent('/compte')}`, 303);
+
+/** Les que encara no són a la web surten amb «Properament» i sense enllaç (la pàgina no existeix) */
+const publicada = (a: { sigla: string }) => PUBLICADES.includes(a.sigla);
+// Com a la portada: primer les publicades i després les que vindran, cada grup per quadrimestre
+const assignatures = [...totes].sort(
+	(x, y) => Number(publicada(y)) - Number(publicada(x)) || x.entrada.data.quadrimestre - y.entrada.data.quadrimestre,
+);
+
+/** Un capítol, a partir del seu identificador («par/02-mesurar/03-amdahl») o de la seva ruta */
+interface Fitxa {
+	titol: string;
+	ruta: string;
+	on: string;
+}
+const perId = new Map<string, Fitxa>();
+const perRuta = new Map<string, Fitxa>();
+for (const a of assignatures) {
+	for (const t of a.temes) {
+		for (const c of t.capitols) {
+			const fitxa: Fitxa = { titol: c.titol, ruta: c.ruta, on: `${a.sigla} · ${t.numero}.${c.numero}` };
+			perId.set(c.id, fitxa);
+			perRuta.set(c.ruta, fitxa);
+		}
+	}
+}
+
+// L'aparença del compte; si no n'hi ha, l'script de baix marca la que hi ha posada al navegador
+const aparencaDesada = esAparenca(jo?.aparenca) ? jo.aparenca : 'auto';
+
+const llegits = new Set(fets.map((f) => f.capitol));
+// capitolsDesats els dona dels més vells als més nous: aquí els volem al revés
+const guardats = [...desats].reverse().map((d) => ({ id: d.capitol, fitxa: perId.get(d.capitol) ?? null }));
+
+const preferits = new Set(desats.map((d) => d.capitol));
+
+// Un «llibre» per assignatura que curses
+const llibres = cursant
+	.map((slug) => assignatures.find((a) => a.slug === slug))
+	.filter((a): a is (typeof assignatures)[number] => Boolean(a))
+	.map((a) => ({ a, seguent: seguentDe(a, llegits) }))
+	.map(({ a, seguent }) => ({
+		nom: a.entrada.data.nom,
+		sigla: a.sigla,
+		ruta: a.ruta,
+		publicada: publicada(a),
+		seguent,
+		preferits: guardats.filter((g) => g.id.startsWith(`${a.slug}/`)),
+		// Tema a tema: què tens fet i què no. Tots vénen plegats.
+		temes: a.temes
+			.filter((t) => t.capitols.length > 0)
+			.map((t) => {
+				const capitols = t.capitols.map((c) => ({
+					titol: c.titol,
+					ruta: c.ruta,
+					num: `${t.numero}.${c.numero}`,
+					fet: llegits.has(c.id),
+					preferit: preferits.has(c.id),
+				}));
+				return {
+					nom: `T${t.numero} · ${t.titol}`,
+					fets: capitols.filter((c) => c.fet).length,
+					total: capitols.length,
+					capitols,
+				};
+			}),
+	}));
+// Els desats que no són de cap assignatura que curses no es perden: van a part
+const altresDesats = guardats.filter((g) => !cursant.some((slug) => g.id.startsWith(`${slug}/`)));
+
+// Les que encara no curses, per afegir-les d'un clic des del quadre del costat
+// (les que encara no són a la web van a part, i no es poden afegir)
+const perAfegir = assignatures.filter((a) => !cursant.includes(a.slug) && publicada(a));
+const vindran = assignatures.filter((a) => !cursant.includes(a.slug) && !publicada(a));
+
+// Pestanyes de sota. Si vens d'«Esborra el compte» sense marcar la casella, s'obre la del compte.
+// Els editors (EDITORS a wrangler.jsonc) en tenen una més, «Administració», amb els enllaços a
+// /admin, /estat i /editor.
+const editor = esEditor(usuari.correu);
+const TOTES_PESTANYES = [
+	{ id: 'compte', nom: 'Compte', icona: 'persona' },
+	{ id: 'missatges', nom: 'Missatges', icona: 'enviat' },
+	{ id: 'informacio', nom: 'Dades i info', icona: 'info' },
+	{ id: 'admin', nom: 'Administració', icona: 'taulell' },
+] as const;
+const PESTANYES = TOTES_PESTANYES.filter((p) => p.id !== 'admin' || editor);
+type IdPestanya = (typeof TOTES_PESTANYES)[number]['id'];
+const pestanyaInicial = 'compte' as IdPestanya;
+
+const percent = (fets: number, total: number) => (total ? Math.round((100 * fets) / total) : 0);
+const data = (ms: number) =>
+	new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
+
+// El que has enviat: propostes i contribucions juntes, les noves primer. Cadascuna amb la icona
+// del seu tipus (les propostes d'edició, el llapis) i, per desplegar-la, el que vas escriure i
+// les respostes.
+interface Missatge {
+	deAdmin: boolean;
+	/** D'algú de la Comunitat (als fils públics del Fòrum): ni tu ni AulariBIT */
+	deAltri?: boolean;
+	alies?: string | null;
+	cos: string;
+	creat: number;
+}
+// Les propostes amb fil al Fòrum surten pel fil (amb els comentaris i la resposta); les d'abans, soles
+const ambFil = new Set(contribucions.flatMap((c) => (c.proposta === null ? [] : [c.proposta])));
+const estatProposta = new Map(propostes.map((p) => [p.id, p.estat]));
+const enviat = [
+	...propostes.filter((p) => !ambFil.has(p.id)).map((p) => {
+		const ruta = rutaWeb(p.cami);
+		return {
+			clau: `p${p.id}`,
+			nou: noves.propostes.includes(p.id),
+			titol: perRuta.get(ruta)?.titol ?? ruta,
+			creat: p.creat,
+			estat: p.estat,
+			icona: 'llapis' as const,
+			tipus: 'Proposta de canvi',
+			text: p.nota,
+			fil: (p.resposta ? [{ deAdmin: true, cos: p.resposta, creat: p.resolt ?? p.creat }] : []) as Missatge[],
+			// Si l'editor hi ha demanat canvis, l'enllaç porta a l'editor per corregir-la
+			enllac:
+				p.estat === 'canvis'
+					? { href: `/editor?proposta=${p.id}`, text: 'Corregeix-la' }
+					: { href: ruta as string, text: 'Mira el capítol' },
+		};
+	}),
+	...contribucions.map((c) => ({
+		clau: `c${c.id}`,
+		nou: noves.contribucions.includes(c.id),
+		titol: c.assumpte,
+		creat: c.creat,
+		estat: c.estat,
+		icona: (esTipus(c.tipus) ? c.tipus : 'dubte') as Tipus,
+		tipus: esTipus(c.tipus) ? NOMS_TIPUS[c.tipus] : c.tipus,
+		text: c.cos,
+		fil: c.fil as Missatge[],
+		// Si l'editor hi ha demanat canvis, l'enllaç porta a l'editor per corregir-la
+		enllac:
+			c.proposta !== null && estatProposta.get(c.proposta) === 'canvis'
+				? { href: `/editor?proposta=${c.proposta}`, text: 'Corregeix-la' }
+				: { href: `/forum/${c.id}`, text: 'Obre la conversa' },
+	})),
+// Els que tenen una resposta que encara no has mirat, a dalt de tot
+].sort((x, y) => Number(y.nou) - Number(x.nou) || y.creat - x.creat);
+const ambResposta = (e: (typeof enviat)[number]) => e.fil.some((m) => m.deAdmin || m.deAltri);
+const quantesNoves = enviat.filter((e) => e.nou).length;
+const dataCurta = (ms: number) => new Intl.DateTimeFormat('ca-ES', { day: 'numeric', month: 'short' }).format(new Date(ms));
+
+
+// Com es diu cada estat, i si és una cosa feta o tancada (per pintar l'etiqueta)
+const NOMS_ESTAT: Record<string, string> = {
+	pendent: 'Pendent',
+	'en-curs': 'En curs',
+	canvis: 'Cal corregir-la',
+	acceptada: 'Acceptada',
+	rebutjada: 'Rebutjada',
+	desfasada: 'Desfasada',
+	resolta: 'Resolta',
+};
+const CLASSE_ESTAT: Record<string, string> = {
+	acceptada: 'feta',
+	resolta: 'feta',
+	rebutjada: 'tancada',
+	desfasada: 'tancada',
+};
+const nomEstat = (estat: string) => NOMS_ESTAT[estat] ?? estat;
+const plural = (n: number, u: string, m: string) => `${n} ${n === 1 ? u : m}`;
+
+const ICONA = ICONES;
+---
+
+<Base titol="El meu compte" descripcio="El teu progrés, les teves assignatures i les teves dades." usuari={usuari.correu}>
+	<div class="contenidor compte">
+		<TitolPagina icona="persona" class="hola"><span data-hola>Hola, {jo?.alies || usuari.correu.split('@')[0]}</span></TitolPagina>
+
+
+		<div class="dalt">
+		{/* La motxilla: les assignatures que curses */}
+		<section class="motxilla targeta tallat" aria-labelledby="t-motxilla">
+			<div class="cap-motxilla">
+				<h2 id="t-motxilla">
+					<svg class="icona gran" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.llibres} /></svg>
+					Les meves assignatures
+				</h2>
+				<button
+					type="button"
+					class="llapis"
+					aria-label="Edita les assignatures que curses"
+					title="Afegeix, treu o reordena les assignatures"
+					aria-haspopup="dialog"
+					data-edita-motxilla
+				>
+					<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.llapis} /></svg>
+				</button>
+			</div>
+
+			{/* Pop-up d'edició (l'obre el llapis): les que curses, en ordre, amb la nansa per arrossegar-les
+			    i la × per treure-les, i a sota les que pots afegir amb el +. Els canvis no es desen fins a
+			    «Desa». Cada assignatura és un sol <li> que passa d'una llista a l'altra. */}
+			<dialog class="dialeg edita-motxilla tallat" id="edita-motxilla" aria-labelledby="t-edita-motxilla" data-panell-motxilla data-max={MAX_CURSANT}>
+				<div class="tanca-dalt">
+					<h2 id="t-edita-motxilla">Les meves assignatures</h2>
+					<button type="button" class="tanca" aria-label="Tanca sense desar" data-deixa-cursant>
+						<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.creu} /></svg>
+					</button>
+				</div>
+				<h3>Les que curses</h3>
+				<p class="petit suau buida-ordre" data-buida-ordre>Encara cap. Afegeix-les amb el +.</p>
+				<ol class="llista-edita ordre" data-ordre>
+					{cursant
+						.map((slug) => assignatures.find((a) => a.slug === slug))
+						.filter((a): a is (typeof assignatures)[number] => Boolean(a))
+						.map((a) => <FilaEditaAssignatura
+							slug={a.slug}
+							sigla={a.sigla}
+							nom={a.entrada.data.nom}
+							properament={!publicada(a)}
+							pos={assignatures.indexOf(a)}
+						/>)}
+				</ol>
+				<h3>Afegeix-ne</h3>
+				<p class="petit suau buida-afegir" data-buida-afegir>Ja les curses totes.</p>
+				<ul class="llista-edita per-afegir" data-per-afegir>
+					{perAfegir.map((a) => <FilaEditaAssignatura
+							slug={a.slug}
+							sigla={a.sigla}
+							nom={a.entrada.data.nom}
+							properament={!publicada(a)}
+							pos={assignatures.indexOf(a)}
+						/>)}
+				</ul>
+				<h3 data-titol-vindran hidden={vindran.length === 0}>Properament</h3>
+				<p class="petit suau" data-titol-vindran hidden={vindran.length === 0}>Encara no són a la web: les podràs afegir quan hi siguin.</p>
+				<ul class="llista-edita vindran" data-vindran>
+					{vindran.map((a) => <FilaEditaAssignatura
+							slug={a.slug}
+							sigla={a.sigla}
+							nom={a.entrada.data.nom}
+							properament
+							pos={assignatures.indexOf(a)}
+						/>)}
+				</ul>
+				<p class="estat" role="status" data-estat-cursant></p>
+				<div class="accions-edita">
+					<button type="button" class="boto boto-secundari petit-boto" data-deixa-cursant>Cancel·la</button>
+					<button type="button" class="boto petit-boto" data-desa-cursant>Desa</button>
+				</div>
+			</dialog>
+
+			{
+				llibres.length === 0 ? (
+					<div class="buit">
+						<svg class="icona enorme" viewBox="0 0 24 24" aria-hidden="true">
+							<path d={ICONA.llibres} />
+						</svg>
+						<p>Tria què curses i aquí veuràs com vas i per on continuar.</p>
+						<button type="button" class="boto" data-edita-motxilla>
+							<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.mes} /></svg>
+							Afegeix assignatures
+						</button>
+					</div>
+				) : (
+					<ul class="prestatge">
+						{llibres.map((l) => (
+							<li class="llibre tallat" data-llibre={l.sigla}>
+								<div class="cap-llibre">
+									{l.publicada ? (
+										<a class="titol-llibre" href={l.ruta}>
+											<span class="sigla">{l.sigla}</span>
+											<span class="nom">{l.nom}</span>
+										</a>
+									) : (
+										<span class="titol-llibre">
+											<span class="sigla">
+												{l.sigla} <span class="properament">Properament</span>
+											</span>
+											<span class="nom">{l.nom}</span>
+										</span>
+									)}
+									{/* Per on continuar: a la dreta, a l'alçada del nom */}
+									{l.publicada &&
+										(l.seguent.capitol ? (
+											<a class="boto repren" href={l.seguent.capitol.ruta}>
+												{l.seguent.quin === 'comenca' ? 'Comença-la' : 'Reprèn-ho'}
+												<span class="cap-seguent">{l.seguent.capitol.on.replace(`${l.sigla} · `, '')}</span>
+												<svg class="icona fletxa-repren fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
+											</a>
+										) : (
+											<p class="suau petit fi-llibre">
+												{l.seguent.quin === 'acabada' ? 'Tota llegida. Bona feina.' : 'Encara no té capítols.'}
+											</p>
+										))}
+									<button
+										type="button"
+										class="plega-llibre"
+										aria-expanded="true"
+										aria-label={`Plega ${l.sigla}`}
+										title="Plega-la o desplega-la"
+										data-plega-llibre
+									>
+										<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.avall} /></svg>
+									</button>
+								</div>
+
+								{l.publicada ? (
+								<>
+								<div class="progres">
+									<div
+										class="barra"
+										role="img"
+										aria-label={`${l.sigla}: ${l.seguent.fets} de ${l.seguent.total} capítols llegits`}
+									>
+										<span style={`width: ${percent(l.seguent.fets, l.seguent.total)}%`} />
+									</div>
+									<span class="xifra">
+										{l.seguent.fets}/{l.seguent.total}
+									</span>
+								</div>
+
+								{l.temes.length > 0 && (
+									<ul class="temes-llibre">
+										{l.temes.map((t) => (
+											<li>
+												<details>
+													<summary class:list={{ complet: t.fets === t.total }}>
+														<span class="nom-tema">{t.nom}</span>
+														<span
+															class="mini-barra"
+															role="img"
+															aria-label={`${t.fets} de ${t.total} capítols fets`}
+														>
+															<span style={`width: ${percent(t.fets, t.total)}%`} />
+														</span>
+														<span class="xifra">
+															{t.fets === t.total ? (
+																<svg class="icona petita fet" viewBox="0 0 24 24" aria-hidden="true">
+																	<path d="M5 12.5l4.5 4.5L19 7.5" />
+																</svg>
+															) : (
+																`${t.fets}/${t.total}`
+															)}
+														</span>
+														<svg class="icona petita fletxa-tema" viewBox="0 0 24 24" aria-hidden="true">
+															<path d={ICONA.avall} />
+														</svg>
+													</summary>
+													<ul class="capitols-tema">
+														{t.capitols.map((c) => (
+															<li class:list={{ fet: c.fet }}>
+																<span class="marca" aria-label={c.fet ? 'Fet' : 'Per fer'} role="img">
+																	{c.fet && (
+																		<svg viewBox="0 0 24 24" aria-hidden="true">
+																			<path d="M5 12.5l4.5 4.5L19 7.5" />
+																		</svg>
+																	)}
+																</span>
+																<a href={c.ruta}>
+																	<span class="num-cap">{c.num}</span> {c.titol}
+																</a>
+																{c.preferit && (
+																	<svg class="icona petita estrella" viewBox="0 0 24 24" role="img" aria-label="Preferit">
+																		<path d={ICONA.estrella} />
+																	</svg>
+																)}
+															</li>
+														))}
+													</ul>
+												</details>
+											</li>
+										))}
+									</ul>
+								)}
+
+								{/* Després dels temes, els preferits de l'assignatura en un desplegable (només si n'hi ha) */}
+								{l.preferits.length > 0 && (
+									<details class="desplega-preferits">
+										<summary>
+											<svg class="icona petita estrella" viewBox="0 0 24 24" aria-hidden="true">
+												<path d={ICONA.estrella} />
+											</svg>
+											<span class="nom-tema">Preferits</span>
+											<span class="xifra">{l.preferits.length}</span>
+											<svg class="icona petita fletxa-tema" viewBox="0 0 24 24" aria-hidden="true">
+												<path d={ICONA.avall} />
+											</svg>
+										</summary>
+										<ul class="preferits">
+											{l.preferits.map((p) => (
+												<li>
+													<svg class="icona petita estrella" viewBox="0 0 24 24" aria-hidden="true">
+														<path d={ICONA.estrella} />
+													</svg>
+													<a href={p.fitxa?.ruta ?? '#'}>{p.fitxa?.titol ?? p.id}</a>
+													{p.fitxa && <span class="on">{p.fitxa.on.replace(`${l.sigla} · `, '')}</span>}
+													<button type="button" class="treu" aria-label="Treu-lo dels preferits" data-treu-desat={p.id}>
+														<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true">
+															<path d={ICONA.creu} />
+														</svg>
+													</button>
+												</li>
+											))}
+										</ul>
+									</details>
+								)}
+								</>
+								) : (
+									<p class="suau petit">Encara no és a la web. Quan hi sigui, aquí veuràs com vas.</p>
+								)}
+							</li>
+						))}
+					</ul>
+				)
+			}
+
+			{
+				altresDesats.length > 0 && (
+					<div class="altres">
+						<h3>Altres preferits</h3>
+						<ul class="preferits">
+							{altresDesats.map((p) => (
+								<li>
+									<svg class="icona petita estrella" viewBox="0 0 24 24" aria-hidden="true">
+										<path d={ICONA.estrella} />
+									</svg>
+									<a href={p.fitxa?.ruta ?? '#'}>{p.fitxa?.titol ?? p.id}</a>
+									{p.fitxa && <span class="on">{p.fitxa.on}</span>}
+									<button type="button" class="treu" aria-label="Treu-lo dels preferits" data-treu-desat={p.id}>
+										<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true">
+											<path d={ICONA.creu} />
+										</svg>
+									</button>
+								</li>
+							))}
+						</ul>
+					</div>
+				)
+			}
+		</section>
+
+		</div>
+
+		{/* La resta, en pestanyes */}
+		<section class="sota targeta tallat" aria-label="El teu compte">
+			<div class="pestanyes-compte" role="tablist" aria-label="Seccions del compte">
+				{
+					PESTANYES.map((p) => (
+						<button
+							type="button"
+							role="tab"
+							id={`pestanya-${p.id}`}
+							aria-controls={`panell-${p.id}`}
+							aria-selected={p.id === pestanyaInicial ? 'true' : 'false'}
+							tabindex={p.id === pestanyaInicial ? 0 : -1}
+							data-pestanya={p.id}
+						>
+							<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA[p.icona]} /></svg>
+							{p.id === 'admin' ? (
+								<>
+									<span class="nom-llarg">{p.nom}</span>
+									<span class="nom-curt" aria-hidden="true">Admin</span>
+								</>
+							) : (
+								p.nom
+							)}
+							{p.id === 'missatges' && quantesNoves > 0 && (
+								<span class="comptador-nou" data-comptador-noves title="Respostes noves">
+									{quantesNoves}
+								</span>
+							)}
+						</button>
+					))
+				}
+			</div>
+
+			{/* Compte: una llista d'ajustos, de dalt a baix: l'àlies, el correu, els avisos, l'aparença, donar un cop de mà i esborrar-lo */}
+			<div class="panell" role="tabpanel" id="panell-compte" aria-labelledby="pestanya-compte" hidden={pestanyaInicial !== 'compte'}>
+				<div class="ajustos">
+					{/* L'àlies: es veu i prou; el llapis el fa editable */}
+					<div class="ajust" data-ajust-alies>
+						<h3 class="nom-ajust"><label for="alies">Àlies públic</label></h3>
+						<div class="valor">
+							<div class="vista-alies" data-vista-alies>
+								<strong class:list={{ suau: !jo?.alies }} data-text-alies>{jo?.alies || SENSE_ALIES}</strong>
+								<span class="suau petit">El nom de dalt i el que surt a les contribucions acceptades.</span>
+							</div>
+							<form class="form-alies" data-form-alies hidden>
+								<div class="fila-camp">
+									<input
+										id="alies"
+										name="alies"
+										type="text"
+										required
+										minlength={MIN_ALIES}
+										maxlength={MAX_ALIES}
+										value={jo?.alies ?? ''}
+										autocomplete="nickname"
+									/>
+									<button type="button" class="boto boto-secundari petit-boto" data-cancela-alies>Cancel·la</button>
+									<button type="submit" class="boto petit-boto">Desa</button>
+								</div>
+								<span class="suau petit">És el nom amb què surts a la web. No pot quedar buit.</span>
+							</form>
+							<p class="estat" role="status" data-estat-alies></p>
+						</div>
+						<div class="accio-ajust">
+							<button type="button" class="llapis" aria-label="Canvia l'àlies" title="Canvia l'àlies" data-edita-alies>
+								<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.llapis} /></svg>
+							</button>
+						</div>
+					</div>
+
+					<div class="ajust">
+						<h3 class="nom-ajust">El teu correu</h3>
+						<div class="valor">
+							<strong class="correu">{usuari.correu}</strong>
+							<span class="suau petit">Hi ets des del {data(jo?.creat ?? usuari.creat)}</span>
+						</div>
+						<form method="post" action="/api/surt" class="accio-ajust">
+							<button type="submit" class="boto boto-secundari petit-boto">
+								<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.surt} /></svg>
+								Tanca la sessió
+							</button>
+						</form>
+					</div>
+
+					{/* Els avisos del web i els de projectes semblants encara no s'envien: la preferència es guarda per al dia que hi siguin.
+					    El de les respostes sí: és el valor de partida de la casella del formulari del Fòrum. */}
+					<div class="ajust">
+						<h3 class="nom-ajust">Avisos per correu</h3>
+						<div class="valor">
+							<ul class="caselles">
+								<li>
+									<label title="El codi per correu és l'única manera d'entrar">
+										<input type="checkbox" checked disabled aria-disabled="true" />
+										<span>Codis per entrar <span class="suau">· sempre</span></span>
+									</label>
+								</li>
+								<li>
+									<label>
+										<input type="checkbox" checked={jo?.avisosRelacionats ?? true} data-avis="avisosRelacionats" />
+										<span>Avisos del web <span class="suau">· assignatures i capítols nous</span></span>
+									</label>
+								</li>
+								<li>
+									<label>
+										<input type="checkbox" checked={jo?.avisosExterns ?? false} data-avis="avisosExterns" />
+										<span>Projectes semblants <span class="suau">· que no són d'AulariBIT</span></span>
+									</label>
+								</li>
+							</ul>
+							<p class="estat" role="status" data-estat-avisos></p>
+						</div>
+					</div>
+
+					{/* L'aparença: es desa sola en triar-la (al navegador i al compte). Cada mostra porta els
+					    colors de la seva aparença, sigui quina sigui la que tens posada. */}
+					<div class="ajust">
+						<h3 class="nom-ajust" id="t-aparenca">Aparença</h3>
+						<div class="valor">
+							<div class="aparences" role="radiogroup" aria-labelledby="t-aparenca">
+								{
+									APARENCES.map((a) => (
+										<label class="aparenca" data-mostra={a}>
+											<input type="radio" name="aparenca" value={a} checked={a === aparencaDesada} />
+											<span class="mostra" aria-hidden="true">
+												<span class="mostra-titol" />
+												<span class="mostra-linia" />
+												<span class="mostra-linia curta" />
+												<span class="mostra-targeta" />
+											</span>
+											<span class="nom-aparenca">{INFO_APARENCA[a].nom}</span>
+										</label>
+									))
+								}
+							</div>
+							<p class="estat" role="status" data-estat-aparenca></p>
+						</div>
+					</div>
+
+					{/* La pregunta 3 de /benvinguda: només per saber qui hi estaria interessat (es busca des d'/admin) */}
+					<div class="ajust">
+						<h3 class="nom-ajust">Donar un cop de mà</h3>
+						<div class="valor">
+							<ul class="caselles collabora" data-collabora>
+								<li>
+									<label>
+										<input type="radio" name="collabora" value="no" checked={!jo?.collabora} />
+										<span>De moment no</span>
+									</label>
+								</li>
+								{
+									Object.entries(COLLABORA).map(([valor, nom]) => (
+										<li>
+											<label class:list={[valor === 'altres' && 'amb-text']}>
+												<input type="radio" name="collabora" value={valor} checked={jo?.collabora === valor} />
+												<span>{nom}</span>
+												{valor === 'altres' && (
+													<input
+														type="text"
+														name="collaboraAltres"
+														maxlength={MAX_COLLABORA_ALTRES}
+														value={jo?.collaboraAltres ?? ''}
+														placeholder="Què t'agradaria fer?"
+														aria-label="Com t'agradaria col·laborar"
+													/>
+												)}
+											</label>
+										</li>
+									))
+								}
+							</ul>
+							<p class="estat" role="status" data-estat-collabora></p>
+						</div>
+					</div>
+
+					{/* Esborrar el compte: plegat, perquè no s'hi caigui per accident */}
+					<div class="ajust perill" id="esborra">
+						<h3 class="nom-ajust">Esborrar el compte</h3>
+						<div class="valor">
+							{
+								faltaConfirmar && (
+									<span class="error-ajust error-camp" role="alert">
+										Cal marcar la casella. No s'ha esborrat res.
+									</span>
+								)
+							}
+						</div>
+						<div class="accio-ajust">
+							<button type="button" class="boto boto-secundari petit-boto" aria-haspopup="dialog" data-obre-esborra>
+								<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.paperera} /></svg>
+								Esborra el compte
+							</button>
+						</div>
+						{/* Pop-up de confirmació: «Esborra-ho tot» només es pot clicar amb la casella marcada */}
+						<dialog class="dialeg tallat" aria-labelledby="t-esborra" data-dialeg-esborra data-obert={faltaConfirmar ? '' : undefined}>
+							<div class="tanca-dalt">
+								<h2 id="t-esborra">Vols esborrar el compte?</h2>
+								<button type="button" class="tanca" aria-label="Tanca" data-tanca-esborra>
+									<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.creu} /></svg>
+								</button>
+							</div>
+							<form method="post" action="/api/esborra-compte" class="form-esborra">
+								<p>Se'n va tot de seguida: progrés, preferits i el que has enviat. No es pot desfer.</p>
+								<label class="confirma">
+									<input type="checkbox" name="confirmo" value="si" data-confirma />
+									<span>Ho entenc</span>
+								</label>
+								<div class="accions-edita">
+									<button type="button" class="boto boto-secundari petit-boto" data-tanca-esborra>Cancel·la</button>
+									<button type="submit" class="boto petit-boto" data-boto-esborra disabled>Esborra-ho tot</button>
+								</div>
+							</form>
+						</dialog>
+					</div>
+				</div>
+			</div>
+
+			{/* Missatges: dubtes, avisos, material, ganes d'ajudar i propostes de canvi, tot junt */}
+			<div
+				class="panell"
+				role="tabpanel"
+				id="panell-missatges"
+				aria-labelledby="pestanya-missatges"
+				hidden={pestanyaInicial !== 'missatges'}
+			>
+				{
+					enviat.length === 0 ? (
+						<div class="crida">
+							<svg class="icona enorme" viewBox="0 0 24 24" aria-hidden="true">
+								<path d={ICONA.enviat} />
+							</svg>
+							<h3>Encara no ens has escrit</h3>
+							<p class="suau">Un dubte, un error, material o ganes d'ajudar: tria-ho i et contestem aquí mateix.</p>
+							<div class="rajoles-crida">
+								{TIPUS_TRIABLES.map((t) => (
+									<a class="rajola-crida tallat" href={`/forum?tipus=${t}`}>
+										<svg class="icona" viewBox="0 0 24 24" aria-hidden="true">
+											<path d={ICONA[t]} />
+										</svg>
+										<span>{RAJOLES_TIPUS[t]}</span>
+									</a>
+								))}
+							</div>
+						</div>
+					) : (
+						<>
+							<div class="cap-panell">
+								<p class="petit suau">
+									{plural(enviat.length, 'missatge', 'missatges')} · {quantesNoves > 0 ? 'les respostes noves i els més nous, a dalt' : 'els més nous, a dalt'}
+								</p>
+								<a class="boto petit-boto" href="/forum#escriu-nos">
+									<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.enviat} /></svg>
+									Escriu-nos
+								</a>
+							</div>
+							<ul class="enviat">
+								{enviat.map((e) => (
+									<li>
+										<details class:list={['missatge-plegable', { nou: e.nou }]} data-clau={e.nou ? e.clau : undefined}>
+											<summary>
+												<span class="icona-tipus" title={e.tipus}>
+													<svg class="icona" viewBox="0 0 24 24" aria-hidden="true">
+														<path d={ICONA[e.icona]} />
+													</svg>
+												</span>
+												<span class="que">
+													<span class="titol-missatge">{e.titol}</span>
+													<span class="meta suau">
+														{e.tipus} · {data(e.creat)}
+														{ambResposta(e) && <span class="te-resposta"> · t'hem contestat</span>}
+														{e.nou && <span class="etiqueta-nou"> · nou</span>}
+													</span>
+												</span>
+												{/* Un avís o el Calaix de sastre no tenen estat */}
+												{teEstat(e.icona) && <span class:list={['etiqueta', CLASSE_ESTAT[e.estat]]}>{nomEstat(e.estat)}</span>}
+												<svg class="icona fletxa-plega" viewBox="0 0 24 24" aria-hidden="true">
+													<path d={ICONA.avall} />
+												</svg>
+											</summary>
+											<div class="desplegat">
+												<p class="que-vas-dir">{e.text}</p>
+												{e.fil.length > 0 && (
+													<ol class="fil-curt">
+														{e.fil.map((m) => (
+															<li class:list={{ seu: m.deAdmin }}>
+																<span class="qui">
+																	{m.deAdmin ? 'AulariBIT' : m.deAltri ? comSurt(m.alies) : 'Tu'} · {dataCurta(m.creat)}
+																</span>
+																<p>{m.cos}</p>
+															</li>
+														))}
+													</ol>
+												)}
+												<a class="obre" href={e.enllac.href}>
+													{e.enllac.text}
+													<svg class="icona petita fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true">
+														<path d={ICONA.fletxaDreta} />
+													</svg>
+												</a>
+											</div>
+										</details>
+									</li>
+								))}
+							</ul>
+						</>
+					)
+				}
+			</div>
+
+			{/* Dades i info: les teves dades i on llegir com les tractem */}
+			<div
+				class="panell"
+				role="tabpanel"
+				id="panell-informacio"
+				aria-labelledby="pestanya-informacio"
+				hidden={pestanyaInicial !== 'informacio'}
+			>
+				<div class="info">
+					<div class="info-dades tallat">
+						<span class="icona-info gran-info">
+							<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.baixa} /></svg>
+						</span>
+						<div>
+							<h3>Les teves dades</h3>
+							<p class="suau">
+								Tot el que tenim de tu, en un fitxer: el compte, el progrés, els preferits i el que has enviat.
+							</p>
+						</div>
+						<a class="boto petit-boto" href="/api/compte/dades" download>
+							<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.baixa} /></svg>
+							Descarrega-les
+						</a>
+					</div>
+
+					<ul class="info-enllacos">
+						<li>
+							<a href="/privacitat">
+								<span class="icona-info"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.escut} /></svg></span>
+								<span class="text-enllac">
+									<strong>Privacitat i galetes</strong>
+									<span class="suau">Què guardem, per què i quant de temps.</span>
+								</span>
+								<svg class="icona fletxa fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
+							</a>
+						</li>
+						<li>
+							<a href="/forum">
+								<span class="icona-info"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.sobre} /></svg></span>
+								<span class="text-enllac">
+									<strong>Contacte</strong>
+									<span class="suau">Per a tot el que no sigui dels apunts.</span>
+								</span>
+								<svg class="icona fletxa fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
+							</a>
+						</li>
+						<li>
+							<a href="/#que-es">
+								<span class="icona-info"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.info} /></svg></span>
+								<span class="text-enllac">
+									<strong>Què és AulariBIT</strong>
+									<span class="suau">Qui el fa i com s'aguanta.</span>
+								</span>
+								<svg class="icona fletxa fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
+							</a>
+						</li>
+					</ul>
+					<p class="peu-info suau petit">AulariBIT és un projecte independent de la FIB i la UPC.</p>
+				</div>
+			</div>
+
+			{/* Administració: només per als editors */}
+			{
+				editor && (
+					<div class="panell" role="tabpanel" id="panell-admin" aria-labelledby="pestanya-admin" hidden={pestanyaInicial !== 'admin'}>
+						<ul class="info-enllacos">
+							{[
+								{ href: '/forum?e=pendent#comunitat', icona: ICONA.forum, titol: 'Fòrum', text: 'Dubtes, errors, material i col·laboracions: tot, també els privats.' },
+								{ href: '/admin', icona: ICONA.taulell, titol: 'Taulell', text: 'Propostes de canvi i usuaris.' },
+								{ href: '/estat', icona: ICONA.grafic, titol: 'Estat i visites', text: 'Visites per dia, pàgines més vistes i com va la redacció.' },
+								{ href: '/editor', icona: ICONA.llapis, titol: 'Editor', text: 'Capítols, temes i fitxes d’assignatura.' },
+							].map((e) => (
+								<li>
+									<a href={e.href}>
+										<span class="icona-info"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={e.icona} /></svg></span>
+										<span class="text-enllac">
+											<strong>{e.titol}</strong>
+											<span class="suau">{e.text}</span>
+										</span>
+										<svg class="icona fletxa fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				)
+			}
+		</section>
+	</div>
+
+</Base>
+
+<script>
+	import { aparencaActual, desaAparencaAlCompte, esAparenca as esAparencaClient, posaAparenca } from '../../lib/aparenca';
+	import { apunta } from '../../lib/jo';
+
+	// Tot el que es pot canviar des d'aquí. Si una petició falla, es diu al costat i no es toca el
+	// que es veu: el servidor té l'última paraula (en recarregar surt el que hi ha desat).
+	const digues = (on: HTMLElement | null, text: string, malament = false) => {
+		if (!on) return;
+		on.textContent = text;
+		on.classList.toggle('malament', malament);
+		// Els errors, com els dels formularis (Base.astro): en negreta i amb l'avís dins del quadret corall
+		on.classList.toggle('error-camp', malament);
+	};
+
+	async function envia(cami: string, metode: string, cos: unknown): Promise<{ ok: boolean; error?: string }> {
+		try {
+			const r = await fetch(cami, {
+				method: metode,
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(cos),
+			});
+			const dades = (await r.json().catch(() => null)) as { error?: string } | null;
+			if (!r.ok) return { ok: false, error: dades?.error ?? 'No s’ha pogut desar. Torna-ho a provar.' };
+			return { ok: true };
+		} catch {
+			return { ok: false, error: 'Sense connexió amb el servidor. Torna-ho a provar.' };
+		}
+	}
+
+	// Treure un capítol dels preferits
+	document.querySelectorAll<HTMLButtonElement>('[data-treu-desat]').forEach((boto) => {
+		boto.addEventListener('click', async () => {
+			boto.disabled = true;
+			const r = await envia('/api/desats', 'POST', { capitol: boto.dataset.treuDesat, desat: false });
+			if (r.ok) {
+				// Fora de la llista i fora l'estrella del capítol, al seu tema
+				const llibre = boto.closest<HTMLElement>('.llibre');
+				const desplega = boto.closest<HTMLDetailsElement>('.desplega-preferits');
+				const ruta = boto.closest('li')?.querySelector('a')?.getAttribute('href');
+				boto.closest('li')?.remove();
+				if (llibre && ruta) llibre.querySelector(`.capitols-tema a[href="${CSS.escape(ruta)}"] ~ .estrella`)?.remove();
+				if (desplega) {
+					const queden = desplega.querySelectorAll('.preferits li').length;
+					if (queden === 0) desplega.remove();
+					else desplega.querySelector('summary .xifra')!.textContent = String(queden);
+				}
+			} else {
+				boto.disabled = false;
+				boto.title = 'No s’ha pogut treure. Torna-ho a provar.';
+				boto.classList.add('malament');
+			}
+		});
+	});
+
+	// L'àlies: es veu i prou; el llapis obre el camp, «Desa» el guarda i «Cancel·la» (o Escape) el tanca
+	const formAlies = document.querySelector<HTMLFormElement>('[data-form-alies]');
+	const vistaAlies = document.querySelector<HTMLElement>('[data-vista-alies]');
+	const textAlies = document.querySelector<HTMLElement>('[data-text-alies]');
+	const editaAlies = document.querySelector<HTMLButtonElement>('[data-edita-alies]');
+	const estatAlies = document.querySelector<HTMLElement>('[data-estat-alies]');
+	if (formAlies && vistaAlies && textAlies && editaAlies) {
+		const camp = formAlies.querySelector<HTMLInputElement>('#alies')!;
+		const senseAlies = camp.placeholder;
+		let desat = camp.value;
+		const edita = (si: boolean) => {
+			formAlies.hidden = !si;
+			vistaAlies.hidden = si;
+			editaAlies.hidden = si;
+			if (si) {
+				digues(estatAlies, '');
+				camp.focus();
+				camp.select();
+			} else {
+				camp.value = desat;
+			}
+		};
+		editaAlies.addEventListener('click', () => edita(true));
+		formAlies.querySelector('[data-cancela-alies]')!.addEventListener('click', () => {
+			edita(false);
+			editaAlies.focus();
+		});
+		camp.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				edita(false);
+				editaAlies.focus();
+			}
+		});
+		formAlies.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const boto = formAlies.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+			boto.disabled = true;
+			digues(estatAlies, 'Desant…');
+			const r = await envia('/api/compte/perfil', 'PUT', { alies: camp.value });
+			boto.disabled = false;
+			if (!r.ok) {
+				digues(estatAlies, r.error!, true);
+				return;
+			}
+			desat = camp.value.trim();
+			textAlies.textContent = desat || senseAlies;
+			textAlies.classList.toggle('suau', !desat);
+			// La salutació de dalt també
+			const hola = document.querySelector<HTMLElement>('[data-hola]');
+			if (hola && desat) hola.textContent = `Hola, ${desat}`;
+			edita(false);
+			digues(estatAlies, 'Desat.');
+			editaAlies.focus();
+		});
+	}
+
+	// Les caselles dels avisos: es desen soles en canviar-les
+	const estatAvisos = document.querySelector<HTMLElement>('[data-estat-avisos]');
+	document.querySelectorAll<HTMLInputElement>('[data-avis]').forEach((casella) => {
+		casella.addEventListener('change', async () => {
+			const camp = casella.dataset.avis!;
+			casella.disabled = true;
+			digues(estatAvisos, 'Desant…');
+			const r = await envia('/api/compte/perfil', 'PUT', { [camp]: casella.checked });
+			casella.disabled = false;
+			if (r.ok) digues(estatAvisos, 'Desat.');
+			else {
+				// Si no s'ha pogut desar, la casella torna on era
+				casella.checked = !casella.checked;
+				digues(estatAvisos, r.error!, true);
+			}
+		});
+	});
+
+	// Donar un cop de mà: es desa sol en triar una opció o en acabar d'escriure «Una altra cosa»
+	const collabora = document.querySelector<HTMLElement>('[data-collabora]');
+	const estatCollabora = document.querySelector<HTMLElement>('[data-estat-collabora]');
+	if (collabora) {
+		const opcions = [...collabora.querySelectorAll<HTMLInputElement>('input[name="collabora"]')];
+		const text = collabora.querySelector<HTMLInputElement>('input[name="collaboraAltres"]')!;
+		let desada = opcions.find((o) => o.checked)?.value ?? 'no';
+		const desa = async () => {
+			const triada = opcions.find((o) => o.checked)?.value ?? 'no';
+			digues(estatCollabora, 'Desant…');
+			const r = await envia('/api/compte/perfil', 'PUT', { collabora: triada, collaboraAltres: text.value });
+			if (r.ok) {
+				desada = triada;
+				digues(estatCollabora, 'Desat.');
+			} else {
+				// Si no s'ha pogut desar, torna a l'opció d'abans
+				opcions.forEach((o) => (o.checked = o.value === desada));
+				digues(estatCollabora, r.error!, true);
+			}
+		};
+		opcions.forEach((o) => o.addEventListener('change', desa));
+		// Escriure al camp tria «Una altra cosa»; es desa en sortir-ne
+		text.addEventListener('focus', () => {
+			const altres = opcions.find((o) => o.value === 'altres')!;
+			if (!altres.checked) {
+				altres.checked = true;
+				desa();
+			}
+		});
+		text.addEventListener('change', desa);
+	}
+
+	// L'aparença: es posa a l'acte i es desa sola, al navegador i al compte. Si el compte no la pot
+	// desar, al navegador ja hi és: només es diu.
+	const estatAparenca = document.querySelector<HTMLElement>('[data-estat-aparenca]');
+	const opcionsAparenca = [...document.querySelectorAll<HTMLInputElement>('input[name="aparenca"]')];
+	const marcaAparenca = () => {
+		const a = aparencaActual();
+		for (const o of opcionsAparenca) o.checked = o.value === a;
+	};
+	marcaAparenca();
+	document.addEventListener('aparenca', marcaAparenca);
+	for (const opcio of opcionsAparenca) {
+		opcio.addEventListener('change', async () => {
+			if (!opcio.checked || !esAparencaClient(opcio.value)) return;
+			posaAparenca(opcio.value);
+			digues(estatAparenca, 'Desant…');
+			const ok = await desaAparencaAlCompte(opcio.value);
+			digues(estatAparenca, ok ? 'Desat.' : 'Posada en aquest navegador, però no s’ha pogut desar al compte.', !ok);
+		});
+	}
+
+	// Les assignatures que curses: el llapis obre el pop-up. A dins, cada fila passa d'una llista a
+	// l'altra (+ i ×) i, a la de les que curses, s'arrossega per la nansa (o, amb el teclat, la nansa
+	// i les fletxes amunt i avall). «Desa» envia la llista sencera, en ordre, i recarrega (la pàgina es
+	// fa al servidor). Tancar-lo sense desar ho torna tot com era.
+	const panell = document.querySelector<HTMLDialogElement>('[data-panell-motxilla]');
+	if (panell) {
+		const ordre = panell.querySelector<HTMLOListElement>('[data-ordre]')!;
+		const afegir = panell.querySelector<HTMLUListElement>('[data-per-afegir]')!;
+		const estatCursant = panell.querySelector<HTMLElement>('[data-estat-cursant]');
+		const max = Number(panell.dataset.max);
+		const vindran = panell.querySelector<HTMLUListElement>('[data-vindran]')!;
+		const inicial = { ordre: [...ordre.children], afegir: [...afegir.children], vindran: [...vindran.children] };
+		let desant = false;
+
+		const repinta = () => {
+			const ple = ordre.children.length >= max;
+			afegir.querySelectorAll<HTMLButtonElement>('[data-posa]').forEach((b) => (b.disabled = ple));
+			panell.querySelector<HTMLElement>('[data-buida-ordre]')!.hidden = ordre.children.length > 0;
+			panell.querySelector<HTMLElement>('[data-buida-afegir]')!.hidden = afegir.children.length > 0;
+			panell
+				.querySelectorAll<HTMLElement>('[data-titol-vindran]')
+				.forEach((t) => (t.hidden = vindran.children.length === 0));
+			if (ple) digues(estatCursant, `Com a màxim, ${max} alhora.`);
+		};
+		// Les que no curses van en l'ordre de sempre (el de la portada). Les que encara no són a la
+		// web van a «Properament», d'on no es poden tornar a afegir.
+		const tornaAfegir = (fila: HTMLElement) => {
+			const llista = fila.hasAttribute('data-properament') ? vindran : afegir;
+			const pos = Number(fila.dataset.pos);
+			const despres = [...llista.children].find((f) => Number((f as HTMLElement).dataset.pos) > pos);
+			llista.insertBefore(fila, despres ?? null);
+		};
+		// (insertBefore i no before/after: els tipus de Cloudflare tapen els del DOM)
+		panell.addEventListener('click', (e) => {
+			const boto = (e.target as Element).closest<HTMLButtonElement>('button[data-posa], button[data-treu]');
+			const fila = boto?.closest<HTMLElement>('[data-fila]');
+			if (!boto || !fila) return;
+			if (boto.hasAttribute('data-posa')) {
+				if (fila.hasAttribute('data-properament')) return;
+				ordre.insertBefore(fila, null);
+			}
+			else tornaAfegir(fila);
+			digues(estatCursant, '');
+			repinta();
+			// El focus va al botó que ara té la fila (la × o el +)
+			const seguent = fila.querySelector<HTMLButtonElement>(boto.hasAttribute('data-posa') ? '[data-treu]' : '[data-posa]');
+			if (seguent && seguent.offsetParent) seguent.focus();
+			else panell.querySelector<HTMLButtonElement>('[data-desa-cursant]')?.focus();
+		});
+
+		// Arrossegar per la nansa: la fila segueix el punter i es col·loca on és el seu centre
+		ordre.addEventListener('pointerdown', (e) => {
+			const nansa = (e.target as Element).closest<HTMLElement>('[data-nansa]');
+			const fila = nansa?.closest<HTMLElement>('[data-fila]');
+			if (!nansa || !fila || e.button !== 0) return;
+			e.preventDefault();
+			nansa.setPointerCapture(e.pointerId);
+			fila.classList.add('arrossegant');
+			let iniciY = e.clientY;
+			const mou = (ev: PointerEvent) => {
+				const dy = ev.clientY - iniciY;
+				fila.style.transform = `translateY(${dy}px)`;
+				const altres = [...ordre.children].filter((f) => f !== fila) as HTMLElement[];
+				const centre = fila.getBoundingClientRect().top + fila.offsetHeight / 2;
+				const abansDe = altres.find((f) => {
+					const r = f.getBoundingClientRect();
+					return centre < r.top + r.height / 2;
+				});
+				if ((abansDe ?? null) !== fila.nextElementSibling) {
+					// Es mou al DOM: es corregeix el desplaçament perquè la fila no salti
+					const abans = fila.getBoundingClientRect().top - dy;
+					ordre.insertBefore(fila, abansDe ?? null);
+					const despres = fila.getBoundingClientRect().top - dy;
+					iniciY += despres - abans;
+					fila.style.transform = `translateY(${ev.clientY - iniciY}px)`;
+				}
+			};
+			const deixa = () => {
+				fila.classList.remove('arrossegant');
+				fila.style.transform = '';
+				nansa.removeEventListener('pointermove', mou);
+				nansa.removeEventListener('pointerup', deixa);
+				nansa.removeEventListener('pointercancel', deixa);
+			};
+			nansa.addEventListener('pointermove', mou);
+			nansa.addEventListener('pointerup', deixa);
+			nansa.addEventListener('pointercancel', deixa);
+		});
+		// Amb el teclat: la nansa i les fletxes
+		ordre.addEventListener('keydown', (e) => {
+			const nansa = (e.target as Element).closest<HTMLButtonElement>('[data-nansa]');
+			const fila = nansa?.closest<HTMLElement>('[data-fila]');
+			if (!nansa || !fila || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+			e.preventDefault();
+			if (e.key === 'ArrowUp' && fila.previousElementSibling) ordre.insertBefore(fila, fila.previousElementSibling);
+			else if (e.key === 'ArrowDown' && fila.nextElementSibling) ordre.insertBefore(fila.nextElementSibling, fila);
+			nansa.focus();
+		});
+
+		document.querySelectorAll<HTMLButtonElement>('[data-edita-motxilla]').forEach((obre) =>
+			obre.addEventListener('click', () => {
+				digues(estatCursant, '');
+				repinta();
+				panell.showModal();
+			}),
+		);
+		// Tancar sense desar (la creu, «Cancel·la» o Escape): tot com era
+		panell.addEventListener('close', () => {
+			if (desant) return;
+			ordre.replaceChildren(...inicial.ordre);
+			afegir.replaceChildren(...inicial.afegir);
+			vindran.replaceChildren(...inicial.vindran);
+		});
+		panell
+			.querySelectorAll<HTMLButtonElement>('[data-deixa-cursant]')
+			.forEach((b) => b.addEventListener('click', () => panell.close()));
+		const desa = panell.querySelector<HTMLButtonElement>('[data-desa-cursant]')!;
+		desa.addEventListener('click', async () => {
+			const triades = [...ordre.querySelectorAll<HTMLElement>('[data-fila]')].map((f) => f.dataset.fila!);
+			desa.disabled = true;
+			digues(estatCursant, 'Desant…');
+			const r = await envia('/api/compte/cursant', 'PUT', { assignatures: triades });
+			if (!r.ok) {
+				desa.disabled = false;
+				digues(estatCursant, r.error!, true);
+				return;
+			}
+			desant = true;
+			location.assign('/compte');
+		});
+		// Sense cap assignatura, ve obert (repintat abans, perquè els textos de llista buida quadrin)
+		if (ordre.children.length === 0) {
+			repinta();
+			panell.showModal();
+		}
+	}
+
+	// Pestanyes de sota: amb clic o amb les fletxes. L'adreça porta la pestanya (#missatges)
+	// perquè en tornar a la pàgina surti la mateixa.
+	const pestanyes = [...document.querySelectorAll<HTMLButtonElement>('[data-pestanya]')];
+	// En obrir-ne una, la pàgina baixa fins a les pestanyes, perquè se'n vegi el contingut
+	const sota = document.querySelector<HTMLElement>('.sota');
+	const menysMoviment = matchMedia('(prefers-reduced-motion: reduce)');
+	function obre(boto: HTMLButtonElement, focus = false, baixa = true) {
+		for (const p of pestanyes) {
+			const activa = p === boto;
+			p.setAttribute('aria-selected', String(activa));
+			p.tabIndex = activa ? 0 : -1;
+			document.getElementById(p.getAttribute('aria-controls')!)!.hidden = !activa;
+		}
+		if (focus) boto.focus({ preventScroll: true });
+		history.replaceState(null, '', `#${boto.dataset.pestanya}`);
+		if (baixa) sota?.scrollIntoView({ behavior: menysMoviment.matches ? 'auto' : 'smooth', block: 'start' });
+	}
+	pestanyes.forEach((boto, i) => {
+		boto.addEventListener('click', () => obre(boto));
+		boto.addEventListener('keydown', (e) => {
+			const salt = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+			if (!salt) return;
+			e.preventDefault();
+			obre(pestanyes[(i + salt + pestanyes.length) % pestanyes.length], true);
+		});
+	});
+	const perHash = pestanyes.find((p) => p.dataset.pestanya === location.hash.slice(1));
+	if (perHash) obre(perHash);
+	else if (document.querySelector('.error-ajust')) document.getElementById('esborra')?.scrollIntoView({ block: 'center' });
+	// «Tens una resposta nova» de la capçalera porta a #missatges, també si ja ets aquí
+	addEventListener('hashchange', () => {
+		const boto = pestanyes.find((p) => p.dataset.pestanya === location.hash.slice(1));
+		if (boto) obre(boto, true);
+	});
+
+	// Respostes noves: en desplegar el missatge, queda vist (se'n va el «nou», baixa el comptador
+	// de la pestanya i, si no en queda cap, el punt de la capçalera)
+	document.querySelectorAll<HTMLDetailsElement>('details[data-clau]').forEach((d) => {
+		d.addEventListener('toggle', async () => {
+			if (!d.open || !d.dataset.clau) return;
+			const clau = d.dataset.clau;
+			delete d.dataset.clau;
+			const r = await envia('/api/compte/vist', 'POST', { clau });
+			if (!r.ok) {
+				d.dataset.clau = clau;
+				return;
+			}
+			d.classList.remove('nou');
+			d.querySelector('.etiqueta-nou')?.remove();
+			const comptador = document.querySelector<HTMLElement>('[data-comptador-noves]');
+			if (comptador) {
+				const queden = Number(comptador.textContent) - 1;
+				if (queden > 0) comptador.textContent = String(queden);
+				else comptador.remove();
+			}
+			await apunta((jo) => {
+				jo.respostesNoves = Math.max(0, (jo.respostesNoves ?? 1) - 1);
+			});
+		});
+	});
+
+	// Plegar una assignatura: amaga els temes i els preferits; es queden el progrés i «Reprèn-ho».
+	// El navegador recorda quines tens plegades (localStorage «assignatures-plegades», per sigla).
+	const CLAU_PLEGADES = 'assignatures-plegades';
+	const llegeixPlegades = (): string[] => {
+		try {
+			const v: unknown = JSON.parse(localStorage.getItem(CLAU_PLEGADES) ?? '[]');
+			return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+		} catch {
+			return [];
+		}
+	};
+	const plegades = new Set(llegeixPlegades());
+	const posaPlegat = (llibre: HTMLElement, boto: HTMLButtonElement, plegat: boolean) => {
+		llibre.classList.toggle('plegat', plegat);
+		boto.setAttribute('aria-expanded', String(!plegat));
+		boto.setAttribute('aria-label', `${plegat ? 'Desplega' : 'Plega'} ${llibre.dataset.llibre ?? ''}`);
+	};
+	document.querySelectorAll<HTMLButtonElement>('[data-plega-llibre]').forEach((boto) => {
+		const llibre = boto.closest<HTMLElement>('.llibre');
+		const sigla = llibre?.dataset.llibre;
+		if (!llibre || !sigla) return;
+		if (plegades.has(sigla)) posaPlegat(llibre, boto, true);
+		boto.addEventListener('click', () => {
+			const plegat = !llibre.classList.contains('plegat');
+			posaPlegat(llibre, boto, plegat);
+			if (plegat) plegades.add(sigla);
+			else plegades.delete(sigla);
+			try {
+				localStorage.setItem(CLAU_PLEGADES, JSON.stringify([...plegades]));
+			} catch {
+				// Sense localStorage (finestra privada…): es plega igual, però no es recorda
+			}
+		});
+	});
+
+	// Esborrar el compte: el botó obre el pop-up de confirmació, i «Esborra-ho tot» només es pot
+	// clicar amb la casella marcada. Si tornes d'un intent sense la casella, el pop-up ja surt obert.
+	const dialegEsborra = document.querySelector<HTMLDialogElement>('[data-dialeg-esborra]');
+	const obreEsborra = document.querySelector<HTMLButtonElement>('[data-obre-esborra]');
+	const confirma = document.querySelector<HTMLInputElement>('[data-confirma]');
+	const botoEsborra = document.querySelector<HTMLButtonElement>('[data-boto-esborra]');
+	if (dialegEsborra && obreEsborra && confirma && botoEsborra) {
+		const mira = () => (botoEsborra.disabled = !confirma.checked);
+		confirma.addEventListener('change', mira);
+		obreEsborra.addEventListener('click', () => {
+			confirma.checked = false;
+			mira();
+			dialegEsborra.showModal();
+		});
+		dialegEsborra
+			.querySelectorAll<HTMLButtonElement>('[data-tanca-esborra]')
+			.forEach((b) => b.addEventListener('click', () => dialegEsborra.close()));
+		dialegEsborra.addEventListener('close', () => obreEsborra.focus());
+		mira();
+		if (dialegEsborra.hasAttribute('data-obert')) dialegEsborra.showModal();
+	}
+</script>
+
+<style>
+	.compte {
+		padding: 2.5rem 1.25rem 4rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+	}
+	/* L'h1 és de TitolPagina: l'estil l'hi arriba amb :global */
+	:global(.hola) {
+		margin: 0;
+		font-size: var(--mida-h1);
+	}
+	h2 {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0;
+	}
+	p {
+		margin: 0;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+
+	/* Icones de traç */
+	.icona {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex-shrink: 0;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.icona.petita {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+	.icona.gran {
+		width: 1.75rem;
+		height: 1.75rem;
+		color: var(--tinta);
+	}
+	.icona.enorme {
+		width: 3.5rem;
+		height: 3.5rem;
+		stroke-width: 1.5;
+		color: var(--tinta);
+	}
+
+	/* La motxilla */
+	.motxilla {
+		--tall: 1rem;
+		padding: 1.5rem;
+	}
+	.cap-motxilla {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1.25rem;
+	}
+	.cap-motxilla h2 {
+		font-size: var(--mida-h2);
+	}
+	.llapis {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.llapis:hover {
+		border-color: var(--tinta);
+	}
+	.buit {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
+		padding: 2rem 1rem;
+		text-align: center;
+	}
+
+	/* Cada assignatura és un llibre del prestatge, amb el llom corall */
+	.prestatge {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+	.llibre {
+		--tall: 0.75rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 1rem 1rem 1rem 1.25rem;
+		background: var(--fons);
+	}
+	.cap-llibre {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+	}
+	.cap-llibre .titol-llibre {
+		margin-right: auto;
+	}
+	.fi-llibre {
+		margin: 0;
+	}
+	.plega-llibre {
+		display: grid;
+		place-items: center;
+		padding: 0.2rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+		transition: transform 0.15s ease;
+		transform: rotate(180deg);
+	}
+	.plega-llibre:hover,
+	.plega-llibre:focus-visible {
+		color: var(--accent-text);
+	}
+	.llibre.plegat .plega-llibre {
+		transform: none;
+	}
+	.llibre.plegat .temes-llibre,
+	.llibre.plegat .desplega-preferits {
+		display: none;
+	}
+	.titol-llibre {
+		display: flex;
+		flex-direction: column;
+		text-decoration: none;
+		color: var(--tinta);
+	}
+	.titol-llibre:hover .nom {
+		color: var(--accent-text);
+		text-decoration: underline;
+	}
+	.sigla {
+		font-family: var(--font-titol);
+		font-size: var(--mida-h2);
+		font-weight: 700;
+		line-height: 1;
+	}
+	.nom {
+		margin-top: 0.2rem;
+		font-size: var(--mida-s);
+		color: var(--tinta-suau);
+	}
+	.progres {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.barra {
+		flex: 1;
+		height: 0.45rem;
+		background: var(--vora);
+	}
+	.barra span {
+		display: block;
+		height: 100%;
+		background: var(--corall);
+	}
+	.xifra {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.repren {
+		flex-shrink: 0;
+		padding: 0.45rem 1rem;
+		font-size: var(--mida-m);
+	}
+	.cap-seguent {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+		opacity: 0.8;
+	}
+
+	/* Tema a tema: una fila per tema amb la seva barra; en obrir-la, els capítols fets i per fer */
+	.temes-llibre {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		font-size: var(--mida-s);
+	}
+	.temes-llibre summary {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 3.5rem 2.2rem 1rem;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0;
+		cursor: pointer;
+		list-style: none;
+	}
+	.temes-llibre summary::-webkit-details-marker {
+		display: none;
+	}
+	.temes-llibre summary:hover .nom-tema {
+		color: var(--accent-text);
+	}
+	.nom-tema {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.temes-llibre summary.complet .nom-tema {
+		color: var(--tinta-suau);
+	}
+	.mini-barra {
+		height: 0.3rem;
+		background: var(--vora);
+	}
+	.mini-barra span {
+		display: block;
+		height: 100%;
+		background: var(--corall);
+	}
+	.fletxa-tema {
+		color: var(--tinta-suau);
+		transition: transform 0.15s ease;
+	}
+	.temes-llibre details[open] .fletxa-tema,
+	.desplega-preferits[open] .fletxa-tema {
+		transform: rotate(180deg);
+	}
+	.capitols-tema .estrella {
+		flex-shrink: 0;
+		margin-top: 0.15rem;
+	}
+	.temes-llibre .xifra {
+		display: flex;
+		justify-content: flex-end;
+	}
+	.icona.fet {
+		color: var(--tinta);
+		stroke-width: 3;
+	}
+	.capitols-tema {
+		list-style: none;
+		margin: 0.15rem 0 0.5rem;
+		padding: 0 0 0 0.5rem;
+		border-left: 1.5px solid var(--vora);
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	.capitols-tema li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.45rem;
+	}
+	.capitols-tema .marca {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 0.95rem;
+		height: 0.95rem;
+		margin-top: 0.1rem;
+		border: 1.5px solid var(--vora);
+		border-radius: 50%;
+	}
+	.capitols-tema .fet .marca {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.capitols-tema .marca svg {
+		width: 0.7rem;
+		height: 0.7rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.capitols-tema a {
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.capitols-tema .fet a {
+		color: var(--tinta-suau);
+	}
+	.capitols-tema a:hover {
+		color: var(--accent-text);
+		text-decoration: underline;
+	}
+	.num-cap {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+
+	/* El desplegable de preferits de cada assignatura: com un tema més, amb l'estrella al davant */
+	.desplega-preferits {
+		font-size: var(--mida-s);
+	}
+	.desplega-preferits summary {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) 2.2rem 1rem;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0;
+		cursor: pointer;
+		list-style: none;
+	}
+	.desplega-preferits summary::-webkit-details-marker {
+		display: none;
+	}
+	.desplega-preferits summary:hover .nom-tema {
+		color: var(--accent-text);
+	}
+	.desplega-preferits .xifra {
+		display: flex;
+		justify-content: flex-end;
+	}
+	.desplega-preferits .preferits {
+		padding: 0.15rem 0 0.5rem 0.5rem;
+		border-top: 0;
+		border-left: 1.5px solid var(--vora);
+		font-size: var(--mida-s);
+	}
+
+	/* Preferits (capítols desats) */
+	.preferits {
+		list-style: none;
+		margin: 0;
+		padding: 0.6rem 0 0;
+		border-top: 1.5px solid var(--vora);
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		font-size: var(--mida-s);
+	}
+	.preferits li {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.preferits a {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.estrella {
+		color: var(--tinta);
+		fill: var(--tinta);
+	}
+	.on {
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+		white-space: nowrap;
+	}
+	.treu {
+		display: grid;
+		place-items: center;
+		padding: 0.2rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	.treu:hover,
+	.treu:focus-visible,
+	.treu.malament {
+		opacity: 1;
+		color: var(--tinta);
+	}
+	.altres {
+		margin-top: 1.25rem;
+	}
+	.altres h3 {
+		margin: 0 0 0.5rem;
+		font-size: var(--mida-m);
+	}
+
+	/* Pop-up d'edició de les assignatures (l'obre el llapis) */
+	.dialeg {
+		--tall: 0.75rem;
+		width: min(32rem, calc(100vw - 2rem));
+		max-height: 85vh;
+		padding: 1.25rem 1.5rem 1.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+	}
+	.dialeg::backdrop {
+		background: rgb(0 0 0 / 0.5);
+	}
+	.dialeg h2 {
+		font-size: var(--mida-h3);
+	}
+	.tanca-dalt {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1rem;
+	}
+	.tanca {
+		display: grid;
+		place-items: center;
+		padding: 0.25rem;
+		border: 0;
+		background: none;
+		color: var(--tinta-suau);
+		cursor: pointer;
+	}
+	.tanca:hover,
+	.tanca:focus-visible {
+		color: var(--accent-text);
+	}
+	.edita-motxilla h3 {
+		margin: 0 0 0.4rem;
+		font-size: var(--mida-m);
+	}
+	.llista-edita + h3 {
+		margin-top: 1rem;
+	}
+	.edita-motxilla [hidden] {
+		display: none;
+	}
+	.llista-edita {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		border-top: 1.5px solid var(--vora);
+	}
+	.llista-edita:empty {
+		display: none;
+	}
+	/* Les assignatures que encara no són a la web */
+	.properament {
+		display: inline-block;
+		margin-left: 0.35rem;
+		padding: 0.05rem 0.4rem;
+		border: 1px solid var(--vora);
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 500;
+		letter-spacing: 0.02em;
+		color: var(--tinta-suau);
+		vertical-align: middle;
+	}
+
+	/* A sota: una targeta amb pestanyes */
+	.sota {
+		--tall: 1rem;
+		/* Que en baixar-hi no quedi sota la capçalera */
+		scroll-margin-top: 5.5rem;
+		padding: 0 2rem 2rem;
+	}
+	.pestanyes-compte {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0 -2rem 1.75rem;
+		padding: 0 2rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.pestanyes-compte button {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		margin-bottom: -1.5px;
+		padding: 1.1rem 1.25rem 0.95rem;
+		border: 0;
+		border-bottom: 3px solid transparent;
+		background: none;
+		color: var(--tinta-suau);
+		font-family: var(--font-titol);
+		font-size: var(--mida-text);
+		font-weight: 600;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.pestanyes-compte .nom-curt {
+		display: none;
+	}
+	.pestanyes-compte button:hover {
+		color: var(--tinta);
+	}
+	.pestanyes-compte button[aria-selected='true'] {
+		border-bottom-color: var(--corall);
+		color: var(--tinta);
+	}
+	.pestanyes-compte button[aria-selected='true'] .icona {
+		color: var(--tinta);
+	}
+	.panell {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	/* Cada bloc, una franja a tota l'amplada: el títol a l'esquerra i el contingut en fila */
+	.panell-compte,
+	.panell-info {
+		gap: 0.75rem;
+	}
+	.sota .petit,
+	.sota .caselles,
+	.sota .enviat {
+		font-size: var(--mida-m);
+	}
+	.sota input[type='text'] {
+		background: var(--fons-targeta);
+		padding: 0.6rem 0.8rem;
+		font-size: var(--mida-m);
+	}
+	.sota .petit-boto {
+		padding: 0.55rem 1.2rem;
+		font-size: var(--mida-m);
+	}
+	.sota .caselles {
+		gap: 0.85rem;
+	}
+	.sota .caselles input[type='checkbox'] {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	.panell[hidden] {
+		display: none;
+	}
+	.bloc {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 2rem;
+		padding: 1.25rem 1.5rem;
+		background: var(--fons);
+	}
+	.bloc h3 {
+		flex: 0 0 11rem;
+		margin: 0;
+		font-size: var(--mida-text);
+	}
+	.bloc form {
+		flex: 1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.25rem;
+	}
+	.bloc .fila-camp {
+		flex: 0 1 26rem;
+		margin: 0;
+	}
+	.bloc .caselles {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 0.75rem 2rem;
+	}
+
+	/* Missatges: files amples, amb la icona del tipus */
+	.sota .enviat {
+		gap: 0.5rem;
+	}
+	.enviat li {
+		padding: 0.9rem 1.25rem;
+		background: var(--fons);
+		gap: 1rem;
+	}
+	.icona-tipus {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 1.5px solid var(--tinta);
+		color: var(--tinta);
+	}
+	.que {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	.meta {
+		font-size: var(--mida-s);
+	}
+
+	/* Missatges sense res: una crida a escriure, amb els quatre tipus a punt */
+	.crida {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 2.5rem 1rem;
+		text-align: center;
+	}
+	.crida h3 {
+		margin: 0;
+		font-size: var(--mida-h3);
+	}
+	.crida p {
+		max-width: 30rem;
+	}
+	.rajoles-crida {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 10rem));
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+	}
+	.rajola-crida {
+		--tall: 0.5rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 1.1rem 0.5rem;
+		position: relative;
+		isolation: isolate;
+		background: var(--color-vora, transparent);
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-weight: 600;
+		text-decoration: none;
+		transition: transform 0.15s;
+	}
+	/* La vora segueix el retall (com al Fòrum): la rajola fa de vora i el ::before, de farciment */
+	.rajola-crida::before {
+		content: '';
+		position: absolute;
+		inset: 1.5px;
+		z-index: -1;
+		background: var(--farciment, var(--fons));
+		clip-path: polygon(
+			calc(var(--tall) - 0.6px) 0,
+			100% 0,
+			100% calc(100% - var(--tall) + 0.6px),
+			calc(100% - var(--tall) + 0.6px) 100%,
+			0 100%,
+			0 calc(var(--tall) - 0.6px)
+		);
+	}
+	.rajola-crida .icona {
+		width: 1.75rem;
+		height: 1.75rem;
+		color: var(--tinta);
+	}
+	.rajola-crida:hover {
+		--farciment: var(--fons-targeta);
+		transform: translateY(-2px);
+	}
+	.cap-panell {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	.enllacos-info {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+	}
+	.petit-boto {
+		align-self: flex-start;
+		padding: 0.4rem 0.9rem;
+		font-size: var(--mida-s);
+	}
+	.fila-camp {
+		display: flex;
+		align-items: stretch;
+		gap: 0.4rem;
+		margin-top: 0.3rem;
+	}
+	.fila-camp .petit-boto {
+		align-self: stretch;
+	}
+	/* Dins de la targeta, el secundari va sense fons */
+	.sota .boto-secundari {
+		background: transparent;
+	}
+	.sota .boto-secundari:hover {
+		background: var(--fons-sobre);
+	}
+	input[type='text'] {
+		flex: 1;
+		min-width: 0;
+		padding: 0.4rem 0.6rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		font-size: var(--mida-s);
+	}
+	.caselles {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		font-size: var(--mida-s);
+	}
+	.caselles label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+	.caselles input[type='checkbox'],
+	.caselles input[type='radio'] {
+		flex-shrink: 0;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	/* «Una altra cosa»: el camp de text al costat de l'opció */
+	.collabora .amb-text {
+		flex-wrap: wrap;
+	}
+	.collabora input[type='radio'] {
+		width: 1.1rem;
+		height: 1.1rem;
+		margin: 0;
+	}
+	.collabora .amb-text input[type='text'] {
+		flex: 1 1 12rem;
+	}
+	.caselles input[disabled] {
+		cursor: default;
+	}
+	.caselles input[disabled] + span {
+		color: var(--tinta-suau);
+	}
+	.enviat {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		font-size: var(--mida-s);
+	}
+	.enviat li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.etiqueta {
+		flex-shrink: 0;
+	}
+	.etiqueta.feta {
+		border-color: var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.etiqueta.tancada {
+		opacity: 0.7;
+	}
+	.estat {
+		min-height: 1.1em;
+		font-size: var(--mida-xs);
+		color: var(--tinta-suau);
+	}
+	.estat:empty {
+		display: none;
+	}
+	.estat.malament {
+		font-size: var(--mida-s);
+		color: var(--tinta);
+	}
+
+	/* Pop-up de confirmació d'esborrar el compte */
+	.form-esborra p {
+		margin: 0 0 1rem;
+	}
+	.confirma {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+	.confirma input {
+		flex-shrink: 0;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+
+	.accions-edita {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
+	}
+
+	/* Compte: llista d'ajustos, una fila per cosa (nom · valor · acció) */
+	.ajustos {
+		display: flex;
+		flex-direction: column;
+		background: var(--fons);
+	}
+	.ajust {
+		display: grid;
+		grid-template-columns: 12rem minmax(0, 1fr) auto;
+		align-items: start;
+		gap: 0.5rem 1.5rem;
+		padding: 1.25rem 1.5rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.ajust:last-child {
+		border-bottom: 0;
+	}
+	.nom-ajust {
+		margin: 0;
+		padding-top: 0.15rem;
+		font-size: var(--mida-text);
+	}
+	.valor {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+	.correu {
+		overflow-wrap: anywhere;
+	}
+	.accio-ajust {
+		justify-self: end;
+	}
+	.vista-alies {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.vista-alies[hidden],
+	.form-alies[hidden],
+	.llapis[hidden] {
+		display: none;
+	}
+	.form-alies {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+	.form-alies .fila-camp {
+		max-width: 32rem;
+	}
+	.ajust .llapis {
+		width: 2.2rem;
+		height: 2.2rem;
+		background: var(--fons-targeta);
+	}
+	.ajust .caselles {
+		flex-direction: column;
+		gap: 0.7rem;
+	}
+	/* Aparença: una targeta per opció, amb una mostra pintada amb els colors de l'aparença. Totes
+	   cinc en una línia; on no hi caben, una sota l'altra (la mostra a l'esquerra i el text al costat). */
+	.aparences {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.6rem;
+	}
+	.aparenca {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		padding: 0.5rem 0.5rem 0.6rem;
+		border: 1.5px solid var(--vora);
+		cursor: pointer;
+	}
+	/* Es tria: per sobre, el contorn corall; triada, contorn de tinta (el corall és on ets) */
+	.aparenca:hover {
+		border-color: var(--corall);
+	}
+	.aparenca:has(input:checked) {
+		border-color: var(--tinta);
+		box-shadow: inset 0 0 0 1.5px var(--tinta);
+	}
+	.aparenca:has(input:focus-visible) {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	/* El botó de ràdio queda amagat: la targeta sencera és el que es tria */
+	.aparenca input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.nom-aparenca {
+		margin-top: 0.3rem;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	/* La mostra: un tros de pàgina en petit (títol, dues línies de text i una targeta amb el corall) */
+	.mostra {
+		--m-fons: #fbf7f2;
+		--m-targeta: #f3ede4;
+		--m-tinta: #2e2a6b;
+		--m-suau: #5c5891;
+		display: grid;
+		gap: 0.3rem;
+		padding: 0.55rem;
+		background: var(--m-fons);
+		border: 1px solid var(--vora);
+	}
+	.mostra > span {
+		display: block;
+		height: 0.3rem;
+		background: var(--m-suau);
+	}
+	.mostra .mostra-titol {
+		width: 55%;
+		height: 0.45rem;
+		background: var(--m-tinta);
+	}
+	.mostra .curta {
+		width: 70%;
+	}
+	.mostra .mostra-targeta {
+		height: 1rem;
+		background: var(--m-targeta);
+		border-left: 3px solid var(--corall);
+	}
+	[data-mostra='fosc'] .mostra {
+		--m-fons: #1e1b4b;
+		--m-targeta: #28245e;
+		--m-tinta: #f6f1ff;
+		--m-suau: #b9b3e6;
+	}
+	[data-mostra='confort'] .mostra {
+		--m-fons: #16162e;
+		--m-targeta: #1f1f3a;
+		--m-tinta: #d8d7e7;
+		--m-suau: #b7b5d3;
+	}
+	[data-mostra='paper'] .mostra {
+		--m-fons: #f4ecde;
+		--m-targeta: #eadeca;
+		--m-suau: #575388;
+	}
+	/* Automàtic: meitat clar i meitat fosc */
+	[data-mostra='auto'] .mostra {
+		background: linear-gradient(135deg, #fbf7f2 50%, #1e1b4b 50%);
+		--m-targeta: #8e88b8;
+		--m-tinta: #8e88b8;
+		--m-suau: #8e88b8;
+	}
+	/* On no hi caben totes cinc en una línia: una sota l'altra (va després, perquè mani) */
+	@media (max-width: 60rem) {
+		.aparences {
+			grid-template-columns: minmax(0, 1fr);
+			max-width: 26rem;
+		}
+		.aparenca {
+			display: grid;
+			grid-template-columns: 5.5rem minmax(0, 1fr);
+			column-gap: 0.75rem;
+			align-items: center;
+		}
+		.aparenca .nom-aparenca {
+			margin-top: 0;
+		}
+	}
+	.ajust.perill .nom-ajust {
+		color: var(--accent-text);
+	}
+	.error-ajust {
+		display: block;
+		margin: 0;
+	}
+
+	/* Missatges desplegables */
+	.enviat li {
+		display: block;
+		padding: 0;
+	}
+	.missatge-plegable summary {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.9rem 1.25rem;
+		cursor: pointer;
+		list-style: none;
+	}
+	.missatge-plegable summary::-webkit-details-marker {
+		display: none;
+	}
+	.missatge-plegable summary:hover .titol-missatge {
+		color: var(--accent-text);
+	}
+	.titol-missatge {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 600;
+	}
+	.te-resposta {
+		color: var(--accent-text);
+		font-weight: 600;
+	}
+	/* Resposta que encara no has mirat: la vora corall a l'esquerra i «nou» al costat de la data */
+	.missatge-plegable.nou summary {
+		box-shadow: inset 0.25rem 0 0 var(--corall);
+	}
+	.etiqueta-nou {
+		color: var(--accent-text);
+		font-weight: 700;
+	}
+	.comptador-nou {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.25rem;
+		height: 1.25rem;
+		padding: 0 0.3rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		line-height: 1;
+	}
+	.fletxa-plega {
+		color: var(--tinta-suau);
+		transition: transform 0.15s ease;
+	}
+	.missatge-plegable[open] .fletxa-plega {
+		transform: rotate(180deg);
+	}
+	.missatge-plegable[open] summary {
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.desplegat {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: 1rem 1.25rem 1.1rem 4.75rem;
+	}
+	.que-vas-dir {
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-line-clamp: 4;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		white-space: pre-line;
+		color: var(--tinta-suau);
+	}
+	.fil-curt {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+	}
+	.fil-curt li {
+		padding: 0.7rem 0.9rem;
+		background: var(--fons-targeta);
+		border-left: 0.25rem solid var(--vora);
+	}
+	/* El que és teu: només el fons tenyit, sense línia corall */
+	.fil-curt li.seu {
+		background: var(--corall-clar);
+	}
+	.fil-curt .qui {
+		font-family: var(--font-titol);
+		font-size: var(--mida-s);
+		font-weight: 700;
+	}
+	.fil-curt p {
+		margin: 0.2rem 0 0;
+		white-space: pre-line;
+	}
+	.obre {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font-weight: 600;
+	}
+
+	/* Dades i info */
+	.info {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	.info-dades {
+		--tall: 0.75rem;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 1.25rem;
+		padding: 1.4rem 1.5rem;
+		background: var(--fons);
+	}
+	.info-dades h3 {
+		margin: 0 0 0.2rem;
+		font-size: var(--mida-text);
+	}
+	.icona-info {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.6rem;
+		height: 2.6rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+	}
+	.gran-info {
+		width: 3.2rem;
+		height: 3.2rem;
+	}
+	.gran-info .icona {
+		width: 1.6rem;
+		height: 1.6rem;
+	}
+	.info-enllacos {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 0.75rem;
+	}
+	.info-enllacos a {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		height: 100%;
+		padding: 1rem 1.1rem;
+		background: var(--fons);
+		border: 1.5px solid transparent;
+		color: var(--tinta);
+		text-decoration: none;
+	}
+	.info-enllacos a:hover {
+		background: var(--fons-sobre);
+	}
+	.info-enllacos a:hover .fletxa {
+		transform: translateX(3px);
+	}
+	.text-enllac {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		font-size: var(--mida-m);
+	}
+	.fletxa {
+		color: var(--tinta-suau);
+		transition: transform 0.15s ease;
+	}
+	.peu-info {
+		text-align: center;
+	}
+
+	@media (max-width: 40rem) {
+		.ajust {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.ajust .valor {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+		.info-dades {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.info-dades .boto {
+			grid-column: 1 / -1;
+			justify-self: start;
+		}
+		.desplegat {
+			padding-left: 1.25rem;
+		}
+		/* Els botons llargs (tancar la sessió, esborrar) van a sota; el llapis es queda al costat */
+		.ajust .accio-ajust:not(:has(.llapis)) {
+			grid-column: 1 / -1;
+			grid-row: 3;
+			justify-self: start;
+		}
+		/* Missatges: icona a l'esquerra, títol sencer i, a sota, l'estat */
+		.missatge-plegable summary {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			gap: 0.4rem 0.75rem;
+			padding: 0.85rem 1rem;
+		}
+		.missatge-plegable .icona-tipus {
+			grid-row: 1 / span 2;
+			align-self: start;
+			width: 2.1rem;
+			height: 2.1rem;
+		}
+		.missatge-plegable .que {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.missatge-plegable .etiqueta {
+			grid-column: 2;
+			grid-row: 2;
+			justify-self: start;
+		}
+		.missatge-plegable .fletxa-plega {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+			align-self: center;
+		}
+		.que .titol-missatge {
+			white-space: normal;
+		}
+	}
+	@media (max-width: 40rem) {
+		.rajoles-crida {
+			grid-template-columns: repeat(2, minmax(0, 9rem));
+		}
+		.bloc h3 {
+			flex-basis: 100%;
+		}
+	}
+	@media (max-width: 30rem) {
+		.sota {
+			padding: 0 1.1rem 1.1rem;
+		}
+		.bloc {
+			padding: 1.1rem;
+		}
+		.pestanyes-compte {
+			gap: 0;
+			margin: 0 -1.1rem 1rem;
+			padding: 0;
+		}
+		/* Al mòbil, les pestanyes es reparteixen l'amplada i no porten icona */
+		.pestanyes-compte button {
+			flex: 1;
+			justify-content: center;
+			padding: 0.85rem 0.3rem 0.7rem;
+			font-size: var(--mida-s);
+		}
+		.pestanyes-compte .icona {
+			display: none;
+		}
+		/* «Administració» no hi cap: al mòbil, «Admin» */
+		.pestanyes-compte .nom-llarg {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.pestanyes-compte .nom-curt {
+			display: inline;
+		}
+		.compte {
+			padding-top: 1.5rem;
+		}
+		.motxilla {
+			padding: 1.1rem;
+		}
+		.cap-motxilla h2 {
+			font-size: var(--mida-h3);
+		}
+	}
+</style>

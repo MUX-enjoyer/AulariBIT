@@ -1,0 +1,496 @@
+---
+// Entrar: primer el correu (s'envia un enllaç i un codi), després el codi.
+// Tot passa en aquesta pàgina: GET ensenya el formulari i POST fa cada pas.
+// Dues maneres: «Inicia sessió» (/login, cal que el compte existeixi) i «Crea un compte»
+// (/login?compte=nou, cal que encara no existeixi). Cadascuna enllaça amb l'altra i, si el correu
+// no hi toca, ho diu amb un botó que hi porta amb el correu ja escrit (?correu=…).
+import Base from '../../layouts/Base.astro';
+import Icona from '../../components/Icona.astro';
+import TitolPagina from '../../components/TitolPagina.astro';
+import { CORREUS_SEGUITS_PER_IP, demanaAcces, entraAmbCodi, netejaCorreu, ESPERA_ENTRE_CORREUS, MAX_ERRORS, type ModeAcces } from '../../lib/acces';
+import { benvingudaSiCal, desti } from '../../lib/benvinguda';
+import { MAL_ALIES, MAX_ALIES, MIN_ALIES, netejaAlies } from '../../lib/compte';
+import type { NomIcona } from '../../lib/icones';
+import { digues, INEXISTENTS_SEGUITS } from '../../lib/limits';
+import { enviaCorreuAcces } from '../../lib/correu';
+import {
+	COMPTES_OBERTS,
+	camiDeTornada,
+	clauBrevo,
+	comptesActius,
+	db,
+	desaGaleta,
+	esEditor,
+	origenWeb,
+	usuariActual,
+} from '../../lib/servidor';
+
+export const prerender = false;
+
+const actius = comptesActius();
+const url = Astro.url;
+let torna = camiDeTornada(url.searchParams.get('torna'));
+Astro.response.headers.set('x-robots-tag', 'noindex');
+
+if (actius && (await usuariActual(Astro.cookies))) {
+	return Astro.redirect(torna, 303);
+}
+
+type Pas = 'correu' | 'codi';
+// Primer el correu (amb «Recorda aquest dispositiu») i, quan s'ha enviat, el codi
+let pas: Pas = 'correu';
+let mode: ModeAcces = url.searchParams.get('compte') === 'nou' ? 'crea' : 'entra';
+// Si véns de l'altra pantalla, el correu ja hi surt escrit
+let correu = (url.searchParams.get('correu') ?? '').trim().slice(0, 254);
+let recorda = true;
+/** Només a «Crea un compte» (i obligatori): el nom o àlies, tal com l'has escrit (per tornar-l'hi a posar si cal) */
+let alies = '';
+/** Al pas del codi: quants segons falten perquè es pugui demanar un altre correu (el compte enrere) */
+let segonsEspera = 0;
+/** Al pas del codi: si ja n'hi havíem enviat un fa poc (ho diu la línia de sota, sense cap avís a part) */
+let jaEnviat = false;
+/** Un missatge i, si cal, un botó per passar a l'altra pantalla amb el correu */
+// «camp»: l'error és d'un camp concret; surt sota el camp (.error-camp), no en un quadre
+let missatge: { tipus: 'error' | 'info'; text: string; camp?: 'correu' | 'alies'; boto?: { text: string; href: string; icona: NomIcona } } | null = null;
+
+/** L'adreça d'una de les dues pantalles, amb la tornada i, si n'hi ha, el correu escrit */
+function adreca(m: ModeAcces, ambCorreu = '') {
+	const params = new URLSearchParams();
+	if (m === 'crea') params.set('compte', 'nou');
+	if (ambCorreu) params.set('correu', ambCorreu);
+	if (torna !== '/') params.set('torna', torna);
+	const q = params.toString();
+	return `/login${q ? `?${q}` : ''}`;
+}
+
+if (actius && Astro.request.method === 'POST') {
+	const dades = await Astro.request.formData();
+	const accio = dades.get('accio');
+	torna = camiDeTornada(dades.get('torna'));
+	correu = String(dades.get('correu') ?? '').trim();
+	recorda = dades.get('recorda') === 'si';
+	mode = dades.get('mode') === 'crea' ? 'crea' : 'entra';
+	alies = String(dades.get('alies') ?? '').slice(0, 4 * MAX_ALIES);
+
+	if (accio === 'demana' && !COMPTES_OBERTS && netejaCorreu(correu) && !esEditor(netejaCorreu(correu))) {
+		// Mentre els comptes no siguin per a tothom, als altres correus no se'ls envia res
+		missatge = { tipus: 'error', text: 'De moment només hi poden entrar els editors d’AulariBIT.' };
+	} else if (accio === 'demana' && mode === 'crea' && !netejaAlies(alies)) {
+		missatge = { tipus: 'error', camp: 'alies', text: netejaAlies(alies) === null ? 'Escriu un nom o àlies per crear el compte.' : MAL_ALIES };
+	} else if (accio === 'demana') {
+		let ip: string | undefined;
+		try {
+			ip = Astro.clientAddress;
+		} catch {}
+		const r = await demanaAcces(db(), correu, recorda, Date.now(), ip, mode, mode === 'crea' ? netejaAlies(alies) : null);
+		const net = netejaCorreu(correu) ?? correu;
+		if (r.estat === 'sense-compte') {
+			missatge = {
+				tipus: 'error',
+				text: 'No hi ha cap compte amb aquest correu.',
+				boto: { text: 'Crea’l', href: adreca('crea', net), icona: 'personaMes' },
+			};
+		} else if (r.estat === 'ja-te-compte') {
+			missatge = {
+				tipus: 'error',
+				text: 'Ja tens un compte amb aquest correu.',
+				boto: { text: 'Inicia sessió', href: adreca('entra', net), icona: 'entra' },
+			};
+		} else if (r.estat === 'espera-inexistents') {
+			missatge = {
+				tipus: 'error',
+				text: `Has provat ${INEXISTENTS_SEGUITS} correus seguits que no tenen compte. Espera ${digues(r.segons)} i torna-ho a provar.`,
+			};
+		} else if (r.estat === 'espera-ip') {
+			missatge = {
+				tipus: 'error',
+				text: `Has demanat ${CORREUS_SEGUITS_PER_IP} codis seguits. Espera ${digues(r.segons)} per demanar-ne un altre: els que ja t'hem enviat continuen valent 15 minuts.`,
+			};
+		} else if (r.estat === 'massa-correus') {
+			missatge = { tipus: 'error', text: "Des d'aquesta connexió s'han demanat massa correus en poca estona. Torna-ho a provar d'aquí a una hora." };
+		} else if (r.estat === 'correu-invalid') {
+			missatge = { tipus: 'error', camp: 'correu', text: 'Aquest correu no sembla correcte. Revisa que estigui ben escrit.' };
+		} else if (r.estat === 'espera') {
+			pas = 'codi';
+			segonsEspera = r.segons;
+			jaEnviat = true;
+		} else {
+			const enllac = new URL('/login/enllac', origenWeb(url));
+			enllac.searchParams.set('t', r.token);
+			if (torna !== '/') enllac.searchParams.set('torna', torna);
+			const enviat = await enviaCorreuAcces({ correu: netejaCorreu(correu)!, enllac: enllac.href, codi: r.codi }, clauBrevo());
+			if (enviat) {
+				// La línia de sota el títol ja diu on l'hem enviat: cap missatge més
+				pas = 'codi';
+				segonsEspera = ESPERA_ENTRE_CORREUS / 1000;
+			} else {
+				missatge = { tipus: 'error', text: "Ara mateix no podem enviar el correu. Torna-ho a provar d'aquí a una estona." };
+			}
+		}
+	} else if (accio === 'codi') {
+		pas = 'codi';
+		const r = await entraAmbCodi(db(), correu, String(dades.get('codi') ?? ''));
+		if (r.estat === 'dins') {
+			desaGaleta(Astro.cookies, r.sessio, url);
+			const primerCop = await benvingudaSiCal(Astro.cookies, Astro.locals, url);
+			return Astro.redirect(desti(primerCop, torna), 303);
+		}
+		missatge =
+			r.estat === 'massa-intents'
+				? {
+						tipus: 'error',
+						text: `Has escrit massa codis equivocats (${MAX_ERRORS}). Espera 15 minuts o entra amb l'enllaç del correu.`,
+					}
+				: {
+						tipus: 'error',
+						text: 'Aquest codi no és correcte o ja ha caducat. Revisa que sigui el de l’últim correu.',
+					};
+	}
+}
+const errorAlies = missatge?.camp === 'alies' ? missatge.text : null;
+const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
+---
+
+<Base
+	titol={mode === 'crea' ? 'Crea un compte' : 'Inicia sessió'}
+	descripcio={mode === 'crea' ? 'Crea un compte a AulariBIT amb el teu correu.' : 'Entra a AulariBIT amb el teu correu.'}
+>
+	<section class="contenidor-text entra">
+		{/* La targeta: la capa de fora fa de vora, perquè el clip-path del tall no se la mengi */}
+		<div class="targeta-entra tallat"><div class="targeta-entra-dins tallat">
+		{
+			!actius ? (
+				<>
+					<h1>Els comptes arriben aviat</h1>
+					<p class="entradeta">
+						Aviat podràs entrar amb el teu correu i desar els capítols que ja has llegit. Mentrestant, tot el contingut
+						es pot llegir sense compte.
+					</p>
+					<p>
+						<a class="boto" href="/#assignatures">
+							Tria una assignatura
+						</a>
+					</p>
+				</>
+			) : (
+				<>
+					<TitolPagina icona={pas === 'codi' ? 'sobre' : mode === 'crea' ? 'personaMes' : 'entra'}>
+						{pas === 'codi' ? 'Escriu el codi' : mode === 'crea' ? 'Crea un compte' : 'Inicia sessió'}
+					</TitolPagina>
+					{pas === 'codi' && (
+						<p class="entradeta">
+							T'hem enviat un correu a <strong>{netejaCorreu(correu) ?? correu}</strong> amb un codi de 6 xifres.
+						</p>
+					)}
+
+					{missatge && !missatge.camp && (
+						<p class:list={['missatge', 'tallat', missatge.tipus, missatge.boto && 'amb-boto']} role={missatge.tipus === 'error' ? 'alert' : 'status'}>
+							{missatge.text}
+							{missatge.boto && (
+								<a class="boto boto-missatge" href={missatge.boto.href}>
+									<Icona nom={missatge.boto.icona} /> {missatge.boto.text} <Icona nom="fletxaDreta" />
+								</a>
+							)}
+						</p>
+					)}
+
+					{pas === 'correu' ? (
+						<>
+						<form method="post" class="formulari">
+							<input type="hidden" name="accio" value="demana" />
+							<input type="hidden" name="mode" value={mode} />
+							<input type="hidden" name="torna" value={torna} />
+							{mode === 'crea' && (
+								<>
+									<label for="alies">Nom o àlies</label>
+									<input
+										id="alies"
+										name="alies"
+										type="text"
+										autocomplete="nickname"
+										required
+										minlength={MIN_ALIES}
+										maxlength={MAX_ALIES}
+										value={alies}
+										aria-invalid={errorAlies ? 'true' : undefined}
+										aria-describedby={errorAlies ? 'error-alies' : undefined}
+									/>
+									{errorAlies && <p id="error-alies" class="error-camp" role="alert">{errorAlies}</p>}
+								</>
+							)}
+							<label for="correu">Correu</label>
+							<input
+								id="correu"
+								name="correu"
+								type="email"
+								autocomplete="email"
+								required
+								value={correu}
+								placeholder="nom@exemple.cat"
+								aria-invalid={errorCorreu ? 'true' : undefined}
+								aria-describedby={errorCorreu ? 'error-correu' : undefined}
+							/>
+							{errorCorreu && <p id="error-correu" class="error-camp" role="alert">{errorCorreu}</p>}
+							<div class="fila-envia">
+								<label class="casella">
+									<input type="checkbox" name="recorda" value="si" checked={recorda} />
+									<span>Recorda'm en aquest dispositiu</span>
+								</label>
+								<button class="boto" type="submit">
+									<Icona nom="enviat" /> Envia'm el codi
+								</button>
+							</div>
+						</form>
+						{/* L'altra pantalla, amb el correu que ja hagis escrit */}
+						{COMPTES_OBERTS && (
+							<p class="canvia">
+								{mode === 'crea' ? 'Ja tens compte?' : 'Encara no tens compte?'}
+								<a class="boto boto-secundari" href={adreca(mode === 'crea' ? 'entra' : 'crea', netejaCorreu(correu) ?? '')} data-canvia>
+									<Icona nom={mode === 'crea' ? 'entra' : 'personaMes'} />
+									{mode === 'crea' ? 'Inicia sessió' : 'Crea un compte'}
+									<Icona nom="fletxaDreta" />
+								</a>
+							</p>
+						)}
+						</>
+					) : (
+						<form method="post" class="formulari">
+							<input type="hidden" name="accio" value="codi" />
+							<input type="hidden" name="mode" value={mode} />
+							<input type="hidden" name="torna" value={torna} />
+							<input type="hidden" name="correu" value={netejaCorreu(correu) ?? correu} />
+							<label for="codi">Codi de 6 xifres</label>
+							<input
+								id="codi"
+								class="codi"
+								name="codi"
+								type="text"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								pattern="[0-9 ]{6,7}"
+								maxlength="7"
+								required
+								autofocus
+								placeholder="000000"
+							/>
+							<button class="boto boto-entra" type="submit">
+								<Icona nom="entra" /> Entra
+							</button>
+							<p class="missatge info tallat enllac-correu">
+								<Icona nom="sobre" /> També pots fer clic a l'enllaç del correu per entrar.
+							</p>
+							{/* El compte enrere el porta l'script; sense JavaScript, l'enllaç ja funciona (i el servidor diu si cal esperar) */}
+							<p class="suau petit">
+								{jaEnviat && "Te l'havíem enviat fa poc: mira també el correu brossa. "}
+								Caduca als 15 minuts. No t'ha arribat?{' '}
+								<a href={adreca(mode, netejaCorreu(correu) ?? '')} data-reintent data-segons={segonsEspera}>Torna-ho a provar</a><span data-compte hidden>
+									{' '}en <span data-falten>{segonsEspera}</span> segons</span>
+							</p>
+						</form>
+					)}
+					<p class="suau petit privacitat">
+						Vols saber què fem amb les teves dades? Ho pots revisar a <a href="/privacitat">Privacitat</a>.
+					</p>
+				</>
+			)
+		}
+		</div></div>
+	</section>
+</Base>
+
+<script>
+	// El botó per passar a l'altra pantalla s'emporta el correu que hi hagis escrit
+	document.querySelector<HTMLAnchorElement>('[data-canvia]')?.addEventListener('click', (e) => {
+		const camp = document.querySelector<HTMLInputElement>('#correu');
+		const valor = camp?.value.trim();
+		if (!valor) return;
+		const enllac = e.currentTarget as HTMLAnchorElement;
+		const desti = new URL(enllac.href);
+		desti.searchParams.set('correu', valor);
+		enllac.href = desti.pathname + desti.search;
+	});
+
+	// «Torna-ho a provar en X segons»: fins que no passa el minut entre correu i correu, l'enllaç no va
+	const reintent = document.querySelector<HTMLAnchorElement>('[data-reintent]');
+	const compte = document.querySelector<HTMLElement>('[data-compte]');
+	const falten = document.querySelector<HTMLElement>('[data-falten]');
+	if (reintent && compte && falten) {
+		const fins = Date.now() + Number(reintent.dataset.segons ?? 0) * 1000;
+		const actualitza = () => {
+			const s = Math.ceil((fins - Date.now()) / 1000);
+			const espera = s > 0;
+			reintent.classList.toggle('desactivat', espera);
+			if (espera) reintent.setAttribute('aria-disabled', 'true');
+			else reintent.removeAttribute('aria-disabled');
+			compte.hidden = !espera;
+			falten.textContent = String(s);
+			return espera;
+		};
+		if (actualitza()) {
+			const rellotge = setInterval(() => actualitza() || clearInterval(rellotge), 250);
+		}
+		reintent.addEventListener('click', (e) => {
+			if (reintent.classList.contains('desactivat')) e.preventDefault();
+		});
+	}
+</script>
+
+<style>
+	.entra {
+		max-width: 40rem;
+		padding-top: 3rem;
+		padding-bottom: 3rem;
+	}
+	/* El formulari en una targeta amb el tall de la marca */
+	.targeta-entra {
+		--tall: 1rem;
+		padding: 1.5px;
+		background: var(--vora);
+	}
+	.targeta-entra-dins {
+		--tall: calc(1rem - 1px);
+		padding: 2.5rem;
+		background: var(--fons);
+	}
+	@media (max-width: 30rem) {
+		.targeta-entra-dins {
+			padding: 1.75rem 1.25rem;
+		}
+	}
+	.entra :global(h1) {
+		margin: 0 0 1rem;
+	}
+	.entradeta {
+		font-size: var(--mida-text);
+	}
+	.formulari {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin-top: 1.5rem;
+	}
+	label {
+		font-family: var(--font-titol);
+		font-weight: 600;
+	}
+	input[type='email'],
+	input[type='text'] {
+		width: 100%;
+		padding: 0.7rem 0.9rem;
+		margin-bottom: 0.75rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+	}
+	/* Camp amb error: el missatge, just a sota (l'estil és el comú, Base.astro) */
+	input[aria-invalid='true'] {
+		margin-bottom: 0;
+	}
+	.formulari .error-camp {
+		margin-bottom: 0.75rem;
+	}
+	input:focus {
+		outline: 2px solid var(--tinta);
+		outline-offset: 0;
+		border-color: var(--tinta);
+	}
+	.codi {
+		font-family: var(--font-codi);
+		font-size: var(--mida-h2);
+		letter-spacing: 0.3em;
+		text-align: center;
+	}
+	.casella {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-bottom: 1rem;
+		font-family: var(--font-text);
+		font-weight: 400;
+		cursor: pointer;
+	}
+	.casella input {
+		width: 1.15rem;
+		height: 1.15rem;
+		accent-color: var(--tinta); /* triat: de tinta, no corall */
+	}
+	.formulari .boto {
+		align-self: flex-start;
+	}
+	/* «Recorda'm» a l'esquerra i «Envia'm el codi» a la dreta, a la mateixa fila */
+	.fila-envia {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+	}
+	.fila-envia .casella {
+		margin-bottom: 0;
+	}
+	.fila-envia .boto {
+		margin-left: auto;
+	}
+	.missatge {
+		padding: 0.9rem 1.1rem;
+		background: var(--fons-targeta);
+		border-left: 4px solid var(--vora);
+	}
+	.missatge.error {
+		border-left-color: var(--corall);
+	}
+	/* El botó d'un missatge (porta a l'altra pantalla): a sota del text */
+	.boto-missatge {
+		display: flex;
+		width: fit-content;
+		margin-top: 0.75rem;
+	}
+	/* Si el botó és curt («Crea’l», «Inicia sessió»), va a la dreta del text, a la mateixa fila */
+	.missatge.amb-boto {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem 1rem;
+	}
+	.amb-boto .boto-missatge {
+		margin: 0 0 0 auto;
+	}
+	/* «Encara no tens compte?» / «Ja tens compte?», amb el botó a l'altra pantalla */
+	.canvia {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 0.9rem;
+		margin-top: 1.75rem;
+		padding-top: 1.25rem;
+		border-top: 1.5px solid var(--vora);
+	}
+	.canvia .boto {
+		margin-left: auto;
+	}
+	.petit {
+		font-size: var(--mida-s);
+	}
+	/* Pas del codi: l'avís de l'enllaç, el botó a la dreta i l'enllaç per tornar-ho a provar */
+	.enllac-correu {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0.75rem 0 0.25rem;
+	}
+	.formulari .boto-entra {
+		align-self: flex-end;
+	}
+	.desactivat {
+		color: var(--tinta-suau);
+		text-decoration: none;
+		cursor: default;
+		pointer-events: none;
+	}
+	.privacitat {
+		margin-top: 2rem;
+	}
+</style>

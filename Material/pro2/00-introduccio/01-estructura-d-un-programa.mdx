@@ -1,0 +1,243 @@
+---
+titol: "Estructura d'un programa"
+numero: 1
+resum: "Les parts d'un programa en C++: els includes, el `main`, com llegeix les dades, les funcions i com escriu el resultat."
+estat: revisat
+autors:
+  - roger-bitlloch
+---
+
+## L'esquelet
+
+Gairebé tots els programes de PRO2 tenen aquestes parts, en aquest ordre:
+
+<Figura miniatura peu="Les parts d'un programa, de dalt a baix. El `main` llegeix les dades, crida les funcions i escriu el resultat.">
+	<svg viewBox="0 0 440 292" width="440" role="img" aria-label="Un programa en C++, de dalt a baix: els includes, les funcions i el main. Dins del main, primer es llegeixen les dades amb cin, després es criden les funcions i al final s'imprimeixen les dades amb cout. Una fletxa va de les crides a les funcions.">
+		<defs>
+			<marker id="esq-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta-corall" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<rect class="f-caixa" x="40" y="8" width="260" height="34" />
+		<text class="f-text" x="170" y="25">#include &lt;…&gt;</text>
+		<text class="f-etiqueta-forta f-inici" x="316" y="25">Includes</text>
+
+		<rect class="f-caixa" x="40" y="56" width="260" height="34" />
+		<text class="f-text" x="170" y="73">&lt;tipus&gt; &lt;nom&gt;(…)</text>
+		<text class="f-etiqueta-forta f-inici" x="316" y="73">Funcions</text>
+
+		<rect class="f-caixa" x="40" y="104" width="260" height="182" />
+		<text class="f-text" x="170" y="124">int main()</text>
+		<text class="f-etiqueta-forta f-inici" x="316" y="124">Main</text>
+
+		<rect class="f-caixa" x="60" y="144" width="220" height="36" />
+		<text class="f-text" x="170" y="162">cin &gt;&gt; …</text>
+		<text class="f-etiqueta f-inici" x="316" y="162">1. Llegir dades</text>
+
+		<rect class="f-ressalt" x="60" y="192" width="220" height="36" />
+		<text class="f-text-ressalt" x="170" y="210">&lt;nom&gt;(…)</text>
+		<text class="f-etiqueta f-inici" x="316" y="210">2. Crides a funcions</text>
+
+		<rect class="f-caixa" x="60" y="240" width="220" height="36" />
+		<text class="f-text" x="170" y="258">cout &lt;&lt; …</text>
+		<text class="f-etiqueta f-inici" x="316" y="258">3. Imprimir dades</text>
+
+		<path class="f-linia-corall" d="M60,210 H20 V73 H37" marker-end="url(#esq-punta)" />
+	</svg>
+</Figura>
+
+Cada part s'explica a sota.
+
+## Includes
+
+```cpp
+#include <biblioteca>
+using namespace std;
+```
+
+Una **biblioteca** és codi que ja ve fet: llegir i escriure, vectors, textos, ordenar…
+Quan el teu programa fa servir alguna cosa d'una biblioteca, n'has de posar l'`#include` a dalt de tot.
+Si no, el compilador no la coneix i dona error.
+- *Si llegeixes amb `cin` o escrius amb `cout`, cal `#include <iostream>`.*
+- *Si fas servir un `vector`, cal `#include <vector>`.*
+
+`using namespace std;` t'estalvia escriure `std::` davant de tot el que ve de les biblioteques: `cout` en lloc de `std::cout`.
+
+| Biblioteca | Quan la poses |
+|---|---|
+| `<iostream>` | Sempre que llegeixes o escrius. |
+| `<vector>` | Quan fas servir vectors. |
+| `<string>` | Quan fas servir textos (`string`) o `getline`. |
+| `<sstream>` | Quan trenques una línia amb `stringstream`. |
+| `<cmath>` | Quan calcules arrels, potències… (`sqrt`, `pow`). |
+| `<algorithm>` | Quan ordenes (`sort`) o busques màxims i mínims (`max`, `min`). |
+| `<stack>` | Quan fas servir piles (`stack`). |
+| `<queue>` | Quan fas servir cues (`queue`). |
+| `<list>` | Quan fas servir llistes (`list`). |
+| `<map>` | Quan fas servir diccionaris (`map`). |
+| `<set>` | Quan fas servir conjunts (`set`). |
+
+Les piles, les cues, les llistes, els diccionaris i els conjunts els veuràs a fons al tema 2.
+
+**Alerta:** si el compilador diu `'cout' was not declared in this scope`, t'has oblidat l'`#include` o el `using namespace std;`.
+
+## Llegir dades
+
+El programa comença al `main`, i normalment el primer que fa és llegir les dades.
+Es llegeixen amb `cin`:
+
+```cpp
+cin >> <variable>;
+```
+
+`cin >>` llegeix un valor del tipus de la variable i salta els espais i els salts de línia que hi hagi abans.
+Amb un `string`, llegeix una paraula.
+
+Si no saps quantes dades hi ha, llegeix fins que s'acabin:
+
+```cpp
+while (cin >> <variable>) {
+    <instruccions>
+}
+```
+
+Per llegir una línia sencera, amb els espais, fes servir `getline`.
+Després, amb un `stringstream`, pots llegir aquesta línia com si fos un `cin`:
+
+```cpp
+string linia;
+while (getline(cin, linia)) {   // llegeix una línia sencera
+    stringstream ss(linia);     // la llegeix com si fos un cin
+    int x;
+    while (ss >> x) {           // cada nombre de la línia
+        <instruccions>
+    }
+}
+```
+
+**Alerta:** després d'un `cin >>`, el salt de línia encara hi és. Si just després fas un `getline`, llegeix una línia buida. Posa `cin.ignore(1000, '\n');` entre els dos.
+
+## Funcions
+
+```cpp
+<tipus> <nom>(<paràmetres>) {
+    <instruccions>
+    return <valor>;
+}
+```
+
+Una funció pot retornar un valor, del `<tipus>` que diu la capçalera, o no retornar res.
+Si no retorna res, el tipus és `void` i no porta `return <valor>`.
+
+Una funció s'ha de declarar **abans** de cridar-la.
+Per això les funcions s'escriuen a sobre del `main`.
+
+### Els paràmetres
+
+| Forma | Què passa |
+|---|---|
+| `<tipus> <nom>` | **Per valor:** la funció rep una còpia. Si la canvia, l'original no canvia. |
+| `<tipus>& <nom>` | **Per referència:** no es copia res. La funció treballa amb l'original, i si el canvia, el canvi es veu fora. |
+| `const <tipus>& <nom>` | No es copia res, però la funció no el pot canviar. |
+
+<Figura peu="Després de `f(x, y)`: `a` és una còpia de `x`, i canviar-la no toca `x`. `b` no té caixa pròpia: és un altre nom per a `y`.">
+	<svg viewBox="0 0 280 120" width="280" role="img" aria-label="A l'esquerra, les variables del main: x val 5 i y val 6. A la dreta, les de f: a és una caixa a part que val 6, i b és una fletxa que apunta a la caixa de y.">
+		<defs>
+			<marker id="r0-ref" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
+			</marker>
+		</defs>
+		<text class="f-etiqueta-forta" x="60" y="14">main</text>
+		<text class="f-etiqueta-forta" x="220" y="14">f</text>
+		<text class="f-etiqueta" x="20" y="45">x</text>
+		<rect class="f-caixa" x="35" y="28" width="50" height="34" />
+		<text class="f-text" x="60" y="45">5</text>
+		<text class="f-etiqueta" x="20" y="95">y</text>
+		<rect class="f-ressalt" x="35" y="78" width="50" height="34" />
+		<text class="f-text-ressalt" x="60" y="95">6</text>
+		<text class="f-etiqueta" x="180" y="45">a</text>
+		<rect class="f-caixa" x="195" y="28" width="50" height="34" />
+		<text class="f-text" x="220" y="45">6</text>
+		<text class="f-etiqueta" x="180" y="95">b</text>
+		<line class="f-linia" x1="170" y1="95" x2="88" y2="95" marker-end="url(#r0-ref)" />
+	</svg>
+</Figura>
+
+Copiar un vector o un `string` gran és lent.
+Si la funció només els ha de llegir, passa'ls per `const&`.
+
+## Imprimir dades
+
+```cpp
+cout << <valor> << <valor> << endl;
+```
+
+Encadenes els valors amb `<<`.
+`endl` fa un salt de línia.
+
+## Structs
+
+Un `struct` crea un **tipus nou** que agrupa diverses dades:
+
+```cpp
+struct <Nom> {
+    <tipus> <camp>;
+    <tipus> <camp>;
+};
+```
+
+A cada camp hi accedeixes amb el punt: `<variable>.<camp>`.
+- *Un alumne amb el nom i la nota:*
+
+```cpp
+struct Alumne {
+    string nom;
+    double nota;
+};
+
+Alumne a;
+a.nom = "anna";      // canvia el camp nom de a
+a.nota = 7.5;        // canvia el camp nota de a
+cout << a.nom << ": " << a.nota << endl;   // escriu «anna: 7.5»
+```
+
+Al tema 1 veuràs les classes, que són com un `struct` amb operacions.
+
+## Un programa sencer
+
+Llegeix noms i notes fins al final, i escriu la mitjana i qui la iguala o la supera:
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+struct Alumne {
+    string nom;
+    double nota;
+};
+
+// Retorna la nota mitjana dels alumnes de v (v no pot ser buit)
+double mitjana(const vector<Alumne>& v) {
+    double suma = 0;
+    for (int i = 0; i < v.size(); ++i) suma += v[i].nota;
+    return suma / v.size();
+}
+
+int main() {
+    // Llegir dades
+    vector<Alumne> classe;
+    Alumne a;
+    while (cin >> a.nom >> a.nota) classe.push_back(a);
+
+    // Crida a la funció
+    double m = mitjana(classe);
+
+    // Imprimir dades
+    cout << "Mitjana: " << m << endl;
+    for (int i = 0; i < classe.size(); ++i) {
+        if (classe[i].nota >= m) cout << classe[i].nom << endl;
+    }
+}
+```

@@ -1,0 +1,413 @@
+---
+titol: "Diccionaris: map i set"
+numero: 6
+resum: "Un `map` associa a cada clau un valor i els guarda ordenats per clau: busques, insereixes i esborres en temps logarítmic. Un `set` és un conjunt ordenat sense repetits."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+## Per què un diccionari?
+
+Vols guardar la nota de cada estudiant i, després, consultar la nota d'un estudiant pel seu nom. Amb una `list` de parells (nom, nota), cada consulta és una [cerca](/pro2/estructures-de-dades-lineals/recorreguts-cerques-i-modificacio-de-llistes): has de recórrer la llista fins que el trobes. Amb 50.000 estudiants i moltes consultes, és lent.
+
+Un diccionari de paper no funciona així: no el llegeixes des del principi fins que trobes la paraula. Com que està **ordenat**, obres per la meitat i saps cap a quina banda has d'anar. Això és el que fa un **`map`**: guarda parells clau → valor, **ordenats per la clau**, i troba qualsevol clau en temps logarítmic.
+
+<Definicio terme="Diccionari (map)">
+Un conjunt de parells **clau → valor** on cada clau surt **una sola vegada**. Permet inserir un parell, esborrar-lo i consultar el valor d'una clau. A la STL, `map<K, V>` els guarda ordenats per clau, i les tres operacions costen $\Theta(\log n)$.
+</Definicio>
+
+## La idea
+
+Un `map<string, int>` amb notes es pot imaginar així: una fila de parells, sempre ordenada alfabèticament pel nom.
+
+<DibuixMap nom="notes" parells={[['Aina', 9], ['Berta', 5], ['Martí', 7], ['Pol', 7]]} miniatura peu="Un `map<string, int>`: cada fila és un parell. Les claus (a l'esquerra) són úniques i van en ordre; els valors es poden repetir." />
+
+- Les **claus** són úniques: no hi pot haver dues vegades «Pol».
+- Els **valors** es poden repetir: Martí i Pol tenen tots dos un 7.
+- L'ordre és el de les claus, no el d'inserció. Si afegeixes «Carla», va entre Berta i Martí.
+- Les claus han de tenir l'operador `<` (per poder-les ordenar). `int`, `string`, `char`… ja el tenen.
+
+## Com és per dins
+
+Per dins, un `map` **no** és una fila de nodes com la llista: és un **arbre de cerca equilibrat** (els veuràs a EDA).
+Cada node té una fletxa cap a les claus més petites i una altra cap a les més grans.
+Per buscar una clau, no cal passar per totes: a cada node descartes la meitat que no et toca.
+Per això troba les claus en $\Theta(\log n)$: amb un milió de claus, uns 20 passos.
+
+El que sí que és com una llista és el **recorregut**: l'iterador passa per les claus **en ordre**, de la més petita a la més gran.
+Per a l'iterador, el **següent** d'una clau és la clau que va just després en ordre, i després de l'última hi ha el final, `end()`.
+
+<DibuixArbre arbre="(Martí (Berta Aina .) Pol)" ordre={['Aina', 'Berta', 'Martí', 'Pol']} peu="Les claus del map de dalt, dins de l'arbre. A l'esquerra de cada node hi ha les claus més petites i a la dreta, les més grans. El número de cada node és l'ordre en què hi passa l'iterador: Aina, Berta, Martí, Pol." />
+
+<DibuixArbre arbre="(Berta Aina (Martí . Pol))" ressalta={['Berta', 'Martí', 'Pol']} peu="Per dins, les claus d'abans en un arbre de cerca. Per buscar «Pol»: més gran que Berta (dreta), més gran que Martí (dreta), trobat. Cada pas descarta mig arbre." />
+
+## Parells: `pair`
+
+Abans del `map`, una peça que fa servir: `pair<A, B>` guarda dos valors, de tipus possiblement diferents.
+
+```cpp
+pair<string, int> p("Pol", 7);
+pair<string, int> q = {"Aina", 9};
+cout << p.first << ' ' << p.second;   // Pol 7
+p.second = 8;
+```
+
+Dos parells es comparen primer per `first` i, si són iguals, per `second`. Cada element d'un `map<K, V>` és un `pair<const K, V>`: `first` és la clau (que no es pot canviar) i `second` és el valor.
+
+## Instruccions bàsiques del `map`
+
+```cpp
+#include <map>
+
+map<string, int> notes;
+notes["Pol"] = 7;              // insereix Pol → 7
+notes["Aina"] = 9;             // insereix Aina → 9
+notes["Pol"] = 8;              // Pol ja hi era: ara val 8
+cout << notes["Aina"];         // 9
+cout << notes.size();          // 2
+```
+
+| Operació | Què fa | Cost |
+|---|---|---|
+| `m[k]` | El valor de la clau `k`. **Si `k` no hi és, la crea** amb el valor per defecte (0, cadena buida…). | $\Theta(\log n)$ |
+| `m.at(k)` | El valor de `k`. Si no hi és, error (excepció `out_of_range`). | $\Theta(\log n)$ |
+| `m.find(k)` | Un iterador al parell de clau `k`, o `m.end()` si no hi és. | $\Theta(\log n)$ |
+| `m.count(k)` | 1 si `k` hi és, 0 si no. | $\Theta(\log n)$ |
+| `m.insert({k, v})` | Insereix el parell **si `k` no hi era**. Si hi era, no fa res. | $\Theta(\log n)$ |
+| `m.erase(k)` | Esborra la clau `k` (si hi és). | $\Theta(\log n)$ |
+| `it = m.erase(it)` | Esborra el parell on apunta `it` i retorna el següent, com a les llistes. | $\Theta(1)$ en mitjana |
+| `m.size()`, `m.empty()`, `m.clear()` | Com sempre. | |
+
+Mira-ho pas a pas. Fixa't que cada clau nova va **al seu lloc en ordre**, no al final:
+
+<PasAPas
+	titol="Un map de notes"
+	codi={`map<string, int> notes;
+notes["Pol"] = 7;
+notes["Aina"] = 9;
+notes["Martí"] = 5;
+notes["Pol"] = 8;
+notes.insert({"Aina", 3});
+auto it = notes.find("Marc");
+it = notes.find("Martí");
+notes.erase("Aina");`}
+>
+	<Pas linia={1} text="Un `map` nou és buit.">
+		<DibuixMap nom="notes" parells={[]} capacitat={4} />
+	</Pas>
+	<Pas linia={2} text={`«Pol» no hi era: \`notes["Pol"]\` el crea i li posa un 7.`}>
+		<DibuixMap nom="notes" parells={[['Pol', 7]]} ressalta={['Pol']} capacitat={4} />
+	</Pas>
+	<Pas linia={3} text="«Aina» va **davant** de «Pol», perquè el `map` sempre està ordenat per la clau.">
+		<DibuixMap nom="notes" parells={[['Pol', 7], ['Aina', 9]]} ressalta={['Aina']} capacitat={4} />
+	</Pas>
+	<Pas linia={4} text="«Martí» queda entre «Aina» i «Pol». No has de fer res perquè quedi en ordre: ho fa el `map`.">
+		<DibuixMap nom="notes" parells={[['Pol', 7], ['Aina', 9], ['Martí', 5]]} ressalta={['Martí']} capacitat={4} />
+	</Pas>
+	<Pas linia={5} text="«Pol» **ja hi era**: no se'n fa un altre, se'n canvia el valor. Ara val 8.">
+		<DibuixMap nom="notes" parells={[['Pol', 8], ['Aina', 9], ['Martí', 5]]} ressalta={['Pol']} capacitat={4} />
+	</Pas>
+	<Pas linia={6} text={`\`insert\` amb una clau que ja hi és **no fa res**: l'Aina continua amb el 9. (Amb \`notes["Aina"] = 3\`, sí que canviaria.)`}>
+		<DibuixMap nom="notes" parells={[['Pol', 8], ['Aina', 9], ['Martí', 5]]} capacitat={4} />
+	</Pas>
+	<Pas linia={7} text={`«Marc» no hi és: \`find\` retorna \`notes.end()\`. I, a diferència de \`notes["Marc"]\`, no l'ha creat.`}>
+		<DibuixMap nom="notes" parells={[['Pol', 8], ['Aina', 9], ['Martí', 5]]} iteradors={{ it: 'end' }} capacitat={4} />
+	</Pas>
+	<Pas linia={8} text="«Martí» sí que hi és: `it` apunta al seu parell. `it->first` és «Martí» i `it->second` és 5.">
+		<DibuixMap nom="notes" parells={[['Pol', 8], ['Aina', 9], ['Martí', 5]]} iteradors={{ it: 'Martí' }} ressalta={['Martí']} capacitat={4} />
+	</Pas>
+	<Pas linia={9} text="`erase` treu la clau i el seu valor. La resta continua en ordre.">
+		<DibuixMap nom="notes" parells={[['Pol', 8], ['Aina', 9], ['Martí', 5]]} esborrades={['Aina']} capacitat={4} />
+	</Pas>
+</PasAPas>
+
+La diferència entre `m[k] = v` i `m.insert({k, v})`: si `k` ja hi és, la primera **canvia** el valor i la segona **no fa res**.
+
+<Compte titol="m[k] per consultar pot inserir">
+```cpp
+if (notes["Xavi"] >= 5) ...   // Xavi no hi era: ara hi és, amb nota 0
+```
+Només per haver-lo consultat, «Xavi» passa a ser al diccionari. Si després escrius totes les notes, sortirà un Xavi amb un 0. Per **consultar** una clau que potser no hi és, fes servir `find` o `count`.
+</Compte>
+
+Per la mateixa raó, sobre un `const map<…>&` **no pots fer servir `m[k]`** (no compila: podria modificar el map). Fes servir `find`:
+
+```cpp
+// Pre: cert. Post: retorna la nota de nom, o -1 si no hi és (sense modificar notes).
+int nota_de(const map<string, int>& notes, const string& nom) {
+    map<string, int>::const_iterator it = notes.find(nom);
+    if (it == notes.end()) return -1;
+    return it->second;
+}
+```
+
+## Recórrer un `map`
+
+Amb iteradors, com una llista. El recorregut va **en ordre creixent de clau**:
+
+```cpp
+for (map<string, int>::const_iterator it = notes.begin(); it != notes.end(); ++it) {
+    cout << it->first << ": " << it->second << endl;
+}
+```
+
+`it->first` és la clau i `it->second` el valor. Pots canviar el valor (`it->second = 10;`, amb un `iterator` no constant), però **no la clau**: `it->first = "Anna";` no compila. Si canviessis la clau, el parell quedaria fora de lloc i el `map` deixaria d'estar ordenat. Per «canviar» una clau, esborra el parell i insereix-ne un de nou.
+
+Amb el `for` de rang també funciona: `for (const auto& p : notes) cout << p.first << ' ' << p.second;`.
+
+Prova totes les instruccions a l'interactiu: cada una que facis queda marcada.
+Fixa't que, faci el que faci, els parells sempre queden en ordre de clau.
+
+<ProvaEstructura tipus="map" />
+
+## Un exemple complet: recompte de vots
+
+Llegeixes els noms dels candidats que han votat uns quants electors i vols saber quants vots té cadascun, en ordre alfabètic, i qui guanya.
+
+```cpp
+#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main() {
+    map<string, int> vots;  // candidat -> nombre de vots
+    string nom;
+    while (cin >> nom) ++vots[nom];  // si nom no hi és, es crea amb 0 i passa a 1
+
+    // Recorregut en ordre alfabètic de clau
+    for (map<string, int>::const_iterator it = vots.begin(); it != vots.end(); ++it) {
+        cout << it->first << ": " << it->second << endl;
+    }
+
+    // El guanyador: el primer en ordre alfabètic dels que tenen més vots
+    map<string, int>::const_iterator millor = vots.begin();
+    for (map<string, int>::const_iterator it = vots.begin(); it != vots.end(); ++it) {
+        if (it->second > millor->second) millor = it;
+    }
+    if (millor != vots.end()) cout << "Guanya " << millor->first << endl;
+}
+```
+
+Amb l'entrada `Pau Laia Pau Marc Laia Pau Joana Laia`, escriu:
+
+```
+Joana: 1
+Laia: 3
+Marc: 1
+Pau: 3
+Guanya Laia
+```
+
+Aquí `++vots[nom]` és exactament el comportament que volem: la primera vegada que surt un nom, es crea amb 0 i passa a 1. Si haguéssim fet servir una llista, cada vot seria una cerca $\Theta(n)$; amb el `map`, $\Theta(\log n)$. I l'ordre alfabètic surt de franc.
+
+## Conjunts: `set`
+
+Un **`set<T>`** és com un `map` amb només claus: un conjunt de valors **sense repetits**, guardats en ordre.
+
+```cpp
+#include <set>
+
+set<string> vistos;
+vistos.insert("gat");
+vistos.insert("ase");
+vistos.insert("gat");           // ja hi era: no fa res
+cout << vistos.size();          // 2
+cout << vistos.count("ase");    // 1
+vistos.erase("ase");
+for (const string& s : vistos) cout << s << ' ';   // gat
+```
+
+<PasAPas
+	titol="Un set no té repetits"
+	codi={`set<string> vistos;
+vistos.insert("gat");
+vistos.insert("ase");
+vistos.insert("gat");
+vistos.erase("ase");`}
+>
+	<Pas linia={1} text="Un conjunt buit.">
+		<DibuixMap nom="vistos" claus={[]} capacitat={2} />
+	</Pas>
+	<Pas linia={2} text="«gat» entra.">
+		<DibuixMap nom="vistos" claus={['gat']} ressalta={['gat']} capacitat={2} />
+	</Pas>
+	<Pas linia={3} text="«ase» entra **davant** de «gat»: en ordre.">
+		<DibuixMap nom="vistos" claus={['gat', 'ase']} ressalta={['ase']} capacitat={2} />
+	</Pas>
+	<Pas linia={4} text="«gat» ja hi era: no passa res. La mida continua sent 2.">
+		<DibuixMap nom="vistos" claus={['gat', 'ase']} capacitat={2} />
+	</Pas>
+	<Pas linia={5} text="`erase` el treu.">
+		<DibuixMap nom="vistos" claus={['gat', 'ase']} esborrades={['ase']} capacitat={2} />
+	</Pas>
+</PasAPas>
+
+Serveix per a preguntes del tipus «ja l'he vist?» o «quants de diferents n'hi ha?».
+
+### Instruccions bàsiques del `set`
+
+| Instrucció | Què fa | Cost |
+|---|---|---|
+| `s.insert(x)` | Afegeix `x`, si no hi era. Va al seu lloc en ordre. | $\Theta(\log n)$ |
+| `s.count(x)` | Retorna 1 si `x` hi és, 0 si no. | $\Theta(\log n)$ |
+| `s.find(x)` | Retorna un iterador a `x`, o `s.end()` si no hi és. | $\Theta(\log n)$ |
+| `s.erase(x)` | Esborra `x`, si hi és. | $\Theta(\log n)$ |
+| `s.begin()` <br />`s.end()` | Iterador al més petit / al final. | $\Theta(1)$ |
+| `s.empty()` <br />`s.size()` | Retorna si és buit / quants elements té. | $\Theta(1)$ |
+
+Els elements d'un `set` no es poden modificar a través d'un iterador, per la mateixa raó que les claus d'un `map`: el conjunt deixaria d'estar ordenat.
+
+### Com es recorre
+
+Igual que el `map`: amb un iterador, de `begin()` a `end()`, i surten en ordre creixent.
+
+```cpp
+for (set<int>::iterator it = s.begin(); it != s.end(); ++it) {
+    cout << *it << ' ';
+}
+```
+
+<ProvaEstructura tipus="set" />
+
+## Errors habituals
+
+<Compte titol="Fer servir [] en lloc de find per consultar">
+Ja ho has vist a dalt: insereix claus que no volies, i amb un `const map` ni tan sols compila.
+</Compte>
+
+<Compte titol="Esborrar dins d'un recorregut">
+Com a les llistes: `m.erase(it); ++it;` fa servir un iterador invàlid. Correcte: `it = m.erase(it);` (i no avancis en aquesta volta).
+</Compte>
+
+<Compte titol="Esperar l'ordre d'inserció">
+Un `map` o un `set` sempre es recorren en ordre de clau. Si necessites l'ordre en què van arribar, el `map` no te'l guarda: cal una llista o un vector a part.
+</Compte>
+
+## Exercicis
+
+<Exercici titol="Què escriu?">
+```cpp
+map<string, int> m;
+m["gat"] = 3;
+m["ase"] = 5;
+m.insert({"gat", 10});
+m["bou"];
+cout << m.size() << ' ' << m["gat"] << ' ' << m.count("cabra") << ' ' << m.size() << endl;
+for (auto it = m.begin(); it != m.end(); ++it) cout << it->first << '=' << it->second << ' ';
+cout << endl;
+```
+
+<Solucio>
+```
+3 3 0 3
+ase=5 bou=0 gat=3
+```
+
+- `insert({"gat", 10})` no fa res: «gat» ja hi era. Continua valent 3.
+- `m["bou"];` tot sol, sense assignar res, **crea** «bou» amb valor 0. Per això la mida és 3.
+- `count("cabra")` retorna 0 i **no** crea res: la mida continua sent 3.
+- El recorregut va en ordre alfabètic: ase, bou, gat.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Troba l'error">
+Aquesta funció hauria de dir si un estudiant ha aprovat. No compila. Per què? Arregla-la sense treure el `const`.
+
+```cpp
+// Pre: nom és a notes. Post: retorna si la nota de nom és >= 5.
+bool aprovat(const map<string, int>& notes, const string& nom) {
+    return notes[nom] >= 5;
+}
+```
+
+<Solucio>
+`notes[nom]` pot inserir una clau nova (si `nom` no hi és), i per tant modifica el `map`. Sobre una referència constant, no està permès.
+
+Com que la Pre garanteix que `nom` hi és, podem fer servir `at`, que és constant:
+
+```cpp
+bool aprovat(const map<string, int>& notes, const string& nom) {
+    return notes.at(nom) >= 5;
+}
+```
+
+O amb `find`: `return notes.find(nom)->second >= 5;`. Totes dues són $\Theta(\log n)$. Si la Pre no ho garantís, caldria comprovar `find(nom) != notes.end()` abans.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Esborra els zeros">
+Escriu una acció que esborri d'un `map<string, int>` totes les entrades amb valor 0. Quin cost té?
+
+<Solucio>
+Un recorregut que esborra, amb el mateix patró que a les llistes:
+
+```cpp
+// Pre: cert. Post: s'han esborrat de m totes les entrades amb valor 0.
+void esborra_zeros(map<string, int>& m) {
+    map<string, int>::iterator it = m.begin();
+    while (it != m.end()) {
+        if (it->second == 0) it = m.erase(it);
+        else ++it;
+    }
+}
+```
+
+Cost: $\Theta(n)$. Recórrer el `map` sencer és $\Theta(n)$, i esborrar amb un iterador és constant en mitjana.
+
+No podem buscar els zeros amb `find`: `find` busca per **clau**, i aquí busquem per **valor**. Per valor, no hi ha més remei que recórrer-ho tot.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Agrupa per nota">
+Tens un `map<string, int>` amb la nota de cada estudiant. Escriu una funció que retorni un `map<int, list<string>>` que associï a cada nota la llista d'estudiants que la tenen, en ordre alfabètic. Per exemple, amb Pol 7, Aina 9, Martí 7, Berta 5 i Ona 9, ha de donar 5: [Berta], 7: [Martí, Pol], 9: [Aina, Ona].
+
+<Solucio>
+```cpp
+// Pre: cert.
+// Post: retorna un map que associa a cada nota les persones que la tenen,
+//       en ordre alfabètic.
+map<int, list<string>> per_nota(const map<string, int>& notes) {
+    map<int, list<string>> r;
+    for (map<string, int>::const_iterator it = notes.begin(); it != notes.end(); ++it) {
+        r[it->second].push_back(it->first);  // com que notes va en ordre de nom, cada llista també
+    }
+    return r;
+}
+```
+
+Dues coses interessants:
+
+- `r[it->second]` és un cas on el comportament de `[]` va bé: si la nota encara no hi és, es crea amb una **llista buida**, i hi fem `push_back`.
+- No cal ordenar cap llista: recorrem `notes` en ordre alfabètic, i cada nom s'afegeix al final de la seva llista. Cada llista queda ordenada sola.
+
+Cost: $n$ voltes, cadascuna amb un accés a `r` ($\Theta(\log k)$, on $k$ és el nombre de notes diferents) i un `push_back` ($\Theta(1)$): $\Theta(n \log k)$. En el cas pitjor (totes les notes diferents) és $\Theta(n \log n)$. Si les notes són enters de 0 a 10, $k \le 11$ i el cost és $\Theta(n)$.
+</Solucio>
+</Exercici>
+
+<Exercici titol="Elements comuns">
+Escriu una funció que, donades dues llistes d'enters, retorni un `set` amb els elements que surten a totes dues (sense repetits). Per exemple, $[4, 1, 7, 4, 9]$ i $[9, 2, 4, 4, 3]$ donen $\{4, 9\}$. Quin cost té? Quin cost tindria sense `set`?
+
+<Solucio>
+Posem els elements de la primera llista en un `set` (així la pregunta «hi és?» costa $\Theta(\log n)$) i després recorrem la segona:
+
+```cpp
+// Pre: cert. Post: retorna els elements que surten a totes dues llistes, sense repetits i ordenats.
+set<int> comuns(const list<int>& a, const list<int>& b) {
+    set<int> sa(a.begin(), a.end());  // els elements d'a, sense repetits
+    set<int> r;
+    for (int x : b) {
+        if (sa.count(x) == 1) r.insert(x);
+    }
+    return r;
+}
+```
+
+`set<int> sa(a.begin(), a.end())` construeix el conjunt amb tots els elements de la llista: és el mateix que fer un `insert` de cadascun.
+
+Cost, amb $n$ elements a `a` i $m$ a `b`: construir `sa` és $\Theta(n \log n)$, i el bucle fa $m$ consultes i insercions de $\Theta(\log n)$ i $\Theta(\log m)$. En total, $\Theta((n + m) \log(n + m))$.
+
+Sense `set`, per a cada element de `b` hauríem de buscar-lo a tota la llista `a`: $\Theta(n \cdot m)$. Amb dues llistes de 100.000 elements, deu mil milions de passos contra uns pocs milions.
+</Solucio>
+</Exercici>

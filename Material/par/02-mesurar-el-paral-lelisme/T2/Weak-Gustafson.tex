@@ -1,0 +1,71 @@
+% Figures/Weak-Gustafson.tex
+\begin{tikzpicture}[
+  font=\small,
+  bar/.style={draw, rounded corners, minimum height=7mm},
+  lab/.style={font=\scriptsize, align=center},
+  >={Stealth}
+]
+% --- Paràmetres visuals ---
+\def\Tseqi{0.8}     % seqüencial inicial
+\def\Tseqf{1.2}     % seqüencial final
+\def\Tpar{2.0}      % paral·lelitzable petit (problema original)
+\def\P{4}           % P=4
+% Problema escalat x4: cada processador fa Tpar
+\pgfmathsetmacro{\Tone}{\Tseqi+\Tpar+\Tseqf}
+\pgfmathsetmacro{\TparP}{\Tpar}   % cada CPU fa Tpar (mida x4, repartit entre 4)
+\pgfmathsetmacro{\Tp}{\Tseqi+\TparP+\Tseqf}
+% -------------------------
+% Bloc esquerra: T1 problema original
+% -------------------------
+\begin{scope}[xshift=0cm]
+  \draw[bar, fill=green!20] (0,0.15) rectangle (\Tseqi,-0.55);
+  \draw[bar, fill=blue!20]  (\Tseqi,0.15) rectangle (\Tseqi+\Tpar,-0.55);
+  \draw[bar, fill=orange!25](\Tseqi+\Tpar,0.15) rectangle (\Tone,-0.55);
+  \node[lab] at (\Tseqi/2,-0.2) {$T_{\text{seq}}$};
+  \node[lab] at (\Tseqi+\Tpar/2,-0.2) {$T_{\text{par}}$};
+  \node[lab] at (\Tseqi+\Tpar+\Tseqf/2,-0.2) {$T_{\text{seq}}$};
+  % Etiqueta problema
+  \node[font=\scriptsize, anchor=north] at (\Tone/2,-0.7) {Problema original ($N$)};
+\end{scope}
+% -------------------------
+% Bloc dreta: P=4, problema x4
+% -------------------------
+\begin{scope}[xshift=7.5cm]
+  \def\rowh{0.48}
+  \def\yPzero{0.9}
+  \def\yPone{0.2}
+  \def\yPtwo{-0.5}
+  \def\yPthree{-1.2}
+  % Eix temps
+  \foreach \t in {0,1,2,3,4} {
+    \draw (\t,1.20) -- (\t,1.30);
+    \node[anchor=north, font=\scriptsize] at (\t,1.78) {\t};
+    \draw[black!10] (\t,1.15) -- (\t,-1.55);
+  }
+  % Etiquetes CPUs
+  \node[anchor=east, font=\scriptsize] at (-0.15,\yPzero-\rowh/2) {P0};
+  \node[anchor=east, font=\scriptsize] at (-0.15,\yPone -\rowh/2) {P1};
+  \node[anchor=east, font=\scriptsize] at (-0.15,\yPtwo -\rowh/2) {P2};
+  \node[anchor=east, font=\scriptsize] at (-0.15,\yPthree-\rowh/2) {P3};
+  \newcommand{\taskrect}[5]{%
+    \coordinate (s) at (#2,#1);
+    \coordinate (e) at (#3,#1-\rowh);
+    \draw[draw=black, fill=#5] (s) rectangle (e);
+    \node[font=\scriptsize] at ($(s)!0.5!(e)$) {#4};
+  }
+  % Seq inicial (només P0)
+  \taskrect{\yPzero}{0}{\Tseqi}{$T_{\text{seq}}$}{green!20}
+  % Part paral·lel: cada CPU fa Tpar (= problema x4 / 4 processadors)
+  \taskrect{\yPzero}{\Tseqi}{\Tseqi+\TparP}{$T_{\text{par}}$}{blue!20}
+  \taskrect{\yPone }{\Tseqi}{\Tseqi+\TparP}{$T_{\text{par}}$}{blue!20}
+  \taskrect{\yPtwo }{\Tseqi}{\Tseqi+\TparP}{$T_{\text{par}}$}{blue!20}
+  \taskrect{\yPthree}{\Tseqi}{\Tseqi+\TparP}{$T_{\text{par}}$}{blue!20}
+  % Seq final (només P0)
+  \taskrect{\yPzero}{\Tseqi+\TparP}{\Tp}{$T_{\text{seq}}$}{orange!25}
+  % Etiqueta problema
+  \node[font=\scriptsize, anchor=north] at (\Tp/2,-1.7) {Problema escalat ($4N$)};
+\end{scope}
+% Fletxa
+\draw[->, thick, red!70!black] (\Tone+0.4,-0.2) -- (6.3,-0.2)
+  node[midway, above, font=\scriptsize, text=red!70!black] {$\times 4$ mida, $P=4$};
+\end{tikzpicture}

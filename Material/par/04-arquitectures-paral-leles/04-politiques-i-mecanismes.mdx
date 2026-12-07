@@ -1,0 +1,40 @@
+---
+titol: "Polítiques d'escriptura i mecanismes de coherència"
+numero: 4
+resum: "Quan un core escriu una línia que tenen altres caches, es poden actualitzar totes les còpies o invalidar-les. I per avisar-les, es pot cridar a tothom (snooping) o només als que en tenen còpia (directori)."
+estat: esborrany
+paginaPdf: 31
+autors:
+  - roger-bitlloch
+---
+
+Un cop identificat el problema, cal definir quina **política d'escriptura** aplica el hardware quan un processador escriu sobre una línia copiada en altres caches, i quin **mecanisme** utilitza per comunicar-ho.
+
+## Polítiques d'escriptura: Write-Update vs Write-Invalidate
+
+La política estableix *què* cal fer amb les còpies d'una línia quan un core hi escriu: actualitzar-les o invalidar-les.
+
+- **Write-Update**: quan un core escriu, fa *broadcast* del nou valor a totes les caches que tenen la línia, forçant una actualització immediata. Evita *misses* de coherència, però genera molt trànsit si hi ha escriptures consecutives que ningú més llegeix.
+- **Write-Invalidate** (estàndard): quan un core escriu, invalida totes les altres còpies; els altres cores hauran de tornar a demanar la línia quan la necessitin. Redueix el trànsit (només la primera escriptura genera invalidacions) a costa de més *invalidation misses*.
+
+<Figura peu="Core A escriu x = 7 i Core B tenia una còpia amb 5. Amb write-update, el valor nou viatja per actualitzar la còpia de B. Amb write-invalidate, només viatja l'avís (línia discontínua: un missatge sense dades), i la còpia de B queda invalidada: si la torna a necessitar, l'haurà de demanar.">
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: 'x = 7' }, { nom: 'Core B', linia: 'x = 7', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'x = 7', tipus: 'dades' }, { cache: 1, puja: false, text: 'x = 7', tipus: 'clau' }]} accio="Write-update" />
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: 'x = 7' }, { nom: 'Core B', estat: 'invalidada', ressalta: true }]} missatges={[{ cache: 0, puja: true, text: 'invalida x', tipus: 'control' }, { cache: 1, puja: false, text: 'inv.', tipus: 'clau' }]} accio="Write-invalidate" />
+</Figura>
+
+## Mecanismes de coherència: Snooping vs Directori
+
+El mecanisme diu **com** es comuniquen les caches per dur a terme la política d'escriptura.
+
+**Broadcast-based (Snooping): sistemes UMA/SMP.** S'utilitza un bus de *broadcast* on totes les caches «escolten» (*snoop*) les transaccions i reaccionen. Funciona bé amb pocs cores, però **no escala**: el bus es converteix en un coll d'ampolla.
+
+**Directory-based (Directori): sistemes NUMA.** Un directori registra **qui té còpies de cada línia**, permetent enviar missatges **punt a punt** només als nodes implicats, eliminant el broadcast. **Escala molt millor per a sistemes grans.**
+
+<Figura peu="Core A escriu una línia que només tenia Core C (el dibuix mostra l'estat després de l'escriptura). Amb snooping, la transacció surt al bus i la veuen totes les caches (bus corall). Amb directori, el directori sap que només C en té còpia i només avisa C; B no rep res (línia discontínua).">
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: 'x', estat: 'M' }, { nom: 'Core B' }, { nom: 'Core C', estat: 'I', ressalta: true }]} difusio missatges={[{ cache: 0, puja: true, text: 'escric x', tipus: 'clau' }]} accio="Snooping" />
+<DibuixCaches nu cores={[{ nom: 'Core A', linia: 'x', estat: 'M' }, { nom: 'Core B' }, { nom: 'Core C', estat: 'I', ressalta: true }]} mitja="directori" miniatura callats={[1]} missatges={[{ cache: 0, puja: true, text: 'escric x', tipus: 'clau' }, { cache: 2, puja: false, text: 'inv.', tipus: 'clau' }]} accio="Directori" />
+</Figura>
+
+<Nota>Tot i que es parla de «directori» en singular, en una NUMA el directori està repartit entre els nodes: cada node guarda la part de les línies de la seva memòria. Ho veuràs al capítol de NUMA.</Nota>
+
+<IdeaClau>Gairebé tots els sistemes fan servir write-invalidate. El snooping és senzill però no escala, perquè tothom ho escolta tot; el directori escala perquè només avisa qui té còpia.</IdeaClau>

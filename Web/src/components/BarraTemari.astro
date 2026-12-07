@@ -1,0 +1,906 @@
+---
+import { ICONES } from '../lib/icones';
+// Barra lateral del temari, a l'esquerra dels capítols (com a GitBook o al llibre de Rust):
+// tots els temes plegables com a Docusaurus, amb el tema on ets desplegat, i per a cada capítol
+// una icona (text o interactiu), els minuts de lectura, les portes al vídeo i a la pràctica (si el
+// tema en té) i la casella de llegit. Una fila per capítol: a la pràctica es marca la mateixa fila.
+// Els apartats del capítol són a la columna de la dreta.
+// A l'ordinador és una columna que es pot plegar en una franja estreta, com a Microsoft Learn
+// (la tria es desa al navegador); al mòbil és un calaix que s'obre amb el botó «Temari».
+// Les marques de llegit i de desat i el progrés de cada tema els omple Progres.astro.
+import IconaTipus from './IconaTipus.astro';
+import { enPreparacio, numCapitol, plural, type AssignaturaAmbTemes, type Capitol } from '../lib/contingut';
+
+interface Props {
+	a: AssignaturaAmbTemes;
+	actual: Capitol;
+	/**
+	 * «Proposa una millora» del capítol: el fitxer (Material/…mdx) i on tornar després d'entrar.
+	 * Surt sempre a baix de la barra i, al mòbil, també al costat del botó «Temari».
+	 */
+	proposa?: { cami: string; torna: string };
+	/** La pàgina és la pràctica d'«actual» (no la teoria) */
+	enPractica?: boolean;
+}
+
+const { a, actual, proposa, enPractica = false } = Astro.props;
+// Sense sessió porta a entrar; Progres.astro el reapunta a l'editor quan n'hi ha (data-proposa)
+const hrefProposa = proposa ? `/login?torna=${encodeURIComponent(proposa.torna)}` : '';
+// Un full amb un llapis a sobre: «edita'l»
+const ICONA_PROPOSA = 'M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M17.6 3.4a2 2 0 0 1 2.9 2.9L12 14.8l-3.8 1 1-3.8z';
+const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id))!;
+---
+
+<script is:inline>
+	// Abans de pintar la barra, perquè no aparegui i desaparegui: oberta tret que l'hagis amagat
+	try {
+		document.documentElement.dataset.temari = localStorage.getItem('temari') === 'tancat' ? 'tancat' : 'obert';
+	} catch {
+		document.documentElement.dataset.temari = 'obert';
+	}
+</script>
+
+<button class="obre-temari" type="button" data-obre-temari aria-controls="temari" aria-expanded="false">
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.temari}></path></svg>
+	Temari
+</button>
+
+{
+	proposa && (
+		<a class="proposa-mobil" href={hrefProposa} data-proposa={proposa.cami} aria-label="Edita el capítol" title="Proposa una millora: edita el capítol i ho revisem">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA_PROPOSA} /></svg>
+		</a>
+	)
+}
+
+<div class="fons-calaix" data-tanca-temari aria-hidden="true"></div>
+
+{/* A l'ordinador el temari és fix (passa per sobre del peu): aquest és el seu lloc a la pàgina */}
+<div class="lloc-temari" aria-hidden="true"></div>
+
+<aside class="temari" id="temari" data-assignatura={a.slug} aria-label={`Temari de ${a.sigla}`}>
+	<div class="cap-temari">
+		<p class="nom-temari">Temari · <a href={a.ruta}>{a.sigla}</a></p>
+		<button class="tanca" type="button" data-plega aria-controls="temari" aria-label="Amaga el temari" title="Amaga el temari">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.plega}></path></svg>
+		</button>
+	</div>
+	<div class="temes">
+		{
+			a.temes.map((t) => (
+				<details class="tema" data-tema={t.slug} open={t === temaActual}>
+					<summary class:list={{ 'tema-actual': t === temaActual }}>
+						<a class="nom-tema" href={t.ruta} title={`Pàgina del tema ${t.numero}`}>
+							<span class="num">T{t.numero}</span> · {t.titol}
+						</a>
+						<span class="progres-tema suau" data-progres-tema={`${a.slug}/${t.slug}`} data-total={t.capitols.length + t.capitols.filter((c) => c.practica).length} data-practiques={JSON.stringify(t.capitols.flatMap((c) => (c.practica ? [[c.practica.id, c.practica.exercicis.length]] : [])))} data-format="curt" hidden>
+							<span class="text-progres" />
+						</span>
+					</summary>
+					<ol class:list={{ 'amb-portes': t.capitols.some((c) => c.practica || c.entrada.data.video) }}>
+						{t.capitols.map((c) => {
+							// On ets: tota la fila del capítol, tant a la teoria com a la pràctica; i, a
+							// la pràctica, a més la seva porta
+							const esActual = c.id === actual.id;
+							const esPraActual = esActual && enPractica;
+							const ambVideo = t.capitols.some((x) => x.entrada.data.video);
+							const ambPra = t.capitols.some((x) => x.practica);
+							return (
+								<li data-capitol={c.id} class:list={{ actual: esActual, 'sense-text': enPreparacio(c) }}>
+									<div class="fila">
+										<span class="icona">
+											<IconaTipus capitol={c} />
+										</span>
+										{/* En preparació: sense enllaç (no té pàgina) i amb l'etiqueta */}
+										<a href={enPreparacio(c) ? undefined : c.ruta} aria-current={esActual && !enPractica ? 'page' : undefined}>
+											<span class="titol-cap">
+												<span class="num">{numCapitol(t, c)} –</span> {c.titol}
+												{enPreparacio(c) && <span class="xip-preparacio">En preparació</span>}
+												<span class="marca-desat" title="Als preferits">
+													<svg viewBox="0 0 24 24" aria-hidden="true">
+														<path d={ICONES.estrella} />
+													</svg>
+												</span>
+											</span>
+											<span class="meta suau">{c.minuts > 0 ? `${c.minuts} min` : 'Només el resum'}</span>
+										</a>
+										{/* Les portes del capítol: el vídeo (a la teoria) i la pràctica. Columnes només si el
+										    tema en té; si aquest capítol no en té, el lloc queda buit perquè s'alineïn. */}
+										{(ambVideo || ambPra) && (
+											<span class="portes">
+												{ambVideo &&
+													(c.entrada.data.video ? (
+														<a class="porta" href={`${c.ruta}#video`} title={`Vídeo · ${c.titol}`} aria-label={`Vídeo del ${t.numero}.${c.numero}`}>
+															<svg viewBox="0 0 24 24" aria-hidden="true">
+																<path d={ICONES.play} />
+															</svg>
+														</a>
+													) : (
+														<span class="porta buida" />
+													))}
+												{ambPra &&
+													(c.practica ? (
+														<a
+															class:list={['porta', 'pra', { aqui: esPraActual }]}
+															href={c.practica.ruta}
+															aria-current={esPraActual ? 'page' : undefined}
+															title={`${numCapitol(t, c, 'pra')} · ${plural(c.practica.exercicis.length, 'exercici', 'exercicis')}`}
+															aria-label={`Pràctica: ${numCapitol(t, c, 'pra')}, ${plural(c.practica.exercicis.length, 'exercici', 'exercicis')}`}
+															data-practica-feta={c.practica.id}
+															data-total={c.practica.exercicis.length}
+														>
+															<svg viewBox="0 0 24 24" aria-hidden="true">
+																<path d={ICONES.llapis} />
+															</svg>
+														</a>
+													) : (
+														<span class="porta buida" />
+													))}
+											</span>
+										)}
+										<span class="marca-llegit" aria-hidden="true">
+											<svg viewBox="0 0 24 24">
+												<path d={ICONES.fet} />
+											</svg>
+										</span>
+										<button
+											class="casella"
+											type="button"
+											data-casella-llegit={c.id}
+											aria-pressed="false"
+											aria-label={`Llegit: ${c.titol}`}
+											title="Marca'l com a llegit"
+											hidden
+										>
+											<svg viewBox="0 0 24 24" aria-hidden="true">
+												<path d={ICONES.fet} />
+											</svg>
+										</button>
+									</div>
+								</li>
+							);
+						})}
+					</ol>
+				</details>
+			))
+		}
+	</div>
+	{
+		proposa && (
+			<div class="caixa-proposa">
+				<a class="proposa" href={hrefProposa} data-proposa={proposa.cami} title="Proposa una millora: edita el capítol i ho revisem">
+					<span class="icona-proposa" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d={ICONA_PROPOSA} /></svg>
+					</span>
+					<span class="text-proposa">Edita el capítol</span>
+				</a>
+			</div>
+		)
+	}
+</aside>
+
+<script is:inline define:vars={{ clau: `temari-temes:${a.slug}`, actualTema: temaActual.slug }}>
+	// Abans de pintar: torna a obrir els temes que tenies oberts en aquesta assignatura
+	try {
+		const oberts = JSON.parse(localStorage.getItem(clau) ?? '[]');
+		document.querySelectorAll('#temari details[data-tema]').forEach((d) => {
+			if (d.dataset.tema !== actualTema && oberts.includes(d.dataset.tema)) d.open = true;
+		});
+	} catch {}
+</script>
+
+<script>
+	import { pintaPractiquesAlDia } from '../lib/exercicis/fets';
+
+	const arrel = document.documentElement;
+	const temari = document.getElementById('temari')!;
+	// Les pràctiques fetes, plenes (el progrés és al navegador)
+	pintaPractiquesAlDia(temari);
+	const obre = document.querySelector<HTMLButtonElement>('[data-obre-temari]')!;
+	const plega = temari.querySelector<HTMLButtonElement>('[data-plega]')!;
+	const ample = matchMedia('(min-width: 72rem)');
+
+	const desa = (estat: 'obert' | 'tancat') => {
+		try {
+			localStorage.setItem('temari', estat);
+		} catch {}
+	};
+
+	// Ordinador: el botó « plega la barra i, plegada, el mateix botó (ara ») la torna a obrir
+	function pintaPlega() {
+		const plegada = ample.matches && arrel.dataset.temari === 'tancat';
+		const text = plegada ? 'Mostra el temari' : 'Amaga el temari';
+		plega.setAttribute('aria-label', text);
+		plega.title = text;
+		plega.setAttribute('aria-expanded', String(!plegada));
+		obre.setAttribute('aria-expanded', String(arrel.dataset.calaix === 'obert'));
+	}
+
+	function tancaCalaix() {
+		delete arrel.dataset.calaix;
+		pintaPlega();
+		obre.focus();
+	}
+
+	plega.addEventListener('click', () => {
+		if (!ample.matches) return tancaCalaix();
+		const estat = arrel.dataset.temari === 'tancat' ? 'obert' : 'tancat';
+		arrel.dataset.temari = estat;
+		desa(estat);
+		pintaPlega();
+	});
+	obre.addEventListener('click', () => {
+		arrel.dataset.calaix = 'obert';
+		pintaPlega();
+		plega.focus();
+	});
+	document.querySelectorAll('[data-tanca-temari]').forEach((el) => el.addEventListener('click', tancaCalaix));
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && arrel.dataset.calaix === 'obert') tancaCalaix();
+	});
+	// Si passes de mòbil a ordinador amb el calaix obert, es tanca
+	ample.addEventListener('change', () => {
+		delete arrel.dataset.calaix;
+		pintaPlega();
+	});
+	pintaPlega();
+
+	// Al mòbil, «Temari» i el llapis no tapen el que llegeixes: baixant s'amaguen, i pujant una
+	// mica (o arribant a dalt o al final de la pàgina) tornen a sortir
+	let ultimaY = scrollY;
+	let pendent = false;
+	addEventListener(
+		'scroll',
+		() => {
+			if (pendent) return;
+			pendent = true;
+			requestAnimationFrame(() => {
+				pendent = false;
+				const y = scrollY;
+				const alFinal = innerHeight + y >= document.documentElement.scrollHeight - 8;
+				if (y < 80 || alFinal || y < ultimaY - 6) delete arrel.dataset.botonsAmagats;
+				else if (y > ultimaY + 6) arrel.dataset.botonsAmagats = '';
+				if (Math.abs(y - ultimaY) > 6) ultimaY = y;
+			});
+		},
+		{ passive: true },
+	);
+
+	// El capítol actual, a la vista dins de la barra (sense moure la pàgina)
+	const temes = temari.querySelector<HTMLElement>('.temes')!;
+	const actual = temari.querySelector<HTMLElement>('li.actual');
+	if (actual) temes.scrollTop = actual.offsetTop - temes.offsetTop - temes.clientHeight / 3;
+
+
+	// Recorda quins temes has obert, a part del teu (aquest sempre surt obert)
+	const clau = `temari-temes:${temari.dataset.assignatura}`;
+	const grups = [...temari.querySelectorAll<HTMLDetailsElement>('details[data-tema]')];
+	grups.forEach((d) =>
+		d.addEventListener('toggle', () => {
+			const oberts = grups.filter((g) => g.open && !g.querySelector('li.actual')).map((g) => g.dataset.tema);
+			try {
+				localStorage.setItem(clau, JSON.stringify(oberts));
+			} catch {}
+		}),
+	);
+
+</script>
+
+<style>
+	.temari {
+		display: flex;
+		flex-direction: column;
+		background: var(--fons);
+		font-size: var(--mida-s);
+	}
+	.cap-temari {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		justify-content: space-between;
+		box-sizing: border-box;
+		min-height: var(--alt-capcalera-lateral); /* la mateixa que la de la dreta */
+		padding: 0.75rem 0.75rem 0.75rem 1rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.nom-temari {
+		margin: 0;
+		font-family: var(--font-titol);
+		font-weight: 700;
+		font-size: var(--mida-text);
+	}
+	.cap-temari a {
+		text-decoration: none;
+	}
+	.cap-temari a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	/* Barra de desplaçament fina (la de tota la web) amb l'espai sempre reservat: si en obrir un
+	   tema la llista ja no hi cap, el text no canvia d'amplada */
+	.temes {
+		flex: 1;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-gutter: stable;
+	}
+	svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	/* Plegar: a la cantonada que toca el text, apuntant cap on se'n va la barra */
+	.tanca {
+		--tall: 0.35rem;
+		flex-shrink: 0;
+		width: 2.25rem;
+		height: 2.25rem;
+		background: var(--fons-targeta);
+		color: var(--accent-text);
+		clip-path: polygon(
+			var(--tall) 0,
+			100% 0,
+			100% calc(100% - var(--tall)),
+			calc(100% - var(--tall)) 100%,
+			0 100%,
+			0 var(--tall)
+		);
+	}
+	.tanca:hover {
+		background: var(--fons-sobre);
+	}
+	.tanca svg {
+		width: 1.2rem;
+		height: 1.2rem;
+		stroke-width: 2.5;
+		transition: transform 0.15s;
+	}
+
+	/* Temes plegables, com a Docusaurus: la fletxa a la dreta */
+	.tema {
+		border-bottom: 1px solid var(--vora);
+	}
+	summary {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		padding: 0.7rem 0.9rem 0.7rem 1rem;
+		cursor: pointer;
+		list-style: none;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::after {
+		content: '';
+		flex-shrink: 0;
+		width: 0.45rem;
+		height: 0.45rem;
+		margin-left: 0.25rem;
+		border-right: 2px solid var(--tinta-suau);
+		border-bottom: 2px solid var(--tinta-suau);
+		transform: translateY(-0.15rem) rotate(-45deg);
+		transition: transform 0.15s;
+	}
+	.tema[open] > summary::after {
+		transform: translateY(-0.25rem) rotate(45deg);
+	}
+	summary:hover {
+		background: var(--fons-sobre);
+	}
+	summary:hover::after {
+		border-color: var(--tinta);
+	}
+	/* Com a Docusaurus: el nom porta a la pàgina del tema; la resta de la fila i la fletxa
+	   el despleguen o el pleguen */
+	.nom-tema {
+		margin-right: auto;
+		text-decoration: none;
+	}
+	.nom-tema:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.nom-tema .num {
+		font-weight: 700;
+	}
+	/* El tema on ets: la mateixa marca corall que el capítol actual */
+	summary.tema-actual {
+		box-shadow: inset 4px 0 var(--corall);
+	}
+	.tema-actual .nom-tema {
+		color: var(--accent-text);
+		font-weight: 700;
+	}
+	.progres-tema {
+		flex-shrink: 0;
+		font-family: var(--font-text);
+		font-size: var(--mida-xs);
+		font-weight: 400;
+	}
+	.progres-tema[hidden] {
+		display: none;
+	}
+
+	/* Capítols: una línia vertical i, damunt seu, la marca corall del capítol on ets (com a GitBook) */
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.tema > ol {
+		margin: 0 0.75rem 1rem 1rem;
+		border-left: 1.5px solid var(--vora);
+	}
+	.fila {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.25rem 1fr auto 1.5rem;
+		gap: 0.6rem;
+		align-items: start;
+		margin-left: -1.5px;
+		padding: 0.5rem 0 0.5rem 0.75rem;
+		border-left: 4px solid transparent;
+	}
+	/* Per sobre, el fons s'enfosqueix (la fila porta a un altre lloc) */
+	.fila:hover {
+		background: var(--fons-sobre);
+	}
+	/* On ets: tota la fila del capítol (a la teoria i a la pràctica) */
+	li.actual > .fila {
+		border-left-color: var(--corall);
+		background: var(--fons-targeta);
+	}
+	li.actual > .fila:hover {
+		background: var(--fons-sobre);
+	}
+	/* Sense portes en aquest tema, la columna no ocupa res */
+	ol:not(.amb-portes) .fila {
+		grid-template-columns: 1.25rem 1fr 0 1.5rem;
+		column-gap: 0.6rem;
+	}
+	/* Les portes del capítol (vídeo i pràctica): quadres petits, per sobre de l'enllaç de la fila */
+	.portes {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		gap: 0.25rem;
+	}
+	.fila .porta {
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta-suau);
+	}
+	.fila .porta::after {
+		content: none;
+	}
+	.fila .porta svg {
+		width: 0.85rem;
+		height: 0.85rem;
+	}
+	.fila .porta.pra {
+		color: var(--accent-text);
+	}
+	.fila a.porta:hover {
+		background: var(--fons-sobre);
+	}
+	/* La pràctica feta: plena, com la casella de llegit */
+	.fila .porta[data-estat='fet'] {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	/* La porta on ets */
+	.fila .porta.aqui {
+		border: 2px solid var(--corall);
+	}
+	.porta.buida {
+		visibility: hidden;
+	}
+	.icona {
+		padding-top: 0.1rem;
+		color: var(--tinta-suau);
+	}
+	.fila a {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		text-decoration: none;
+		line-height: 1.35;
+	}
+	/* Tota la fila es pot clicar */
+	.fila a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	/* El títol és un enllaç: per sobre, corall i amb el subratllat corall (el fons de la fila també canvia) */
+	.fila a:hover .titol-cap,
+	li.actual .fila a:hover .titol-cap {
+		color: var(--corall);
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	li.actual .titol-cap {
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.sense-text .titol-cap {
+		color: var(--tinta-suau);
+	}
+	/* En preparació: l'etiqueta petita i invertida, i per sobre no canvia res (no és cap enllaç) */
+	.xip-preparacio {
+		margin-left: 0.4rem;
+		padding: 0.05rem 0.35rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		vertical-align: 0.1em;
+	}
+	.sense-text > .fila:hover {
+		background: none;
+	}
+	.sense-text .fila a:hover .titol-cap {
+		color: var(--tinta-suau);
+		text-decoration: none;
+	}
+	.titol-cap .num {
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--tinta-suau);
+	}
+	li.actual .titol-cap .num {
+		color: inherit;
+	}
+	.meta {
+		font-size: var(--mida-xs);
+	}
+	/* Estrella dels preferits, enganxada al títol (Progres.astro posa la classe «desat»).
+	   Sense preferit no ocupa lloc. */
+	.marca-desat {
+		display: none;
+		margin-left: 0.3rem;
+	}
+	li.desat .marca-desat {
+		display: inline;
+	}
+	.marca-desat svg {
+		width: 1rem;
+		height: 1rem;
+		fill: var(--tinta);
+		stroke: var(--tinta);
+		vertical-align: -0.15em;
+	}
+
+
+	/* Sense sessió: només el ✓ (que no surt mai). Amb sessió: la casella, que es pot clicar. */
+	.marca-llegit {
+		visibility: hidden;
+		padding-top: 0.1rem;
+		color: var(--accent-text);
+	}
+	.marca-llegit svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		stroke-width: 3;
+	}
+	.casella svg {
+		width: 0.85rem;
+		height: 0.85rem;
+		stroke-width: 3.5;
+	}
+	.casella:not([hidden]) ~ .marca-llegit,
+	.fila:has(.casella:not([hidden])) .marca-llegit {
+		display: none;
+	}
+	.casella {
+		position: relative; /* per sobre de l'enllaç que ocupa tota la fila */
+		z-index: 1;
+		width: 1.25rem;
+		height: 1.25rem;
+		margin-top: 0.05rem;
+		border: 1.5px solid var(--vora);
+		border-radius: 50%; /* rodona, com el «Marca'l com a fet» del capítol */
+		background: var(--fons);
+		color: transparent;
+	}
+	/* Es tria: per sobre, el contorn corall */
+	.casella:hover {
+		border-color: var(--corall);
+	}
+	.casella[aria-pressed='true'] {
+		border-color: var(--corall);
+		background: var(--corall);
+		color: var(--sobre-corall);
+	}
+	.casella[hidden] {
+		display: none;
+	}
+
+	/* «Edita el capítol» (proposa una millora): a baix de tot de la barra, sempre a la vista.
+	   Com l'ajuda de la dreta («Has vist algun error?»…): un quadre suau amb la icona en corall i
+	   el text, que se subratlla en passar-hi el ratolí. */
+	.caixa-proposa {
+		--tall: 0.5rem;
+		flex-shrink: 0;
+		margin: 0.75rem;
+		padding: 0.9rem 1rem;
+		background: var(--fons-targeta);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.proposa {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		color: var(--tinta);
+		font-size: var(--mida-s);
+		line-height: 1.35;
+		text-decoration: none;
+	}
+	.proposa:hover .text-proposa {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+	}
+	.proposa:focus-visible {
+		outline: 2px solid var(--corall);
+		outline-offset: 2px;
+	}
+	.text-proposa {
+		white-space: nowrap;
+	}
+	.icona-proposa {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		color: var(--tinta);
+	}
+	.icona-proposa svg {
+		width: 1.05rem;
+		height: 1.05rem;
+	}
+	.proposa-mobil svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		stroke-width: 2.2;
+	}
+	/* Al mòbil, a més, un botó fix al costat de «Temari» (la barra és un calaix que no es veu) */
+	.proposa-mobil {
+		--tall: 0.5rem;
+		position: fixed;
+		left: 8.75rem;
+		bottom: 1rem;
+		z-index: 12;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		background: var(--tinta);
+		color: var(--fons);
+		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+	}
+	.proposa-mobil:hover {
+		background: color-mix(in srgb, var(--fons) 15%, var(--tinta));
+	}
+
+	/* Botó per obrir-la */
+	.obre-temari {
+		--tall: 0.5rem;
+		position: fixed;
+		left: 1rem;
+		bottom: 1rem;
+		z-index: 12;
+		gap: 0.4rem;
+		padding: 0.6rem 1rem;
+		background: var(--fons-targeta);
+		color: var(--tinta);
+		font-family: var(--font-titol);
+		font-weight: 700;
+		clip-path: polygon(
+			var(--tall) 0,
+			100% 0,
+			100% calc(100% - var(--tall)),
+			calc(100% - var(--tall)) 100%,
+			0 100%,
+			0 var(--tall)
+		);
+	}
+	.obre-temari:hover {
+		background: var(--fons-sobre);
+	}
+	.obre-temari svg {
+		width: 1.15rem;
+		height: 1.15rem;
+		stroke-width: 2.5;
+	}
+	.fons-calaix {
+		display: none;
+	}
+
+	/* Mòbil i pantalles estretes: calaix des de l'esquerra */
+	@media (max-width: 71.99rem) {
+		.temari {
+			position: fixed;
+			top: 0;
+			left: 0;
+			bottom: 0;
+			z-index: 30;
+			width: min(22rem, 88vw);
+			border-right: 1.5px solid var(--vora);
+			transform: translateX(-100%);
+			visibility: hidden;
+			transition:
+				transform 0.2s,
+				visibility 0.2s;
+		}
+		:global(html[data-calaix='obert']) .temari {
+			transform: none;
+			visibility: visible;
+		}
+		:global(html[data-calaix='obert']) .fons-calaix {
+			display: block;
+			position: fixed;
+			inset: 0;
+			z-index: 29;
+			background: rgb(30 27 75 / 0.45);
+		}
+		:global(html[data-calaix='obert']) .obre-temari,
+		:global(html[data-calaix='obert']) .proposa-mobil {
+			display: none;
+		}
+		/* Mentre baixes llegint, els botons fixos marxen per sota de la pantalla */
+		.obre-temari,
+		.proposa-mobil {
+			transition: transform 0.2s;
+		}
+		:global(html[data-botons-amagats]) .obre-temari,
+		:global(html[data-botons-amagats]) .proposa-mobil {
+			transform: translateY(calc(100% + 1.5rem));
+		}
+		/* Espai a sota de tot perquè, al final, els botons no tapin el peu */
+		:global(body) {
+			padding-bottom: 4.5rem;
+		}
+	}
+
+	/* Ordinador: columna fixa a l'esquerra, de sota la capçalera fins a baix de tot. És fixa (no
+	   enganxada) perquè, al final de la pàgina, el peu passi per sota i no l'empenyi: la capçalera
+	   del temari es veu sempre. El seu lloc a la pàgina el guarda .lloc-temari. */
+	.lloc-temari {
+		display: none;
+	}
+	@media (min-width: 72rem) {
+		.lloc-temari {
+			display: block;
+			flex-shrink: 0;
+			align-self: stretch;
+			width: 20rem;
+		}
+		:global(html[data-temari='tancat']) .lloc-temari {
+			width: 3.25rem;
+		}
+		.temari {
+			position: fixed;
+			top: calc(4rem + 1.5px);
+			bottom: 0;
+			left: 0;
+			z-index: 6; /* per sobre de la franja enganxada del capítol i del peu */
+			width: 20rem;
+			border-right: 1.5px solid var(--vora);
+		}
+		.obre-temari,
+		.proposa-mobil {
+			display: none;
+		}
+		/* Plegada: una franja estreta amb el botó » per tornar-la a obrir */
+		:global(html[data-temari='tancat']) .temari {
+			width: 3.25rem;
+			border-right: 0; /* com el sumari plegat de la dreta: només el botó */
+		}
+		:global(html[data-temari='tancat']) .temari .nom-temari,
+		:global(html[data-temari='tancat']) .temari .temes {
+			display: none;
+		}
+		/* Plegada, «Edita el capítol» és només la icona, en un quadre com els de la dreta plegada; en
+		   passar-hi el ratolí, es desplega cap al text i apareix «Edita el capítol» */
+		:global(html[data-temari='tancat']) .caixa-proposa {
+			position: relative;
+			width: 2.25rem;
+			height: 2.25rem;
+			margin: auto 0 0.75rem 0.5rem;
+			padding: 0;
+			background: none;
+			clip-path: none;
+		}
+		:global(html[data-temari='tancat']) .proposa {
+			--tall: 0.35rem;
+			position: absolute;
+			top: 0;
+			left: 0;
+			z-index: 1;
+			gap: 0;
+			box-sizing: border-box;
+			min-width: 2.25rem;
+			height: 2.25rem;
+			padding: 0 0.53rem;
+			background: var(--fons-targeta);
+			white-space: nowrap;
+			clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+			transition: gap 0.2s;
+		}
+		:global(html[data-temari='tancat']) .icona-proposa svg {
+			width: 1.15rem;
+			height: 1.15rem;
+		}
+		:global(html[data-temari='tancat']) .text-proposa {
+			max-width: 0;
+			overflow: hidden;
+			opacity: 0;
+			transition:
+				max-width 0.2s,
+				opacity 0.2s;
+		}
+		:global(html[data-temari='tancat']) .proposa:is(:hover, :focus-visible) {
+			gap: 0.5rem;
+			background: var(--fons-sobre);
+		}
+		:global(html[data-temari='tancat']) .proposa:is(:hover, :focus-visible) .text-proposa {
+			max-width: 14rem;
+			opacity: 1;
+			text-decoration: none;
+		}
+		/* Plegat, el botó es queda a la mateixa altura que obert (i que els botons de la barra) */
+		:global(html[data-temari='tancat']) .cap-temari {
+			padding: 0 0.5rem;
+			border-bottom: 0;
+		}
+		:global(html[data-temari='tancat']) .tanca svg {
+			transform: scaleX(-1);
+		}
+	}
+
+	@media print {
+		.temari,
+		.obre-temari,
+		.proposa-mobil {
+			display: none !important;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.proposa,
+		.text-proposa,
+		.temari,
+		.tanca svg,
+		summary::after,
+		.obre-temari,
+		.proposa-mobil {
+			transition: none;
+		}
+	}
+</style>

@@ -1,0 +1,1 @@
+ALTER TABLE `usuaris` ADD `aparenca` text;

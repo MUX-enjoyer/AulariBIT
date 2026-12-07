@@ -1,0 +1,9 @@
+---
+// <Compte titol="…">text</Compte>: un error habitual o una trampa d'examen.
+import Caixa from './Caixa.astro';
+interface Props {
+	titol?: string;
+}
+---
+
+<Caixa tipus="compte" titol={Astro.props.titol}><slot /></Caixa>

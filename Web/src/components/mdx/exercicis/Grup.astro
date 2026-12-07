@@ -1,0 +1,9 @@
+---
+// <Grup nom="…">…</Grup>, dins d'un <Classifica> (un dels grups) o d'un <Relaciona> (la caixa de l'esquerra).
+interface Props {
+	nom: string;
+}
+const { nom } = Astro.props;
+---
+
+<div class="exint-grup" data-grup={nom}><slot /></div>

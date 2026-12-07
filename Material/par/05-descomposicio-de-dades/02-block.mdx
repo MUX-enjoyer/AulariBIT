@@ -1,0 +1,76 @@
+---
+titol: "Estratègia block"
+numero: 2
+resum: "Les estratègies geomètriques reparteixen les iteracions de forma regular. La primera, block, dona un tros contigu a cada thread: té molt bona localitat, però cal repartir bé el residu i patirà si el cost de les iteracions no és uniforme."
+estat: esborrany
+paginaPdf: 45
+autors:
+  - roger-bitlloch
+---
+
+Les estratègies geomètriques particionen l'espai d'iteracions (o dades) de forma **regular**. Totes s'implementen amb **tasques implícites** (`omp parallel`) usant la `id` i `nt` (`omp_get_thread_num()` i `omp_get_num_threads()`) per decidir quin tros processa cada thread.
+
+<Figura peu="Les tres estratègies sobre el mateix vector amb 4 threads. Block: un tros contigu per thread. Cyclic: una iteració per thread, per torns. Block-cyclic: blocs de BS = 2, per torns. El número de cada casella és el thread que la fa.">
+<DibuixIteracions nu titol="Block" ampleTitol={100} n={16} nt={4} estrategia="block" indexs={false} />
+<DibuixIteracions nu titol="Cyclic" ampleTitol={100} n={16} nt={4} estrategia="cyclic" indexs={false} />
+<DibuixIteracions nu titol="Block-cyclic" ampleTitol={100} n={16} nt={4} estrategia="block-cyclic" bs={2} indexs={false} />
+</Figura>
+
+## Block
+
+Dividim el rang d'iteracions en **blocs contigus** de mida similar (idealment un bloc per processador). Cada tasca executa totes les iteracions del seu bloc.
+
+```c
+#pragma omp parallel
+{
+    int id  = omp_get_thread_num();
+    int nt  = omp_get_num_threads();
+    int BS  = N / nt;
+    int start = id * BS;
+    int end = start + BS;
+    if (id == nt-1) end = N; // últim thread agafa el residu
+
+    for (int i = start; i < end; i++) {
+        ...
+    }
+}
+```
+
+Quan `N` no és divisible per `nt`, la divisió entera `N/nt` deixa un residu de `N % nt` iteracions. En el codi anterior, la condició `if (id == nt-1) end = N` fa que l'últim thread s'emporti **tot** el sobrant, provocant un desbalanceig que pot arribar a `nt-1` iteracions extra:
+
+<DibuixIteracions n={14} nt={5} estrategia="block" grups ressaltaThread={4} peu="N = 14 i nt = 5: BS = ⌊14/5⌋ = 2 i el residu és 14 mod 5 = 4. P0…P3 fan 2 iteracions, i P4 (corall) en fa 2 + 4 = 6. Desbalanceig: 4 iteracions." />
+
+## Block amb el residu repartit
+
+Per evitar-ho, podem repartir el residu entre els primers `res` threads, de manera que cadascun d'ells fa `BS+1` iteracions en lloc de `BS`. Així el desbalanceig màxim és sempre d'**1 sola iteració**:
+
+```c
+int id  = omp_get_thread_num();
+int nt  = omp_get_num_threads();
+int BS  = N / nt;
+int res = N % nt;
+
+// Els primers 'res' threads fan BS+1 iteracions, la resta fan BS
+int start = BS * id + ((id < res) ? id : res);
+int end   = start + BS + ((id < res) ? 1 : 0);
+
+for (int i = start; i < end; i++) {
+    ...
+}
+```
+
+<DibuixIteracions n={14} nt={5} estrategia="block-repartit" grups ressaltaThread={4} peu="El mateix cas amb el residu repartit: els res = 4 primers threads fan BS + 1 = 3 iteracions i l'últim (corall) en fa BS = 2. Desbalanceig: 1 iteració." />
+
+## Propietats de l'estratègia Block
+
+- **Localitat**: cada thread recorre un rang contigu ⇒ maximitza la localitat espacial de cache.
+- **Coherència / false sharing**: baix en general, perquè els threads treballen sobre línies de cache diferents. Pot aparèixer *només* a les fronteres entre blocs si diversos threads escriuen a elements que cauen dins la mateixa línia de cache.
+- **Load balance**:
+  - **En elements**: amb el residu repartit, el desbalanceig és com a màxim d'1 iteració.
+  - **En temps de còmput**: si el cost per iteració no és uniforme, els processadors amb les iteracions més costoses acumulen molta més feina que els altres, provocant que alguns treballin molt més que d'altres.
+
+<DibuixIteracions miniatura n={12} nt={4} estrategia="block" cost={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]} peu="Un bucle triangular: la iteració i costa i + 1 (l'alçada de cada barra). Amb block, cada thread fa 3 iteracions, però P3 fa 33 unitats de feina (corall) i P0 només 6. P3 marca el temps total i els altres esperen." />
+
+En casos com un espai triangular o el Mandelbrot, l'estratègia block pot deixar processadors inactius mentre d'altres acumulen la major part del treball.
+
+<IdeaClau>Block és la millor opció per localitat: cada thread recorre un tros contigu. Reparteix el residu d'un en un perquè el desbalanceig en elements sigui d'1; però si el cost de les iteracions no és uniforme, el desbalanceig en temps continua.</IdeaClau>

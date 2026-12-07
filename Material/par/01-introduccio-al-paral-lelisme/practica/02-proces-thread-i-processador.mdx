@@ -1,0 +1,202 @@
+---
+titol: "Procés, thread i processador"
+numero: 2
+resum: "Comprova que saps què comparteixen els threads d'un procés i què és de cadascun, quants threads poden anar alhora de veritat i què vol dir el límit ideal $T_1/P$."
+estat: esborrany
+autors:
+  - roger-bitlloch
+---
+
+<Classifica titol="Compartit o propi?">
+Tens un procés amb diversos threads.
+Posa cada cosa al seu grup.
+
+<Grup nom="compartit">Compartit per tots els threads</Grup>
+<Grup nom="propi">Propi de cada thread</Grup>
+
+<Peca va="compartit">
+El codi del programa.
+
+<Explicacio si="propi">
+Tots els threads executen el **mateix** programa. Caldria una còpia del codi per a cadascun?
+</Explicacio>
+</Peca>
+
+<Peca va="compartit">
+Una variable global.
+
+<Explicacio si="propi">
+Les dades globals formen part de la memòria del procés, i aquesta memòria és de tots els threads.
+</Explicacio>
+</Peca>
+
+<Peca va="compartit">
+Una dada creada amb `new`.
+
+<Explicacio si="propi">
+El que es crea amb `new` va al heap. Mira el dibuix del capítol: on és el heap?
+</Explicacio>
+</Peca>
+
+<Peca va="propi">
+Una variable local d'una funció.
+
+<Explicacio si="compartit">
+Les variables locals van a la **pila**. I cada thread té la seva pila, perquè cadascun crida les seves funcions.
+</Explicacio>
+</Peca>
+
+<Peca va="propi">
+El registre que diu per quina instrucció va.
+
+<Explicacio si="compartit">
+Cada thread és una línia d'execució diferent: cadascun pot anar per una instrucció diferent del codi.
+Si compartissin aquest registre, podrien anar per llocs diferents?
+</Explicacio>
+</Peca>
+
+<Justificacio>
+Tot el que és del **procés** (el codi, les dades globals i el heap) ho comparteixen tots els threads. Això és el que els permet treballar junts sobre les mateixes dades.
+
+Cada thread té, en canvi, el que necessita per anar pel seu compte: la **pila** (amb les seves variables locals) i els **registres** (entre ells, el que diu per quina instrucció va).
+</Justificacio>
+</Classifica>
+
+<Tria titol="Qui veu el canvi?" diverses>
+A escriu `x = 5`. Després, B llegeix `x`.
+En quins casos B llegeix el 5?
+
+<Opcio bona>
+A i B són threads del mateix procés, i `x` és una variable global.
+</Opcio>
+
+<Opcio bona>
+A i B són threads del mateix procés, i `x` és una dada del heap (B en té el punter).
+</Opcio>
+
+<Opcio>
+A i B són dos processos del mateix programa, i `x` és una variable global.
+
+<Explicacio>
+El mateix programa, sí, però **dos processos**. Cada procés té el seu propi espai de memòria: hi ha dues `x`.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+A i B són threads del mateix procés, i `x` és una variable local de la funció que executa A.
+
+<Explicacio>
+Les variables locals van a la pila, i la pila és de cada thread.
+B, on hauria de mirar per trobar aquesta `x`?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+B veu el canvi només si `x` és en una memòria que comparteixen tots dos:
+
+- **Dos threads del mateix procés** comparteixen el codi, les dades globals i el heap. Però no la pila: les variables locals de cadascun són seves.
+- **Dos processos** no comparteixen res: cadascun té el seu espai de memòria, encara que executin el mateix programa.
+</Justificacio>
+</Tria>
+
+<Escriu titol="Threads i cores" resposta="2">
+Un procés té 8 threads, i l'ordinador té 2 cores.
+En un instant qualsevol, quants threads s'executen de veritat?
+
+<Explicacio valor="8">
+Els threads són la feina; els cores, qui la fa.
+Quantes instruccions alhora pot executar cada core?
+</Explicacio>
+
+<Explicacio valor="1">
+Seria així amb un sol core. Aquí en tens 2, i cadascun és una unitat d'execució independent.
+</Explicacio>
+
+<Explicacio valor="4">
+4 són els threads que li toquen a cada core. Però cada core, en un instant, quants en pot executar?
+</Explicacio>
+
+<Explicacio>
+Cada core executa un thread en cada instant. Quants cores hi ha?
+</Explicacio>
+
+<Justificacio>
+Cada core executa **un** thread en cada instant, o sigui que de veritat només en van **2** alhora.
+
+Els altres 6 esperen el seu torn: cada core va alternant els seus 4 threads a trossets, com el model concurrent del 1.1. Tenir més threads que cores no fa anar més de pressa.
+</Justificacio>
+</Escriu>
+
+<Escriu titol="Quants processadors calen?" resposta="6">
+Un programa tarda $T_1 = 12$ s amb un sol processador.
+Vols que, en el cas ideal, tardi 2 s.
+
+Quants processadors necessites com a mínim?
+
+<Explicacio valor="24">
+Més processadors han de fer **baixar** el temps, no pujar-lo.
+Quina operació de $T_1$ amb $P$ dona el temps ideal?
+</Explicacio>
+
+<Explicacio valor="10">
+Cada processador que afegeixes no treu un segon: es reparteix la feina.
+Escriu $T_P = T_1 / P$ amb els números que tens.
+</Explicacio>
+
+<Explicacio>
+Parteix de $T_P^{\,\text{ideal}} = T_1 / P$: coneixes $T_1$ i $T_P$, i et falta $P$.
+</Explicacio>
+
+<Justificacio>
+En el cas ideal, $T_P = T_1 / P$. Si $T_1 = 12$ i vols $T_P = 2$:
+
+$$
+2 = \frac{12}{P} \quad\Rightarrow\quad P = \frac{12}{2} = 6
+$$
+
+Amb **6** processadors, cadascun fa 2 s de feina, i tots alhora. I recorda que això és el cas ideal: a la pràctica, en caldrien més.
+</Justificacio>
+</Escriu>
+
+<Tria titol="Més lent que l'ideal">
+Un programa tarda $T_1 = 8$ s.
+El paral·lelitzes en 4 processadors i mesures $T_4 = 3$ s.
+
+Què en dius?
+
+<Opcio bona>
+És normal: $T_1/P$ és el millor cas possible, i a la pràctica sempre hi ha alguna cosa que el frena.
+</Opcio>
+
+<Opcio>
+La mesura està malament: amb 4 processadors ha de tardar exactament 2 s.
+
+<Explicacio>
+2 s és el que tardaria si el repartiment fos perfecte.
+Mira el quadre de compte del capítol: es pot donar per fet, sempre, un repartiment perfecte?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+El programa està mal paral·lelitzat: el resultat no serà correcte.
+
+<Explicacio>
+Que vagi més lent del que esperaves no vol dir que calculi malament.
+Un programa mal paral·lelitzat és el que dona **un altre resultat**, no el que tarda més.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Ha anat millor que l'ideal, perquè 3 s és menys que 8 s.
+
+<Explicacio>
+Ha anat millor que el seqüencial, sí. Però l'ideal no són els 8 s: és $T_1 / 4$. Quant val?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+El temps ideal és $T_4 = 8 / 4 = 2$ s, però és un **límit**: pressuposa que la feina es reparteix perfectament, sense dependències ni overheads.
+
+Que tardi 3 s és el que passa normalment. Ha guanyat temps respecte dels 8 s del seqüencial, però no tant com l'ideal. Al tema 2 veuràs d'on surt aquesta diferència i com es mesura.
+</Justificacio>
+</Tria>

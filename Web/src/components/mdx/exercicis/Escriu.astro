@@ -1,0 +1,14 @@
+---
+// <Escriu titol="Quants nodes queden?" resposta="3"> enunciat · <Explicacio valor="4">…</Explicacio> · <Explicacio>…</Explicacio> · <Justificacio>…</Justificacio> </Escriu>
+// La resposta és un número. Cada <Explicacio valor="…"> és la d'un error concret; la que no porta
+// valor, la de qualsevol altre número. Amb «marge», s'accepten els números que s'hi acosten prou.
+import Exint from './Exint.astro';
+interface Props {
+	titol?: string;
+	resposta: number | string;
+	marge?: number | string;
+}
+const { titol, resposta, marge } = Astro.props;
+---
+
+<Exint mecanica="Escriu" titol={titol} dades={{ resposta: String(resposta), marge: marge !== undefined ? String(marge) : undefined }}><slot /></Exint>

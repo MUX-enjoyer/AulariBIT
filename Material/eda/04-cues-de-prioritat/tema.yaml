@@ -1,0 +1,3 @@
+numero: 4
+titol: "Cues de prioritat"
+resum: "Una estructura que et dona sempre l'element més prioritari. Els heaps i l'ordenació per heapsort."

@@ -1,0 +1,522 @@
+\section{Descomposició de tasques}
+
+Fins ara ens hem centrat en \emph{com ha de ser} una bona descomposició en tasques: mida, repartiment i estructura.
+Ara passem a la pràctica i veurem \textbf{com es creen i s'executen} aquestes tasques en codi.
+Ho farem amb \textbf{OpenMP}, una API estàndard per a programació para\lgem{}ela en memòria compartida
+(principalment en C/C++ i Fortran).
+
+En OpenMP, el punt de partida és la \textbf{regió para\lgem{}ela}: un bloc que crea el conjunt de threads que compartiran la càrrega de treball i dins del qual es generen i s'executen les unitats de treball.
+
+\subsection{\texorpdfstring{Regió para\lgem{}ela}{Regió paral·lela} (\texttt{parallel})}
+
+La directiva \omp{#pragma omp parallel} delimita una regió que s'executa amb un \textbf{team} de $N$ threads.
+Un d'ells és el \emph{master} (id\,0) i la resta actuen com a \emph{workers}. Tots els threads
+\textbf{comparteixen el mateix espai de memòria}, i el runtime d'OpenMP s'encarrega de crear el team
+i gestionar-ne l'execució.
+
+El nombre de threads el decideix el runtime per defecte (normalment, un per core disponible),
+però es pot especificar explícitament amb la clàusula \code{num\_threads}:
+
+\begin{lstlisting}
+// codi sequencial
+#pragma omp parallel [num_threads(N)]
+{
+  ... // codi executat dins la regio paral.lela
+
+} // barrera implicita: espera tots els threads
+// codi sequencial
+\end{lstlisting}
+
+La regió \code{parallel} incorpora una \textbf{barrera implícita al final}: cap thread pot sortir-ne fins que tots han acabat. Això garanteix que l'execució seqüencial no es reprèn mentre algun thread encara treballa dins del bloc.
+
+\newpage
+\subsection{Models d'execució}
+
+Un cop creat el team, OpenMP ofereix dos enfocaments per explotar el para\lgem{}elisme:
+\textbf{para\lgem{}elisme per threads} (tasques implícites) i \textbf{para\lgem{}elisme per tasques} (tasques explícites).
+
+\subsubsection{\texorpdfstring{Tasques implícites --- para\lgem{}elisme per threads}{Tasques implícites --- paral·lelisme per threads}}
+
+En crear el team, OpenMP assigna a \textbf{cada thread una tasca implícita} corresponent al cos del
+bloc \code{parallel}: tots els threads executen el mateix fragment de codi simultàniament.
+Per repartir la feina, podem consultar el nombre total de threads i l'identificador de cadascun,
+i així fer que cada thread processi una part diferent de les dades:
+
+\begin{lstlisting}
+int nt = omp_get_num_threads(); // nombre total de threads del team
+int id = omp_get_thread_num();  // id del thread actual (0 .. nt-1)
+\end{lstlisting}
+
+\begin{lstlisting}
+#pragma omp parallel num_threads(N)
+{
+  // cada thread executa aquest bloc com a tasca implicita
+}
+\end{lstlisting}
+
+\subsubsection{\texorpdfstring{Tasques explícites --- para\lgem{}elisme per tasques}{Tasques explícites --- paral·lelisme per tasques}}
+
+Les tasques explícites es creen \textbf{manualment} amb la directiva \omp{#pragma omp task}. En lloc d'assignar feina directament a cada thread, un thread s'encarrega de \textbf{crear les tasques} i dipositar-les en una \textbf{pool de tasques}, d'on els threads les agafen i executen de forma dinàmica.
+
+Per evitar que \textbf{tots els threads creïn les mateixes tasques}, s'utilitza la directiva \omp{#pragma omp single}, que garanteix que només \textbf{un thread} executa el bloc de creació, mentre la resta esperen a que hi hagi tasques a la pool:
+
+\begin{lstlisting}
+#pragma omp parallel
+#pragma omp single
+{
+    #pragma omp task
+    {
+      // codi de la tasca
+    }
+}
+\end{lstlisting}
+
+La clau d'aquest model és la separació entre \emph{creació} i \emph{execució}: una tasca pot executar-se \textbf{més tard} i per un \textbf{thread diferent} del que l'ha creada. Això permet una distribució de càrrega molt més flexible que el model de tasques implícites.
+
+\newpage
+\subsection{Instruccions bàsiques d'OpenMP}
+
+\textbf{Creació de tasques:}
+\begin{itemize}
+  \item \omp{#pragma omp parallel {[}num\_threads(N){]}}: crea tasques implícites (una per thread).\\
+    Inclou una barrera implícita al final.\\
+    Opcionalment podem usar \code{num\_threads(N)} per especificar el nombre de threads.
+
+  \item \omp{#pragma omp single}: només un thread executa el bloc; la resta esperen tasques a la pool.\\
+    Inclou una barrera implícita al final (eliminable amb \code{nowait}).
+
+  \item \omp{#pragma omp task}: crea una tasca explícita que s'afegeix a la pool i s'executarà quan un thread estigui disponible.\\
+    Opcionalment podem usar \code{depend(in/out: var)} per establir dependències entre tasques.
+
+  \item \omp{#pragma omp taskloop}: crea tasques explícites a partir de les iteracions d'un \textbf{for comptable}.\\
+    Inclou un \code{taskgroup} implícit al final.\\
+    Es pot controlar la granularitat amb:
+  \begin{itemize}
+      \item \code{grainsize(m)}: entre $m$ i $2m$ iteracions per tasca.
+      \item \code{num\_tasks(m)}: aproximadament $m$ tasques creades.
+  \end{itemize}
+\end{itemize}
+
+\textbf{Barreres de tasques:}
+\begin{itemize}
+    \item \omp{#pragma omp taskwait}: suspèn la tasca actual fins que totes les seves tasques \textbf{filles directes} hagin acabat.\\
+      No espera descendents de nivells més profunds.
+    \item \omp{#pragma omp taskgroup}: suspèn la tasca actual al final del bloc, esperant totes les tasques \textbf{filles i tots els seus descendents}.
+\end{itemize}
+
+\subsection{Dependències en OpenMP (\texttt{depend})}
+
+La clàusula \code{depend(...)} s'afegeix a \code{#pragma omp task} per indicar dependències de dades entre tasques \textbf{germanes} (del mateix pare), evitant haver de gestionar barreres manualment.
+
+\textbf{Especificadors de dependència:}
+\begin{itemize}
+  \item \code{depend(in: var)}: la tasca espera totes les germanes anteriors amb \code{out} o \code{inout} sobre la mateixa variable.\\
+    Garanteix dependències \textbf{RaW} (Read after Write).
+  \item \code{depend(out: var)}: la tasca espera les germanes anteriors amb \code{in}, \code{out} o \code{inout} sobre la mateixa variable.\\
+    Garanteix dependències \textbf{WaR} (Write after Read) i \textbf{WaW} (Write after Write).
+  \item \code{depend(inout: var)}: combina \code{in} i \code{out}. Espera totes les germanes que llegeixin o escriguin la mateixa variable.
+\end{itemize}
+
+\newpage
+\subsection{Privacitat de variables en OpenMP}
+
+En para\lgem{}elitzar, cal decidir si les variables són \textbf{compartides} entre tots els threads o si cada thread té una còpia \textbf{privada}.
+Aquesta decisió és \textbf{crítica} per evitar \emph{data races} i comportaments inesperats.
+
+Aquestes són les clàusules que podem co\lgem{}ocar al costat d'una directiva \code{\#pragma omp parallel}, \code{task} o \code{taskloop}, per controlar l'àmbit de cada variable:
+
+\begin{itemize}
+  \item \code{private(var)}: cada thread/tasca rep una còpia privada \textbf{no inicialitzada}.\\
+    El valor original \textbf{no es conserva ni es restaura} en acabar.
+  \item \code{firstprivate(var)}: cada thread/tasca rep una còpia privada \textbf{inicialitzada} amb el valor actual.\\
+    El valor original \textbf{no es conserva ni es restaura} en acabar.
+  \item \code{shared(var)}: la variable és compartida entre tots els threads de l'equip.\\
+    Caldrà vigilar la concurrència! És l'única manera de fer \textbf{persistent} una dada entre tasques sense recórrer a memòria global.
+\end{itemize}
+
+Tant amb \code{private} com amb \code{firstprivate}, el valor de la còpia local es perd en acabar la tasca.
+
+\textbf{Regles per defecte:}
+\begin{center}
+\begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}
+  \toprule
+  \textbf{Context} & \textbf{Àmbit de la variable} & \textbf{Atribut per defecte} \\
+  \midrule
+  \code{parallel} & Declarada fora la regió para\lgem{}ela        & \code{shared} \\
+  \code{parallel} & Declarada dins la regió para\lgem{}ela        & \code{private} \\
+  \code{task}     & Declarada fora la tasca (dins la regió para\lgem{}ela) & \code{firstprivate} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+En tasques explícites, les variables externes són \code{firstprivate} per defecte.
+Això vol dir que \textbf{capturen el valor en el moment de creació}, no d'execució.
+Si necessitem que la tasca modifiqui una variable visible fora d'ella, cal marcar-la com a \code{shared} explícitament.
+
+\newpage
+\subsection{Protegir problemes de concurrència (Data Race)}
+\label{proteccio-concurrencia}
+En càlcul para\lgem{}el és habitual acumular resultats parcials en una variable compartida
+(per exemple, un producte escalar). Múltiples threads accedint i modificant
+simultàniament la mateixa variable provoquen \textbf{data races}.
+OpenMP ofereix diversos mecanismes per gestionar-ho, ordenats de \textbf{menor a major eficiència}:
+
+\begin{itemize}
+    \item \textbf{Secció crítica} (\code{critical}): garanteix que només un thread executa el bloc cada vegada. És la solució més general però la menys eficient, ja que \textbf{serialitza tots els accessos}, fins i tot quan no hi ha conflicte real.
+
+    \begin{lstlisting}
+#pragma omp parallel
+{
+    int val = compute_local(...);
+    #pragma omp critical
+    {
+        insert_sorted(shared_list, val); // operacio arbitraria
+    }
+}
+    \end{lstlisting}
+
+    \item \textbf{Locks}: ofereixen un control més fi que \code{critical}. En lloc de bloquejar globalment un bloc de codi, cada lock s'associa a un \textbf{recurs concret} (per exemple, una posició d'una taula hash), permetent que threads treballin en para\lgem{}el sobre recursos independents. Si tots accedeixen al mateix recurs, el rendiment serà similar a \code{critical}.
+
+    Per utilitzar-los cal declarar variables de tipus \code{omp\_lock\_t}, inicialitzar-les i destruir-les:
+    \begin{itemize}
+        \item \code{omp\_init\_lock(\&lock)}: inicialitza el lock.
+        \item \code{omp\_set\_lock(\&lock)}: si el lock està lliure, el bloqueja i continua; si està ocupat, el thread queda bloquejat esperant.
+        \item \code{omp\_unset\_lock(\&lock)}: allibera el lock perquè un altre thread el pugui adquirir.
+        \item \code{omp\_destroy\_lock(\&lock)}: destrueix el lock.
+    \end{itemize}
+
+    \begin{lstlisting}
+omp_lock_t v_locks[M]; // un lock per cada recurs
+for (int i = 0; i < M; i++)
+    omp_init_lock(&v_locks[i]);
+
+#pragma omp parallel
+{
+    while (...) {
+        int index = ...;
+        omp_set_lock(&v_locks[index]);    // bloqueja index
+        function(v[index], ...);          // acces protegit
+        omp_unset_lock(&v_locks[index]);  // desbloqueja index
+    }
+}
+
+for (int i = 0; i < M; i++)
+    omp_destroy_lock(&v_locks[i]);
+    \end{lstlisting}
+    \newpage
+    \item \textbf{Operació atòmica} (\code{atomic}): garanteix que una operació d'actualització simple sigui indivisible. Només funciona per a operacions bàsiques (\code{+}, \code{-}, \code{*}, \code{/}, \code{\&}, \code{|}, \code{{^}}, \code{<<}, \code{>>}). Menys sobrecost que \code{critical}, però genera una operació atòmica \textbf{per cada actualització}, de manera que amb molts threads sobre la mateixa variable la contenció pot ser elevada.
+
+    \begin{lstlisting}
+int count = 0;
+#pragma omp parallel
+{
+    // ... cada thread fa feina ...
+    if (found_match(...)) {
+        #pragma omp atomic
+        count++; // actualitzacio atomica puntual
+    }
+}
+    \end{lstlisting}
+    \item \textbf{Reducció manual}: cada thread acumula en una variable \textbf{local} (privada) i fa una \textbf{única operació atòmica} al final per combinar el resultat parcial amb el global. Redueix les operacions atòmiques de $N$ iteracions al \textbf{nombre de threads}.
+
+    \begin{lstlisting}
+int total = 0;
+#pragma omp parallel {
+    int id = omp_get_thread_num()
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    int total_local = 0;
+    for (int i = id*BS; i < (id+1)*BS; i++) {
+        total_local += v[i] * w[i];
+    }
+    #pragma omp atomic
+    total += local_total; // una unica atomica per thread
+}
+    \end{lstlisting}
+
+    \item \textbf{Reducció automàtica} (\code{reduction}): la clàusula \code{reduction(op:var)} és la solució més neta i eficient. OpenMP gestiona automàticament les còpies privades i les combina al final.\\
+    Operadors suportats: \code{+}, \code{-}, \code{*}, \code{/}, \code{\&}, \code{|}, \code{{^}}, \code{max}, \code{min}.\\
+    Per a tasques explícites amb \code{task} (no \code{taskloop}), cal usar \code{task\_reduction} (al pare) + \code{in\_reduction} (a cada tasca filla).
+
+    \begin{lstlisting}
+int total = 0;
+#pragma omp parallel
+#pragma omp single {
+    #pragma omp taskloop reduction(+:total)
+    for (int i = 0; i < N; i++)
+        total += v[i] * w[i]; // OpenMP gestiona les copies privades
+}
+    \end{lstlisting}
+\end{itemize}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{l c c >{\raggedright\arraybackslash}p{5.5cm}}
+  \toprule
+  \textbf{Mètode} & \textbf{Sobrecost} & \textbf{Escalabilitat} & \textbf{Ús típic} \\
+  \midrule
+  \code{critical}          & Molt alt  & Baixa    & Accés genèric a recursos \\
+  Locks                    & Alt       & Mitjana  & Recursos independents (taula hash) \\
+  \code{atomic}            & Mitjà     & Baixa    & Operacions simples sobre una variable \\
+  Reducció manual          & Baix      & Alta     & Càlculs acumulatius \\
+  Reducció automàtica      & Baix      & Alta     & Sumes, màxims, mínims\ldots \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Descomposició iterativa de bucles}
+
+En para\lgem{}elitzar un bucle, repartim les iteracions entre diversos threads perquè s’executin de manera concurrent. L’objectiu és distribuir la càrrega de treball tot minimitzant la sincronització i els \emph{overheads}.
+
+% ==========================================================
+\subsubsection{Amb tasques implícites}
+
+Quan utilitzem \code{#pragma omp parallel}, OpenMP crea una tasca implícita per cada thread del \emph{team}. Tots executen el mateix codi, i cada thread calcula quin rang d’iteracions li correspon a partir del seu identificador i del nombre total de threads.
+
+\textbf{Versió bàsica: una operació atòmica per iteració}\\
+La forma més directa de protegir una variable compartida és aplicar \code{atomic} a cada actualització. Això evita \emph{data races}, però introdueix un cost de sincronització per iteració.
+
+\begin{lstlisting}
+int sum = 0;
+#pragma omp parallel shared(sum)
+{
+    int id = omp_get_thread_num();
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    int start = id * BS;
+    int end   = start + BS; // o (id + 1)*BS;
+
+    for (int i = start; i < end; i++) {
+        #pragma omp atomic  // o critical en cas de no poder fer atomic
+        sum += v[i];  // una operacio atomica per CADA iteracio
+    }
+}
+\end{lstlisting}
+
+\textbf{Versió eficient: reducció manual}\\
+Podem reduir dràsticament el nombre d’operacions atòmiques acumulant el resultat primer en una variable local i combinant el resultat parcial al final. Així, el bucle és independent entre threads i només es sincronitza un cop per thread:
+\begin{lstlisting}
+int sum = 0;
+#pragma omp parallel shared(sum)
+{
+    ...
+
+    int local_sum = 0;
+    for (int i = start; i < end; i++)
+        local_sum += v[i];
+
+    #pragma omp atomic  // o critical en cas de no poder fer atomic
+    sum += local_sum;  // reduccio manual: una operacio atomica per thread
+}
+\end{lstlisting}
+
+Això passa de $N$ operacions atòmiques a $P$ (una per thread).
+
+Aquesta optimització \underline{només la podem aplicar quan les iteracions són independents entre si} i l’operació és associativa! Si existeixen dependències entre iteracions, no podem acumular resultats locals sense alterar el funcionament del programa.
+
+% ==========================================================
+\subsubsection{Amb tasques explícites}
+
+En el model de tasques explícites, un thread (el \emph{master}) crea tasques que s’insereixen en una \emph{pool} de tasques. La resta de threads del \emph{team} van agafant tasques de la pool i les van executant a mesura que queden lliures. Un cop el thread creador acaba de generar totes les tasques, també passa a executar-ne de la pool.
+
+\textbf{Creació manual (\code{#pragma omp task}):} En aquesta versió, un thread (dins d'un \code{single}) crea explícitament una tasca per cada bloc d'iteracions. Cada tasca acumula el seu resultat parcial en una variable local i el combina amb un \code{atomic}, de manera anàloga a la reducció manual vista anteriorment:
+
+\begin{lstlisting}
+int sum = 0;
+#pragma omp parallel
+#pragma omp single
+{
+    int nt = omp_get_num_threads();
+    int BS = N / nt;
+    for (int t = 0; t < nt; t++) {
+        int start = t * BS;
+        int end   = start + BS; // o (t + 1)*BS;
+        #pragma omp task firstprivate(start, end) shared(sum)
+        {
+            int local_sum = 0;
+            for (int i = start; i < end; i++)
+                local_sum += v[i];
+            #pragma omp atomic
+            sum += local_sum;
+        }
+    }
+} // barrera implicita del single, espera que finalitzin totes les tasques
+\end{lstlisting}
+
+\textbf{Versió amb reducció automàtica (\code{taskloop}):}
+Una altra forma més neta és delegar tant el repartiment d'iteracions com la gestió de la reducció a l'\emph{entorn d'execució} d'OpenMP. Quan el bucle és comptable, podem usar la instrucció \code{taskloop}:
+
+\begin{lstlisting}
+int sum = 0;
+#pragma omp parallel
+#pragma omp single
+{
+    int nt = omp_get_num_threads();
+    #pragma omp taskloop reduction(+:sum) num_tasks(nt)
+    for (int i = 0; i < N; i++) {
+        sum += v[i];
+    } // taskgroup implicit: espera totes les tasques del taskloop
+}
+\end{lstlisting}
+
+\begin{itemize}
+    \item \code{num\_tasks(nt)} indica quantes tasques es crearan.
+    \\També podríem usar \code{grainsize(m)} per indicar la mida de cada tasca, i que se'n creïn tantes com calgui.
+    \item \code{reduction(+:sum)} manté còpies privades de la variable i les combina al final, sense que el programador hagi de gestionar cap operació atòmica.
+\end{itemize}
+
+Aquesta és la forma \textbf{recomanada} per a bucles regulars amb operacions associatives simples, perquè és més llegible. Ara bé, \code{taskloop} només es pot aplicar a bucles comptables amb operacions de reducció estàndard (\code{+}, \code{*}, \code{max}, \code{min}\ldots). Quan el bucle no és comptable o la combinació de resultats requereix una lògica més complexa, caldrà recórrer a la reducció manual amb \code{atomic}.
+
+\newpage
+\subsection{Recursive Task Decomposition}
+
+Quan treballem amb algoritmes \textit{divide-and-conquer}, també podem para\lgem{}elitzar la generació i execució de tasques de forma recursiva. Hi ha dues estratègies principals: \textbf{Leaf} i \textbf{Tree}.
+
+% ──────────────────────────────────────────────
+\subsubsection{Leaf Strategy}
+
+En l'estratègia \textbf{Leaf}, \textbf{un únic thread} (master) \textbf{recorre seqüencialment l’arbre de recursió}. Quan arriba a un cas base (fulla), crea una tasca explícita perquè sigui executada per qualsevol thread lliure del \textit{team}.
+Per tant, les tasques es creen \textbf{només a les fulles}!
+\begin{figure}[htbp]
+    \centering
+    \scalebox{0.85}{\input{T3/leaf-strategy}}
+    \label{fig:leaf-strategy}
+\end{figure}
+
+\textbf{Passos per para\lgem{}elitzar:}
+\begin{enumerate}
+    \item \textbf{Regió para\lgem{}ela i creació de tasques:} Obrim una regió \texttt{parallel} amb \texttt{single} perquè un sol thread recorri l'arbre.
+\begin{lstlisting}
+#pragma omp parallel
+#pragma omp single
+crida_recursiva(...)
+\end{lstlisting}
+    \item \textbf{Creem tasques} en el cas base de la recursió usant \texttt{\#pragma omp task}.
+\begin{lstlisting}
+crida_recursiva() {
+    if (cond) {
+        #pragma omp task {
+            cas_base();
+        }
+    }
+    else crida_recursiva();
+}
+\end{lstlisting}
+    \item \textbf{Data race conditions:} La variable global de resultat és compartida i modificada per totes les tasques $\Rightarrow$ cal protegir-la.
+    \item \textbf{Sincronització:} Afegim \texttt{\#pragma omp taskwait} per assegurar que totes les tasques han acabat abans de consumir el resultat.
+\begin{lstlisting}
+#pragma omp parallel
+#pragma omp single
+crida_recursiva(...)
+#pragma omp taskwait
+// Valor de result correcte
+\end{lstlisting}
+\end{enumerate}
+
+
+\paragraph{Problemes de l'estratègia Leaf.}
+\begin{itemize}
+    \item Si baixem fins a molta profunditat podem arribar a tenir \textbf{moltes tasques} (una per cada fulla $\Rightarrow$ $2^\text{profunditat}$ tasques, de mida $N/2^\text{profunditat}$ cadascuna).
+    \item Un sol thread s'encarrega de crear totes les tasques $\Rightarrow$ molt \textbf{\textit{overhead} de creació} concentrat en un únic thread.
+    \item Si la granularitat de les tasques és molt petita $\Rightarrow$ \textbf{s'executen les tasques molt més ràpid del que es creen}, provocant que els threads quedin inactius esperant.
+    \item Si recórrer l'arbre és car, es concentrarà molta càrrega de feina en un únic thread mentre els altres estaran esperant que els arribi la feina $\Rightarrow$ Load Imbalance.
+\end{itemize}
+
+% ──────────────────────────────────────────────
+\subsubsection{Leaf amb Cut-off}
+
+Per reduir l’\textit{overhead} de creació de tasques i el temps que un únic thread dedica a recórrer l’arbre, introduïm un \textit{cut-off} per profunditat. A partir d’un cert nivell (\texttt{CUTOFF}), el thread creador \textbf{deixa de baixar seqüencialment} i crea una tasca que \textbf{assumeix la continuació de la recursió} de manera independent. Això reparteix el recorregut (i la creació de tasques) entre múltiples threads.
+
+\input{T3/leaf-cutoff}
+
+Quan \texttt{depth == CUTOFF}, es crea una tasca que encapsula la recursió del subarbre a partir d’aquell node. Dins d’aquesta tasca, la recursió continua seqüencialment fins arribar al cas base. A partir d’aquest punt, el cas base \textbf{s’executa dins la mateixa tasca} (no cal crear cap altra tasca “de continuació” perquè ja som dins del subarbre delegat).
+
+Cal tenir en compte que, si s’arriba al cas base amb \texttt{depth < CUTOFF}, encara s’ha de crear la tasca explícita del cas base (tal com feiem en l’estratègia Leaf original).
+
+
+% Esquelet del codi
+
+% ──────────────────────────────────────────────
+\newpage
+\subsubsection{Tree Strategy}
+
+En l'estratègia \textit{Tree}, \textbf{cada crida recursiva crea una nova tasca}, que al seu torn generarà més crides i, per tant, més tasques. Hi ha tasques que \textbf{només creen tasques} (nodes interns) i d'altres que \textbf{només executen el cas base} (fulles).
+
+\input{T3/tree-strategy}
+
+\paragraph{Passos per para\lgem{}elitzar:}
+La funció recursiva ha de \textbf{retornar} el resultat parcial (o bé escriure’l en variables locals del pare) en lloc d’acumular-lo en una variable global. Així, la reducció és natural a cada nivell.
+\begin{enumerate}
+    \item \textbf{Regió para\lgem{}ela:} es fa la primera crida dins \texttt{parallel}+\texttt{single}.
+\begin{lstlisting}
+#pragma omp parallel
+#pragma omp single
+result = rec(...);
+\end{lstlisting}
+
+    \item \textbf{Tasques recursives:} cada crida als fills es crea amb \texttt{\#pragma omp task} i escriu en una variable del pare (\texttt{shared}).
+    \item \textbf{Data races:} no hi ha conflicte entre tasques germanes perquè cadascuna escriu en una variable diferent (\texttt{tmp1}, \texttt{tmp2}) del pare.
+    \item \textbf{Sincronització:} \texttt{taskwait} és necessari abans de combinar (\texttt{tmp1 + tmp2}), sinó podríem estar retornant un resultat parcial que encara no sigui vàlid.
+\begin{lstlisting}
+int rec(...) {
+  int tmp1 = 0, tmp2 = 0;
+
+  if (cond) return cas_base(...);
+  else {
+    #pragma omp task shared(tmp1)
+    tmp1 = rec(...left...);
+
+    #pragma omp task shared(tmp2)
+    tmp2 = rec(...right...);
+
+    #pragma omp taskwait
+    return tmp1 + tmp2;
+  }
+}
+\end{lstlisting}
+\end{enumerate}
+\clearpage
+\paragraph{Problemes de l’estratègia Tree}
+\begin{itemize}
+    \item Es creen tasques a \textbf{tots els nivells} $\Rightarrow$ el nombre total pot ser enorme $2^{d+1}-1$
+    \item Per tant el cost dels \textit{overheads} de creació, gestió i sincronització pot arribar a ser enorme.
+    \item Amb granularitat massa fina, el programa pot dedicar més temps a gestionar tasques que a executar-les.
+\end{itemize}
+
+% ──────────────────────────────────────────────
+\subsubsection{Tree amb Cut-off}
+
+A partir d’un cert nivell (\texttt{CUTOFF}), \textbf{es deixa de crear tasques} i la branca restant s’executa seqüencialment (tant casos recursius com base).
+
+\input{T3/tree-cutoff}
+
+% ──────────────────────────────────────────────
+\subsubsection{Control de cut-off amb \texttt{final} i \texttt{omp\_in\_final}}
+
+OpenMP proporciona un mecanisme integrat per controlar el \textit{cut-off} sense necessitat de gestionar manualment la profunditat amb un \texttt{if-else}:
+
+\begin{itemize}
+    \item \texttt{\#pragma omp task final(\textit{condició})}: si la condició és certa, la tasca es marca com a \textbf{final}. Una tasca final s'executa immediatament pel thread que la crea (sense afegir-la a la \textit{pool}), i totes les tasques filles generades dins d'una tasca final també s'executen immediatament (és a dir, de forma seqüencial).
+    \item \texttt{omp\_in\_final()}: retorna \texttt{true} si la tasca actual s'està executant en un context final. Permet decidir, en temps d'execució, si cal crear més tasques o continuar seqüencialment.
+\end{itemize}
+
+La clàusula \texttt{final(depth >= CUTOFF)} marca la tasca com a final quan s'assoleix la profunditat de tall. A partir d'aquell punt, la crida a \texttt{omp\_in\_final()} retorna cert i s'executa la branca seqüencial, evitant la creació de noves tasques.
+
+\newpage
+\subsection{Consolidació T3 --- Descomposició de tasques}
+Del tema 3 hauries de saber:
+\begin{itemize}
+  \item Entendre la diferència entre \textbf{tasques implícites} (para\lgem{}elisme per threads) i \textbf{tasques explícites} (para\lgem{}elisme per tasques), i saber quan convé cada model.
+
+  \item Conèixer les directives bàsiques d'OpenMP: \code{parallel}, \code{single}, \code{task}, \code{taskloop}, \code{taskwait} i \code{taskgroup}, i saber quines inclouen barreres implícites.
+
+  \item Saber establir \textbf{dependències entre tasques} amb la clàusula \code{depend(in/out/inout)} i identificar els tipus de dependència (RaW, WaR, WaW).
+
+  \item Decidir correctament l'\textbf{àmbit de cada variable} (\code{private}, \code{firstprivate}, \code{shared}) i conèixer les regles per defecte segons el context (\code{parallel} vs \code{task}).
+
+  \item Identificar \textbf{data races} i saber protegir-les amb el mecanisme adequat (\code{critical}, locks, \code{atomic}, reducció manual o \code{reduction}), entenent els compromisos de sobrecost i escalabilitat de cadascun.
+
+  \item Para\lgem{}elitzar \textbf{bucles iteratius} tant amb tasques implícites com explícites, aplicant reducció manual o automàtica (\code{taskloop} + \code{reduction}) segons el cas.
+
+  \item Para\lgem{}elitzar \textbf{codi recursiu} amb les estratègies \textbf{Leaf} i \textbf{Tree}, identificant els problemes de cada una (overhead de creació, granularitat, load imbalance) i aplicant \textbf{cut-off} per mitigar-los (manualment o amb \code{final}/\code{omp\_in\_final}).
+\end{itemize}

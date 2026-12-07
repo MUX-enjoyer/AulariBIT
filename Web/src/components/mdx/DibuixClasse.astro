@@ -1,0 +1,104 @@
+---
+// <DibuixClasse nom="Fraccio" publics={['suma(f)', 'numerador()']} privats={['_num', '_den']} client="main" />
+// Una classe dibuixada com una caixa amb dues parts: la pública (el que veu tothom) i la privada
+// (discontínua: només la veuen els mètodes de la classe).
+//   client   = un mòdul de fora: una fletxa arriba a la part pública i una altra, tallada, a la privada
+//   ressalta = 'public' | 'privat': pinta de corall el títol d'aquella part
+//   titols   = els noms de les dues parts (per defecte, «public» i «private»)
+import Figura from './Figura.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, nouId } from './dibuix';
+
+interface Props {
+	nom: string;
+	publics: string[];
+	privats: string[];
+	client?: string;
+	ressalta?: 'public' | 'privat';
+	titols?: [string, string];
+	peu?: string;
+	alt?: string;
+	miniatura?: boolean;
+}
+const { nom, publics, privats, client, ressalta, titols = ['public', 'private'], peu, alt, miniatura } = Astro.props;
+
+const MIDA = 13;
+const LINIA = 20;
+const W = Math.max(150, ampladaText(nom) + 30, ...[...publics, ...privats].map((t) => ampladaText(t, MIDA) + 34));
+const WC = client ? Math.max(70, ampladaText(client) + 24) : 0;
+const GAP = client ? 120 : 0;
+const X = 5 + WC + GAP;
+const YT = 5;
+const HT = 34;
+const yPub = YT + HT;
+const hPub = 26 + publics.length * LINIA + 6;
+const yPri = yPub + hPub + 10;
+const hPri = 26 + privats.length * LINIA + 6;
+const alt_ = yPri + hPri + 5;
+const ample = X + W + 5;
+const id = nouId('classe');
+
+const yMigPub = yPub + hPub / 2;
+const yMigPri = yPri + hPri / 2;
+const yClient = (yMigPub + yMigPri) / 2;
+const xTall = 5 + WC + GAP * 0.55;
+const yTall = yClient + 0.55 * (yMigPri - yClient);
+
+const descripcio =
+	alt ??
+	`La classe ${nom}. Part pública: ${publics.join(', ')}. Part privada: ${privats.join(', ')}.` +
+		(client ? ` Des de ${client} es poden fer servir les operacions públiques, però no es pot tocar la part privada.` : '');
+---
+
+<Figura peu={peu} miniatura={miniatura}>
+	<svg viewBox={`0 0 ${ample} ${alt_}`} width={ample} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+
+		<!-- El nom de la classe -->
+		<rect class="f-caixa" x={X} y={YT} width={W} height={HT} />
+		<text class="f-text" x={X + W / 2} y={YT + HT / 2} style="font-weight: 700">{nom}</text>
+
+		<!-- Part pública -->
+		<rect class="f-caixa" x={X} y={yPub} width={W} height={hPub} />
+		<text class={ressalta === 'public' ? 'f-etiqueta-forta f-inici' : 'f-etiqueta f-inici'} x={X + 10} y={yPub + 14}>{titols[0]}</text>
+		{
+			publics.map((t, i) => (
+				<text class="f-text f-inici" x={X + 22} y={yPub + 34 + i * LINIA} style={`font-size: ${MIDA}px`}>
+					{t}
+				</text>
+			))
+		}
+
+		<!-- Part privada -->
+		<rect class="f-buit" x={X} y={yPri} width={W} height={hPri} />
+		<text class={ressalta === 'privat' ? 'f-etiqueta-forta f-inici' : 'f-etiqueta f-inici'} x={X + 10} y={yPri + 14}>{titols[1]}</text>
+		{
+			privats.map((t, i) => (
+				<text class="f-text f-inici" x={X + 22} y={yPri + 34 + i * LINIA} style={`font-size: ${MIDA}px`}>
+					{t}
+				</text>
+			))
+		}
+
+		{
+			client && (
+				<>
+					<rect class="f-ressalt" x="5" y={yClient - 17} width={WC} height="34" />
+					<text class="f-text-ressalt" x={5 + WC / 2} y={yClient}>
+						{client}
+					</text>
+					<line class="f-linia" x1={5 + WC} y1={yClient - 6} x2={X - 2} y2={yMigPub} marker-end={`url(#${id})`} />
+					<line class="f-linia-suau" x1={5 + WC} y1={yClient + 6} x2={X - 2} y2={yMigPri} />
+					<line class="f-linia-corall" x1={xTall - 7} y1={yTall - 7} x2={xTall + 7} y2={yTall + 7} />
+					<line class="f-linia-corall" x1={xTall - 7} y1={yTall + 7} x2={xTall + 7} y2={yTall - 7} />
+					<text class="f-etiqueta" x={5 + WC + GAP / 2} y={yMigPub - 12}>
+						fa servir
+					</text>
+					<text class="f-etiqueta" x={5 + WC + GAP / 2} y={yMigPri + 16}>
+						no compila
+					</text>
+				</>
+			)
+		}
+	</svg>
+</Figura>
