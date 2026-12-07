@@ -1,10 +1,22 @@
-# AulariBIT
+<h1 align="center">
+  <a href="https://aularibit.cat">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="Docus/marca/imagotip/aularibit-imagotip-fosc.svg">
+      <img src="Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT" width="420">
+    </picture>
+  </a>
+</h1>
 
-**Coneixement de qualitat, en català i accessible a tothom.**
+<p align="center"><strong>Coneixement de qualitat, en català i accessible a tothom.</strong></p>
+
+<p align="center">
+  <a href="https://aularibit.cat">Web</a> ·
+  <a href="https://aularibit.cat/forum">Fòrum</a> ·
+  <a href="CONTRIBUTING.md">Com col·laborar</a> ·
+  <a href="https://www.instagram.com/aularibit/">Instagram</a>
+</p>
 
 Web per aprendre les assignatures de la FIB: apunts clars, capítols curts (un per concepte) i exercicis per practicar. La teoria és gratuïta i oberta a tothom.
-
-→ **https://aularibit.cat**
 
 AulariBIT és un projecte independent de la FIB i la UPC.
 

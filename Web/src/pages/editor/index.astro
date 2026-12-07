@@ -350,6 +350,10 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 						: 'No es publica res ara: ho llegirà una persona i, si està bé, ho publicarà. Ho podràs seguir des de «El meu compte».'
 				}
 			</p>
+			{/* Només en enviar una proposta: el que s'hi aporta va amb les condicions de CONTRIBUTING.md */}
+			<p class="suau petit" data-condicions hidden>
+				En enviar-ho, acceptes les <a href="https://github.com/MUX-enjoyer/AulariBIT/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">condicions per col·laborar</a>.
+			</p>
 			<div class="errors-publica" data-errors-publica hidden>
 				<p><strong>Abans cal arreglar això:</strong></p>
 				<ul data-llista-errors></ul>

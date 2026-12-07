@@ -424,9 +424,14 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 						<input class="trampa" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
 						<div class="peu" data-peu hidden>
-							<a class="via-editor" href="/editor" title="Per corregir el text d'un capítol, proposa-ho directament a l'editor">
-								<Icona nom="llapis" /> Només és una frase d'un capítol?
-							</a>
+							<div class="peu-esquerra">
+								<a class="via-editor" href="/editor" title="Per corregir el text d'un capítol, proposa-ho directament a l'editor">
+									<Icona nom="llapis" /> Només és una frase d'un capítol?
+								</a>
+								<p class="suau petit condicions">
+									En enviar-ho, acceptes les <a href="https://github.com/MUX-enjoyer/AulariBIT/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">condicions per col·laborar</a>.
+								</p>
+							</div>
 							<button class="boto" type="submit">
 								<Icona nom="enviat" /> Envia
 							</button>
@@ -959,6 +964,10 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	}
 	.dialeg-forum .peu .boto {
 		flex-shrink: 0;
+	}
+	.peu-esquerra .condicions {
+		margin: 0.25rem 0 0;
+		font-size: var(--mida-s);
 	}
 	.dialeg-forum::backdrop {
 		background: rgb(30 27 75 / 0.5);

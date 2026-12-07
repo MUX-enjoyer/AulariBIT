@@ -913,6 +913,7 @@ function obreDialegPublica() {
 				? 'Mode local: es desa a la carpeta Material/ de l’ordinador. Per publicar-ho, fes commit i push.'
 				: 'Es publicarà a aularibit.cat d’aquí a uns minuts.'
 			: 'No es publica res ara: ho llegirà una persona i, si està bé, ho publicarà. Ho podràs seguir des de «El meu compte».';
+	$('[data-condicions]', dialeg).hidden = a === 'publica' || a === 'accepta';
 	// El missatge: per als editors, opcional; per a les propostes, obligatori; en acceptar, la resposta
 	const ETIQUETES: Record<Accio, [string, string]> = {
 		publica: ['Què has canviat?', 'Opcional: surt a l’historial.'],

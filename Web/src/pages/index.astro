@@ -118,7 +118,7 @@ const LLETRES: [string, number][] = [
 					<strong>Trobes a faltar alguna assignatura?</strong>
 					<span>AulariBIT creix amb la gent que hi escriu. Col·labora i ajuda'ns a millorar el projecte.</span>
 				</span>
-				<span class="boto">Col·labora <Icona nom="fletxaDreta" class="fletxa" /></span>
+				<span class="boto boto-secundari"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></span>
 			</a>
 		</section>
 
@@ -276,9 +276,9 @@ const LLETRES: [string, number][] = [
 				<div class="cos-participa">
 					<p>AulariBIT està pensat perquè tothom hi pugui participar i puguem fer-lo créixer entre tots.</p>
 					<p>
-						Has trobat algun error, una explicació que no s'entén o tens uns apunts que et van salvar el quadrimestre?
+						Has trobat algun error, una explicació que no s'entén o tens uns apunts que et van salvar el quadrimestre?<br />
 						Comparteix-ho al <a href="/forum?tipus=collaborar">Fòrum</a>: el que a tu et va costar d'entendre pot estalviar
-						hores a qui ve darrere, i així servirà d'ajut a tothom.
+						hores a qui ve darrere, i així podrà servir d'ajut a tothom.
 					</p>
 				</div>
 				{/* Secundari, a la dreta del text (a sota al mòbil) */}
@@ -900,14 +900,17 @@ const LLETRES: [string, number][] = [
 		margin-bottom: 0;
 	}
 	/* Sobre la targeta, el secundari porta el fons de la pàgina perquè es vegi */
-	.participa .boto-secundari {
+	.participa .boto-secundari,
+	.convida .boto-secundari {
 		flex-shrink: 0;
 		background: var(--fons);
 	}
-	.participa .boto-secundari:hover {
+	.participa .boto-secundari:hover,
+	.convida:hover .boto-secundari {
 		background: var(--fons-sobre);
 	}
-	.participa .boto svg {
+	.participa .boto svg,
+	.convida .boto svg {
 		width: 1.1rem;
 		height: 1.1rem;
 		fill: none;
