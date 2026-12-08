@@ -17,6 +17,7 @@ Cadascú té el control del que ha fet ell: la teva aportació és teva, i la re
 1. **Un error o un dubte?** Escriu-lo al [Fòrum](https://aularibit.cat/forum). No cal saber fer res més.
 2. **Un canvi petit en un capítol?** El més fàcil és l'[editor de la web](https://aularibit.cat/editor), amb un compte.
 3. **Un canvi més gran, o al codi?** Fes un *fork*, una branca i un *pull request* contra `main`.
+4. **Per a qualsevol altra cosa**, escriu-nos a [contacte@aularibit.cat](mailto:contacte@aularibit.cat).
 
 Abans d'enviar un *pull request*:
 

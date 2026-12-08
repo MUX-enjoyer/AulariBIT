@@ -28,6 +28,7 @@ Cada carpeta té un `README.md` que explica què hi ha.
 - **Has trobat un error o tens un dubte?** Escriu-lo al [Fòrum](https://aularibit.cat/forum).
 - **Vols millorar un capítol?** Fes-ho des de la mateixa web, amb l'[editor](https://aularibit.cat/editor), o aquí amb un *pull request*.
 - **Vols escriure apunts nous?** Comença per [com escriure un capítol](Docus/com-escriure.md) i el [manual del temari](Docus/manual-del-temari.pdf).
+- **Per a qualsevol altra cosa**, escriu-nos a [contacte@aularibit.cat](mailto:contacte@aularibit.cat).
 
 Revisem totes les propostes abans de publicar-les. El que aportis queda sota la mateixa llicència que la resta, i sempre se't reconeix: surts a l'historial i com a col·laborador del capítol. Les condicions són a [CONTRIBUTING.md](CONTRIBUTING.md).
 
