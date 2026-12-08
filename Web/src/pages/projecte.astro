@@ -34,8 +34,8 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 
 <PaginaText
 	icona="isotip"
-	titol="El projecte d'AulariBIT"
-	descripcio="Què és AulariBIT, els seus documents i com hi pots col·laborar."
+	titol="El projecte"
+	descripcio="Què és AulariBIT i els seus documents."
 	entradeta={false}
 >
 	<section>
@@ -199,11 +199,16 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 		max-width: none;
 		margin: 0 0 2rem;
 		font-family: var(--font-titol);
-		font-size: var(--mida-h2);
+		font-size: var(--mida-h1);
 		font-weight: 600;
 		line-height: 1.3;
 		text-align: center;
 		text-wrap: balance;
+	}
+	/* «BIT» en corall també en mode clar, com a l'imagotip: és el nom de la marca (les WCAG no
+	   demanen contrast als logotips) i, en lletra tan gran, es llegeix bé */
+	.filosofia :global(.nom-marca > span) {
+		color: var(--corall);
 	}
 	/* Com el lema de la portada: una paraula subratllada en corall i l'altra invertida */
 	.filosofia .subratllat {
