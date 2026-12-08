@@ -90,6 +90,7 @@ const LLETRES: [string, number][] = [
 		<Pestanyes pestanyes={PESTANYES} etiqueta="Portada" />
 
 		<section id="seccio-assignatures" aria-labelledby="assignatures">
+			<h2 class="ocult">Les assignatures</h2>
 			<div class="graella">
 				{assignatures.map((a) => <TargetaAssignatura assignatura={a} />)}
 			</div>
@@ -303,11 +304,11 @@ const LLETRES: [string, number][] = [
 				</div>
 				<div class="retrats">
 					<a class="retrat" href="/RogeR_Bitlloch">
-						<img class="tallat" src="/persones/roger-bitlloch/principal.jpg" alt="RogeR Bitlloch" width="960" height="960" loading="lazy" />
+						<img class="tallat" src="/persones/roger-bitlloch/principal.jpg" alt="" width="960" height="960" loading="lazy" />
 						<span>RogeR Bitlloch</span>
 					</a>
 					<a class="retrat" href="https://github.com/MUX-enjoyer">
-						<img class="tallat" src="/persones/mux-enjoyer.webp" alt="Logo de Mux-Enjoyer" width="640" height="640" loading="lazy" />
+						<img class="tallat" src="/persones/mux-enjoyer.webp" alt="" width="640" height="640" loading="lazy" />
 						<span>Mux-Enjoyer</span>
 					</a>
 				</div>
@@ -1143,14 +1144,13 @@ const LLETRES: [string, number][] = [
 		gap: 0.2rem 0.5rem;
 		padding: 1rem 1.25rem;
 		background: var(--fons-targeta);
-		opacity: 0.75;
+		color: var(--tinta-suau);
 	}
 	.sigla-petita {
 		font-family: var(--font-titol);
 		font-size: var(--mida-h3);
 		font-weight: 700;
 		line-height: 1.1;
-		color: var(--accent-text);
 	}
 	.petita .nom {
 		grid-column: 1 / -1;
