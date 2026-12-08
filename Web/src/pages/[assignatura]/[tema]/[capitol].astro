@@ -451,15 +451,13 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 	addEventListener('scroll', marcaAmunt, { passive: true });
 	marcaAmunt();
 
-	// Barra: si on ets no hi cap a l'esquerra, retalla per passos (el tema queda en «T7», després fora l'apartat)
+	// Barra: si on ets no hi cap a l'esquerra, treu l'apartat
 	const fil = document.querySelector<HTMLElement>('[data-fil]')!;
 	const on = fil.querySelector<HTMLElement>('[data-fil-on]')!;
 	const ajustaFil = () => {
-		fil.classList.remove('tema-curt', 'sense-apartat');
+		fil.classList.remove('sense-apartat');
 		fil.classList.add('mesura');
-		const noHiCap = () => on.scrollWidth > on.clientWidth + 1;
-		if (noHiCap()) fil.classList.add('tema-curt');
-		if (noHiCap()) fil.classList.add('sense-apartat');
+		if (on.scrollWidth > on.clientWidth + 1) fil.classList.add('sense-apartat');
 		fil.classList.remove('mesura');
 	};
 	new ResizeObserver(ajustaFil).observe(on);
@@ -977,16 +975,11 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	.fil.tema-curt .fil-tema-nom,
 	.fil.sense-apartat .fil-apartat {
 		display: none;
 	}
 	.fil.mesura .fil-on > * {
 		flex-shrink: 0;
-	}
-	.sep {
-		flex-shrink: 0;
-		color: var(--accent-text);
 	}
 	/* El capítol, al mig, entre dues fletxetes molt tènues cap a l'anterior i el següent */
 	.fil-mig {
@@ -1483,7 +1476,6 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 	}
 
 	@media print {
-		.eines-capitol,
 		.estat-fet {
 			display: none !important;
 		}

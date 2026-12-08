@@ -9,6 +9,7 @@ Hi ha dos repos:
 
 - `Docus/privat/`: les bases del projecte.
 - `Material/pro2/fib/`: el material oficial de la FIB.
+- `Material/par/extres/par-guia-laboratoris.pdf`: la guia de laboratoris de PAR.
 - `.claude/` i `.vscode/`: la configuració local dels agents i de l'editor.
 - `.github/`: els workflows. Al públic no es desplega res, i els PR es comproven quan passen al privat.
 

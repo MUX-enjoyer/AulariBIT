@@ -8,9 +8,9 @@
 set -euo pipefail
 
 PUBLIC=${AULARIBIT_PUBLIC:-'https://github.com/MUX-enjoyer/AulariBIT.git'}
-# Mai al públic: les bases, el material de la FIB, la configuració local (agents, VS Code) i els
+# Mai al públic: les bases, el material de la FIB (també la guia de laboratoris de PAR), la configuració local (agents, VS Code) i els
 # workflows (el desplegament només té sentit al privat)
-EXCLOU=('Docus/privat' 'Material/pro2/fib' '.claude' '.vscode' '.github')
+EXCLOU=('Docus/privat' 'Material/pro2/fib' 'Material/par/extres/par-guia-laboratoris.pdf' '.claude' '.vscode' '.github')
 
 # Els commits del públic surten amb els dos comptes, perquè tots dos hi apareguin
 AUTOR_NOM='RogeR Bitlloch'
