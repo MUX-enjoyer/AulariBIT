@@ -9,7 +9,8 @@ Hi ha dos repos:
 
 - `Docus/privat/`: les bases del projecte.
 - `Material/pro2/fib/`: el material oficial de la FIB.
-- `.claude/`: la configuració local dels agents.
+- `.claude/` i `.vscode/`: la configuració local dels agents i de l'editor.
+- `.github/`: els workflows. Al públic no es desplega res, i els PR es comproven quan passen al privat.
 
 La llista és a `EXCLOU`, al principi de `Web/eines/actualitza-public.sh`. Si algun dia hi ha res més que no s'ha de publicar, va en una d'aquestes carpetes o s'afegeix a la llista.
 

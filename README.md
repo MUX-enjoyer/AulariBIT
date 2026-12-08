@@ -9,12 +9,7 @@
 
 <p align="center"><strong>Coneixement de qualitat, en català i accessible a tothom.</strong></p>
 
-<p align="center">
-  <a href="https://aularibit.cat">Web</a> ·
-  <a href="https://aularibit.cat/forum">Fòrum</a> ·
-  <a href="CONTRIBUTING.md">Com col·laborar</a> ·
-  <a href="https://www.instagram.com/aularibit/">Instagram</a>
-</p>
+<p align="center"><a href="https://aularibit.cat">aularibit.cat</a></p>
 
 Web per aprendre les assignatures de la FIB: apunts clars, capítols curts (un per concepte) i exercicis per practicar. La teoria és gratuïta i oberta a tothom.
 

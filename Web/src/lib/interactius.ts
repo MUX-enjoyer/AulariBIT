@@ -183,9 +183,3 @@ export const INFO: Record<NomInteractiu, InfoInteractiu> = {
 		proposta: 'Suma 100 i 100 amb 8 bits: què passa com a naturals i què passa en Ca2?',
 	},
 };
-
-export const AMBITS = {
-	par: 'Paral·lelisme',
-	eda: 'EDA, PRO1 i PRO2',
-	ic: 'Introducció als Computadors',
-} as const;

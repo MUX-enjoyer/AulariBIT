@@ -3,8 +3,6 @@
 export const ICONES = {
 	llibres: 'M3 15h18v5H3zM7 15v5M5 10h15v5H5zM16 10v5M6 5h12v5H6zM10 5v5',
 	llapis: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
-	// «Edita el capítol»: el llapis sobre un full (el de la barra del capítol)
-	edita: 'M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M17.6 3.4a2 2 0 0 1 2.9 2.9L12 14.8l-3.8 1 1-3.8z',
 	/** Les insígnies dels pas a pas (src/lib/pas-a-pas/definicio.ts): esglaons, codi i «play» */
 	passos: 'M3 20h5v-5h5v-5h5V5h3',
 	codiEditable: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
@@ -86,7 +84,6 @@ export const ICONES = {
 	play: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10 9l5 3-5 3z',
 	fet: 'M5 12.5l4.5 4.5L19 7.5',
 	fetRodona: 'M6.5 12.5l3.8 3.8L17.5 9',
-	desfes: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
 	plega: 'M18 6l-6 6 6 6M11 6l-6 6 6 6',
 	desplega: 'M6 6l6 6-6 6M13 6l6 6-6 6',
 	pantallaCompleta: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',

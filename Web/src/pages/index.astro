@@ -6,7 +6,6 @@ import ContinuaLlegint from '../components/ContinuaLlegint.astro';
 import Icona from '../components/Icona.astro';
 import DonaDiners from '../components/DonaDiners.astro';
 import { ICONES } from '../lib/icones';
-import TargetaProjecte from '../components/TargetaProjecte.astro';
 import { totesLesAssignatures, nomQuadrimestre, plural, PUBLICADES } from '../lib/contingut';
 
 // Pestanyes de la portada: les assignatures, l'explicació del projecte, qui el fa i com col·laborar.
@@ -107,7 +106,7 @@ const LLETRES: [string, number][] = [
 					))
 				}
 			</div>
-			<a class="convida tallat" href="/projecte#col-labora">
+			<a class="convida tallat" href="/#col-labora">
 				<span class="insignia tallat" aria-hidden="true">
 					<svg viewBox="0 0 24 24">
 						<circle class="ombra" cx="9" cy="7" r="4" />
@@ -282,7 +281,7 @@ const LLETRES: [string, number][] = [
 					</p>
 				</div>
 				{/* Secundari, a la dreta del text (a sota al mòbil) */}
-				<a class="boto boto-secundari" href="/projecte#col-labora"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></a>
+				<a class="boto boto-secundari" href="/#col-labora"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></a>
 			</div>
 			{/* L'impulsor: el text a l'esquerra i, a la dreta, les dues cares amb el nom a sota */}
 			<div class="impulsor">
@@ -389,13 +388,6 @@ const LLETRES: [string, number][] = [
 					</div>
 				</article>
 			</div>
-			<TargetaProjecte
-				titol="Vols escriure apunts o millorar la web?"
-				text="AulariBIT creix amb la gent que hi escriu. Col·labora i ajuda'ns a millorar el projecte."
-				href="/projecte#col-labora"
-				boto="Col·labora"
-				icona="collaborar"
-			/>
 		</section>
 	</div>
 	<DonaDiners />

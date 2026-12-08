@@ -202,8 +202,6 @@ export function editorDeText(pare: HTMLElement, opcions: OpcionsText) {
 	};
 }
 
-export type EditorText = ReturnType<typeof editorDeText>;
-
 /** **text**: si hi ha res seleccionat, ho embolcalla; si no, posa el text per defecte i el selecciona */
 function embolcalla(view: EditorView, abans: string, despres: string, perDefecte: string) {
 	const { from, to } = view.state.selection.main;

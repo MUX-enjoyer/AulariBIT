@@ -17,14 +17,6 @@ export const INFO_APARENCA: Record<Aparenca, { nom: string; descripcio: string }
 	paper: { nom: 'Paper', descripcio: 'Clar més apagat, que no enlluerna' },
 };
 
-/** Clar o fosc de cada aparença: el que decideix les imatges i el codi ressaltat */
-export const BASE_APARENCA: Record<Exclude<Aparenca, 'auto'>, 'clar' | 'fosc'> = {
-	clar: 'clar',
-	fosc: 'fosc',
-	confort: 'fosc',
-	paper: 'clar',
-};
-
 /** L'aparença que hi ha posada ara a la pàgina */
 export function aparencaActual(): Aparenca {
 	const a = document.documentElement.dataset.aparenca;
