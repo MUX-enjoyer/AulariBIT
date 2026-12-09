@@ -1,6 +1,6 @@
 // Les propostes no poden afegir codi al capítol (src/lib/editor/codi.ts).
 import { describe, expect, it } from 'vitest';
-import { codiAfegit, esLiteral } from '../src/lib/editor/codi';
+import { avisCodiEditor, codiAfegit, esLiteral } from '../src/lib/editor/codi';
 
 const BASE = `---
 titol: Prova
@@ -55,5 +55,18 @@ describe('esLiteral', () => {
 			expect(esLiteral(e), e).toBe(true);
 		for (const e of ['{x}', '{f()}', '{a + b}', '{`${x}`}', '{() => 1}', '{new Date()}', '{x.y}'])
 			expect(esLiteral(e), e).toBe(false);
+	});
+});
+
+describe('SEG-06: avís a l’editor', () => {
+	it('surt el primer tros de codi afegit, escurçat', () => {
+		const noves = codiAfegit('Text\n', `Text\nimport x from '${'a'.repeat(100)}';\n`);
+		expect(noves).toHaveLength(1);
+		const avis = avisCodiEditor(noves);
+		expect(avis).toContain('import x from');
+		expect(avis).toContain('…');
+	});
+	it('sense codi afegit no hi ha res a avisar', () => {
+		expect(codiAfegit('Text\n', 'Text nou\n')).toEqual([]);
 	});
 });

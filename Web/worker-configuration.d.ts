@@ -5,7 +5,6 @@ interface __BaseEnv_Env {
 	ADJUNTS: R2Bucket;
 	DB: D1Database;
 	ASSETS: Fetcher;
-	EDITORS: "roger.bitlloch@estudiantat.upc.edu";
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -18,7 +17,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "EDITORS">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, never>> {}
 }
 
 // Begin runtime types

@@ -5,6 +5,8 @@ import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import {
 	afegeixAdjunt,
+	BYTES_CAPCALERA,
+	comencaCom,
 	creaContribucio,
 	detallsDe,
 	esTipus,
@@ -42,10 +44,16 @@ function tros(): string {
 }
 
 export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, url }) => {
-	// Amb sessió o sense: sense, cal un correu per contestar (i passa al compte el dia que entri)
+	// Cal sessió per escriure al Fòrum, amb adjunts o sense
 	const usuari = await usuariActual(cookies);
+	if (!usuari) return json({ error: 'Cal entrar per escriure al Fòrum.' }, 401);
 	if (request.headers.get('origin') !== url.origin) return json({ error: 'Petició d’una altra web.' }, 403);
 
+	// formData() es llegeix sencer a memòria: no s'obre si el cos ja és massa gros (els fitxers màxims més el text).
+	const maxCos = MAX_ADJUNTS * MIDA_ADJUNT + 1024 * 1024;
+	if (Number(request.headers.get('content-length') ?? 0) > maxCos) {
+		return json({ error: 'Petició massa gran.' }, 413);
+	}
 	let dades: FormData;
 	try {
 		dades = await request.formData();
@@ -59,14 +67,14 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 	};
 
 	// Camp trampa: és invisible, i només l'omplen els robots. Se'ls diu que ha anat bé i prou.
-	if (text('web').trim()) return json({ ok: true, senseCompte: true });
+	if (text('web').trim()) return json({ ok: true });
 
-	// Quantes n'envies: per IP sense compte, pel compte amb sessió
+	// Quantes n'envies: pel compte (i la IP)
 	let ip: string | undefined;
 	try {
 		ip = clientAddress;
 	} catch {}
-	const limit = await apuntaPeticio(db(), 'contribucio', await clausDe(usuari?.id, ip), LIMITS_CONTRIBUCIO);
+	const limit = await apuntaPeticio(db(), 'contribucio', await clausDe(usuari.id, ip), LIMITS_CONTRIBUCIO);
 	if (!limit.ok) return json({ error: missatgeLimit(limit, 'missatges') }, 429);
 
 	// El context, si n'hi ha: només el que existeix de debò; la resta, null (no fa petar res)
@@ -76,8 +84,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 	const assignatura = assignatures.has(text('assignatura')) ? text('assignatura') : (deCapitol ?? null);
 
 	const tipus = text('tipus');
-	const correuContacte = text('correu').trim().toLowerCase();
-	const resultat = await creaContribucio(db(), usuari ? usuari.id : { correu: correuContacte }, {
+	const resultat = await creaContribucio(db(), usuari.id, {
 		tipus,
 		assumpte: text('assumpte'),
 		cos: text('cos'),
@@ -94,16 +101,13 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 			pagina: text('pagina'),
 		}),
 		// Només els editors poden obrir un avís: a qualsevol altre, el tipus no val
-		editor: esEditor(usuari?.correu),
+		editor: esEditor(usuari.correu),
 	});
 	if (resultat.estat === 'incompleta') return json({ error: resultat.motiu }, 400);
 	if (resultat.estat === 'massa-obertes') {
 		return json(
 			{
-				error:
-					usuari
-						? 'Ja tens massa coses obertes alhora. Espera que et contestem les que has enviat i, si cal, continua-les des del teu compte.'
-						: 'Ja tens massa coses obertes alhora amb aquest correu. Espera que et contestem les que has enviat.',
+				error: 'Ja tens massa coses obertes alhora. Espera que et contestem les que has enviat i, si cal, continua-les des del teu compte.',
 			},
 			429,
 		);
@@ -111,8 +115,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 	const id = resultat.id;
 
 	// Els fitxers, un per un: els que no passen el filtre o no es poden pujar es diuen a la resposta
-	const fitxers = dades
-		.getAll('fitxers')
+	const fitxers = dades.getAll('fitxers')
 		.filter((f): f is File => f instanceof File && f.size > 0)
 		.slice(0, MAX_ADJUNTS);
 	const bucket: R2Bucket | undefined = env.ADJUNTS;
@@ -123,6 +126,11 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 	for (const fitxer of fitxers) {
 		const nom = fitxer.name || 'fitxer';
 		if (!TIPUS_ADJUNT[fitxer.type] || fitxer.size > MIDA_ADJUNT || !bucket) {
+			adjuntsFallats.push(nom);
+			continue;
+		}
+		// El tipus el posa el navegador: els primers bytes han de ser els del format que diu (el text no en té)
+		if (!comencaCom(new Uint8Array(await fitxer.slice(0, BYTES_CAPCALERA).arrayBuffer()), fitxer.type)) {
 			adjuntsFallats.push(nom);
 			continue;
 		}
@@ -152,7 +160,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 				enviaCorreuSafata(
 					{
 						mena: 'contribucio',
-						de: usuari ? usuari.correu : `${correuContacte} (sense compte)`,
+						de: usuari.correu,
 						assumpte: text('assumpte').trim().replace(/\s+/g, ' '),
 						detall: [esTipus(tipus) ? NOMS_TIPUS[tipus] : null, capitol ?? assignatura].filter(Boolean).join(' · ') || undefined,
 						origen: origenWeb(url),
@@ -163,11 +171,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, locals, request, 
 		),
 	);
 
-	// Sense compte no hi ha conversa per obrir: el formulari diu on li contestarem
-	const senseCompte = !usuari;
 	// «public»: els dubtes i els errors surten al Fòrum, i qui no té compte pot anar a mirar-los
 	const public_ = esTipusPublic(tipus);
-	return json(
-		adjuntsFallats.length > 0 ? { ok: true, id, senseCompte, public: public_, adjuntsFallats } : { ok: true, id, senseCompte, public: public_ },
-	);
+	return json(adjuntsFallats.length > 0 ? { ok: true, id, public: public_, adjuntsFallats } : { ok: true, id, public: public_ });
 };

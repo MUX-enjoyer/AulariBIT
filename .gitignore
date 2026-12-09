@@ -32,3 +32,6 @@ Thumbs.db
 .wrangler/
 .dev.vars
 /Web/public/apunts/
+
+# privat: no va al repo
+/Material/par/extres/par-guia-laboratoris.pdf

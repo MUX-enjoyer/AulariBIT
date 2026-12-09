@@ -89,7 +89,7 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 				</div>
 				<button type="button" class="boto boto-secundari petit" data-obre-ajuda aria-expanded="false">Ajuda</button>
 				<button type="button" class="boto boto-secundari petit" data-descarta hidden>Descarta els canvis</button>
-				<button type="button" class="boto petit" data-publica disabled>{editor ? 'Publica…' : 'Envia a revisió…'}</button>
+				<button type="button" class="boto petit" data-publica disabled><Icona nom="enviat" /> <span data-text-publica>{editor ? 'Publica…' : 'Envia a revisió…'}</span></button>
 			</div>
 		</header>
 
@@ -148,7 +148,7 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 								</label>
 							</div>
 							<label>
-								<span class="etiqueta-amb-compte">Resum <span class="suau petit">2 o 3 frases; s’hi pot fer servir **negreta**, `codi` i $fórmula$</span><span class="compte petit" data-compte="resum"></span></span>
+								<span class="etiqueta-amb-compte">Resum <span class="suau petit">1 o 2 frases; s’hi pot fer servir **negreta**, `codi` i $fórmula$</span><span class="compte petit" data-compte="resum"></span></span>
 								<textarea rows="3" data-camp="resum"></textarea>
 								<span class="error-camp" data-error-camp="resum"></span>
 							</label>
@@ -259,7 +259,7 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 		<aside class="ajuda" data-ajuda hidden aria-label="Ajuda">
 			<header>
 				<h2>Ajuda</h2>
-				<button type="button" class="boto-icona" data-tanca-ajuda aria-label="Tanca l’ajuda">✕</button>
+				<button type="button" class="tanca-ajuda" data-tanca-ajuda aria-label="Tanca l’ajuda"><Icona nom="creu" /></button>
 			</header>
 			<section>
 				<h3>Com funciona</h3>
@@ -439,6 +439,26 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 	.boto.petit {
 		padding: 0.45rem 0.95rem;
 		font-size: var(--mida-m);
+	}
+	/* La creu de l'ajuda, sola com la dels avisos i els pop-ups */
+	.tanca-ajuda {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.tanca-ajuda:hover {
+		background: var(--fons-targeta);
+	}
+	.tanca-ajuda :global(.icona) {
+		width: 1.5rem;
+		height: 1.5rem;
+		stroke-width: 2.25;
 	}
 	.boto-icona {
 		display: inline-flex;
@@ -1112,7 +1132,7 @@ const grups = Object.entries(NOMS_GRUPS).map(([grup, nom]) => ({
 		width: min(46rem, calc(100vw - 2rem));
 	}
 	.dialeg::backdrop {
-		background: color-mix(in srgb, var(--indi) 65%, transparent);
+		background: var(--vel);
 	}
 	.dialeg h2 {
 		margin: 0 0 0.5rem;

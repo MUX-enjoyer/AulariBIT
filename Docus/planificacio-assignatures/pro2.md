@@ -2,7 +2,7 @@
 
 ## Estat, fonts i abast
 
-**Estat: especificació pedagògica proposada, contrastada amb la fitxa pública FIB de Programació II el 4 d’octubre de 2026 (HTTP 200).** Contingut i correctors de PRO2 encara no implementats. Les fonts d’Aula Lliure i del repositori públic són històriques; no impliquen que tots els exercicis siguin els del quadrimestre actual. Consulta també la matriu oficial i el nou bloc T10.
+**Estat: especificació pedagògica proposada, contrastada amb la fitxa pública FIB de Programació II el 4 d’octubre de 2026 (HTTP 200).** Els apunts de PRO2 ja són a `Material/pro2/` (8 temes, 46 capítols) i el tema 7 té 10 pràctiques interactives; la resta de pràctiques i els correctors, no. Les fonts d’Aula Lliure i del repositori públic són històriques; no impliquen que tots els exercicis siguin els del quadrimestre actual. Consulta també la matriu oficial i el nou bloc T10.
 
 Fonts principals: PRO2-F01..F05, PRO2-W01 (fitxa FIB) i PRO2-W02 (repositori públic històric); inventari i limitacions a [FONTS.md](FONTS.md). Els exemples i exercicis d’aquest document són propostes pròpies, no transcripcions d’enunciats oficials.
 
@@ -28,7 +28,7 @@ Itinerari ordinari: segueix dependències. Itinerari de repàs: diagnòstic → 
 
 ## Contracte de les activitats
 
-Els correctors i casos esperats següents són especificacions per implementar. Consulta [CONTRACTE-INTERACTIUS.md](CONTRACTE-INTERACTIUS.md) per esquema de dades, pistes, versions, accessibilitat i proves. Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Cap component s’ha executat ni validat encara.
+Els correctors i casos esperats següents són la proposta de partida. Com es fan de veritat els exercicis (les vuit mecàniques, la pantalla, el progrés) és a [exercicis-interactius.md](../exercicis-interactius.md). Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Cap component s’ha executat ni validat encara.
 
 ## PRO2-T01 — Contractes, eines i modularitat
 

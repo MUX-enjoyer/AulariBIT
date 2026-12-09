@@ -22,7 +22,7 @@ export const CSS_AVIS = `
 		display: grid;
 		place-items: center;
 		padding: 4vh 4vw;
-		background: rgb(14 12 40 / 0.65);
+		background: var(--vel, rgb(30 27 75 / 0.5)); /* --vel és de Base.astro; la pàgina d'avís no la carrega */
 		color: var(--avis-indi);
 		font-family: 'IBM Plex Sans', system-ui, sans-serif;
 	}

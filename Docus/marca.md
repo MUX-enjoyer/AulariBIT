@@ -1,6 +1,6 @@
 # Guia de marca
 
-Resum per treballar al repositori. El document complet és el manual de marca (Brand Book, versió 2.4, octubre de 2026: `Docus/marca/manual-de-marca.tex` i el PDF compilat al costat; la part de la web és a `Docus/guia-de-la-web.tex`). Si es contradiuen, s'actualitzen tots dos.
+Resum per treballar al repositori. El document complet és el manual de marca (Brand Book, versió 2.5, octubre de 2026: `Docus/marca/manual-de-marca.tex` i el PDF compilat al costat; la part de la web és a `Docus/guia-de-la-web.tex`). Si es contradiuen, s'actualitzen tots dos.
 
 ## El nom
 
@@ -107,7 +107,7 @@ python Docus/marca/generador/genera.py
 node Docus/marca/generador/prepara-manual.mjs
 ```
 
-La segona ordre torna a posar els logos i els apunts de construcció dins de `manual-de-marca.tex` i `guia-de-la-web.tex`. `ESCALA=…` canvia la mida del símbol respecte de les majúscules a l'imagotip (per defecte 1,1). La lletra la llegeix de `Docus/marca/fonts/ChakraPetch-Bold.ttf`. Chakra Petch és de Cadson Demak, amb llicència SIL Open Font License 1.1: es baixa de [Google Fonts](https://fonts.google.com/specimen/Chakra+Petch) (font original a [GitHub](https://github.com/cadsondemak/Chakra-Petch)).
+La segona ordre torna a posar els logos i els apunts de construcció dins de `manual-de-marca.tex` i `esborranys/guia-de-la-web.tex`. `ESCALA=…` canvia la mida del símbol respecte de les majúscules a l'imagotip (per defecte 1,1). La lletra la llegeix de `Docus/marca/fonts/ChakraPetch-Bold.ttf`. Chakra Petch és de Cadson Demak, amb llicència SIL Open Font License 1.1: es baixa de [Google Fonts](https://fonts.google.com/specimen/Chakra+Petch) (font original a [GitHub](https://github.com/cadsondemak/Chakra-Petch)).
 
 ## Colors
 
@@ -136,7 +136,7 @@ La ràtio és la mateixa en invertir text i fons. Els veredictes es calculen sen
 ### Com es fa servir el corall
 
 - **Mode clar: el corall és només forma.** Botons, barres, subratllats, números, el marc i el BIT dels logos. Mai text, ni petit ni gran. Títols i enllaços en indi; l'enllaç porta el subratllat corall.
-- **Mode fosc: el corall també pot ser text.** Títols, enllaços i destacats sobre nit. El text llarg continua en tinta clara.
+- **Mode fosc: els destacats no són corall.** El text, els títols i els enllaços van en tinta clara; el corall és forma, i «BIT» al logo. Vegeu `disseny-web.md` (Colors i contrast).
 - **Botons corall**: el text va en el color fosc de la paleta. Indi en mode clar, nit en mode fosc. Mai blanc, crema ni tinta clara.
 - Regla general: l'indi (o la tinta clara) per a l'estructura, el corall com a accent. Si el corall surt a tot arreu, deixa de cridar l'atenció, encara que passi el contrast (un paràgraf sencer en corall sobre nit és un error d'ús).
 
@@ -156,34 +156,20 @@ Totes tres tenen llicència OFL, coherent amb la idea de coneixement obert.
 
 Als logos, tot el nom va en Chakra Petch Bold (700), en corbes.
 
-### Escala de la web
+### Mides a la web
 
-Mides en px de CSS. Als rangs, el valor petit és el del mòbil i el gran el de pantalla ampla.
-
-| Nivell | Família | Pes | Mida (px) | Interlineat |
-|---|---|---|---|---|
-| Display | Chakra Petch | 700 | 48–80 | 1,0 |
-| h1 | Chakra Petch | 700 | 32–44 | 1,2 |
-| h2 | Chakra Petch | 700 | 24–30 | 1,2 |
-| h3 | Chakra Petch | 600 | 20 | 1,2 |
-| Botó | Chakra Petch | 700 | 16 | 1,2 |
-| Etiqueta | Chakra Petch | 600 | 13, espaiat +4 % | — |
-| Text | IBM Plex Sans | 400 | 17 | 1,6 |
-| Negreta | IBM Plex Sans | 600 | 17 | 1,6 |
-| Text petit | IBM Plex Sans | 400 | 14 | 1,5 |
-| Codi | JetBrains Mono | 400 | 90 % del text (≈15) | 1,5 |
-| Codi destacat | JetBrains Mono | 700 | 28–32 | — |
+Les mides i els usos del color a la web són a [disseny-web.md](disseny-web.md): és l'escala de nou graons de `Base.astro`, i mana per sobre d'aquesta guia.
 
 A la versió per imprimir, el text va a 11 pt.
 
 Regles:
 
 - Chakra Petch només per a títols, botons i etiquetes. Mai paràgrafs.
-- IBM Plex Sans per a tot el que es llegeix seguit. Mai per sota de 14 px.
+- IBM Plex Sans per a tot el que es llegeix seguit. Mai per sota de `--mida-xs` (12 px).
 - JetBrains Mono només per a codi, dades i noms de fitxer. Mai títols.
 - Com a màxim dos pesos per família a cada pàgina.
 - Els botons tenen les cantonades tallades, com la Chakra Petch.
 
-## Pendent de validar
+## Espai de protecció, mides mínimes i usos incorrectes
 
-Espai de protecció, mides mínimes (de moment, només que l'imagotip no baixa de 128 px), usos incorrectes (deformacions, girs, ombres, contorns, colors fora de paleta), equivalències en paper i la taula de quina peça va a cada lloc. Fins que no s'aprovin, es fan servir els originals sense retocs.
+Són al manual de marca (`Docus/marca/manual-de-marca.tex`), amb la taula de quina peça va a cada lloc.

@@ -75,6 +75,11 @@
 .cap-exint:focus {
 	outline: none;
 }
+/* Amb el teclat (el focus hi va sol en canviar d'exercici), sí que es veu */
+.cap-exint:focus-visible {
+	outline: 2px solid var(--corall);
+	outline-offset: 2px;
+}
 .mecanica-exint {
 	padding: 0.05rem 0.45rem;
 	background: var(--tinta);

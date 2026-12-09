@@ -18,7 +18,7 @@ Totes les mides de lletra surten d'una escala de nou graons, definida com a vari
 |---|---|---|
 | `--mida-aparador` | 48–88 px | la sigla gran de l'assignatura, el 404, les fitxes de persona |
 | `--mida-xifra` | 28–40 px | les xifres de la portada i la sigla de les targetes |
-| `--mida-xs` | 12 px (0.75rem) | etiquetes, molles, comptadors. Res més petit |
+| `--mida-xs` | 12 px (0.75rem) | etiquetes, molles, comptadors. El mínim recomanat |
 | `--mida-s` | 14 px (0.875rem) | text secundari, botons petits, metadades |
 | `--mida-m` | 15 px (0.9375rem) | menú, botons, formularis |
 | `--mida-text` | 17 px (1.0625rem) | el text |
@@ -28,11 +28,12 @@ Totes les mides de lletra surten d'una escala de nou graons, definida com a vari
 
 Normes:
 
+- **12 px és el mínim recomanat, no obligatori.** Més petit costa de llegir i s'evita, però si un dibuix no hi cap d'una altra manera, es pot baixar (i es deixa escrit al codi).
 - Cap `font-size` amb un número: sempre `font-size: var(--mida-…)`. Si cap graó no hi va bé, es canvia l'escala, no es fa una excepció.
 - Les mides relatives a la lletra del voltant (`0.9em` per al codi dins d'un text) sí que es poden fer servir.
 - Fora de l'escala només hi ha:
   - el logotip i el lema de la portada;
-  - els dibuixos SVG (`Dibuix*.astro`, `Figura`, interactius), que van en `px` perquè depenen del dibuix;
+  - els dibuixos SVG (`Dibuix*.astro`, `Figura`, interactius), que van en `px` (unitats del dibuix, no `rem`: el dibuix no creix amb la pantalla i el text sí) perquè depenen del dibuix. Hi busquem 12 px com a mínim (12, 13, 14, 15); si hi ha text més petit, és perquè no hi cap (a `DibuixMatriu`, les lletres de sota de les columnes, 11 px);
   - els correus i la pàgina d'avís (`src/lib/correu.ts`, `src/lib/avisos/plantilla.ts`), que no carreguen els estils de la web.
 
 A les pantalles grans, tot creix una mica, com si es fes zoom. Fins a 1536 px d'amplada, la lletra fa la mida normal (16 px). A partir d'aquí, creix 1 px per cada 96 px d'amplada, fins a 22 px. Ho fa `html` a `Base.astro`. Com que tot va en `rem`, creix tot junt i la pàgina no queda buida.
@@ -49,7 +50,7 @@ Cada fletxa vol dir una cosa, i és la mateixa a tota la web:
 - **←** (`fletxaEsq`, al principi del text): torna enrere.
 - **↗** (`fletxaFora`, al final del text): surt d'AulariBIT (YouTube, Instagram, una altra web).
 - **↓** (`baixa`, al final del text): baixa un fitxer.
-- **Sense fletxa**: una acció a la mateixa pàgina (enviar, comprovar, filtrar, obrir un pop-up) i els enllaços del menú i dels textos. Un botó que obre un pop-up pot portar al principi la icona del que fa («Dona» porta la mà amb la moneda). De moment, «Dona» manté la ↗ del final.
+- **Sense fletxa**: una acció a la mateixa pàgina (enviar, comprovar, filtrar, obrir un pop-up) i els enllaços del menú i dels textos. Un botó que obre un pop-up pot portar al principi la icona del que fa («Dona» porta la mà amb la moneda; el «Descarrega» de la pàgina de l'assignatura, la ↓, perquè només obre el pop-up per triar: el «Descarrega» de dins, que és el que baixa, porta la ↓ al final). De moment, «Dona» manté la ↗ del final.
 
 La ← sempre porta text: sola, no s'entén. Les fletxes avancen amb una animació en passar el ratolí per sobre (les classes `fletxa-endavant`, `fletxa-enrere`, `fletxa-fora` i `fletxa-baixa` de `Base.astro`; `Icona.astro` les posa soles).
 
@@ -81,13 +82,13 @@ Només els colors de marca i les variables de `Base.astro`. Contrast mínim: 4,5
 
 - **Plena, tallada** (`.tallat`, dalt a l'esquerra i baix a la dreta, a 45°): botons, targetes, caixes i pop-ups.
 - **De contorn, quadrada**: camps, etiquetes i filtres (una vora no pot seguir la diagonal).
-- **Pestanya**: tall a dalt a l'esquerra, enganxada al contingut, sense vora a baix.
+- **Pestanya**: tall a dalt a l'esquerra, enganxada al contingut, sense vora a baix. Hi ha dues mides, perquè fan dues feines: la **gran** (`Pestanyes.astro`, a la portada i al Llegat, `--mida-text`, Chakra 700) és la navegació principal de la pàgina; la **petita** (`TemesAssignatura.astro`, T0…T7 de l'assignatura, `--mida-m`) és un filtre dins d'una secció.
 - **Rodona**: els estats (fet i pendent) i res més.
 - **La capçalera** té les seves píndoles: porta a tota la web, no a la pàgina que mires.
 
 ## Estats
 
-- **Triat** (el que has activat tu): invertit, fons `--tinta` i text `--fons`. Mai corall.
+- **Triat** (el que has activat tu): invertit, fons `--tinta` i text `--fons`. Mai corall. Caselles i botons de ràdio, `accent-color: var(--tinta)`. L'excepció són els sliders (velocitat, valor d'un interactiu): corall, com una barra de progrés.
 - **On ets** (la pàgina que mires): una línia corall de 4 px. A la fila del temari, a la pestanya oberta, a «Continua on ho vas deixar». A la capçalera, el contorn corall de la píndola, igual en clar i en fosc (el text no canvia de color); per sobre, la píndola fa contorn i text corall, i el fons s'enfosqueix una mica.
 - **Ratolí per sobre**, segons què fa la peça:
   - si es tria (filtres, opcions, caselles): el contorn es fa corall;
@@ -107,10 +108,12 @@ Només els colors de marca i les variables de `Base.astro`. Contrast mínim: 4,5
 
 Només tres, tots tallats i amb la lletra dels títols:
 
-- **Principal** (`.boto`): corall amb text `--sobre-corall`, amb icona o fletxa. Un per zona.
+- **Principal** (`.boto`): corall amb text `--sobre-corall`, amb icona o fletxa. Un per zona. Tots els `.boto` fan la mateixa alçada, la de `--alt-boto` (2,5rem, 40 px) a `Base.astro`; els petits (`.boto.petit`) i els botons de la capçalera (36 px) tenen la seva.
 - **Secundari** (`.boto .boto-secundari`): fons de targeta. Sobre una targeta, el fons de la pàgina, perquè es vegi que és un botó; per sobre, s'enfosqueix (`--fons-sobre`). Els botons de text (Desmarca-ho tot, Categoria, Esborra el fil, Copia l'IBAN) també són secundaris, amb la icona al davant. Al final del capítol, un sol secundari: el cercle buit i «Marca'l com a fet»; fet, el cercle corall amb la ✓ i «Marcat com a fet» (clicar-lo el desmarca).
 - **Petit**: una icona en tinta (blanca en fosc), per a les eines del marge (tornar a dalt, plegar, pantalla completa). Dins d'una fila o d'un fil pot portar text («Obre'l en una pàgina», al fil obert del Fòrum).
 - **Tallat**: tots tres, també «Continua» de la targeta de l'assignatura.
+
+**Variants locals.** A més d'aquests tres, hi ha peces de botó que cada pàgina redefineix al seu CSS: `.boto-quadre` (`[capitol].astro`, `practica.astro`: plegar, pantalla completa), `.boto-costat` (barres laterals del capítol), `.boto-missatge` (`/login`), `.boto-capitol` (`mdx/Boto.astro`) i `.boto-icona`. Són el mateix botó amb una altra mida o forma, no peces noves. Quan se'n toqui una, millor passar-la a `.boto` amb un modificador que no pas copiar-ne el CSS un cop més; de moment es queden com són (la mida del `.boto` ja és una sola, vegeu `--alt-boto`).
 
 ## Enllaços
 
@@ -129,6 +132,10 @@ Del color del text (`--tinta`) amb un subratllat corall de 2 px. Per sobre, tot 
 
 Surten de la plantilla `Web/src/lib/avisos/plantilla.ts`: per sobre de la pàgina enfosquida, l'única peça amb ombra. Un títol curt, punts amb icona i un sol botó principal, a baix a la dreta. El principal no canvia de color per sobre; si n'hi ha un segon («Ja en tens? Inicia sessió»), és secundari (fons de targeta) i va a l'esquerra del principal. El títol en indi i el tros destacat en corall, sense subratllat (en lletra tan gran, es llegeix bé). La creu, sola i en indi, sense corall; per sobre, un quadrat de fons de targeta al darrere. El cercador també té la creu sola (en lloc de «Esc»).
 
+**Vel i ombra.** El vel de darrere de tots els pop-ups és `--vel` i l'ombra, `--ombra-popup` (`Base.astro`, amb versió fosca: en fosc el vel és més fosc que la pàgina perquè es vegi on acaba la finestra). Cap pop-up porta el seu vel ni la seva ombra. La plantilla dels avisos (`plantilla.ts`) també fa servir `--vel`, amb un valor de reserva per a la pàgina d'avís, que no carrega `Base.astro`.
+
+**Mode.** Els pop-ups de la plantilla (avisos i «Dona») es queden sempre clars, en crema, també en mode fosc: són un avís d'AulariBIT per sobre de la pàgina, no una part de la pàgina. La resta (Cercador, «Cal compte», Fòrum…) segueixen el mode.
+
 **Ombra, només als pop-ups.** El que sura sense tapar la pàgina (el desplegable de l'usuari, «Insereix» i l'ajuda de l'editor, el «Què hi puc escriure?» de MemoriaPunters, la peça i la fila que arrossegues) porta un contorn de 1,5 px (`--vora`; la peça d'exercici, tinta) que segueix el tall. Al desplegable de la capçalera, que és tallat, el contorn és el fons `--vora` amb un `::before` 1,5 px més petit, perquè la diagonal també es vegi.
 
 ## Pas a pas
@@ -140,7 +147,7 @@ Tots els pas a pas (el `<PasAPas>` dels apunts, els «Prova-ho» i els interacti
 - **Capçalera**: el títol a l'esquerra i, a dalt a la dreta, la insígnia de la mena (`TIPUS`: «Pas a pas» amb codi fix, «Prova-ho» amb codi editable, «Mira-ho» sense codi).
 - **Controls**: a l'esquerra, ⏮ ◀ ▶ ⏭; al costat, un punt per pas (amb més de 30 passos, una barra on es pot clicar); a la dreta, «Reprodueix» i, a l'extrem, el comptador (3 / 5), que fa sempre la mateixa amplada que «Atura». Tots iguals, cap en corall. Als extrems, els que no fan res queden desactivats, com a tota la web (fons enfosquit al 10 %, text `--tinta-suau`). «Reprodueix» premut (Atura) va invertit. Teclat: ← →, Inici i Fi.
 - **Codi**: la columna esquerra fa sempre 40 caràcters de codi (més els números de línia).
-- **Terminal** (`Web/src/components/pas-a-pas/Terminal.astro`, s'hi escriu amb `src/lib/pas-a-pas/terminal.ts`): amb codi, surt sempre, encara que el programa no escrigui res. Barra «>_ Terminal», el que surt (l'últim, marcat) i un cursor corall darrere. Com a mínim 1 línia (fa l'alçada de l'explicació del costat); si n'hi ha més, baixa sol.
+- **Terminal** (`Web/src/components/pas-a-pas/Terminal.astro`, s'hi escriu amb `src/lib/pas-a-pas/terminal.ts`): només surt si el programa escriu res (algun pas amb `surt`); sense, el codi ocupa tota l'alçada. Barra «>_ Terminal», el que surt (l'últim, marcat) i un cursor corall darrere. Com a mínim 1 línia (fa l'alçada de l'explicació del costat); si n'hi ha més, baixa sol.
 - **Files compartides**: amb codi, el codi i el dibuix van a la fila de dalt, i el terminal i l'explicació a la de baix. Així comencen a la mateixa altura i fan la mateixa alçada. El codi fa només el que ocupa i queda centrat verticalment a l'altura del dibuix.
 - **Espais lliures** per a cada mena de pas a pas: `capcal`, `esquerra`, l'escena i `botons` (què és cadascun, a `ESPAIS`).
 - **Opcions** (espai `opcions`): el que es tria abans de començar (algorisme, mida, exemple…) va a fora del marc, a dalt, amb botons iguals a tot arreu (el triat, invertit).

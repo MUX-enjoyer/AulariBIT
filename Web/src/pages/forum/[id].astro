@@ -5,9 +5,9 @@
 //    compte; els editors hi responen com a AulariBIT (amb els estats i «Esborra», com a la llista).
 //  - Els privats (col·laborar i material) només els veuen qui els va enviar i els editors. A la resta,
 //    sense sessió, cap a entrar; amb sessió, 404.
-// De ningú no surt mai el correu (només als editors): l'àlies, «anònim» (sense compte) o «AulariBIT».
+// De ningú no surt mai el correu (només als editors): l'àlies, «anònim» (els d'abans d'exigir compte) o «AulariBIT».
 import Base from '../../layouts/Base.astro';
-import Icona from '../../components/Icona.astro';
+import BotoTorna from '../../components/BotoTorna.astro';
 import SafataForum from '../../components/SafataForum.astro';
 import { contribucio, filsForum, marcaVista } from '../../lib/contribucions';
 import { totesLesAssignatures } from '../../lib/contingut';
@@ -50,21 +50,18 @@ const fallats = Astro.url.searchParams.get('fallats');
 
 <Base titol={c.assumpte} descripcio={c.public ? 'Un fil del Fòrum d’AulariBIT.' : "El fil d'una contribució teva."} usuari={usuari?.correu}>
 	<div class="contenidor-text fil">
+		{/* El botó de tornar de la resta de la web */}
 		{
 			c.public || editor ? (
-				<a class="torna" href="/forum">
-					<Icona nom="fletxaEsq" /> Fòrum
-				</a>
+				<BotoTorna href="/forum" class="torna-fil">Torna al Fòrum</BotoTorna>
 			) : (
-				<a class="torna" href="/compte#missatges">
-					<Icona nom="fletxaEsq" /> El meu compte
-				</a>
+				<BotoTorna href="/compte#missatges" class="torna-fil">Torna al compte</BotoTorna>
 			)
 		}
 
 		{
 			rebut && (
-				<p class="avis" role="status">
+				<p class="avis" role="status" data-rebut>
 					<strong>Rebut!</strong> Et contestarem aquí.
 					{fallats && (
 						<span class="suau">
@@ -80,6 +77,16 @@ const fallats = Astro.url.searchParams.get('fallats');
 	</div>
 </Base>
 
+<script>
+	// El «Rebut!» és per a qui acaba d'enviar el fil: treu ?rebut=1 de l'adreça perquè no torni en recarregar ni en compartir-la
+	if (document.querySelector('[data-rebut]')) {
+		const url = new URL(location.href);
+		url.searchParams.delete('rebut');
+		url.searchParams.delete('fallats');
+		history.replaceState(null, '', url.pathname + url.search + url.hash);
+	}
+</script>
+
 <style>
 	/* Tan ampla com la llista del Fòrum, perquè el fil es vegi igual */
 	.fil {
@@ -87,21 +94,8 @@ const fallats = Astro.url.searchParams.get('fallats');
 		padding-top: 2rem;
 		padding-bottom: 4rem;
 	}
-	.torna {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
+	:global(.torna-fil) {
 		margin-bottom: 1.25rem;
-		font-size: var(--mida-s);
-		color: var(--tinta-suau);
-		text-decoration: none;
-	}
-	.torna :global(.icona) {
-		width: 1rem;
-		height: 1rem;
-	}
-	.torna:hover {
-		color: var(--accent-text);
 	}
 	.avis {
 		margin: 0 0 1.25rem;

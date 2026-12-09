@@ -6,8 +6,8 @@
 //    errors són públics: surten a la pestanya Comunitat i hi pot respondre tothom amb compte.
 // Com a acces.ts, tot rep la base de dades i l'hora, i aquí no arriba res sense netejar.
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { bd, CORREU_SENSE_COMPTE, netejaCorreu } from './acces';
-import { adjunts, contribucions, missatges, propostes, revisions, usuaris } from './bd/esquema';
+import { bd } from './acces';
+import { adjunts, contribucions, missatges, missatgesVersions, propostes, revisions, usuaris } from './bd/esquema';
 
 // Propostes -------------------------------------------------------------
 
@@ -284,9 +284,29 @@ export const TIPUS_ADJUNT: Record<string, string> = {
 	'image/png': 'png',
 	'image/jpeg': 'jpg',
 	'image/webp': 'webp',
+	'image/gif': 'gif',
+	'application/zip': 'zip',
+	'application/x-zip-compressed': 'zip',
+	'application/x-tar': 'tar',
 	'text/plain': 'txt',
 	'text/markdown': 'md',
 };
+
+/** Quants bytes del principi d'un fitxer calen per reconèixer-ne el format (comencaCom) */
+export const BYTES_CAPCALERA = 262;
+
+/** Si els primers bytes d'un fitxer són els del format que diu el seu tipus. Els tipus de text no tenen signatura. El tar ("ustar" a l'offset 257) és el que demana més bytes. */
+export function comencaCom(b: Uint8Array, tipus: string): boolean {
+	const ascii = (de: number, text: string) => [...text].every((c, i) => b[de + i] === c.charCodeAt(0));
+	if (tipus === 'application/pdf') return ascii(0, '%PDF-');
+	if (tipus === 'image/png') return b[0] === 0x89 && ascii(1, 'PNG');
+	if (tipus === 'image/jpeg') return b[0] === 0xff && b[1] === 0xd8;
+	if (tipus === 'image/gif') return ascii(0, 'GIF8');
+	if (tipus === 'application/zip' || tipus === 'application/x-zip-compressed') return ascii(0, 'PK');
+	if (tipus === 'application/x-tar') return ascii(257, 'ustar');
+	if (tipus === 'image/webp') return ascii(0, 'RIFF') && ascii(8, 'WEBP');
+	return true;
+}
 
 // Camps propis de cada tipus. Cadascun té la seva llista tancada: el que no hi és, s'ignora.
 export const COM_AJUDAR = [
@@ -376,7 +396,7 @@ export const esTipus = (t: unknown): t is Tipus => typeof t === 'string' && (TIP
 /** Els que surten al Fòrum, a la vista de tothom. Col·laborar i material, no: hi ha dades i fitxers. */
 export const TIPUS_PUBLICS = ['dubte', 'error', 'general', 'proposta', 'avis'] as const satisfies readonly Tipus[];
 export const esTipusPublic = (t: unknown): boolean => (TIPUS_PUBLICS as readonly unknown[]).includes(t);
-/** Com surt al Fòrum qui ho envia sense compte (el correu no es veu mai) */
+/** Com surt al Fòrum qui ho va enviar sense compte (missatges d'abans: ara cal compte; el correu no es veu mai) */
 export const ANONIM = 'anònim';
 
 export type ResultatContribucio =
@@ -384,23 +404,10 @@ export type ResultatContribucio =
 	| { estat: 'massa-obertes' }
 	| { estat: 'incompleta'; motiu: string };
 
-/** L'id de l'usuari intern «sense compte» (el crea la primera vegada que cal) */
-async function usuariSenseCompte(db: ReturnType<typeof bd>, ara: number): Promise<number> {
-	await db
-		.insert(usuaris)
-		.values({ correu: CORREU_SENSE_COMPTE, creat: ara, darrerAcces: ara })
-		.onConflictDoNothing({ target: usuaris.correu });
-	const [fila] = await db.select({ id: usuaris.id }).from(usuaris).where(eq(usuaris.correu, CORREU_SENSE_COMPTE));
-	return fila.id;
-}
-
-/**
- * Desa una contribució. «qui» és l'id de l'usuari amb sessió o, sense compte, { correu } per
- * contestar-li (es guarda a nom de l'usuari intern i passa al seu compte el dia que entri).
- */
+/** Desa una contribució. «qui» és l'id de l'usuari amb sessió: sense compte no se'n poden obrir de noves. */
 export async function creaContribucio(
 	d1: D1Database,
-	qui: number | { correu: unknown },
+	usuari: number,
 	dades: {
 		tipus: unknown;
 		assumpte: unknown;
@@ -428,25 +435,18 @@ export async function creaContribucio(
 	const detalls = dades.detalls ?? [];
 	const cosFinal = detalls.length > 0 ? `${detalls.join('\n')}\n\n${cos}` : cos;
 
-	// Sense compte, cal un correu bo per poder contestar
-	const contacte = typeof qui === 'number' ? null : netejaCorreu(qui.correu);
-	if (typeof qui !== 'number' && !contacte) return { estat: 'incompleta', motiu: 'Posa un correu on et puguem contestar.' };
-
 	const db = bd(d1);
-	const usuari = typeof qui === 'number' ? qui : await usuariSenseCompte(db, ara);
-	// Les obertes alhora es compten per persona: amb compte, pel compte; sense, pel correu
-	const de = contacte ? eq(contribucions.correu, contacte) : eq(contribucions.usuari, usuari);
+	// Les obertes alhora es compten pel compte
 	const [{ n }] = await db
 		.select({ n: sql<number>`count(*)` })
 		.from(contribucions)
-		.where(and(de, inArray(contribucions.estat, ['pendent', 'en-curs'])));
+		.where(and(eq(contribucions.usuari, usuari), inArray(contribucions.estat, ['pendent', 'en-curs'])));
 	if (n >= MAX_CONTRIBUCIONS_OBERTES) return { estat: 'massa-obertes' };
 
 	const [fila] = await db
 		.insert(contribucions)
 		.values({
 			usuari,
-			correu: contacte,
 			tipus: dades.tipus,
 			assumpte,
 			cos: cosFinal,
@@ -631,7 +631,7 @@ export async function filsForum(
 					eq(contribucions.id, nomesId),
 					qui.editor ? undefined : qui.usuari !== null ? or(visibles, eq(contribucions.usuari, qui.usuari)) : visibles,
 				);
-	const [files, fil, fitxers] = await Promise.all([
+	const [files, fil, fitxers, versions] = await Promise.all([
 		db
 			.select({
 				id: contribucions.id,
@@ -670,6 +670,7 @@ export async function filsForum(
 				cos: missatges.cos,
 				creat: missatges.creat,
 				amagat: missatges.amagat,
+				editat: missatges.editat,
 			})
 			.from(missatges)
 			.leftJoin(usuaris, eq(missatges.autor, usuaris.id))
@@ -679,6 +680,14 @@ export async function filsForum(
 			.select({ id: adjunts.id, contribucio: adjunts.contribucio, nom: adjunts.nom, tipus: adjunts.tipus, mida: adjunts.mida })
 			.from(adjunts)
 			.where(nomesId === undefined ? undefined : eq(adjunts.contribucio, nomesId)),
+		// Les versions d'abans de cada edició: només per als editors (les esborrades, només a la BD)
+		qui.editor
+			? db
+					.select({ missatge: missatgesVersions.missatge, cos: missatgesVersions.cos, escrit: missatgesVersions.escrit })
+					.from(missatgesVersions)
+					.where(and(eq(missatgesVersions.motiu, 'edicio'), nomesId === undefined ? undefined : eq(missatgesVersions.contribucio, nomesId)))
+					.orderBy(missatgesVersions.moment)
+			: Promise.resolve([] as { missatge: number; cos: string; escrit: number }[]),
 	]);
 	const perProposta = await dadesPropostes(d1, files.flatMap((f) => (f.proposta === null ? [] : [f.proposta])), qui.usuari);
 	return files.map((f) => {
@@ -713,6 +722,7 @@ export async function filsForum(
 				// Els d'abans no porten autor: eren de qui va obrir el fil
 				.map(({ contribucio: _c, correuAutor, ...m }) => ({
 					...m,
+					versions: versions.filter((v) => v.missatge === m.id).map(({ cos, escrit }) => ({ cos, escrit })),
 					autorAdmin: m.deAdmin || (m.autor === null ? !f.senseCompte && esAdmin(f.correuCompte) : correuAutor !== null && esAdmin(correuAutor)),
 				})),
 		};
@@ -880,9 +890,78 @@ export async function amagaMissatge(d1: D1Database, id: number, amaga: boolean, 
 }
 
 /** Esborra una resposta del Fòrum per sempre. Torna false si no existeix. */
-export async function esborraMissatge(d1: D1Database, id: number): Promise<boolean> {
-	const fetes = await bd(d1).delete(missatges).where(eq(missatges.id, id)).returning({ id: missatges.id });
-	return fetes.length === 1;
+export async function esborraMissatge(d1: D1Database, id: number, ara = Date.now()): Promise<boolean> {
+	const db = bd(d1);
+	const [m] = await db.select().from(missatges).where(eq(missatges.id, id)).limit(1);
+	if (!m) return false;
+	// El text es guarda abans d'esborrar-lo (SEG-15)
+	await db.batch([desaVersio(db, m, 'esborrada', ara), db.delete(missatges).where(eq(missatges.id, id))]);
+	return true;
+}
+
+/** Desa el text d'una resposta tal com és ara, abans d'editar-la o esborrar-la (SEG-15) */
+function desaVersio(db: ReturnType<typeof bd>, m: typeof missatges.$inferSelect, motiu: 'edicio' | 'esborrada', ara: number) {
+	return db.insert(missatgesVersions).values({
+		missatge: m.id,
+		contribucio: m.contribucio,
+		autor: m.autor,
+		cos: m.cos,
+		escrit: m.editat ?? m.creat,
+		moment: ara,
+		motiu,
+	});
+}
+
+/**
+ * Quant temps tens per editar o esborrar la teva resposta. Després queda fixa: qui t'ha contestat
+ * mentrestant no veu com li canvia per sota. Si cal tocar-la, ho fa un editor.
+ */
+export const FINESTRA_EDICIO = 15 * 60_000;
+
+/** Qui toca una resposta: un usuari, la seva; un editor, les d'AulariBIT */
+type QuiEdita = { editor: true } | { editor: false; usuari: number };
+
+/**
+ * La resposta, si aquesta persona la pot editar o esborrar ara: és seva (o d'AulariBIT, si és editor),
+ * no és amagada, és dins de FINESTRA_EDICIO i el fil encara li és obert (públic, o l'ha obert ell).
+ */
+async function respostaEditable(d1: D1Database, id: number, qui: QuiEdita, ara: number) {
+	const [m] = await bd(d1)
+		.select({ missatge: missatges, public: contribucions.public, obreFil: contribucions.usuari })
+		.from(missatges)
+		.innerJoin(contribucions, eq(missatges.contribucio, contribucions.id))
+		.where(eq(missatges.id, id))
+		.limit(1);
+	if (!m) return { ok: false as const, motiu: 'Aquesta resposta ja no existeix.' };
+	const r = m.missatge;
+	const seva = qui.editor ? r.deAdmin : !r.deAdmin && r.autor === qui.usuari && (m.public || m.obreFil === qui.usuari);
+	if (!seva || r.amagat !== null) return { ok: false as const, motiu: 'Aquesta resposta no la pots tocar.' };
+	if (ara - r.creat > FINESTRA_EDICIO) return { ok: false as const, motiu: 'Ja han passat 15 minuts: ara ja no es pot canviar.' };
+	return { ok: true as const, missatge: r };
+}
+
+/** Canvia el text de la teva resposta (dins dels 15 minuts) */
+export async function editaResposta(d1: D1Database, id: number, qui: QuiEdita, entrada: unknown, ara = Date.now()): Promise<{ ok: true } | { ok: false; motiu: string }> {
+	const cos = typeof entrada === 'string' ? entrada.trim() : '';
+	if (cos.length < 2 || cos.length > MAX_COS) return { ok: false, motiu: 'Escriu la resposta.' };
+	const pot = await respostaEditable(d1, id, qui, ara);
+	if (!pot.ok) return pot;
+	// Si el text no canvia, no hi ha res a desar ni a marcar
+	if (cos === pot.missatge.cos) return { ok: true };
+	// La versió d'abans es guarda i la resposta queda marcada com a editada (SEG-15)
+	const db = bd(d1);
+	await db.batch([desaVersio(db, pot.missatge, 'edicio', ara), db.update(missatges).set({ cos, editat: ara }).where(eq(missatges.id, id))]);
+	return { ok: true };
+}
+
+/** Esborra la teva resposta (dins dels 15 minuts) */
+export async function esborraResposta(d1: D1Database, id: number, qui: QuiEdita, ara = Date.now()): Promise<{ ok: true } | { ok: false; motiu: string }> {
+	const pot = await respostaEditable(d1, id, qui, ara);
+	if (!pot.ok) return pot;
+	// El text es guarda abans d'esborrar-lo (SEG-15)
+	const db = bd(d1);
+	await db.batch([desaVersio(db, pot.missatge, 'esborrada', ara), db.delete(missatges).where(eq(missatges.id, id))]);
+	return { ok: true };
 }
 
 /** Nom de fitxer segur per a R2: sense camins, sense espais i sense res que no sigui ASCII senzill. */

@@ -22,6 +22,7 @@ import {
 	type Capitol,
 	type Tema,
 } from './frontmatter';
+import { avisCodiEditor, codiAfegit } from './codi';
 import { escapa, previsualitza, textCurt } from './previsualitza';
 import { liniesApartats, posicioSincronitzada } from './sincronia';
 import { editorDeText } from './text';
@@ -549,7 +550,8 @@ function pintaDesat() {
 	const potEnviar = brut || (proposta !== null && !proposta.meva && proposta.estat === 'pendent');
 	const corregible = !proposta || !proposta.meva || proposta.estat === 'canvis';
 	publica.disabled = !potEnviar || !corregible;
-	publica.textContent = proposta ? (proposta.meva ? 'Torna-la a enviar…' : 'Accepta i publica…') : esEditor ? 'Publica…' : 'Envia a revisió…';
+	// Només el text: la icona d'enviar es queda
+	publica.querySelector('[data-text-publica]')!.textContent = proposta ? (proposta.meva ? 'Torna-la a enviar…' : 'Accepta i publica…') : esEditor ? 'Publica…' : 'Envia a revisió…';
 	descarta.hidden = !brut || (proposta !== null && !llegeixEsborrany(obert.cami, proposta.id));
 	descarta.textContent = obert.sha === null ? 'Esborra el capítol nou' : proposta ? 'Desfés els teus retocs' : 'Descarta els canvis';
 }
@@ -943,6 +945,9 @@ function obreDialegPublica() {
 		obert.sha === null ? `Capítol nou: ${obert.cami.split('/').slice(1).join('/')}` : `Què canvia respecte de la web: ${linies(posades, 'posada', 'posades')} i ${linies(tretes, 'treta', 'tretes')}`;
 	$('[data-diff]', dialeg).innerHTML = html;
 	avisDialeg.hidden = true;
+	// Publicar directament (sense revisió) un MDX amb codi nou: s'avisa, però es deixa publicar
+	const codi = a === 'publica' || a === 'accepta' ? codiAfegit(obert.original, textSencer()) : [];
+	if (codi.length) digues(avisCodiEditor(codi));
 	dialeg.showModal();
 	(errors.length ? $<HTMLButtonElement>('[data-error]', llista) : missatge).focus();
 }

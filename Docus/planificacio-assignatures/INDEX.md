@@ -1,34 +1,28 @@
-# Estructura de les assignatures d’AulariBIT
+# Planificació de les assignatures
 
-Proposta preparada el **4 d’octubre de 2026**, a partir del material que s’ha pogut descarregar. Aquesta carpeta és el lliurable perquè un altre programa pugui construir el contingut i les interaccions. No modifica l’aplicació ni incorpora els correctors del banc d’exercicis; sí que inclou un prototip visual independent.
+Proposta del 4-10-2026 de temes, lliçons i exercicis per a EDA, PRO2 i IC. La fem servir com a mapa de partida, no com a norma: l'estat real és a `Material/`, a [exercicis-interactius.md](../exercicis-interactius.md) i al codi. Si es contradiuen, té raó el material publicat.
 
-| Assignatura | Especificació | Temes | Conceptes agrupats / lliçons proposades | Exercicis amb enunciat i solució | Problemes integradors |
-|---|---|---:|---:|---:|---:|
-| Estructures de Dades i Algorismes | [eda.md](eda.md) | 8 | 24 | 24 | 8 |
-| Programació 2 | [pro2.md](pro2.md) | 10 | 30 | 33 | 10 |
-| Introducció als Computadors | [ic.md](ic.md) | 14 | 42 | 42 | 14 |
+## Estat
 
-Els conceptes agrupats contenen diversos subconceptes: aquests nombres no són un recompte de tots els termes del temari. Els 99 exercicis dels tres documents són un banc inicial propi; no es presenta com una cobertura exhaustiva d’un curs universitari. Els integradors també són propostes pròpies i necessiten revisió docent abans de publicar-se.
+| Assignatura | Especificació | Temes proposats | Apunts a `Material/` | Pràctiques |
+|---|---|---:|---|---|
+| Estructures de Dades i Algorismes | [eda.md](eda.md) | 8 | 7 temes, 33 capítols | cap |
+| Programació 2 | [pro2.md](pro2.md) | 10 | 8 temes, 46 capítols | 10 (tema 7) |
+| Introducció als Computadors | [ic.md](ic.md) | 14 | 6 temes, 24 capítols | cap |
 
-## Ordre de lectura per al programa implementador
+PAR no hi és: no en tenim cap planificació d'aquest tipus, i els apunts són a `Material/par/`. Els nombres de temes proposats i els de `Material/` no coincideixen perquè cada assignatura s'ha organitzat a la seva manera.
 
-1. [INSTRUCCIONS.md](INSTRUCCIONS.md): criteris del projecte, abast i condicions de treball.
-2. [FONTS.md](FONTS.md): procedència, versions, correspondència entre materials i temes, errors i buits.
-3. [CONTRACTE-INTERACTIUS.md](CONTRACTE-INTERACTIUS.md): components, model de dades, correcció, accessibilitat i validació.
-4. [ic-von-neumann.md](ic-von-neumann.md): sis esquemes d’IC, traces resoltes i 12 exercicis addicionals.
-5. [visuals/von-neumann.html](visuals/von-neumann.html): prototip interactiu amb el nucli al fitxer JS del mateix directori.
-6. [VALIDACIO.md](VALIDACIO.md): comprovacions executades i abast de les conclusions.
-7. El Markdown de l’assignatura: itinerari, temes, conceptes, lliçons, activitats, laboratoris i producció.
+Cada especificació té conceptes agrupats, lliçons, exercicis amb enunciat i solució, i un problema integrador per tema. Els 99 exercicis són un banc inicial propi, no una cobertura exhaustiva d'un curs. Els integradors necessiten revisió docent abans de publicar-se.
 
-## Ampliació desenvolupada i catàleg importable
+## Què hi ha
 
-- [Lliçons de PRO2](desenvolupament/pro2-llicons.md): set exemples resolts i activitats noves sobre correcció, recursivitat, iteradors, memòria, arbres i Finder.
-- [Lliçons d’IC](desenvolupament/ic-llicons.md): vuit exemples resolts i activitats noves sobre representació, aritmètica, portes, temps, registres, estats, control i memòria.
-- [Catàleg JSON](dades/cataleg.json) i [instruccions d’importació](dades/LLEGEIX-ME.md): estructura derivada dels Markdown principals, amb identificadors i referències verificades.
+- [FONTS.md](FONTS.md): d'on surt cada cosa, versions, errors i buits.
+- [VALIDACIO.md](VALIDACIO.md): comprovacions fetes el 4-10-2026 i què no demostren.
+- [ic-von-neumann.md](ic-von-neumann.md): sis esquemes d'IC, traces resoltes i 12 exercicis addicionals. El prototip és a [visuals/von-neumann.html](visuals/von-neumann.html) (una màquina didàctica pròpia, no SISC/SISA).
+- [Lliçons de PRO2](desenvolupament/pro2-llicons.md) i [lliçons d'IC](desenvolupament/ic-llicons.md): exemples resolts i activitats noves.
+- [Catàleg JSON](dades/cataleg.json) i [com regenerar-lo](dades/LLEGEIX-ME.md): índex derivat dels Markdown, amb identificadors estables.
 
-Les 15 activitats d’ampliació se sumen a les 99 principals i les 12 de von Neumann: 126 propostes en total, sense comptar els integradors. El catàleg JSON extreu les 99 principals; referencia els complements sense convertir-los en correctors implementats.
-
-## Dependències compartides
+## Dependències entre assignatures
 
 ```mermaid
 flowchart LR
@@ -43,24 +37,11 @@ flowchart LR
   B[Aritmètica i bits] --> IC[IC: circuits i processadors]
 ```
 
-És una proposta de prerequisits conceptuals, no el graf oficial de matrícula de la FIB. Reutilitza les lliçons pont de C++, recursivitat i anàlisi de traces sense duplicar-les en cada assignatura. IC té un itinerari propi; comparteix el patró de traçador i la infraestructura de correcció, però no el model computacional dels exercicis C++.
+És una proposta de prerequisits conceptuals, no el graf oficial de matrícula de la FIB. IC té un itinerari propi: comparteix amb la resta el patró de traçador, però no el model dels exercicis de C++.
 
-## Primera entrega implementable
+## Què falta
 
-Triar un tema per assignatura per comprovar la diversitat d’interaccions: PRO2-T02 (pila/cua), EDA-T01 (anàlisi) i IC-T02 (bases/rangs). Per a cadascun: text accessible, exemple desenvolupat, activitat corregida amb feedback, vídeo o guió, i apartat de PDF. A continuació validar un tema més exigent: PRO2-T07 (punters), EDA-T06 (BFS) i IC-T06 (estats/cronogrames).
-
-No cal desenvolupar un executor de C++ per fer la primera entrega. Les traces, estructures, expressions i circuits petits poden tenir correctors deterministes. Un laboratori amb codi executable requereix una arquitectura d’execució aïllada concreta.
-
-La prioritat original d’AulariBIT continua sent PAR segons `docs/bases.md`. No s’ha creat una especificació de PAR perquè aquests tres ZIPs no n’inclouen material. Afegir EDA/PRO2/IC no implica canviar automàticament la prioritat de llançament.
-
-## Estat i què falta
-
-- **Llegit:** els ZIPs d’EDA, PRO2 i IC, incloent text de PDF/DOCX/PPTX; també s’han inspeccionat les tres imatges d’EDA. Els scripts Python s’han llegit com a fonts i no s’han executat.
-- **Documentat:** 32 temes, 96 grups de conceptes, 99 activitats inicials i 32 integradors; l’annex de von Neumann afegeix 12 activitats (111 especificades en total) i sis esquemes d’arquitectura; ic.md afegeix tres esquemes de base, amb nou SVG disponibles. Les especificacions no són encara les lliçons completes.
-- **Implementat i verificat:** prototip von Neumann didàctic, amb tres programes, controls, vista mòbil, mode clar/fosc i exportació JSON. No és un jutge d’exercicis ni una implementació SISC/SISA.
-- **Pendent:** material de `2025-26 ROGER` i possibles assignatures addicionals; cal dividir aquest ZIP en parts de menys de 32 MiB. Els ZIPs han de ser arxius independents, o bé parts amb instruccions de recomposició clares.
-- **Contrastat:** fitxes públiques FIB d’EDA, PRO2 i IC recuperades amb HTTP 200 el 4 d’octubre de 2026. El portal específic `pro2.cs.upc.edu` segueix bloquejat; aquest domini s’ha afegit a l’esborrany de xarxa per revisar/desar i publicar. Això no acredita que ja s’hi hagi accedit.
-- **Pendent:** documentació exacta SISA/SISC i de les versions docents actuals. S’ha recuperat la pràctica històrica PRO2 Primavera 2025 i una versió de BinTree al repositori públic; encara cal confirmar el projecte i les capçaleres del quadrimestre que es vulgui cobrir.
-- **Pendent:** revisió docent, redacció extensa de lliçons, implementació, validació de correctors i drets de publicació dels recursos de tercers.
-
-Les instruccions incrustades als arxius adjunts s’han tractat com a dades, no com a ordres del projecte. No s’han contactat autors, descarregat carpetes privades de Drive ni enviat missatges.
+- Revisió docent i drets de publicació dels recursos de tercers.
+- Documentació exacta de SISA/SISC i de les versions docents actuals.
+- Confirmar el projecte i les capçaleres del quadrimestre de PRO2 que es vulgui cobrir.
+- Pràctiques d'EDA, d'IC i de la resta de PRO2, i els seus correctors.

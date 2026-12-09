@@ -1,7 +1,7 @@
 // Accés sense contrasenya, com al Portal d'Inscripcions:
 //  - un sol correu amb un enllaç i un codi de 6 xifres, que són el mateix accés;
 //  - obrir l'enllaç no el gasta: el gasta prémer «Entra» (POST);
-//  - valen tots els accessos no caducats (15 minuts), i entre correu i correu cal esperar 1 minut;
+//  - valen tots els accessos no caducats (15 minuts), i entre correu i correu cal esperar 2 minuts;
 //  - el codi va sempre amb el correu, i hi ha un màxim d'errors per correu;
 //  - a la base de dades només hi ha hashos, i el consum es fa en una sola operació.
 // Totes les funcions reben la base de dades i l'hora, perquè les proves les puguin controlar.
@@ -13,7 +13,8 @@ import { apuntaInexistent, esperaInexistents } from './limits';
 export const MINUT = 60_000;
 export const DIA = 24 * 60 * MINUT;
 export const CADUCITAT_ACCES = 15 * MINUT;
-export const ESPERA_ENTRE_CORREUS = MINUT;
+/** Entre dos correus d'accés al mateix correu (els codis anteriors continuen valent) */
+export const ESPERA_ENTRE_CORREUS = 2 * MINUT;
 export const MAX_ERRORS = 5;
 /** Correus d'accés per IP i hora (perquè ningú no s'acabi la quota de correus de Brevo) */
 export const MAX_CORREUS_PER_IP = 10;
@@ -21,6 +22,8 @@ export const MAX_CORREUS_PER_IP = 10;
 export const CORREUS_SEGUITS_PER_IP = 3;
 export const ESPERA_CORREUS_SEGUITS = 5 * MINUT;
 export const FINESTRA_ERRORS = 15 * MINUT;
+/** Límit llarg: els intents d'un correu en 24 h, perquè un atac pacient no vagi provant codis finestra rere finestra */
+export const MAX_ERRORS_DIA = 15;
 /** Amb «Recorda aquest dispositiu» */
 export const SESSIO_LLARGA = 30 * DIA;
 /** Sense: la galeta s'esborra en tancar el navegador; al servidor caduca igualment al cap d'un dia */
@@ -30,9 +33,9 @@ export const bd = (d1: D1Database) => drizzle(d1);
 type Bd = ReturnType<typeof bd>;
 
 /**
- * L'usuari intern a nom del qual es guarden les contribucions enviades sense compte (el correu per
- * contestar va a la contribució). El domini .invalid no existeix: ningú no hi pot rebre cap codi,
- * i netejaCorreu el rebutja perquè no s'hi pugui ni demanar.
+ * L'usuari intern a nom del qual es van guardar les contribucions enviades sense compte (ara ja no
+ * se'n poden enviar, però les d'abans són a la BD). El domini .invalid no existeix: ningú no hi pot
+ * rebre cap codi, i netejaCorreu el rebutja perquè no s'hi pugui ni demanar.
  */
 export const CORREU_SENSE_COMPTE = 'sense-compte@aularibit.invalid';
 
@@ -41,7 +44,8 @@ export function netejaCorreu(entrada: unknown): string | null {
 	if (typeof entrada !== 'string') return null;
 	const correu = entrada.trim().toLowerCase();
 	if (correu.length > 254 || correu === CORREU_SENSE_COMPTE) return null;
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correu) ? correu : null;
+	// Sense caràcters que a un «mailto:» canviarien el missatge (?bcc=, &body=…) ni a un camp d'HTML
+	return /^[^\s@?&"'<>,;%]+@[^\s@?&"'<>,;%]+\.[^\s@?&"'<>,;%]+$/.test(correu) ? correu : null;
 }
 
 export async function sha256(text: string): Promise<string> {
@@ -89,8 +93,22 @@ export type ResultatDemanda =
  */
 export type ModeAcces = 'entra' | 'crea';
 
-/** Empremta de la IP: canvia cada dia i no permet recuperar la IP. */
-const hashIp = (ip: string, dia: number) => sha256(`ip:${ip}:${dia}`);
+// Sal secreta de les empremtes d'IP (secret IP_SAL). El middleware la fixa a cada petició. Sense ella,
+// l'empremta és un SHA-256 simple (i algú que tingués la base de dades podria provar les IP una a una).
+let salIp: string | undefined;
+export function fixaSalIp(sal: string | undefined) {
+	salIp = sal || undefined;
+}
+
+/** HMAC-SHA-256 en hexadecimal */
+async function hmac(clau: string, text: string): Promise<string> {
+	const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clau), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+	const firma = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text));
+	return [...new Uint8Array(firma)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Empremta de la IP: canvia cada dia i no permet recuperar la IP (amb IP_SAL, tampoc provant-les una a una). */
+const hashIp = (ip: string, dia: number) => (salIp ? hmac(salIp, `ip:${ip}:${dia}`) : sha256(`ip:${ip}:${dia}`));
 
 /**
  * Les empremtes de la IP d'avui i d'ahir: es desa la d'avui, i la d'ahir també compta perquè els
@@ -230,6 +248,7 @@ export type ResultatEntrada =
 	| { estat: 'dins'; sessio: SessioNova }
 	| { estat: 'incorrecte' }
 	| { estat: 'massa-intents' }
+	| { estat: 'massa-intents-dia' }
 	| { estat: 'caducat' };
 
 /** Entra amb l'enllaç del correu (el POST del botó «Entra»). */
@@ -264,6 +283,11 @@ export async function entraAmbCodi(d1: D1Database, entradaCorreu: unknown, entra
 		.from(intents)
 		.where(and(eq(intents.correu, correu), gt(intents.moment, ara - FINESTRA_ERRORS)));
 	if (n > MAX_ERRORS) return { estat: 'massa-intents' };
+	const [{ nDia }] = await db
+		.select({ nDia: sql<number>`count(*)` })
+		.from(intents)
+		.where(and(eq(intents.correu, correu), gt(intents.moment, ara - DIA)));
+	if (nDia > MAX_ERRORS_DIA) return { estat: 'massa-intents-dia' };
 
 	if (/^\d{6}$/.test(codi)) {
 		const gastats = await db
@@ -296,8 +320,6 @@ async function obreSessio(db: Bd, correu: string, recorda: boolean, ara: number,
 		.values({ correu, creat: ara, darrerAcces: ara, alies: alies ?? null })
 		.onConflictDoUpdate({ target: usuaris.correu, set: { darrerAcces: ara } });
 	const [usuari] = await db.select({ id: usuaris.id }).from(usuaris).where(eq(usuaris.correu, correu));
-	// El que hagi enviat sense compte amb aquest correu passa al seu compte: ara sabem que és seu
-	await db.update(contribucions).set({ usuari: usuari.id, correu: null }).where(eq(contribucions.correu, correu));
 
 	const token = tokenAleatori();
 	const caduca = ara + (recorda ? SESSIO_LLARGA : SESSIO_CURTA);
@@ -344,6 +366,24 @@ export async function reclamaBenvinguda(d1: D1Database, usuari: number): Promise
 		.where(and(eq(usuaris.id, usuari), eq(usuaris.benvinguda, false)))
 		.returning({ id: usuaris.id });
 	return meves.length === 1;
+}
+
+/** Tanca totes les sessions d'un usuari (en tots els dispositius). */
+export async function tancaTotesLesSessions(d1: D1Database, usuari: number): Promise<void> {
+	await bd(d1).delete(sessions).where(eq(sessions.usuari, usuari));
+}
+
+/**
+ * De la galeta antiga «sessio» a la nova «__Host-sessio»: si el token val, diu quan caduca i si la
+ * galeta tenia data (les «recorda» duren més que SESSIO_CURTA), perquè la nova sigui igual.
+ */
+export async function sessioDeToken(d1: D1Database, token: string, ara = Date.now()): Promise<{ recorda: boolean; caduca: number } | null> {
+	const [fila] = await bd(d1)
+		.select({ creat: sessions.creat, caduca: sessions.caduca })
+		.from(sessions)
+		.where(and(eq(sessions.hash, await hashSessio(token)), gt(sessions.caduca, ara)))
+		.limit(1);
+	return fila ? { recorda: fila.caduca - fila.creat > SESSIO_CURTA, caduca: fila.caduca } : null;
 }
 
 export async function tancaSessio(d1: D1Database, token: string | undefined): Promise<void> {
@@ -397,7 +437,7 @@ export async function netejaCaducats(d1: D1Database, ara = Date.now()): Promise<
 	await db.batch([
 		db.delete(accessos).where(lt(accessos.caduca, ara - DIA)),
 		db.delete(sessions).where(lt(sessions.caduca, ara)),
-		db.delete(intents).where(lt(intents.moment, ara - FINESTRA_ERRORS)),
+		db.delete(intents).where(lt(intents.moment, ara - DIA)),
 		// Els límits de src/lib/limits.ts miren com a molt un dia enrere
 		db.delete(peticions).where(lt(peticions.moment, ara - DIA)),
 		// Tot el que penja d'aquests usuaris s'esborra en cascada (ON DELETE CASCADE)
@@ -432,7 +472,10 @@ export async function marcaCapitol(d1: D1Database, usuari: number, capitol: stri
 
 // Galeta -----------------------------------------------------------------
 
+/** Nom antic de la galeta (i el de local, sense https). Es continua llegint perquè ningú no quedi fora. */
 export const GALETA = 'sessio';
+/** Nom nou, amb https: el prefix __Host- obliga el navegador a Secure, Path=/ i cap Domain */
+export const GALETA_HOST = '__Host-sessio';
 
 /** Opcions de la galeta: HttpOnly, Secure i SameSite=Lax. Sense «recorda», sense data (de sessió). */
 export function opcionsGaleta(sessio: { recorda: boolean; caduca: number }, segura: boolean) {

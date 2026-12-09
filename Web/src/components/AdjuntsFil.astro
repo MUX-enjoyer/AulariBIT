@@ -61,7 +61,7 @@ const documents = adjunts.filter((a) => !a.tipus.startsWith('image/'));
 				<div class="cap-caixa-imatge">
 					<span class="nom-caixa-imatge"></span>
 					<a class="original-caixa-imatge" target="_blank" rel="noopener">Obre l'original</a>
-					<button type="button" class="tanca-caixa-imatge" aria-label="Tanca">×</button>
+					<button type="button" class="tanca-caixa-imatge" aria-label="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 				</div>
 				<p class="carrega-caixa-imatge">Carregant…</p>
 				<img alt="" />`;
@@ -184,7 +184,7 @@ const documents = adjunts.filter((a) => !a.tipus.startsWith('image/'));
 		color: var(--tinta);
 	}
 	.caixa-imatge::backdrop {
-		background: rgb(30 27 75 / 0.85);
+		background: var(--vel);
 	}
 	.cap-caixa-imatge {
 		display: flex;
@@ -210,18 +210,25 @@ const documents = adjunts.filter((a) => !a.tipus.startsWith('image/'));
 		flex-shrink: 0;
 		display: grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
+		width: 2.5rem;
+		height: 2.5rem;
 		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--tinta);
-		font-size: var(--mida-h3);
-		line-height: 1;
 		cursor: pointer;
 	}
+	/* La creu sola, com la dels avisos i els pop-ups. Per sobre, un quadrat del fons de targeta */
 	.tanca-caixa-imatge:hover {
-		color: var(--tinta);
+		background: var(--fons-targeta);
+	}
+	.tanca-caixa-imatge svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.25;
+		stroke-linecap: round;
 	}
 	.caixa-imatge.carregant {
 		min-width: min(92vw, 24rem);

@@ -26,8 +26,8 @@ Registre de les decisions de la web: què vam triar, per què, i què vam descar
 | 3 | Com s'escriu el contingut (LaTeX, Markdown o tots dos) | **MDX + PDF de LaTeX** (4-10-2026) |
 | 4 | Com s'organitza el contingut (assignatura → tema → lliçó…) | **Assignatura → tema → capítol** (4-10-2026) |
 | 5 | Comptes: com s'entra i quines dades es guarden (RGPD) | **Correu amb enllaç i codi** (4-10-2026) |
-| 6 | Vídeos: on s'allotgen els gratuïts i els de pagament | Pendent |
-| 7 | Exercicis interactius: com es fan i on es guarda el progrés | Pendent |
+| 6 | Vídeos: on s'allotgen els gratuïts i els de pagament | Els gratuïts, a YouTube (`youtube-nocookie.com`, camp `video` del capítol); els de pagament, pendent |
+| 7 | Exercicis interactius: com es fan i on es guarda el progrés | **Fet** (16-11-2026): vegeu [exercicis-interactius.md](exercicis-interactius.md) |
 | 8 | Pagaments i subscripció (segona fase) | Pendent |
 | 9 | Figures dels capítols | **SVG en línia i pas a pas** (21-10-2026) |
 | 10 | Proves del codi de PRO2 | **Compilar i comparar la sortida** |
@@ -113,7 +113,7 @@ Material/
     01-inici-del-paral-lelisme.mdx   titol, numero, resum, estat, autors
 ```
 
-- **Rutes**: `/par`, `/par/<tema>`, `/par/<tema>/<capitol>`. El número de la carpeta i del fitxer serveix per ordenar; a la ruta no hi surt (`/par/mesurar-el-paral-lelisme/escalabilitat`). Els números han d'anar seguits des de l'1: si no, el build peta.
+- **Rutes**: `/par`, `/par/<tema>`, `/par/<tema>/<capitol>`. El número de la carpeta i del fitxer serveix per ordenar; a la ruta no hi surt (`/par/mesurar-el-paral-lelisme/escalabilitat`). Els números han d'anar seguits des de l'1 (o des del 0, si el tema té un capítol 0 de presentació): si no, el build peta.
 - **Estat** de cada capítol: `en-preparacio` (encara no té pàgina: a les llistes surt «En preparació», sense enllaç), `esborrany` (text sense revisar) i `revisat`.
 - **Autors**: cada assignatura i cada capítol porta una llista d'autors que apunta a `persones/`. Afegir un autor és afegir-hi un YAML.
 - **PDF**: van a `Material/<sigla>/extres/`. Les pàgines només enllacen els que hi són de debò (la llista es calcula en compilar, a `astro.config.mjs`), perquè un PDF que encara no s'ha penjat no deixi un enllaç trencat.
@@ -126,7 +126,7 @@ Material/
 
 - Un sol correu amb **dues maneres d'entrar que són el mateix accés**: l'enllaç i el codi. Gastar-ne una gasta l'altra. El codi és per quan llegeixes el correu al mòbil i entres des de l'ordinador.
 - **Obrir l'enllaç no el gasta**: ensenya un botó «Entra», i el que el gasta és prémer-lo. Hi ha bústies que obren tots els enllaços per comprovar-los.
-- Valen **tots els accessos no caducats** (15 minuts), no només l'últim. Entre correu i correu, 1 minut. El codi va sempre amb el correu, i hi ha un màxim de 5 errors per correu cada 15 minuts.
+- Valen **tots els accessos no caducats** (15 minuts), no només l'últim. Entre correu i correu, 2 minuts. El codi va sempre amb el correu, i hi ha un màxim de 5 errors per correu cada 15 minuts i de 15 al dia (SEG-01: no s'invaliden els codis anteriors, perquè demanar-ne un de nou per error no els trenqui).
 - «Recorda aquest dispositiu» (marcat per defecte): sessió de 30 dies. Sense marcar: galeta de sessió, que s'esborra en tancar el navegador (al servidor caduca igualment al cap d'un dia).
 - El compte es crea la primera vegada que s'entra. La web no diu mai si un correu té compte o no.
 - A la base de dades només hi ha **hashos SHA-256** dels tokens, els codis i les sessions. El consum es fa amb un sol `UPDATE … WHERE usat IS NULL AND caduca > ara`, perquè dues peticions alhora no obrin dues sessions.
@@ -144,7 +144,7 @@ Es va descartar:
 
 ## 9. Figures dels capítols
 
-**Decidit: SVG en línia dins del capítol, amb el component `<Figura>` i dibuixos parametritzables** (`DibuixPila`, `DibuixCua`, `DibuixLlista`, `DibuixArbre`, `DibuixEnllac`, `DibuixMemoria`, `DibuixVector`). Es va decidir en començar el curs de PRO2.
+**Decidit: SVG en línia dins del capítol, amb el component `<Figura>` i dibuixos parametritzables** (els `Dibuix…` de `src/components/mdx/`). Es va decidir en començar el curs de PRO2.
 
 - Com que l'SVG és dins de la pàgina, els colors surten de les variables del mode (`--tinta`, `--corall`, `--fons-targeta`…) a través de classes (`f-caixa`, `f-text`…). Una sola figura serveix per al mode clar i el fosc.
 - Els dibuixos que es repeteixen es generen en compilar a partir de dades (`elements={[3, 7, 1]}`, `arbre="(5 (3 1 4) (8 . 9))"`): un exercici pot tenir tantes figures com calgui sense escriure SVG a mà, i totes tenen el mateix estil.
@@ -165,7 +165,7 @@ Es va descartar animar el moviment de cada caixa (com un vídeo de debò): cal d
 
 ## 10. Proves del codi de PRO2
 
-Tot programa complet dels capítols de PRO2 és a `Web/proves/pro2/` i `npm run proves:pro2` el compila amb `g++ -std=c++17 -Wall -Wextra -Werror` i n'executa la sortida contra l'esperada (`nom.in` → `nom.out`). Una carpeta és un programa de diversos fitxers (`.hh` i `.cc`). `proves/pro2/comu/` té una implementació pròpia de `BinTree` (i de `Tree` quan calgui) amb la mateixa interfície que fa servir l'assignatura, perquè les proves no depenguin del material de la FIB.
+De moment només PRO2 en té (PAR no porta programes complets). Tot programa complet dels capítols de PRO2 és a `Web/proves/pro2/` i `npm run proves:pro2` el compila amb `g++ -std=c++17 -Wall -Wextra -Werror` i n'executa la sortida contra l'esperada (`nom.in` → `nom.out`). Una carpeta és un programa de diversos fitxers (`.hh` i `.cc`). `proves/pro2/comu/` té una implementació pròpia de `BinTree` (i de `Tree` quan calgui) amb la mateixa interfície que fa servir l'assignatura, perquè les proves no depenguin del material de la FIB.
 
 ## 11. Publicació
 

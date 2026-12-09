@@ -1116,25 +1116,20 @@ const LLETRES: [string, number][] = [
 			transition: none;
 		}
 	}
-	/* Poques targetes: més amples i centrades, en lloc d'omplir la fila des de l'esquerra */
+	/* Les targetes ocupen l'amplada del contenidor: la vora esquerra coincideix amb la de les pestanyes i el banner */
 	.graella {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-		max-width: 64rem;
-		margin-inline: auto;
 		gap: 1.25rem;
 	}
 	/* Properament: les assignatures que encara no són a punt, en targetes petites i apagades */
 	.cap-properes {
-		max-width: 64rem;
-		margin: 2.5rem auto 1rem;
+		margin: 2.5rem 0 1rem;
 		font-size: var(--mida-h3);
 	}
 	.properes {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		max-width: 64rem;
-		margin-inline: auto;
 		gap: 1rem;
 	}
 	.petita {

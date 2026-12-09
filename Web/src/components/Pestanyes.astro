@@ -9,7 +9,13 @@ import { textAmbMarca } from '../lib/text';
 interface Props {
 	/** Cada pestanya porta una icona a l'esquerra: SVG de 24×24, de traç (la forma principal amb
 	 *  class="ombra"). Amb icona null, l'isotip, que va a part perquè és de farciment. */
-	pestanyes: { id: string; text: string; icona: string | null }[];
+	pestanyes: {
+		id: string;
+		text: string;
+		icona: string | null;
+		/** Un número petit al costat del nom (p. ex. les respostes noves de /compte). Amb 0, no surt. */
+		comptador?: { n: number; titol: string };
+	}[];
 	/** Nom de la barra per als lectors de pantalla */
 	etiqueta: string;
 }
@@ -38,6 +44,11 @@ const { pestanyes: PESTANYES, etiqueta } = Astro.props;
 					</svg>
 				)}
 				<span set:html={textAmbMarca(p.text)} />
+				{p.comptador && p.comptador.n > 0 && (
+					<span class="comptador" title={p.comptador.titol} data-comptador>
+						{p.comptador.n}
+					</span>
+				)}
 			</a>
 		))
 	}
@@ -219,6 +230,20 @@ const { pestanyes: PESTANYES, etiqueta } = Astro.props;
 	.pestanya:not(.activa):hover .icona,
 	.pestanya:not(.activa):focus-visible .icona {
 		transform: rotate(-6deg) scale(1.1);
+	}
+	/* El número del costat del nom: invertit (destacat, sense acció) */
+	.comptador {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.25rem;
+		height: 1.25rem;
+		padding: 0 0.3rem;
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-codi);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		line-height: 1;
 	}
 	/* La secció nova entra pujant una mica */
 	:global(.entra) {

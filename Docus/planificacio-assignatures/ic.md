@@ -2,7 +2,7 @@
 
 ## Estat, fonts i abast
 
-**Estat: planificació contrastada amb la fitxa pública d’IC de la FIB el 4 d’octubre de 2026 (HTTP 200).** Lliçons i correctors docents encara no implementats. S’ha afegit un prototip propi de von Neumann, amb model diferent de SISC/SISA; veure l’annex i VALIDACIO.md. Els 14 temes provenen de l’organització històrica aportada, no d’una numeració actual acreditada.
+**Estat: planificació contrastada amb la fitxa pública d’IC de la FIB el 4 d’octubre de 2026 (HTTP 200).** Els apunts d’IC ja són a `Material/ic/` (6 temes, 24 capítols); les pràctiques i els correctors, no. S’ha afegit un prototip propi de von Neumann, amb model diferent de SISC/SISA; veure l’annex i VALIDACIO.md. Els 14 temes provenen de l’organització històrica aportada, no d’una numeració actual acreditada.
 
 Fonts principals: IC-F01..F05 i IC-W01 (fitxa pública FIB); inventari i limitacions a [FONTS.md](FONTS.md). Els exemples i exercicis d’aquest document són propostes pròpies, no transcripcions d’enunciats oficials.
 
@@ -28,7 +28,7 @@ Itinerari ordinari: segueix dependències. Itinerari de repàs: diagnòstic → 
 
 ## Contracte de les activitats
 
-Els correctors i casos esperats següents són especificacions per implementar. Consulta [CONTRACTE-INTERACTIUS.md](CONTRACTE-INTERACTIUS.md) per esquema de dades, pistes, versions, accessibilitat i proves. Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Els correctors d’aquests exercicis no s’han implementat; el prototip didàctic de l’annex sí que s’ha executat i es valida separadament.
+Els correctors i casos esperats següents són la proposta de partida. Com es fan de veritat els exercicis (les vuit mecàniques, la pantalla, el progrés) és a [exercicis-interactius.md](../exercicis-interactius.md). Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Els correctors d’aquests exercicis no s’han implementat; el prototip didàctic de l’annex sí que s’ha executat i es valida separadament.
 
 ## IC-T01 — Introducció als computadors
 

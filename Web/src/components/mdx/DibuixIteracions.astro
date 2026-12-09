@@ -184,7 +184,7 @@ const descripcio =
 						{textos ? textos[i] : t === null ? '' : t}
 					</text>
 					{indexs && (
-						<text class="f-petit" x={x(i) + W / 2} y={yIdx} style="font-size: 10px">
+						<text class="f-petit" x={x(i) + W / 2} y={yIdx} style="font-size: 12px">
 							{i}
 						</text>
 					)}
@@ -199,7 +199,7 @@ const descripcio =
 				return (
 					<g>
 						<path class={l.compartida ? 'f-linia-corall' : 'f-linia'} style={l.compartida ? undefined : 'stroke-width: 1'} d={`M${a},${y} V${y + 5} H${b} V${y}`} />
-						<text class={l.compartida ? 'f-etiqueta-forta' : 'f-petit'} x={(a + b) / 2} y={y + 16} style="font-size: 11px">
+						<text class={l.compartida ? 'f-etiqueta-forta' : 'f-petit'} x={(a + b) / 2} y={y + 16} style="font-size: 12px">
 							{l.compartida ? `línia ${k} ✕` : `línia ${k}`}
 						</text>
 					</g>

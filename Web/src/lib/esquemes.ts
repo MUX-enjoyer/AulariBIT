@@ -67,7 +67,7 @@ export function esquemaCapitol<A extends Autor>(autor: A) {
 		titol: z.string().min(1, 'Falta el títol'),
 		/** Comença per 1, o per 0 si el tema té un capítol 0 de presentació */
 		numero: z.number().int().nonnegative(),
-		resum: z.string().min(LIMITS_CAPITOL.resumMinim, 'El resum ha de tenir 2 o 3 frases'),
+		resum: z.string().min(LIMITS_CAPITOL.resumMinim, 'El resum ha de tenir 1 o 2 frases'),
 		estat: z.enum(['en-preparacio', 'esborrany', 'revisat']),
 		/** Vídeo de YouTube del capítol (l'enllaç de compartir o el de la barra d'adreces). Surt sota el resum. */
 		video: z

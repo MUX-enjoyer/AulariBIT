@@ -4,14 +4,14 @@
 // Hi ha dues versions, segons qui mira:
 //  - Comunitat: només els fils públics, sense correus. Hi respon tothom amb compte.
 //  - Editors: tots (també els privats), amb el correu de qui l'ha obert, les respostes amagades, els
-//    adjunts, els botons d'estat, «Esborra» i «Respon per correu» si no té compte. Hi responen com a AulariBIT.
+//    adjunts, els botons d'estat, «Esborra». Hi responen com a AulariBIT.
 // Es carreguen tots alhora i els filtres van al navegador, sense anar i tornar. L'adreça guarda els
 // filtres i la fila oberta (?t=dubte&e=pendent&a=par&q=…&id=12), així es pot enllaçar i, després de
 // contestar, la pàgina torna igual.
 import AdjuntsFil from './AdjuntsFil.astro';
 import Diferencies from './Diferencies.astro';
 import Icona from './Icona.astro';
-import { ANONIM, ESTATS_CONTRIBUCIO, MAX_COS, NOMS_ESTAT_FORUM, MAX_ETIQUETA, separaDetalls, teEstat, TIPUS, TIPUS_PUBLICS, TIPUS_TRIABLES, type FilForum, type Tipus } from '../lib/contribucions';
+import { ANONIM, ESTATS_CONTRIBUCIO, FINESTRA_EDICIO, MAX_COS, NOMS_ESTAT_FORUM, MAX_ETIQUETA, separaDetalls, teEstat, TIPUS, TIPUS_PUBLICS, TIPUS_TRIABLES, type FilForum, type Tipus } from '../lib/contribucions';
 import { comSurt } from '../lib/compte';
 import { textAmbEnllacos } from '../lib/enllacos-text';
 import { ambParaules, diferencies, resumDiferencies, trossos } from '../lib/editor/diferencies';
@@ -46,8 +46,8 @@ const Capsa = sol ? 'div' : 'details';
 const Cap = sol ? 'header' : 'summary';
 const Titol = sol ? 'h1' : 'span';
 
-// L'avís no hi té botó: surt sempre
-const tipusFiltre: readonly Tipus[] = editor ? [...TIPUS_TRIABLES, 'proposta'] : TIPUS_PUBLICS.filter((t) => t !== 'avis');
+// Els avisos, el primer filtre: és el que AulariBIT vol que es llegeixi
+const tipusFiltre: readonly Tipus[] = ['avis', ...(editor ? [...TIPUS_TRIABLES, 'proposta' as const] : TIPUS_PUBLICS.filter((t) => t !== 'avis'))];
 const FILTRE_TIPUS: Record<Tipus, string> = { dubte: 'Dubtes', error: 'Errors', material: 'Material', collaborar: 'Col·laborar', general: 'Calaix de sastre', avis: 'Avisos', proposta: 'Propostes' };
 const FILTRE_TIPUS_U: Record<Tipus, string> = { dubte: 'Dubte', error: 'Error', material: 'Material', collaborar: 'Col·laborar', general: 'Calaix de sastre', avis: 'Avís', proposta: 'Proposta' };
 // Sota la rajola, curt perquè hi càpiga (només canvia col·laborar)
@@ -58,10 +58,9 @@ const NOMS_PRIVATS = TIPUS_CANVIABLES.filter((t) => !(TIPUS_PUBLICS as readonly 
 // Els editors en diuen «Rebutjada»; la Comunitat, «Tancada»
 const nomEstat = (e: string) => (editor && e === 'rebutjada' ? 'Rebutjada' : (NOMS_ESTAT_FORUM[e as keyof typeof NOMS_ESTAT_FORUM] ?? e));
 const ICONA_ESTAT: Record<string, NomIcona> = { pendent: 'pendent', 'en-curs': 'enCurs', resolta: 'resolta', rebutjada: 'rebutjada' };
-// Els que no tenen estat (el Calaix de sastre) no compten als estats. Els avisos compten al calaix
+// Els que no tenen estat (el Calaix de sastre i els avisos) no compten als estats
 const compta = (camp: 'tipus' | 'estat', valor: string) =>
-	filsFiltrables.filter((f) => f[camp] === valor && (camp === 'tipus' || teEstat(f.tipus))).length +
-	(camp === 'tipus' && valor === 'general' ? totsFils.filter(esAvis).length : 0);
+	totsFils.filter((f) => f[camp] === valor && (camp === 'tipus' || teEstat(f.tipus))).length;
 
 const SENSE_ASSIGNATURA = 'cap';
 const perAssignatura = new Map<string, number>();
@@ -119,9 +118,17 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 		<div class="buit-forum">
 			<Icona nom="forum" />
 			<p>Encara no hi ha cap dubte ni cap error. Sigues el primer!</p>
-			<a class="boto petit-boto" href="#escriu-nos" data-ves-escriu>
-				Pregunta-ho
-			</a>
+			<div class="botons-buit">
+				<a
+					class="boto"
+					href="#escriu-nos"
+					data-ves-escriu
+					data-cal-compte={usuari === null ? 'Per escriure al Fòrum, entra al teu compte.' : undefined}
+					data-torna="/forum?envia"
+				>
+					<Icona nom="enviat" /> Escriu al Fòrum
+				</a>
+			</div>
 		</div>
 	) : (
 		<>
@@ -183,14 +190,24 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 					</div>
 				</div>
 			</div>
-			<div class="cap-resultat" data-cap hidden>
-				<p class="suau petit">No hi ha res que coincideixi amb els filtres.</p>
-				<button type="button" class="boto boto-secundari petit-boto" data-treu-filtres>
-					Treu els filtres
-				</button>
-				<a class="boto petit-boto" href="#escriu-nos" data-ves-escriu>
-					Pregunta-ho
-				</a>
+			{/* Res no hi coincideix: el mateix quadre que el Fòrum buit, amb la lupa */}
+			<div class="buit-forum cap-resultat" data-cap hidden>
+				<Icona nom="cerca" />
+				<p>No hi ha res que coincideixi amb els filtres.</p>
+				<div class="botons-buit">
+					<button type="button" class="boto boto-secundari" data-treu-filtres>
+						Treu els filtres
+					</button>
+					<a
+					class="boto"
+					href="#escriu-nos"
+					data-ves-escriu
+					data-cal-compte={usuari === null ? 'Per escriure al Fòrum, entra al teu compte.' : undefined}
+					data-torna="/forum?envia"
+				>
+						<Icona nom="enviat" /> Escriu al Fòrum
+					</a>
+				</div>
 			</div>
 			</>
 			)}
@@ -230,10 +247,10 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 									<span class="resum">
 										{/* L'assignatura (i el capítol), a sobre del títol i ben visible: és el primer que es mira */}
 										{f.assignatura ? (
-											<a class="assignatura-fila" href={cap ? cap.ruta : `/${f.assignatura}`}>
+											<span class="assignatura-fila">
 												<strong>{sigles.get(f.assignatura) ?? f.assignatura}</strong>
 												{cap && <span>{cap.num} · {cap.titol}</span>}
-											</a>
+											</span>
 										) : (
 											altraAssignatura && (
 												<span class="assignatura-fila">
@@ -241,20 +258,9 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 												</span>
 											)
 										)}
-										<Titol class="titol-fila">
-											{/* El títol és l'enllaç al fil sol: clicar-lo hi porta. La resta de la fila només el desplega */}
-											{/* El títol i la icona són un sol enllaç: s'il·luminen alhora */}
-											{sol ? (
-												f.assumpte
-											) : (
-												<a href={`/forum/${f.id}`} class="enllac-titol">
-													<span class="text-titol">{f.assumpte}</span>
-													<span class="enllac-fil" aria-hidden="true">
-														<Icona nom="enllac" />
-													</span>
-												</a>
-											)}
-										</Titol>
+										{/* Tota la fila, el títol inclòs, només desplega el fil. Per anar al fil sol, a dins hi ha
+										    «Obre'l en una pàgina» */}
+										<Titol class="titol-fila">{f.assumpte}</Titol>
 										<span class="meta">
 											<span class="autor">
 												{f.autorAdmin && (
@@ -271,15 +277,25 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 													</>
 												)}
 											</span>
-{editor && !f.public && <span class="xip privat">Privat</span>}
 											<span title={completa(f.creat)}>{fa(f.creat)}</span>
 										</span>
 									</span>
 									<span class="costat">
-										{teEstat(f.tipus) && (
-											<span class:list={['estat', f.estat]}>
-												<Icona nom={ICONA_ESTAT[f.estat] ?? 'info'} />
-												{nomEstat(f.estat)}
+										{/* «Privat» (només el veuen els editors) és del fil: a la capçalera, al costat de l'estat.
+										    Invertit, perquè és informació i no un botó */}
+										{(teEstat(f.tipus) || (editor && !f.public)) && (
+											<span class="fila-estat">
+												{editor && !f.public && (
+													<span class="privat">
+														<Icona nom="escut" /> Privat
+													</span>
+												)}
+												{teEstat(f.tipus) && (
+													<span class:list={['estat', f.estat]}>
+														<Icona nom={ICONA_ESTAT[f.estat] ?? 'info'} />
+														{nomEstat(f.estat)}
+													</span>
+												)}
 											</span>
 										)}
 										{/* Quants adjunts i quantes respostes: plegat i obert */}
@@ -307,14 +323,9 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 								</Cap>
 
 								<div class="desplegat">
-									{/* Sense compte, no veu el fil a la web: la resposta li ha d'arribar per correu */}
+									{/* Missatge d'abans d'exigir compte: només l'editor veu el correu, per si cal contestar a part */}
 									{editor && f.senseCompte && f.correu && (
-										<p class="avis-sense-compte petit">
-											Ho ha enviat sense compte: no veurà les respostes d'aquí fins que entri amb aquest correu.{' '}
-											<a class="boto petit-boto" href={`mailto:${f.correu}?subject=${encodeURIComponent(`Re: ${f.assumpte}`)}`}>
-												Respon per correu
-											</a>
-										</p>
+										<p class="avis-sense-compte petit">Enviat sense compte, de {f.correu}.</p>
 									)}
 
 									{/* La pregunta, a la columna del títol (que és a la fila de dalt, en gran) */}
@@ -336,13 +347,8 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 														<Icona nom="fletxaFora" /> Obre'l en una pàgina
 													</a>
 												)}
-												{/* Als editors, a la mateixa fila: «Privat» i, a la dreta, «Esborra el fil» (es fa poc i no es
-												    pot desfer: discret i lluny de «Contesta») */}
-												{editor && !f.public && (
-													<span class="etiqueta privat">
-														<Icona nom="escut" /> Privat
-													</span>
-												)}
+												{/* Als editors, a la mateixa fila i a la dreta, «Esborra el fil» (es fa poc i no es pot
+												    desfer: discret i lluny de «Contesta») */}
 												{editor && !f.proposta && (
 													<button class="boto boto-secundari esborra-fil canvia-fil" type="button" data-accio="categoria" aria-expanded="false" title="Canvia el tipus i l'assignatura del fil">
 														<Icona nom="llapis" /> Categoria
@@ -479,7 +485,12 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 										<ol class="respostes">
 											{f.fil.map((m) => {
 												const qui = quiDe(f, m);
-return (
+												// La teva resposta (o, si ets editor, una d'AulariBIT): els primers 15 minuts, la pots editar o esborrar
+												const editable =
+													m.amagat === null &&
+													ara - m.creat < FINESTRA_EDICIO &&
+													(editor ? m.deAdmin : !m.deAdmin && usuari !== null && m.autor === usuari);
+												return (
 													<li class:list={['post', 'resposta', { aularibit: m.deAdmin, amagat: m.amagat !== null }]}>
 														<div class="cos-post">
 															<p class="cap-post">
@@ -492,9 +503,39 @@ return (
 																)}
 																<strong>{qui}</strong>
 																<span class="quan" title={completa(m.creat)}>{fa(m.creat)}</span>
-																{/* Moderació (editors): petit i a la dreta, es fa servir poc */}
-																{editor && (
+																{m.editat !== null && <span class="quan" title={`Editada ${completa(m.editat)}`}>editat</span>}
+																{/* Les opcions, petites i a la dreta: editar i esborrar la teva (15 minuts) i, als
+																    editors, amagar i esborrar qualsevol */}
+																{(editor || editable) && (
 																	<span class="modera">
+																		{editable && (
+																			<button
+																				type="button"
+																				data-meva="edita"
+																				data-missatge={m.id}
+																				data-cos={m.cos}
+																				data-max={MAX_COS}
+																				data-fins={m.creat + FINESTRA_EDICIO}
+																				title="Edita-la (durant 15 minuts)"
+																				aria-label="Edita la resposta"
+																			>
+																				<Icona nom="llapis" />
+																			</button>
+																		)}
+																		{editable && !editor && (
+																			<button
+																				type="button"
+																				data-meva="esborra"
+																				data-missatge={m.id}
+																				data-fins={m.creat + FINESTRA_EDICIO}
+																				title="Esborra-la (durant 15 minuts)"
+																				aria-label="Esborra la resposta"
+																			>
+																				<Icona nom="paperera" />
+																			</button>
+																		)}
+																		{editor && (
+																		<>
 																		<button
 																			type="button"
 																			data-modera="amaga"
@@ -508,6 +549,8 @@ return (
 																		<button type="button" data-modera="esborra" data-missatge={m.id} title="Esborra-la" aria-label="Esborra la resposta">
 																			<Icona nom="paperera" />
 																		</button>
+																		</>
+																		)}
 																	</span>
 																)}
 															</p>
@@ -516,7 +559,18 @@ return (
 																	<Icona nom="escut" /> Amagada: la Comunitat no la veu.
 																</p>
 															)}
-															<p class="text-llarg" set:html={textAmbEnllacos(m.cos)} />
+															<p class="text-llarg" data-text-resposta set:html={textAmbEnllacos(m.cos)} />
+															{/* Només els editors: el text d'abans de cada edició */}
+															{editor && m.versions.length > 0 && (
+																<details class="versions petit">
+																	<summary>Versions anteriors ({m.versions.length})</summary>
+																	{m.versions.map((v) => (
+																		<p class="text-llarg">
+																			<span class="quan">{completa(v.escrit)}</span> {v.cos}
+																		</p>
+																	))}
+																</details>
+															)}
 														</div>
 													</li>
 												);
@@ -542,8 +596,9 @@ return (
 												</div>
 												)}
 												<span class="accions-editor">
-													<button class="boto" type="button" data-accio="envia" disabled>
-														Contesta
+													{/* El mateix «Contesta» que la resta, amb la icona. El text canvia amb l'estat triat */}
+													<button class="boto" type="button" data-accio="envia" disabled title="Contesta (Ctrl + Retorn)" aria-keyshortcuts="Control+Enter">
+														<Icona nom="enviat" /> <span data-text-boto>Contesta</span>
 													</button>
 												</span>
 											</div>
@@ -554,7 +609,7 @@ return (
 											<p class="avis-accio" data-avis role="status" hidden />
 											<div class="peu-respon">
 												<span />
-												<button class="boto" type="button" data-accio="envia" disabled>
+												<button class="boto" type="button" data-accio="envia" disabled title="Contesta (Ctrl + Retorn)" aria-keyshortcuts="Control+Enter">
 													<Icona nom="enviat" /> Contesta
 												</button>
 											</div>
@@ -624,19 +679,19 @@ const triat = (camp: string) => botons.find((b) => b.dataset.filtre === camp && 
 			let visibles = 0;
 			const ambFiltres = Boolean(tipus || estat || assignatura.value);
 			for (const fila of files) {
-				// Els avisos (fixats) no s'amaguen amb l'estat ni l'assignatura; amb el tipus, van amb el
-				// Calaix de sastre (amb un altre tipus triat, no surten). El cercador, sí que els amaga
+				// Els avisos (fixats) no s'amaguen amb l'estat ni l'assignatura; amb el tipus, només surten
+				// amb «Avisos». El cercador, sí que els amaga
 				const fixat = fila.hasAttribute('data-fixat');
-				const avisAlCalaix = fixat && tipus === 'general';
+				const avisTriat = fixat && tipus === 'avis';
 				const surt =
-					((fixat && (!tipus || avisAlCalaix)) ||
+					((fixat && (!tipus || avisTriat)) ||
 						(!fixat && (!tipus || fila.dataset.tipus === tipus) &&
 							(!estat || fila.dataset.estat === estat) &&
 							(!assignatura.value || fila.dataset.assignatura === assignatura.value))) &&
 					paraules.every((p) => fila.dataset.text!.includes(p));
 				fila.hidden = !surt;
 				// Si només hi queda l'avís perquè els filtres no l'amaguen, es diu igualment que no hi ha res
-				if (surt && (!fixat || avisAlCalaix || !ambFiltres)) visibles++;
+				if (surt && (!fixat || avisTriat || !ambFiltres)) visibles++;
 			}
 cap.hidden = visibles > 0;
 			const triats = [tipus, estat].filter(Boolean).length;
@@ -716,7 +771,7 @@ cap.hidden = visibles > 0;
 			const text = resposta.value.trim();
 			if (admin) {
 				const accio = estat ? ACCIO_ESTAT[estat] : '';
-				enviar.textContent = !estat ? 'Contesta' : text ? `Contesta i ${accio}` : accio.charAt(0).toUpperCase() + accio.slice(1);
+				enviar.querySelector('[data-text-boto]')!.textContent = !estat ? 'Contesta' : text ? `Contesta i ${accio}` : accio.charAt(0).toUpperCase() + accio.slice(1);
 			}
 			enviar.disabled = !estat && !text;
 		};
@@ -872,6 +927,104 @@ cap.hidden = visibles > 0;
 		});
 	}
 
+	// Ctrl + Retorn (⌘ + Retorn al Mac) contesta, com el botó. Si encara no es pot (buit), no fa res
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+		const t = e.target;
+		if (!(t instanceof HTMLTextAreaElement) || !t.matches('[data-resposta]')) return;
+		e.preventDefault();
+		const boto = t.closest('form')?.querySelector<HTMLButtonElement>('[data-accio="envia"]');
+		if (boto && !boto.disabled) boto.click();
+	});
+
+	/** Torna a carregar la pàgina amb aquest fil obert (o el fil sol, si és a /forum/<id>) */
+	const recarregaAmb = (tiquet: HTMLElement) => {
+		if (tiquet.classList.contains('sol')) {
+			location.assign(location.pathname);
+			return;
+		}
+		adreca.searchParams.set('id', tiquet.dataset.id!);
+		history.replaceState(null, '', adreca);
+		location.reload();
+	};
+
+	// La teva resposta, els primers 15 minuts: editar-la (allà mateix, amb Desa i Cancel·la) i esborrar-la.
+	// Passat el temps, els botons marxen sols (el servidor tampoc no ho deixaria fer).
+	for (const boto of document.querySelectorAll<HTMLButtonElement>('[data-meva]')) {
+		const queda = Number(boto.dataset.fins) - Date.now();
+		if (queda <= 0) boto.remove();
+		else setTimeout(() => boto.remove(), Math.min(queda, 2 ** 31 - 1));
+		boto.addEventListener('click', async () => {
+			const tiquet = boto.closest<HTMLElement>('.tiquet')!;
+			const post = boto.closest<HTMLElement>('.cos-post')!;
+			const url = `/api/respostes/${boto.dataset.missatge}`;
+			const crida = async (method: string, cos?: object) => {
+				try {
+					const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: cos ? JSON.stringify(cos) : undefined });
+					if (r.ok) return '';
+					return ((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'No s’ha pogut fer. Torna-ho a provar.';
+				} catch {
+					return 'Sense connexió. Torna-ho a provar.';
+				}
+			};
+
+			if (boto.dataset.meva === 'esborra') {
+				if (!confirm('Vols esborrar la teva resposta? No es pot desfer.')) return;
+				boto.disabled = true;
+				const error = await crida('DELETE');
+				if (!error) return recarregaAmb(tiquet);
+				alert(error);
+				boto.disabled = false;
+				return;
+			}
+
+			// Editar: el text es canvia per una caixa amb el que hi havia
+			if (post.querySelector('[data-edicio]')) return;
+			const text = post.querySelector<HTMLElement>('[data-text-resposta]')!;
+			const edicio = document.createElement('form');
+			edicio.className = 'respon edicio';
+			edicio.dataset.edicio = '';
+			edicio.innerHTML = `
+				<textarea rows="3" aria-label="Edita la resposta"></textarea>
+				<p class="avis-accio" role="status" hidden></p>
+				<div class="peu-respon peu-edicio">
+					<button type="button" class="boto boto-secundari" data-cancela>Cancel·la</button>
+					<button type="submit" class="boto" title="Desa (Ctrl + Retorn)" aria-keyshortcuts="Control+Enter">Desa</button>
+				</div>`;
+			const caixa = edicio.querySelector('textarea')!;
+			const avis = edicio.querySelector<HTMLElement>('.avis-accio')!;
+			const desa = edicio.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+			caixa.value = boto.dataset.cos ?? '';
+			caixa.maxLength = Number(boto.dataset.max);
+			const tanca = () => {
+				edicio.remove();
+				text.hidden = false;
+			};
+			edicio.querySelector('[data-cancela]')!.addEventListener('click', tanca);
+			caixa.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape') tanca();
+				if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+					e.preventDefault();
+					edicio.requestSubmit();
+				}
+			});
+			edicio.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				desa.disabled = true;
+				avis.hidden = true;
+				const error = await crida('PATCH', { cos: caixa.value });
+				if (!error) return recarregaAmb(tiquet);
+				avis.textContent = error;
+				avis.hidden = false;
+				desa.disabled = false;
+			});
+			text.hidden = true;
+			text.insertAdjacentElement('afterend', edicio);
+			caixa.focus();
+			caixa.setSelectionRange(caixa.value.length, caixa.value.length);
+		});
+	}
+
 	// Moderació (només editors): amagar o mostrar una resposta i esborrar-la. Si va bé, es torna a
 	// carregar amb el fil obert; si no, el motiu surt a l'avís del formulari de sota.
 	for (const boto of document.querySelectorAll<HTMLButtonElement>('[data-modera]')) {
@@ -888,16 +1041,7 @@ cap.hidden = visibles > 0;
 					body: JSON.stringify(esborra ? { id: Number(boto.dataset.missatge) } : { id: Number(boto.dataset.missatge), amaga: boto.dataset.amaga === 'si' }),
 				});
 				const dades = (await r.json().catch(() => ({}))) as { error?: string };
-				if (r.ok) {
-					if (tiquet.classList.contains('sol')) {
-						location.assign(location.pathname);
-						return;
-					}
-					adreca.searchParams.set('id', tiquet.dataset.id!);
-					history.replaceState(null, '', adreca);
-					location.reload();
-					return;
-				}
+				if (r.ok) return recarregaAmb(tiquet);
 				if (avis) avis.textContent = dades.error ?? 'No s’ha pogut fer. Torna-ho a provar.';
 			} catch {
 				if (avis) avis.textContent = 'Sense connexió. Torna-ho a provar.';
@@ -1042,18 +1186,8 @@ cap.hidden = visibles > 0;
 		font-weight: 400;
 		opacity: 0.75;
 	}
-	.cap-resultat {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
-		margin: 1rem 0;
-	}
 	.cap-resultat[hidden] {
 		display: none;
-	}
-	.cap-resultat p {
-		margin: 0;
 	}
 
 	/* Cada fil, una targeta. La columna de l'esquerra (--col) és la de la rajola del tipus a la fila i
@@ -1099,16 +1233,6 @@ list-style: none;
 	}
 	.tiquet summary:hover {
 		background: var(--fons-sobre);
-	}
-	/* El títol és l'enllaç al fil sol. Per sobre no se subratlla: tota la fila s'enfosqueix (13c del
-	   repàs del 7-12), i a dins hi ha «Obre'l en una pàgina» */
-	.enllac-titol {
-		color: inherit;
-		text-decoration: none;
-	}
-	.enllac-titol:hover .enllac-fil,
-	.enllac-titol:focus-visible .enllac-fil {
-		color: var(--tinta);
 	}
 	.tiquet summary:focus-visible {
 		outline: 2px solid var(--corall);
@@ -1216,11 +1340,6 @@ list-style: none;
 		font-family: var(--font-titol);
 		font-weight: 700;
 	}
-	.xip.privat {
-		box-shadow: inset 0 0 0 1.5px var(--tinta);
-		font-family: var(--font-titol);
-		font-weight: 600;
-	}
 	.nom-xip {
 		font-family: var(--font-titol);
 		font-size: var(--mida-xs);
@@ -1239,18 +1358,6 @@ list-style: none;
 		background: var(--fons-targeta);
 	}
 
-	/* L'enllaç al fil, al costat del títol: només la icona */
-	.enllac-fil {
-		display: inline-flex;
-		vertical-align: middle;
-		margin-left: 0.4rem;
-		padding: 0.15rem;
-		color: var(--tinta-suau);
-	}
-	.enllac-fil :global(.icona) {
-		width: 1rem;
-		height: 1rem;
-	}
 
 	/* Oberta, la fila es queda igual (és la capçalera del fil) i una línia la separa del que s'hi
 	   desplega. Els números passen a la franja de resum */
@@ -1289,10 +1396,6 @@ list-style: none;
 	}
 	.assignatura-fila span {
 		color: var(--tinta-suau);
-	}
-	a.assignatura-fila:hover {
-		text-decoration: underline;
-		text-decoration-color: var(--corall);
 	}
 	/* El fil sol: sense vora corall (no hi ha res més a la pàgina) i el títol, més gran */
 	.tiquet.sol {
@@ -1367,9 +1470,28 @@ list-style: none;
 		white-space: nowrap;
 		color: var(--tinta-suau);
 	}
-	.estat :global(.icona) {
+	.estat :global(.icona),
+	.privat :global(.icona) {
 		width: 1rem;
 		height: 1rem;
+	}
+	.fila-estat {
+		display: flex;
+		gap: 0.4rem;
+	}
+	/* «Privat», invertit: és un destacat, no una acció */
+	.privat {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.15rem 0.55rem;
+		border: 1.5px solid var(--tinta);
+		background: var(--tinta);
+		color: var(--fons);
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 600;
+		white-space: nowrap;
 	}
 	.estat.pendent,
 	.estat.en-curs {
@@ -1452,6 +1574,14 @@ list-style: none;
 	.quan {
 		color: var(--tinta-suau);
 	}
+	.versions {
+		margin-top: 0.4rem;
+		color: var(--tinta-suau);
+	}
+	.versions p {
+		white-space: pre-wrap;
+		margin-top: 0.3rem !important;
+	}
 	.etiquetes-post {
 		margin-top: 0.15rem !important;
 		display: flex;
@@ -1513,11 +1643,6 @@ list-style: none;
 		border-color: var(--tinta);
 		background: var(--tinta);
 		color: var(--fons);
-	}
-	.etiqueta.privat {
-		border-color: var(--tinta);
-		font-family: var(--font-titol);
-		font-weight: 600;
 	}
 
 	/* Una línia separa la pregunta de les respostes */
@@ -1591,6 +1716,48 @@ list-style: none;
 		justify-content: space-between;
 		gap: 0.75rem;
 		margin-top: 0.6rem;
+	}
+	/* Editar la teva resposta: la caixa surt allà on hi havia el text (la fa el script, per això :global) */
+	.cos-post :global(form.edicio) {
+		margin-top: 0.4rem;
+	}
+	.cos-post :global(form.edicio textarea) {
+		width: 100%;
+		padding: 0.5rem 0.65rem;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		font: inherit;
+		resize: vertical;
+		field-sizing: content;
+		min-height: 4.5rem;
+	}
+	.cos-post :global(form.edicio textarea:focus) {
+		outline: 2px solid var(--tinta);
+		border-color: var(--tinta);
+	}
+	.cos-post :global(.peu-edicio) {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 0.6rem;
+	}
+	/* Damunt de la targeta, el secundari porta el fons de la pàgina: si no, no es veuria */
+	.cos-post :global(.peu-edicio .boto-secundari) {
+		background: var(--fons);
+	}
+	.cos-post :global(.peu-edicio .boto-secundari:hover) {
+		background: var(--fons-sobre);
+	}
+	.cos-post :global(.edicio .avis-accio) {
+		margin: 0.5rem 0;
+		padding: 0.6rem 0.9rem;
+		background: var(--fons);
+		border-left: 4px solid var(--tinta);
+		font-weight: 600;
+	}
+	.cos-post :global(.edicio .avis-accio[hidden]) {
+		display: none;
 	}
 	.accions-editor {
 		display: flex;
@@ -1704,6 +1871,12 @@ list-style: none;
 	}
 	.modera button {
 		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		/* Àrea de clic de 32 px (la icona es queda petita); el marge negatiu no deixa créixer la fila */
+		min-width: 2rem;
+		min-height: 2rem;
+		margin-block: -0.5rem;
 		padding: 0.2rem;
 		border: 0;
 		background: none;
@@ -1734,6 +1907,16 @@ list-style: none;
 		align-items: center;
 		gap: 0.4rem;
 	}
+	/* Els estats es trien: amb contorn, com els filtres. Per sobre, contorn corall */
+	.estats .tria-estat {
+		padding: 0.3rem 0.55rem;
+		border: 1.5px solid var(--vora);
+		background: transparent;
+	}
+	.estats .tria-estat:hover {
+		border-color: var(--corall);
+		background: transparent;
+	}
 	/* L'estat triat al formulari (encara no s'ha aplicat): invertit */
 	.tria-estat[aria-pressed='true'] {
 		border-color: var(--tinta);
@@ -1760,21 +1943,33 @@ list-style: none;
 		background: var(--fons);
 		border-left: 0.3rem solid var(--tinta);
 	}
-	.avis-sense-compte .petit-boto {
-		padding: 0.35rem 0.8rem;
-		font-size: var(--mida-s);
-	}
 	.entra-per-respondre {
 		margin-top: 1.25rem !important;
 	}
 
+	/* Sense cap fil, o res que coincideixi amb els filtres: un quadre centrat */
 	.buit-forum {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 3rem 1rem;
+		gap: 0.9rem;
+		margin-top: 0.25rem;
+		padding: 3.5rem 1rem;
+		background: var(--fons-targeta);
 		text-align: center;
+	}
+	.botons-buit {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+	}
+	/* Damunt del quadre, el secundari porta el fons de la pàgina: si no, no es veuria */
+	.botons-buit .boto-secundari {
+		background: var(--fons);
+	}
+	.botons-buit .boto-secundari:hover {
+		background: var(--fons-sobre);
 	}
 	.buit-forum > :global(.icona) {
 		width: 2.5rem;

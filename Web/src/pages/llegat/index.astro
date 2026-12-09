@@ -675,6 +675,9 @@ const nova = (href: string) => (href.startsWith('http') ? { target: '_blank', re
 		flex: none;
 		align-self: center;
 		white-space: nowrap;
+		/* Amplada comuna: la vora esquerra dels botons coincideix a totes les files */
+		min-width: 13.5rem;
+		justify-content: center;
 	}
 	/* Mòbil: les fotos a dalt, una al costat de l'altra, i el text a sota. El quadre de la icona
 	   no hi surt: ocuparia lloc sense dir res. */

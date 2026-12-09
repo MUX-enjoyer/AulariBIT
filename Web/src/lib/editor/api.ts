@@ -6,8 +6,8 @@ import type { APIContext } from 'astro';
 import { eq } from 'drizzle-orm';
 import { bd } from '../acces';
 import { usuaris } from '../bd/esquema';
-import { db, editorActual, json, noTrobat, usuariActual } from '../servidor';
-import { clientGithub, ErrorEditor, type ClientGithub } from './github';
+import { db, editorActual, esEditor, json, noTrobat, usuariActual } from '../servidor';
+import { clientGithub, EDITOR_NO_FUNCIONA, ErrorEditor, type ClientGithub } from './github';
 
 /** Qui fa la feina: l'id i l'àlies (per posar-lo al missatge del commit) */
 export interface Qui {
@@ -19,7 +19,7 @@ export async function ambEditor(context: APIContext, feina: (github: ClientGithu
 	const editor = await editorActual(context.cookies);
 	if (!editor) return noTrobat(context.url);
 	const [fila] = await bd(db()).select({ alies: usuaris.alies }).from(usuaris).where(eq(usuaris.id, editor.id)).limit(1);
-	return ambToken(context, (github) => feina(github, { id: editor.id, alies: fila?.alies ?? null }));
+	return ambToken(context, (github) => feina(github, { id: editor.id, alies: fila?.alies ?? null }), true);
 }
 
 /**
@@ -32,21 +32,26 @@ export async function ambEditor(context: APIContext, feina: (github: ClientGithu
  * saber sense entrar. Tot el que escriu (el PUT, que fa un commit a main) es queda amb `ambEditor`.
  */
 export async function ambSessio(context: APIContext, feina: (github: ClientGithub) => Promise<Response>): Promise<Response> {
-	if (!(await usuariActual(context.cookies))) return json({ error: 'Cal entrar per poder llegir els apunts des d’aquí.' }, 401);
-	return ambToken(context, feina);
+	const usuari = await usuariActual(context.cookies);
+	if (!usuari) return json({ error: 'Cal entrar per poder llegir els apunts des d’aquí.' }, 401);
+	return ambToken(context, feina, esEditor(usuari.correu));
 }
 
 /** El que comparteixen tots dos: l'origen, el token i la traducció dels errors. */
-async function ambToken(context: APIContext, feina: (github: ClientGithub) => Promise<Response>): Promise<Response> {
+async function ambToken(context: APIContext, feina: (github: ClientGithub) => Promise<Response>, editor = false): Promise<Response> {
 	if (context.request.method !== 'GET' && context.request.headers.get('origin') !== context.url.origin) {
 		return json({ error: 'Petició d’una altra web.' }, 403);
 	}
 	const token = env.GITHUB_EDITOR_TOKEN;
-	if (!token) return json({ error: 'Falta el secret GITHUB_EDITOR_TOKEN: l’editor no pot llegir ni desar.' }, 503);
+	if (!token) {
+		// El detall tècnic és per als editors; a qui proposa, un missatge humà
+		console.error('[editor] Falta el secret GITHUB_EDITOR_TOKEN');
+		return json({ error: editor ? 'Falta el secret GITHUB_EDITOR_TOKEN: l’editor no pot llegir ni desar.' : EDITOR_NO_FUNCIONA }, 503);
+	}
 	try {
 		return await feina(clientGithub(token));
 	} catch (e) {
-		if (e instanceof ErrorEditor) return json({ error: e.message }, e.estat);
+		if (e instanceof ErrorEditor) return json({ error: e.per(editor) }, e.estat);
 		console.error('[editor]', e);
 		return json({ error: 'Alguna cosa ha fallat. Torna-ho a provar.' }, 500);
 	}

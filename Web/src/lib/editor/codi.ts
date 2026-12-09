@@ -110,3 +110,10 @@ export function missatgeCodi(noves: string[]): string {
 	const curt = tros.length > 60 ? `${tros.slice(0, 57)}…` : tros;
 	return `Les propostes no poden afegir codi al capítol (import, export, <script>, on…=, o expressions {…} que no siguin dades). Hem trobat: «${curt}». Si cal un canvi així, escriu-nos.`;
 }
+
+/** L'avís per a qui publica (un editor, sense bloqueig): el primer tros de codi que afegeix, escurçat */
+export function avisCodiEditor(noves: string[]): string {
+	const tros = noves[0].replace(/\s+/g, ' ');
+	const curt = tros.length > 60 ? `${tros.slice(0, 57)}…` : tros;
+	return `Aquest canvi afegeix codi: «${curt}». S’executarà en compilar la web. Publica’l només si és teu i el vols.`;
+}

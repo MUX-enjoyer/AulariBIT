@@ -68,16 +68,26 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 	<div class="temes">
 		{
 			a.temes.map((t) => (
-				<details class="tema" data-tema={t.slug} open={t === temaActual}>
-					<summary class:list={{ 'tema-actual': t === temaActual }}>
+				<div class="tema" data-tema={t.slug}>
+					{/* El nom porta a la pàgina del tema (enllaç) i la resta de la fila, amb la fletxa, el desplega
+					    (botó): dues coses diferents, no una dins de l'altra */}
+					<div class:list={['cap-tema', { 'tema-actual': t === temaActual }]}>
+						<button
+							type="button"
+							class="plega-tema"
+							data-plega-tema
+							aria-expanded={t === temaActual ? 'true' : 'false'}
+							aria-controls={`capitols-${t.slug}`}
+							aria-label={`Capítols del tema ${t.numero}`}
+						></button>
 						<a class="nom-tema" href={t.ruta} title={`Pàgina del tema ${t.numero}`}>
 							<span class="num">T{t.numero}</span> · {t.titol}
 						</a>
 						<span class="progres-tema suau" data-progres-tema={`${a.slug}/${t.slug}`} data-total={t.capitols.length + t.capitols.filter((c) => c.practica).length} data-practiques={JSON.stringify(t.capitols.flatMap((c) => (c.practica ? [[c.practica.id, c.practica.exercicis.length]] : [])))} data-format="curt" hidden>
 							<span class="text-progres" />
 						</span>
-					</summary>
-					<ol class:list={{ 'amb-portes': t.capitols.some((c) => c.practica || c.entrada.data.video) }}>
+					</div>
+					<ol id={`capitols-${t.slug}`} hidden={t !== temaActual} class:list={{ 'amb-portes': t.capitols.some((c) => c.practica || c.entrada.data.video) }}>
 						{t.capitols.map((c) => {
 							// On ets: tota la fila del capítol, tant a la teoria com a la pràctica; i, a
 							// la pràctica, a més la seva porta
@@ -161,7 +171,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 							);
 						})}
 					</ol>
-				</details>
+				</div>
 			))
 		}
 	</div>
@@ -183,8 +193,10 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 	// Abans de pintar: torna a obrir els temes que tenies oberts en aquesta assignatura
 	try {
 		const oberts = JSON.parse(localStorage.getItem(clau) ?? '[]');
-		document.querySelectorAll('#temari details[data-tema]').forEach((d) => {
-			if (d.dataset.tema !== actualTema && oberts.includes(d.dataset.tema)) d.open = true;
+		document.querySelectorAll('#temari .tema[data-tema]').forEach((d) => {
+			if (d.dataset.tema === actualTema || !oberts.includes(d.dataset.tema)) return;
+			d.querySelector('[data-plega-tema]').setAttribute('aria-expanded', 'true');
+			d.querySelector('ol').hidden = false;
 		});
 	} catch {}
 </script>
@@ -274,10 +286,15 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 
 	// Recorda quins temes has obert, a part del teu (aquest sempre surt obert)
 	const clau = `temari-temes:${temari.dataset.assignatura}`;
-	const grups = [...temari.querySelectorAll<HTMLDetailsElement>('details[data-tema]')];
-	grups.forEach((d) =>
-		d.addEventListener('toggle', () => {
-			const oberts = grups.filter((g) => g.open && !g.querySelector('li.actual')).map((g) => g.dataset.tema);
+	const grups = [...temari.querySelectorAll<HTMLElement>('.tema[data-tema]')];
+	const oberta = (g: HTMLElement) => g.querySelector('[data-plega-tema]')!.getAttribute('aria-expanded') === 'true';
+	grups.forEach((g) =>
+		g.querySelector('[data-plega-tema]')!.addEventListener('click', (e) => {
+			const boto = e.currentTarget as HTMLElement;
+			const obre = !oberta(g);
+			boto.setAttribute('aria-expanded', String(obre));
+			g.querySelector('ol')!.hidden = !obre;
+			const oberts = grups.filter((x) => oberta(x) && !x.querySelector('li.actual')).map((x) => x.dataset.tema);
 			try {
 				localStorage.setItem(clau, JSON.stringify(oberts));
 			} catch {}
@@ -373,21 +390,29 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 	.tema {
 		border-bottom: 1px solid var(--vora);
 	}
-	summary {
+	.cap-tema {
+		position: relative;
 		display: flex;
 		align-items: baseline;
 		gap: 0.5rem;
 		padding: 0.7rem 0.9rem 0.7rem 1rem;
-		cursor: pointer;
-		list-style: none;
 		font-family: var(--font-titol);
 		font-weight: 600;
 		line-height: 1.3;
 	}
-	summary::-webkit-details-marker {
-		display: none;
+	/* El botó ocupa tota la fila (que la desplega) i porta la fletxa a la dreta; el nom i el progrés van per sobre */
+	.plega-tema {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		padding: 0 0.9rem;
+		border: 0;
+		background: none;
+		cursor: pointer;
 	}
-	summary::after {
+	.plega-tema::after {
 		content: '';
 		flex-shrink: 0;
 		width: 0.45rem;
@@ -398,18 +423,19 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		transform: translateY(-0.15rem) rotate(-45deg);
 		transition: transform 0.15s;
 	}
-	.tema[open] > summary::after {
+	.plega-tema[aria-expanded='true']::after {
 		transform: translateY(-0.25rem) rotate(45deg);
 	}
-	summary:hover {
+	.cap-tema:hover {
 		background: var(--fons-sobre);
 	}
-	summary:hover::after {
+	.cap-tema:hover .plega-tema::after {
 		border-color: var(--tinta);
 	}
 	/* Com a Docusaurus: el nom porta a la pàgina del tema; la resta de la fila i la fletxa
 	   el despleguen o el pleguen */
 	.nom-tema {
+		position: relative;
 		margin-right: auto;
 		text-decoration: none;
 	}
@@ -420,8 +446,13 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 	.nom-tema .num {
 		font-weight: 700;
 	}
+	.progres-tema {
+		position: relative;
+		margin-right: 1.1rem; /* deixa lloc a la fletxa */
+		pointer-events: none; /* el clic el rep el botó de sota */
+	}
 	/* El tema on ets: la mateixa marca corall que el capítol actual */
-	summary.tema-actual {
+	.cap-tema.tema-actual {
 		box-shadow: inset 4px 0 var(--corall);
 	}
 	.tema-actual .nom-tema {
@@ -768,7 +799,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 			position: fixed;
 			inset: 0;
 			z-index: 29;
-			background: rgb(30 27 75 / 0.45);
+			background: var(--vel);
 		}
 		:global(html[data-calaix='obert']) .obre-temari,
 		:global(html[data-calaix='obert']) .proposa-mobil {
@@ -897,7 +928,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		.text-proposa,
 		.temari,
 		.tanca svg,
-		summary::after,
+		.plega-tema::after,
 		.obre-temari,
 		.proposa-mobil {
 			transition: none;

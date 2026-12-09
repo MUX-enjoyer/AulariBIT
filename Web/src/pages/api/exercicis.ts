@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { totesLesAssignatures } from '../../lib/contingut';
 import { esEstat } from '../../lib/exercicis/progres';
 import { desaResultat, progresDelCompte, totElProgresDelCompte } from '../../lib/exercicis/progres-bd';
-import { db, json, usuariActual } from '../../lib/servidor';
+import { altraWeb, db, json, usuariActual } from '../../lib/servidor';
 
 export const prerender = false;
 
@@ -30,7 +30,9 @@ export const GET: APIRoute = async ({ cookies, url }) => {
 	return json({ usuari: true, progres: await progresDelCompte(db(), usuari.id, practica) });
 };
 
-export const POST: APIRoute = async ({ cookies, request }) => {
+export const POST: APIRoute = async ({ cookies, request, url }) => {
+	const altra = altraWeb(request, url);
+	if (altra) return altra;
 	const usuari = await usuariActual(cookies);
 	if (!usuari) return json({ error: 'Cal entrar' }, 401);
 	let cos: { practica?: unknown; exercici?: unknown; estat?: unknown; moment?: unknown };

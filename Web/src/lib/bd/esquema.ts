@@ -194,15 +194,16 @@ export const contribucions = sqliteTable(
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		/**
-		 * Qui l'envia. Sense compte, és l'usuari intern «sense compte» (USUARI_SENSE_COMPTE, a
-		 * src/lib/contribucions.ts) i el correu per contestar va a «correu».
+		 * Qui l'envia. Les d'abans d'exigir compte (12-2026) són de l'usuari intern «sense compte»
+		 * (CORREU_SENSE_COMPTE, a acces.ts) i el correu per contestar és a «correu».
 		 */
 		usuari: integer('usuari')
 			.notNull()
 			.references(() => usuaris.id, { onDelete: 'cascade' }),
 		/**
-		 * Correu per contestar, només si s'envia sense compte. Quan aquella persona entra amb aquest
-		 * correu, la contribució passa al seu compte i el camp torna a null (vinculaContribucions).
+		 * Correu per contestar, només a les enviades sense compte (ara ja no se'n poden enviar: es
+		 * conserva per a les d'abans). Si aquella persona entra amb aquest correu, la contribució NO
+		 * passa al seu compte (SEG-08: el correu no es verificava en enviar-la).
 		 * Va a part de l'usuari perquè afegir una columna no obliga a refer la taula (a D1, refer-la
 		 * esborraria en cascada els missatges i els adjunts).
 		 */
@@ -279,8 +280,37 @@ export const missatges = sqliteTable(
 		creat: integer('creat').notNull(),
 		/** Amagat per un editor (moderació): no surt al Fòrum. Quan es va amagar. */
 		amagat: integer('amagat'),
+		/** L'última vegada que l'autor l'ha editat (SEG-15). Si n'hi ha, surt la marca «editat». */
+		editat: integer('editat'),
 	},
 	(t) => [index('missatges_contribucio').on(t.contribucio, t.creat)],
+);
+
+/**
+ * Les versions anteriors d'una resposta del Fòrum (SEG-15): el text d'abans de cada edició i el
+ * d'una resposta esborrada. Només hi arriben els editors, i només a la base de dades (la web
+ * ensenya les d'edició a qui és editor). `missatge` no té clau forana perquè la resposta
+ * esborrada ja no hi és; si s'esborra el fil o el compte, les versions se'n van amb ells.
+ */
+export const missatgesVersions = sqliteTable(
+	'missatges_versions',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		missatge: integer('missatge').notNull(),
+		contribucio: integer('contribucio')
+			.notNull()
+			.references(() => contribucions.id, { onDelete: 'cascade' }),
+		autor: integer('autor').references(() => usuaris.id, { onDelete: 'cascade' }),
+		/** El text que tenia */
+		cos: text('cos').notNull(),
+		/** Quan s'havia escrit aquesta versió (l'original, o el moment de l'edició anterior) */
+		escrit: integer('escrit').notNull(),
+		/** Quan s'ha substituït o esborrat */
+		moment: integer('moment').notNull(),
+		/** «edicio»: després hi ha una versió nova; «esborrada»: la resposta ja no hi és */
+		motiu: text('motiu', { enum: ['edicio', 'esborrada'] }).notNull(),
+	},
+	(t) => [index('missatges_versions_contribucio').on(t.contribucio, t.moment)],
 );
 
 /** Fitxers adjunts d'una contribució. El contingut viu a R2; aquí només el que cal per trobar-lo. */

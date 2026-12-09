@@ -292,10 +292,28 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 	:root {
 		--indi: #2e2a6b;
 		--corall: #ff6c4a;
-		--fons: #fbf7f2;
-		--fons-targeta: #f3ede4;
-		--tinta: var(--indi);
-		--tinta-suau: #5c5891;
+		/* Les quatre aparences, fons i tintes, escrites una sola vegada: les fa servir cada aparença
+		   d'aquí sota i les mostres de /compte */
+		--p-clar-fons: #fbf7f2;
+		--p-clar-targeta: #f3ede4;
+		--p-clar-tinta: var(--indi);
+		--p-clar-suau: #5c5891;
+		--p-fosc-fons: #1e1b4b;
+		--p-fosc-targeta: #28245e;
+		--p-fosc-tinta: #f6f1ff;
+		--p-fosc-suau: #b9b3e6;
+		--p-confort-fons: #16162e;
+		--p-confort-targeta: #1f1f3a;
+		--p-confort-tinta: #d8d7e7;
+		--p-confort-suau: #b7b5d3;
+		--p-paper-fons: #f4ecde;
+		--p-paper-targeta: #eadeca;
+		--p-paper-tinta: var(--indi);
+		--p-paper-suau: #575388;
+		--fons: var(--p-clar-fons);
+		--fons-targeta: var(--p-clar-targeta);
+		--tinta: var(--p-clar-tinta);
+		--tinta-suau: var(--p-clar-suau);
 		--vora: #d9d4ea;
 		/* Text d'accent: el corall sobre crema no arriba al contrast mínim (2,6:1), així que en
 		   mode clar el text d'accent és indi i el corall queda per a barres, vores i botons. */
@@ -312,6 +330,12 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		/* Desactivat: la peça tal com és, apagada. Es veu de seguida que no fa res. */
 		--apagat: 0.45;
 		--tall: 0.75rem;
+		/* Pop-ups: el vel de darrere i l'ombra, iguals a tots (en fosc, el vel és més fosc que la
+		   pàgina perquè es vegi on acaba la finestra) */
+		--vel: rgb(30 27 75 / 0.5);
+		--ombra-popup: 0 1rem 3rem rgb(30 27 75 / 0.25);
+		/* Alçada del botó (.boto): una sola per a tota la web. Els petits (.petit) i els de la capçalera (2,25rem) tenen la seva. */
+		--alt-boto: 2.5rem;
 		--amplada: 68rem;
 		--amplada-text: 44rem;
 		/* Capçaleres de les barres laterals dels capítols (temari i sumari), perquè les línies quedin alineades */
@@ -333,16 +357,18 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		color-scheme: light;
 	}
 	:root[data-mode='fosc'] {
-		--fons: #1e1b4b;
-		--fons-targeta: #28245e;
-		--tinta: #f6f1ff;
-		--tinta-suau: #b9b3e6;
+		--fons: var(--p-fosc-fons);
+		--fons-targeta: var(--p-fosc-targeta);
+		--tinta: var(--p-fosc-tinta);
+		--tinta-suau: var(--p-fosc-suau);
 		--vora: #45407e;
 		/* En fosc, el que destaca tampoc va en corall: el corall queda per al botó principal, on ets i
 		   el focus. El text d'accent és la tinta, i destaca amb el pes i la lletra. */
 		--accent-text: var(--tinta);
 		/* i nit en mode fosc (5,71:1) */
 		--sobre-corall: #1e1b4b;
+		--vel: rgb(13 11 36 / 0.75);
+		--ombra-popup: 0 1rem 3rem rgb(13 11 36 / 0.5);
 		color-scheme: dark;
 	}
 	/* Aparences per llegir molta estona (es trien a /compte). Mantenen l'indi i el corall i només
@@ -352,17 +378,17 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 	   - Paper (clar): un paper càlid més apagat que el crema, perquè no enlluerni, i la targeta en
 	     crema fosc. Text 10,8:1 (Lc 88), tinta suau 6,0:1 (5,3:1 a la targeta). */
 	:root[data-tema='confort'] {
-		--fons: #16162e;
-		--fons-targeta: #1f1f3a;
-		--tinta: #d8d7e7;
-		--tinta-suau: #b7b5d3;
+		--fons: var(--p-confort-fons);
+		--fons-targeta: var(--p-confort-targeta);
+		--tinta: var(--p-confort-tinta);
+		--tinta-suau: var(--p-confort-suau);
 		--vora: #3c3c59;
 		--sobre-corall: #16162e;
 	}
 	:root[data-tema='paper'] {
-		--fons: #f4ecde;
-		--fons-targeta: #eadeca;
-		--tinta-suau: #575388;
+		--fons: var(--p-paper-fons);
+		--fons-targeta: var(--p-paper-targeta);
+		--tinta-suau: var(--p-paper-suau);
 		--vora: #d5c9b5;
 	}
 	/* Codi ressaltat: els colors dels temes de Shiki que, sobre aquests fons, no arriben a 4,5:1.
@@ -556,7 +582,8 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
-		padding: 0.6rem 1.25rem;
+		padding: 0.35rem 1.25rem;
+		min-height: var(--alt-boto);
 		border: 0;
 		background: var(--corall);
 		color: var(--sobre-corall);
@@ -574,6 +601,9 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 			0 100%,
 			0 var(--tall)
 		);
+	}
+	.boto.petit {
+		min-height: 0;
 	}
 	/* El principal, per sobre: el fons no canvia (ja és corall), només avança la fletxa */
 	.boto:hover {

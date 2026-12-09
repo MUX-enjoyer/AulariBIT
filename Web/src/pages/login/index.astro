@@ -11,7 +11,8 @@ import { CORREUS_SEGUITS_PER_IP, demanaAcces, entraAmbCodi, netejaCorreu, ESPERA
 import { benvingudaSiCal, desti } from '../../lib/benvinguda';
 import { MAL_ALIES, MAX_ALIES, MIN_ALIES, netejaAlies } from '../../lib/compte';
 import type { NomIcona } from '../../lib/icones';
-import { digues, INEXISTENTS_SEGUITS } from '../../lib/limits';
+import { clausDe, digues, INEXISTENTS_SEGUITS } from '../../lib/limits';
+import { apuntaIntentLogin, calCaptchaAra, verificaTurnstile } from '../../lib/captcha';
 import { enviaCorreuAcces } from '../../lib/correu';
 import {
 	COMPTES_OBERTS,
@@ -22,6 +23,7 @@ import {
 	desaGaleta,
 	esEditor,
 	origenWeb,
+	turnstile,
 	usuariActual,
 } from '../../lib/servidor';
 
@@ -63,16 +65,44 @@ function adreca(m: ModeAcces, ambCorreu = '') {
 	return `/login${q ? `?${q}` : ''}`;
 }
 
+// Captcha (Turnstile): només si hi ha claus i només quan hi ha molts intents seguits (src/lib/captcha.ts)
+const claus = turnstile();
+let clausIp: string[] = [];
+if (claus) {
+	try {
+		clausIp = await clausDe(null, Astro.clientAddress);
+	} catch {
+		clausIp = await clausDe(null, undefined);
+	}
+}
+let calCaptcha = false;
+
 if (actius && Astro.request.method === 'POST') {
 	const dades = await Astro.request.formData();
 	const accio = dades.get('accio');
+	// Si cal captcha i no s'ha resolt, no es fa res més: es torna a mostrar el formulari amb el widget
+	let captchaFallit = false;
+	if (claus && (accio === 'demana' || accio === 'codi')) {
+		const calia = await calCaptchaAra(db(), clausIp);
+		await apuntaIntentLogin(db(), clausIp);
+		if (calia) {
+			let ipCaptcha: string | undefined;
+			try {
+				ipCaptcha = Astro.clientAddress;
+			} catch {}
+			captchaFallit = !(await verificaTurnstile(claus.secret, dades.get('cf-turnstile-response'), ipCaptcha));
+		}
+	}
 	torna = camiDeTornada(dades.get('torna'));
 	correu = String(dades.get('correu') ?? '').trim();
 	recorda = dades.get('recorda') === 'si';
 	mode = dades.get('mode') === 'crea' ? 'crea' : 'entra';
 	alies = String(dades.get('alies') ?? '').slice(0, 4 * MAX_ALIES);
 
-	if (accio === 'demana' && !COMPTES_OBERTS && netejaCorreu(correu) && !esEditor(netejaCorreu(correu))) {
+	if (captchaFallit) {
+		pas = accio === 'codi' ? 'codi' : 'correu';
+		missatge = { tipus: 'error', text: 'Confirma que no ets un robot i torna a enviar-ho.' };
+	} else if (accio === 'demana' && !COMPTES_OBERTS && netejaCorreu(correu) && !esEditor(netejaCorreu(correu))) {
 		// Mentre els comptes no siguin per a tothom, als altres correus no se'ls envia res
 		missatge = { tipus: 'error', text: 'De moment només hi poden entrar els editors d’AulariBIT.' };
 	} else if (accio === 'demana' && mode === 'crea' && !netejaAlies(alies)) {
@@ -136,7 +166,12 @@ if (actius && Astro.request.method === 'POST') {
 			return Astro.redirect(desti(primerCop, torna), 303);
 		}
 		missatge =
-			r.estat === 'massa-intents'
+			r.estat === 'massa-intents-dia'
+				? {
+						tipus: 'error',
+						text: 'Avui ja has escrit massa codis equivocats. Entra amb l’enllaç del correu o torna-ho a provar demà.',
+					}
+				: r.estat === 'massa-intents'
 				? {
 						tipus: 'error',
 						text: `Has escrit massa codis equivocats (${MAX_ERRORS}). Espera 15 minuts o entra amb l'enllaç del correu.`,
@@ -147,6 +182,7 @@ if (actius && Astro.request.method === 'POST') {
 					};
 	}
 }
+if (claus && actius) calCaptcha = await calCaptchaAra(db(), clausIp);
 const errorAlies = missatge?.camp === 'alies' ? missatge.text : null;
 const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 ---
@@ -196,7 +232,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 
 					{pas === 'correu' ? (
 						<>
-						<form method="post" class="formulari">
+						<form method="post" class="formulari" novalidate data-valida>
 							<input type="hidden" name="accio" value="demana" />
 							<input type="hidden" name="mode" value={mode} />
 							<input type="hidden" name="torna" value={torna} />
@@ -208,6 +244,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 										name="alies"
 										type="text"
 										autocomplete="nickname"
+										data-error="Escriu un nom o àlies per crear el compte."
 										required
 										minlength={MIN_ALIES}
 										maxlength={MAX_ALIES}
@@ -231,6 +268,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 								aria-describedby={errorCorreu ? 'error-correu' : undefined}
 							/>
 							{errorCorreu && <p id="error-correu" class="error-camp" role="alert">{errorCorreu}</p>}
+							{calCaptcha && claus && <div class="cf-turnstile" data-sitekey={claus.siteKey} data-theme="auto" data-language="ca"></div>}
 							<div class="fila-envia">
 								<label class="casella">
 									<input type="checkbox" name="recorda" value="si" checked={recorda} />
@@ -254,7 +292,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 						)}
 						</>
 					) : (
-						<form method="post" class="formulari">
+						<form method="post" class="formulari" novalidate data-valida>
 							<input type="hidden" name="accio" value="codi" />
 							<input type="hidden" name="mode" value={mode} />
 							<input type="hidden" name="torna" value={torna} />
@@ -273,6 +311,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 								autofocus
 								placeholder="000000"
 							/>
+							{calCaptcha && claus && <div class="cf-turnstile" data-sitekey={claus.siteKey} data-theme="auto" data-language="ca"></div>}
 							<button class="boto boto-entra" type="submit">
 								<Icona nom="entra" /> Entra
 							</button>
@@ -298,7 +337,13 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 	</section>
 </Base>
 
+{calCaptcha && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+
 <script>
+	import { activaValidacio } from '../../lib/valida-formulari';
+	// Els errors dels camps, en català i amb el mateix avís que ja fem servir (no les bombolles del navegador)
+	document.querySelectorAll<HTMLFormElement>('form[data-valida]').forEach(activaValidacio);
+
 	// El botó per passar a l'altra pantalla s'emporta el correu que hi hagis escrit
 	document.querySelector<HTMLAnchorElement>('[data-canvia]')?.addEventListener('click', (e) => {
 		const camp = document.querySelector<HTMLInputElement>('#correu');

@@ -59,7 +59,7 @@ async function comprova(context: Parameters<APIRoute>[0], cami: unknown) {
 			const codi = codiAfegit(ara.text, text);
 			if (codi.length > 0) return { error: json({ error: missatgeCodi(codi) }, 400) };
 		} catch (e) {
-			if (e instanceof ErrorEditor) return { error: json({ error: e.message }, e.estat) };
+			if (e instanceof ErrorEditor) return { error: json({ error: e.per(esEditor(usuari.correu)) }, e.estat) };
 			console.error('[propostes]', e);
 			return { error: json({ error: 'Alguna cosa ha fallat. Torna-ho a provar.' }, 500) };
 		}

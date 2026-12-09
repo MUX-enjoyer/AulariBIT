@@ -53,6 +53,8 @@ import { ICONES } from '../lib/icones';
 		// arribar més tard i no han de trepitjar-la)
 		let torn = 0;
 		let espera: ReturnType<typeof setTimeout> | undefined;
+		/** Quants resultats es veuen i quants se'n mostren cada cop que demanes «Mostra'n més» */
+		const PAS = 8;
 
 		// Pagefind es carrega el primer cop que obres el cercador (i no abans: no pesa a cap pàgina)
 		const carrega = () =>
@@ -163,19 +165,15 @@ import { ICONES } from '../lib/icones';
 			}
 			const r = await pf.search(q);
 			const ts = termes(q);
-			let dades: ResultatPagefind[];
-			let total = r.results.length;
+			/** Tots els resultats que valen; només es descarreguen (data()) els que es van ensenyant */
+			let trobats: { data(): Promise<ResultatPagefind> }[] = r.results;
 			const primer = r.results[0] ? await r.results[0].data() : null;
-			if (!primer || !ts.length || hiEs(primer, ts, false)) {
-				// Totes les paraules hi són de debò: els resultats de Pagefind són bons
-				dades = await Promise.all(r.results.slice(0, 8).map((x) => x.data()));
-			} else {
+			if (primer && ts.length && !hiEs(primer, ts, false)) {
 				// Pagefind ha hagut d'escurçar alguna paraula: ens quedem només amb els capítols que
 				// s'hi assemblen de debò (cal mirar-los tots perquè el comptador quadri)
 				const tots = await Promise.all(r.results.map((x) => x.data()));
 				const bons = tots.filter((d) => hiEs(d, ts, true));
-				total = bons.length;
-				dades = bons.slice(0, 8);
+				trobats = bons.map((d) => ({ data: async () => d }));
 				// Si n'hi ha, es torna a cercar amb la paraula ben escrita que hi hem trobat
 				// («paralelisme» → «parallelisme»): surten tots els capítols que la tenen, no només
 				// els que l'escurçament de Pagefind havia atrapat
@@ -186,38 +184,60 @@ import { ICONES } from '../lib/icones';
 					);
 					const r2 = await pf.search(bones.join(' '));
 					const primer2 = r2.results[0] ? await r2.results[0].data() : null;
-					if (primer2 && hiEs(primer2, termes(bones.join(' ')), false)) {
-						total = r2.results.length;
-						dades = await Promise.all(r2.results.slice(0, 8).map((x) => x.data()));
-					}
+					if (primer2 && hiEs(primer2, termes(bones.join(' ')), false)) trobats = r2.results;
 				}
 			}
-			if (meu !== torn) return; // mentrestant has escrit més: aquesta ja no toca
-			llista.replaceChildren(
-				...dades.map((d) => {
+			const total = trobats.length;
+			const pinta = async (fins: number) => {
+				const dades = await Promise.all(trobats.slice(0, fins).map((x) => x.data()));
+				if (meu !== torn) return; // mentrestant has escrit més: aquesta ja no toca
+				llista.replaceChildren(
+					...dades.map((d) => {
+						const li = document.createElement('li');
+						const a = document.createElement('a');
+						a.href = neta(d.url);
+						const on = document.createElement('span');
+						on.className = 'on';
+						on.textContent = d.meta.on ?? '';
+						const titol = document.createElement('strong');
+						titol.textContent = `${d.meta.num ? `${d.meta.num} ` : ''}${d.meta.title ?? ''}`;
+						const tros = document.createElement('span');
+						tros.className = 'tros';
+						// L'extracte ve de Pagefind amb el text escapat i les coincidències dins de <mark>
+						tros.innerHTML = d.excerpt;
+						// appendChild i no append: els tipus de Cloudflare (Workers) en defineixen un altre
+						for (const fill of [on, titol, tros]) a.appendChild(fill);
+						li.appendChild(a);
+						return li;
+					}),
+				);
+				// Si en queden, al peu de la llista el botó per veure'n 8 més
+				if (total > fins) {
 					const li = document.createElement('li');
-					const a = document.createElement('a');
-					a.href = neta(d.url);
-					const on = document.createElement('span');
-					on.className = 'on';
-					on.textContent = d.meta.on ?? '';
-					const titol = document.createElement('strong');
-					titol.textContent = `${d.meta.num ? `${d.meta.num} ` : ''}${d.meta.title ?? ''}`;
-					const tros = document.createElement('span');
-					tros.className = 'tros';
-					// L'extracte ve de Pagefind amb el text escapat i les coincidències dins de <mark>
-					tros.innerHTML = d.excerpt;
-					// appendChild i no append: els tipus de Cloudflare (Workers) en defineixen un altre
-					for (const fill of [on, titol, tros]) a.appendChild(fill);
-					li.appendChild(a);
-					return li;
-				}),
-			);
+					li.className = 'mes';
+					const boto = document.createElement('button');
+					boto.type = 'button';
+					boto.className = 'boto boto-secundari';
+					boto.textContent = 'Mostra’n més';
+					boto.addEventListener('click', async () => {
+						boto.disabled = true;
+						const fins2 = fins + PAS;
+						await pinta(fins2);
+						// El cursor es queda on era: al primer dels nous
+						marca(fins);
+						llista.querySelectorAll<HTMLAnchorElement>('a')[fins]?.focus();
+					});
+					li.appendChild(boto);
+					llista.appendChild(li);
+				}
+				estat.textContent = dades.length
+					? `${total} ${total === 1 ? 'capítol' : 'capítols'}${total > fins ? ` (els ${fins} primers)` : ''}`
+					: `No hem trobat cap capítol amb «${q}».`;
+			};
+			await pinta(PAS);
+			if (meu !== torn) return;
 			actiu = -1;
-			if (dades.length) marca(0);
-			estat.textContent = dades.length
-				? `${total} ${total === 1 ? 'capítol' : 'capítols'}${total > 8 ? ' (els 8 primers)' : ''}`
-				: `No hem trobat cap capítol amb «${q}».`;
+			if (total) marca(0);
 		}
 
 		camp.addEventListener('keydown', (e) => {
@@ -245,14 +265,14 @@ import { ICONES } from '../lib/icones';
 		border: 0;
 		background: var(--fons);
 		color: var(--tinta);
-		box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
+		box-shadow: var(--ombra-popup);
 	}
 	.dialeg-cerca[open] {
 		display: flex;
 		flex-direction: column;
 	}
 	.dialeg-cerca::backdrop {
-		background: rgb(30 27 75 / 0.45);
+		background: var(--vel);
 	}
 	.camp-cerca {
 		display: flex;
@@ -353,6 +373,9 @@ import { ICONES } from '../lib/icones';
 	.resultats :global(mark) {
 		background: var(--tinta);
 		color: var(--fons);
+	}
+	.resultats :global(.mes) {
+		padding: 0.5rem 1.1rem 0.75rem;
 	}
 	.peu-cerca {
 		margin: 0;

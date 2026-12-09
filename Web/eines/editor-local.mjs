@@ -51,6 +51,11 @@ export function editorLocal() {
 			server.middlewares.use(async (req, res, next) => {
 				const url = new URL(req.url ?? '/', 'http://localhost');
 				if (!url.pathname.startsWith('/api/editor/') || teToken()) return next();
+				// Només des de l'ordinador mateix: si el servidor s'obre a la xarxa (--host) o algú el
+				// fa servir amb un nom que no és el d'aquesta màquina (DNS rebinding), no escriu res
+				if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? '')) {
+					return respon(res, 403, { error: 'Només es pot fer servir des de localhost.' });
+				}
 				// Peticions d'una altra web, fora (igual que a l'API de debò)
 				if (req.method !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) {
 					return respon(res, 403, { error: 'Petició d’una altra web.' });

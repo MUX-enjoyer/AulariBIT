@@ -23,7 +23,7 @@ Material/
   par/
     02-mesurar-el-paral-lelisme/
       tema.yaml                              el tema
-      02-fraccio-paral-lelitzable-i-llei-d-amdahl.mdx   un capítol
+      03-llei-d-amdahl.mdx                   un capítol
 ```
 
 - El número del davant (`02-`) només serveix per ordenar. A l'adreça no hi surt: `/par/mesurar-el-paral-lelisme/llei-d-amdahl`.
@@ -34,12 +34,12 @@ Material/
 ```yaml
 ---
 titol: "Fracció paral·lelitzable i llei d'Amdahl"
-numero: 2
+numero: 3
 resum: "Si una part del programa no es pot paral·lelitzar, el speed-up té un sostre. La llei d'Amdahl et diu quin és."
 estat: esborrany
 autors:
   - roger-bitlloch
-paginaPdf: 14          # opcional: la pàgina del dossier on és aquest capítol
+paginaPdf: 8           # opcional: la pàgina del dossier on és aquest capítol
 interactius:           # opcional: eines interactives al capítol (millor, un capítol «Prova-ho» propi)
   - amdahl
 ---
@@ -49,9 +49,11 @@ interactius:           # opcional: eines interactives al capítol (millor, un ca
 |---|---|
 | `titol` | El títol del capítol |
 | `numero` | La posició dins del tema |
-| `resum` | 1 o 2 frases. És la introducció: surt a dalt del capítol |
+| `resum` | 1 o 2 frases (mínim 40 caràcters). És la introducció: surt a dalt del capítol |
 | `estat` | `en-preparacio` (encara no té pàgina: a les llistes surt «En preparació», sense enllaç), `esborrany` (text escrit, sense revisar) o `revisat` |
 | `autors` | Qui l'ha escrit (el nom del fitxer de `persones/`, sense `.yaml`) |
+| `video` | Opcional. L'enllaç de YouTube del vídeo del capítol (surt sota el resum) |
+| `collaboradors` | No hi escriguis res: els afegeix `/admin` en acceptar una proposta de qui ha corregit o millorat el capítol |
 | `paginaPdf` | Opcional. Fa que l'enllaç al dossier obri aquesta pàgina |
 | `interactius` | Opcional. Eines interactives del capítol (la llista és a `src/lib/interactius.ts`). Millor en un capítol «Prova-ho» propi: dins d'un capítol de teoria passa desapercebuda |
 
@@ -135,6 +137,8 @@ La solució, que surt plegada fins que es prem «Mostra la solució».
 <FiguraDossier pdf="par-teoria.pdf" pagina={14}>Gràfica dels overheads</FiguraDossier>
 ```
 
+`<Exercici>` i `<Solucio>` són el sistema antic. Als capítols nous no n'hi posis: els exercicis van a `practica/` (vegeu [exercicis-interactius.md](exercicis-interactius.md)). Només queden a PRO2 (temes 1 a 6 i la consolidació del 7), pendents de passar a pràctica; a PAR no n'hi ha cap.
+
 `FiguraDossier` és per a les figures que encara no s'han passat a la web: posa la descripció i un enllaç a la pàgina del PDF.
 
 ### Figures
@@ -207,7 +211,9 @@ p.pop();`}>
 </PasAPas>
 ```
 
-- `linia` pot ser un número, una llista (`"6,8"`) o un interval (`"3-5"`). Sense `codi`, el dibuix ocupa tota l'amplada; el codi fa com a molt 40 caràcters d'ample. Si el dibuix no hi cap al costat, passa a dalt a tota l'amplada i el terminal va a la dreta del codi (sense terminal, el codi ocupa tota l'amplada).
+- `linia` pot ser un número, una llista (`"6,8"`) o un interval (`"3-5"`). Sense `codi`, el dibuix ocupa tota l'amplada; el codi fa com a molt 40 caràcters d'ample. Si el dibuix no hi cap al costat, passa a dalt a tota l'amplada i el terminal va a la dreta del codi (sense terminal, el codi ocupa tota l'amplada). El marc, els botons i el terminal són comuns: vegeu «Pas a pas» a [disseny-web.md](disseny-web.md); tot es defineix a `Web/src/lib/pas-a-pas/definicio.ts`.
+- El `<Pas>` pot portar `surt`: el que escriu el programa en aquell pas. Va al terminal, que només surt si algun pas en té.
+- El `<PasAPas>` admet `tipus` (`pas-a-pas`, per defecte amb `codi`; `prova-ho`; `mira-ho`, per defecte sense `codi`), `peu`, `interval` (segons entre passos en reproduir) i `escala` (mida dels dibuixos, 1 és la normal). Mostra de tots: `/pas-a-pas-previa`.
 - Perquè el dibuix no salti d'un pas a l'altre, fes que tots facin la mateixa mida: `capacitat` a `DibuixPila`, `DibuixCua`, `DibuixLlista` i `DibuixMap`, i `marc` a `DibuixNodes`.
 - El text del pas admet `` `codi` `` i `**negreta**` (no fórmules). Si porta cometes dobles, escriu-lo com a ``text={`…`}``.
 - Sense JavaScript, o en imprimir, surten tots els passos un sota l'altre.
@@ -240,31 +246,63 @@ Posa també el nom al camp `interactius` del frontmatter (així surt al laborato
 
 ### Una eina interactiva nova
 
-1. Fes el component a `src/components/interactius/` (copia'n un de semblant: la `figure` amb la classe `interactiu`, la `figcaption` amb «Prova-ho» i un `<script>` que funcioni encara que n'hi hagi dues a la mateixa pàgina).
+1. Fes el component a `src/components/interactius/`. Si avança pas a pas, fes servir el marc comú `MarcPasAPas` (vegeu «Pas a pas» a [disseny-web.md](disseny-web.md)) i copia'n un: `Reines.astro` («Mira-ho») o `PilaCrides.astro` («Pas a pas»). Que el `<script>` funcioni encara que n'hi hagi dues a la mateixa pàgina.
 2. Afegeix el nom a `INTERACTIUS` i la fitxa a `INFO`, a `src/lib/interactius.ts`.
 3. Afegeix el component a `PER_NOM` i a `PER_COMPONENT`, a `src/components/interactius/registre.ts`.
 4. Posa el nom al camp `interactius` dels capítols on toqui. El laboratori i el cercador s'actualitzen sols.
 
 Dins dels components, deixa una línia en blanc abans i després del text si hi ha llistes o diversos paràgrafs.
 
+## Una pràctica
+
+Cada capítol de teoria té la seva pràctica. On va el fitxer i com es veu, a [exercicis-interactius.md](exercicis-interactius.md), «Com es veu a la web»; un bon model és `Material/par/02-mesurar-el-paral-lelisme/practica/03-llei-d-amdahl.mdx`.
+
+- **Capçalera**: la mateixa que un capítol (`titol`, `numero`, `resum`, `estat`, `autors`), amb el `numero` igual al del fitxer i el `resum` de 40 caràcters com a mínim.
+- **Regles**: com a molt 6 exercicis (si en cal més, es parteix el capítol); cada error té la seva `<Explicacio>`, que diu què ha pensat malament qui el tria i no pas la resposta; la bona porta la seva `<Justificacio>`. Els enunciats, en «tu».
+- **Els exercicis** es posen un darrere l'altre al text. Cada un surt amb una lletra (7.1c) segons l'ordre. El nombre d'exercicis el compta la pràctica, no cal escriure'l enlloc.
+- **Dibuixos a l'enunciat**: els mateixos `Dibuix…` de la teoria. Si les opcions són dibuixos, posa'ls petits a l'enunciat (`<Figura quadricula>`) i fes que les opcions siguin «A», «B»… amb `ordreFix`. Una opció que no és la bona però no és del tot dolenta porta `acceptable`.
+
+| Mecànica | Què fa qui l'ha de resoldre | Què cal posar |
+|---|---|---|
+| `<Tria>` | Una opció o diverses (`diverses`) | Una `<Opcio bona>` i les errònies, cada una amb `<Explicacio>` |
+| `<Escriu resposta="3">` | Un número | Una `<Explicacio valor="4">` per a cada error concret i una de general |
+| `<Omple codi={`…___…`}>` | Arrossega peces als forats (`___`) | Una `<Peca va="1">` per forat i peces de trampa (sense `va`) |
+| `<Relaciona>` | Una caixa amb la seva parella | `<Grup nom="a">` i `<Peca va="a">` |
+| `<Classifica>` | Peces a grups | `<Grup nom="…">` i `<Peca va="…">` amb `<Explicacio si="…">` |
+| `<Ordena>` | Posa les peces en ordre | Les `<Peca>` en l'ordre bo; surten barrejades |
+| `<Assenyala linia="2" codi={`…`}>` | Toca la línia que falla i diu per què | Les `<Opcio>` del perquè i una `<Explicacio linia="1">` per a les altres línies |
+| `<Obert>` | Ho fa pel seu compte | L'enunciat i la solució a `<Justificacio>` (no es corregeix) |
+
+Les plantilles de cada una són al menú «Insereix» de l'editor i a `Web/src/lib/editor/cataleg.ts`.
+
 ## Imatges
 
-Desa-les a `Material/<sigla>/extres/figures/` i enllaça-les amb una ruta absoluta:
+Les figures són SVG dins del capítol (vegeu «Figures»), no fitxers a part: així es veuen bé en mode clar i fosc (decisió 9 a [decisions.md](decisions.md)). Si cal una imatge que no es pot dibuixar (una captura, una foto), el fitxer va a `Web/src/assets/<sigla>/` (p. ex. `Web/src/assets/par/`). Si es reaprofita entre assignatures, va a `Web/src/assets/comu/`. S'importa al `.mdx` amb el camí relatiu des del capítol, i Astro l'optimitza i hi posa la mida:
 
-```markdown
-![Graf de tasques de l'exemple](/apunts/par/figures/tdg-exemple.svg)
+```mdx
+import captura from '../../../Web/src/assets/par/captura.png';
+
+<img src={captura.src} alt="Descripció de la imatge" width={captura.width} />
 ```
 
-Millor en SVG (es veu bé a qualsevol mida). Si té colors, que siguin els de la marca, i comprova que es vegi bé en mode fosc.
+També val la sintaxi de Markdown amb el mateix camí: `![Descripció](../../../Web/src/assets/par/captura.png)`. Compta els `../` des de la carpeta del capítol (`Material/<sigla>/<NN-tema>/`). Posa sempre el text alternatiu. Els SVG no s'hi posen: es dibuixen dins del capítol.
 
 ## Abans de publicar
 
+Des de `Web/`, per aquest ordre:
+
 ```bash
-npm run dev     # mira el capítol a http://localhost:4321
-npm run check   # comprova els tipus
-npm run build   # si falta un camp o hi ha un número mal posat, peta aquí
-npm run enllacos
+npm run dev         # mira el capítol a http://localhost:4321
+npm run check       # comprova els tipus
+npm test            # proves (també les passa la CI)
+npm run build       # si falta un camp o hi ha un número mal posat, peta aquí
+npm run enllacos    # comprova els enllaços interns; cal haver fet el build
+npm run miniatures  # només si el capítol és nou o una figura porta `miniatura`; després, torna a fer el build
 ```
+
+Si el text del capítol canvia el PDF del dossier, recompila'l: `python3 eines/compila-apunts.py <sigla>` (a Linux, `python` pot no existir). El text del dossier és a `T<N>.tex`, a la carpeta del tema, a part del `.mdx`: cap dels dos no s'actualitza sol des de l'altre. Haurien de dir el mateix i les diferències s'han d'anar conciliant; si es contradiuen, mana el `.mdx` (és el que veu qui llegeix la web).
+
+Si afegeixes, treus o canvies el nom d'un capítol, renumera els fitxers i els `numero` (també els de `practica/`) i revisa `paginaPdf`. L'adreça depèn del nom del fitxer: deixa una redirecció de la vella a la nova a `redirects` d'`Web/astro.config.mjs`, perquè no es trenqui cap enllaç.
 
 Amb `npm run dev`, cada capítol té un botó **Edita** sota el resum i un llapis (✎) al costat de cada apartat. Obren el fitxer al VS Code (el llapis, a la línia de l'apartat). Deses amb Ctrl+S i la pàgina es torna a carregar sola. Funciona al navegador de sempre (Chrome, Edge); el primer cop et demana permís per obrir el VS Code. A la web publicada no surten.
 
@@ -276,7 +314,14 @@ Els capítols amb text i tres apartats o més (`##`) porten un índex a dalt i u
 
 ## Una assignatura o un autor nous
 
-- **Assignatura**: un YAML a `src/content/assignatures/` (copia'n un) i una carpeta a `Material/<sigla>/` amb els temes. La pàgina, la portada i el cercador s'actualitzen sols. Si l'assignatura té sigles noves, afegeix-les a `src/lib/text.ts` perquè s'enllacin soles al currículum.
+- **Assignatura**:
+  1. `Web/src/content/assignatures/<sigla>.yaml` (copia'n un; l'esquema és a `src/lib/esquemes.ts`).
+  2. `Material/<sigla>/` amb un `README.md` i, per tema, una carpeta numerada amb `tema.yaml` (sense `tema.yaml`, la web ignora la carpeta). La pàgina, la portada i el cercador s'actualitzen sols.
+  3. Sigles noves: afegeix-les a `SIGLES` i a l'expressió regular de `textEnLinia`, a `src/lib/text.ts` (són dues llistes a mà), perquè s'enllacin soles.
+  4. Eines interactives: si n'hi ha, amplia `ambit` a `src/lib/interactius.ts` (ara només admet `par`, `eda` i `ic`).
+  5. PDF (opcional): `extres/<sigla>-teoria.tex`, `preambul.tex` i `<sigla>-tema.tex`; es compilen amb `python eines/compila-apunts.py <sigla>` (des de `Web/`; vegeu [Material/CLAUDE.md](../Material/CLAUDE.md)).
+  6. Si cal una norma pròpia (vocabulari…), `Material/<sigla>/CLAUDE.md` amb el seu `AGENTS.md`.
+  7. `npm run build`, `npm run miniatures` i `npm run enllacos`. Quan una adreça canvia de nom, la vella es deixa a `redirects` d'`astro.config.mjs`.
 - **Autor**: un YAML a `src/content/persones/` (copia el d'en RogeR) i una pàgina a `src/pages/` com `RogeR_Bitlloch.astro`, canviant l'identificador.
 
 ## Recorda

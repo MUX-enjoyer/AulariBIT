@@ -48,9 +48,12 @@
 			"jurisdiction": "eu"
 		}
 	],
-	// Correus que poden fer servir l'editor web (/editor), separats per comes
+	// Correus de l'editor web (/editor): és un secret (EDITORS), no va aquí perquè aquest fitxer és al repo públic.
+	// Abans de publicar: npx wrangler secret put EDITORS (correus separats per comes)
+	// Cloudflare Turnstile a /login (només surt si hi ha molts intents seguits). Clau pública: buida = sense captcha.
+	// El secret és a part: npx wrangler secret put TURNSTILE_SECRET (vegeu Web/CLAUDE.md)
 	"vars": {
-		"EDITORS": "roger.bitlloch@estudiantat.upc.edu"
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGm40lHPnoAVCxGK"
 	},
 	"observability": {
 		"enabled": true

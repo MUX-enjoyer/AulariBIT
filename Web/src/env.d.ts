@@ -31,6 +31,14 @@ declare global {
 			 * només per a aquest repositori, amb «Contents: Read and write» i «Actions: Read».
 			 */
 			GITHUB_EDITOR_TOKEN?: string;
+			/** Correus de l'editor, separats per comes (secret: npx wrangler secret put EDITORS). Sense ell, ningú no és editor en producció. */
+			EDITORS?: string;
+			/** Sal secreta de les empremtes d'IP (secret: npx wrangler secret put IP_SAL). Sense ella, l'empremta és un SHA-256 simple. */
+			IP_SAL?: string;
+			/** Clau pública de Cloudflare Turnstile (var de wrangler.jsonc). Buida: sense captcha a /login. */
+			TURNSTILE_SITE_KEY?: string;
+			/** Clau secreta de Turnstile (secret: npx wrangler secret put TURNSTILE_SECRET). Sense ella, sense captcha. */
+			TURNSTILE_SECRET?: string;
 		}
 	}
 }

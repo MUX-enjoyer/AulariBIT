@@ -7,7 +7,7 @@
 //    dubte, amb fitxers si cal. L'altra via (proposar un canvi al text d'un capítol) és a l'editor.
 //    Primer tries de què es tracta, i aleshores surten els camps d'aquell tipus: cada bloc diu amb
 //    data-per per a quins tipus és («error:web» vol dir només els errors de la web).
-//    Sense sessió també es pot omplir: al final es demana un correu per contestar, o entrar.
+//    Cal sessió per escriure (SEG-fase3): sense, el botó obre el pop-up «Entra al teu compte» (CalCompte).
 // El pop-up s'obre sol si s'hi arriba amb el formulari ja començat (?tipus=, ?capitol=,
 // ?assignatura=, ?envia) o amb #escriu-nos.
 import Base from '../../layouts/Base.astro';
@@ -87,8 +87,8 @@ const capitolsPerAssignatura = Object.fromEntries(
 );
 
 const mimes = Object.keys(TIPUS_ADJUNT);
-const accepta = [...mimes, ...Object.values(TIPUS_ADJUNT).map((e) => `.${e}`)].join(',');
-const extensions = Object.values(TIPUS_ADJUNT).join(', ');
+const accepta = [...mimes, ...new Set(Object.values(TIPUS_ADJUNT).map((e) => `.${e}`))].join(',');
+const extensions = [...new Set(Object.values(TIPUS_ADJUNT))].join(', ');
 const megues = Math.round(MIDA_ADJUNT / (1024 * 1024));
 const meguesCorreu = Math.round(MIDA_TOTAL_CORREU / (1024 * 1024));
 
@@ -116,7 +116,14 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		{/* El títol i, a la dreta, el botó per obrir un fil nou: és el que més es fa després de llegir */}
 		<header class="cap-forum">
 			<TitolPagina icona="forum">Fòrum</TitolPagina>
-			<button type="button" class="boto nou-fil" data-obre-forum>
+			<button
+				type="button"
+				class="boto nou-fil"
+				data-obre-forum
+				data-cal-compte={usuari ? undefined : 'Per escriure al Fòrum, entra al teu compte.'}
+				data-torna="/forum?envia"
+				data-obre-sol={!usuari && obreFormulari ? '' : undefined}
+			>
 				<Icona nom="enviat" /> Escriu al Fòrum
 			</button>
 		</header>
@@ -144,13 +151,16 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	{/* El formulari per escriure al Fòrum, en un pop-up: un requadre per triar de què es tracta (amb la
 	    via del correu lliure, sempre a la vista) i, a sota, els camps. S'obre amb «Escriu al Fòrum»,
 	    amb els enllaços a #escriu-nos i quan s'arriba amb el formulari ja començat (?tipus=…) */}
+	{usuari && (
+	<>
 	<dialog class="dialeg-forum tallat" data-dialeg-forum aria-labelledby="t-forum" data-obre-sol={obreFormulari ? '' : undefined}>
 		<div class="cap-dialeg">
 			<h2 id="t-forum"><Icona nom="enviat" /> Escriu al Fòrum</h2>
-			<button type="button" class="tanca" aria-label="Tanca" data-tanca-forum>×</button>
+			<button type="button" class="tanca" aria-label="Tanca" data-tanca-forum><Icona nom="creu" /></button>
 		</div>
 					<form
 						id="formulari"
+						novalidate
 						method="post"
 						action="/api/contribucions"
 						enctype="multipart/form-data"
@@ -158,13 +168,14 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 						data-mida-adjunt={String(MIDA_ADJUNT)}
 						data-penja={PENJA_ENLLAC}
 						data-mimes={mimes.join(',')}
-						data-amb-sessio={usuari ? '' : undefined}
+						data-editor={editor ? '' : undefined}
 					>
 						<div class="requadre quadre-tipus">
-						<fieldset class:list={['tipus', { 'amb-avis': editor }]}>
+						<fieldset class="tipus" data-error="Tria de què es tracta.">
 							<legend class="visualment-amagat">De què es tracta?</legend>
-							{/* «Avís», només als editors (el servidor el rebutja a qualsevol altre) */}
-							{(editor ? TIPUS.filter((t) => t !== 'proposta') : TIPUS_TRIABLES).map((t) => (
+							{/* «Avís», només als editors (el servidor el rebutja a qualsevol altre). Els editors no
+							    hi tenen «Vull col·laborar»: ja col·laboren. Així també són cinc */}
+							{(editor ? TIPUS.filter((t) => t !== 'proposta' && t !== 'collaborar') : TIPUS_TRIABLES).map((t) => (
 								<label class="rajola tallat" title={NOMS_TIPUS[t]}>
 									<input type="radio" name="tipus" value={t} required checked={t === tipusInicial} />
 									<Icona nom={t} />
@@ -315,6 +326,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 								<input type="url" name="enllac" placeholder="Drive, GitHub, una web…" />
 							</label>
 
+							<div class="bloc-adjunts">
 							<div class="fila-adjunta">
 								<label class="adjunta" title={`Fins a ${MAX_ADJUNTS} fitxers de ${megues} MB: ${extensions}`}>
 									<Icona nom="clip" />
@@ -348,6 +360,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 								</span>
 							</label>
 							</div>
+							</div>
 						</div>
 
 						<p id="error" class="error-camp" role="alert" hidden />
@@ -357,16 +370,9 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 							<Icona nom="forum" />
 							<span>
 								Es publicarà a la Comunitat i ho podrà llegir i respondre tothom.{' '}
-								{usuari ? 'Hi sortiràs amb el teu àlies.' : 'Hi sortiràs com a «anònim».'}
-								{
-									usuari && (
-										<>
-											<br />
-											Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
-											<a href="/compte#missatges">el teu compte</a>.
-										</>
-									)
-								}
+								Hi sortiràs amb el teu àlies.
+								<br />
+								Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta <a href="/compte#missatges">al teu compte</a>.
 								<br />
 								El correu només el veuran els administradors.
 							</span>
@@ -377,49 +383,11 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 							<Icona nom="escut" />
 							<span>
 								És privat: només ho veuran els administradors.
-								{
-									usuari && (
-										<>
-											<br />
-											Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
-											<a href="/compte#missatges">el teu compte</a>.
-										</>
-									)
-								}
+								<br />
+								Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta <a href="/compte#missatges">al teu compte</a>.
 							</span>
 						</p>
 
-						{/* Amb sessió: amb quin correu envies, i on en veuràs la resposta.
-						    Sense: com et contestem (un correu, o entrar). */}
-						{
-							usuari ? (
-								<div class="remitent" data-remitent hidden>
-									<Icona nom="persona" />
-									<p>
-										Ho envies com a <strong>{usuari.correu}</strong>. Podràs seguir-ne l'estat i la resposta a{' '}
-										<a href="/compte#missatges">el teu compte</a>.
-									</p>
-								</div>
-							) : (
-								<div class="contacte" data-remitent hidden>
-									<p class="titol-contacte">Com et contestem?</p>
-									<div class="opcions-contacte">
-										<label class="camp">
-											<span class="etiqueta-camp">El teu correu</span>
-											<input type="email" name="correu" required maxlength="254" autocomplete="email" placeholder="tu@exemple.cat" />
-										</label>
-										<span class="o suau">o</span>
-										<a class="boto boto-secundari entra" href={`/login?torna=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`} data-entra>
-											<Icona nom="persona" /> Inicia sessió o crea un compte <Icona nom="fletxaDreta" />
-										</a>
-									</div>
-									<p class="suau petit">
-										Amb un compte, ho segueixes des de la web. Si un dia entres amb aquest correu, el missatge també serà al
-										teu compte.
-									</p>
-								</div>
-							)
-						}
 						{/* Camp trampa per als robots: les persones no el veuen */}
 						<input class="trampa" type="text" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
@@ -432,44 +400,27 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 									En enviar-ho, acceptes les <a href="https://github.com/MUX-enjoyer/AulariBIT/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">condicions per col·laborar</a>.
 								</p>
 							</div>
-							<button class="boto" type="submit">
+							<button class="boto" type="submit" title="Envia (Ctrl + Retorn)" aria-keyshortcuts="Control+Enter">
 								<Icona nom="enviat" /> Envia
 							</button>
 						</div>
 						</div>
 					</form>
-					<div class="requadre rebut-sense-compte" data-rebut hidden>
-						<Icona nom="enviat" />
-						<h2>Rebut!</h2>
-						<p>
-							Et contestarem a <strong data-rebut-correu></strong>. Si vols seguir-ho des de la web, entra amb aquest correu:
-							el missatge ja serà al teu compte.
-						</p>
-						<p class="error-camp" data-rebut-fallats hidden></p>
-						<div class="accions-rebut">
-							<a class="boto" href="/login?torna=%2Fcompte%23missatges">Entra o crea un compte <Icona nom="fletxaDreta" /></a>
-							<a class="boto boto-secundari" href="/forum" data-rebut-fil hidden>Mira-ho a la Comunitat</a>
-							<a class="boto boto-secundari" href="/forum?envia">Envia'n un altre</a>
-						</div>
-					</div>
 	</dialog>
+	</>
+	)}
 
 	{/* El correu lliure: de qui, per a qui (sempre la bústia de contacte), assumpte, missatge i fitxers */}
+	{usuari && (
 	<dialog class="dialeg-correu tallat" data-dialeg-correu aria-labelledby="t-correu">
-		<form class="form-correu" data-form-correu method="post" action="/api/correu-contacte" enctype="multipart/form-data">
+		<form class="form-correu" data-form-correu novalidate method="post" action="/api/correu-contacte" enctype="multipart/form-data">
 			<div class="cap-dialeg">
 				<h2 id="t-correu"><Icona nom="sobre" /> Correu nou</h2>
-				<button type="button" class="tanca" aria-label="Tanca" data-tanca-correu>×</button>
+				<button type="button" class="tanca" aria-label="Tanca" data-tanca-correu><Icona nom="creu" /></button>
 			</div>
 			<label class="linia">
 				<span class="nom-linia">De</span>
-				{
-					usuari ? (
-						<input type="email" value={usuari.correu} readonly aria-readonly="true" title="El correu del teu compte" />
-					) : (
-						<input type="email" name="de" required maxlength="254" autocomplete="email" placeholder="tu@exemple.cat" />
-					)
-				}
+				<input type="email" value={usuari.correu} readonly aria-readonly="true" title="El correu del teu compte" />
 			</label>
 			<label class="linia">
 				<span class="nom-linia">Per a</span>
@@ -493,7 +444,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 					<span>Adjunta</span>
 					<input name="fitxers" type="file" multiple accept={accepta} data-fitxers-correu />
 				</label>
-				<button class="boto" type="submit"><Icona nom="enviat" /> Envia</button>
+				<button class="boto" type="submit" title="Envia (Ctrl + Retorn)" aria-keyshortcuts="Control+Enter"><Icona nom="enviat" /> Envia</button>
 			</div>
 		</form>
 		<div class="enviat-correu" data-enviat-correu hidden>
@@ -503,9 +454,19 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			<button type="button" class="boto" data-tanca-correu><Icona nom="creu" /> Tanca</button>
 		</div>
 	</dialog>
+	)}
 </Base>
 
 <script>
+	// Ctrl + Retorn (⌘ + Retorn al Mac), des de qualsevol camp del formulari o del correu: l'envia, com «Envia»
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+		const form = (e.target as HTMLElement | null)?.closest?.('form');
+		if (!form || !form.matches('#formulari, [data-form-correu]')) return;
+		e.preventDefault();
+		form.requestSubmit();
+	});
+
 	// El pop-up del formulari. «Escriu al Fòrum» l'obre sense cap tipus triat (amb data-tipus, un botó
 	// el podria triar d'entrada); els enllaços a #escriu-nos (i #envia, l'adreça d'abans) l'obren tal com estigui. Tancar-lo no esborra el que hi
 	// has escrit: si el tornes a obrir, hi és.
@@ -518,6 +479,13 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 					radio.checked = true;
 					radio.dispatchEvent(new Event('change', { bubbles: true }));
 				}
+			}
+			// Si la Comunitat està filtrada per una assignatura i encara no n'has triat cap, ja surt triada
+			const filtre = document.querySelector('[data-assignatura]') as unknown as HTMLSelectElement | null;
+			const sel = dialeg.querySelector('select#assignatura') as unknown as HTMLSelectElement | null;
+			if (filtre?.value && sel && !sel.value && [...sel.options].some((o) => o.value === filtre.value)) {
+				sel.value = filtre.value;
+				sel.dispatchEvent(new Event('change', { bubbles: true }));
 			}
 			if (!dialeg.open) dialeg.showModal();
 			// Un cop pintat (i amb els camps del tipus ja a la vista), el cursor va on toca
@@ -555,10 +523,24 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		const perHash = () => ['#escriu-nos', '#envia'].includes(location.hash);
 		if (dialeg.hasAttribute('data-obre-sol') || perHash()) obre();
 		addEventListener('hashchange', () => perHash() && obre());
+	} else {
+		// Sense sessió no hi ha formulari: el que l'obriria (?tipus=…, #escriu-nos) obre «Entra al teu compte»
+		const boto = document.querySelector<HTMLElement>('[data-obre-forum]');
+		const perHash = () => ['#escriu-nos', '#envia'].includes(location.hash);
+		const obreEntra = () => {
+			if (perHash()) history.replaceState(null, '', `${location.pathname}${location.search}`);
+			boto?.click();
+		};
+		// Després de «load», perquè el pop-up de Base.astro ja escolta els clics
+		addEventListener('load', () => {
+			if (boto?.hasAttribute('data-obre-sol') || perHash()) obreEntra();
+		});
+		addEventListener('hashchange', () => perHash() && obreEntra());
 	}
 </script>
 
 <script>
+	import { validaFormulari } from '../../lib/valida-formulari';
 	// El pop-up del correu lliure
 	const dialegCorreu = document.querySelector<HTMLDialogElement>('[data-dialeg-correu]');
 	if (dialegCorreu) {
@@ -572,7 +554,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			form.hidden = false;
 			enviat.hidden = true;
 			dialegCorreu.showModal();
-			// El cursor, al primer camp que es pot escriure (De sense sessió; si no, l'assumpte), no a la creu
+			// El cursor, al primer camp que es pot escriure (l'assumpte), no a la creu
 			form.querySelector<HTMLInputElement>('.linia input:not([readonly])')?.focus();
 		});
 		dialegCorreu.querySelectorAll('[data-tanca-correu]').forEach((b) => b.addEventListener('click', () => dialegCorreu.close()));
@@ -588,6 +570,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault();
 			error.hidden = true;
+			if (!validaFormulari(form)) return;
 			boto.disabled = true;
 			try {
 				const r = await fetch(form.action, { method: 'POST', body: new FormData(form) });
@@ -608,6 +591,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 </script>
 
 <script>
+	import { validaFormulari } from '../../lib/valida-formulari';
 	const formulari = document.querySelector<HTMLFormElement>('#formulari');
 	if (formulari) {
 		const maxAdjunts = Number(formulari.dataset.maxAdjunts);
@@ -633,9 +617,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		// Els camps segons el tipus ----------------------------------------------
 		const camps = formulari.querySelector<HTMLElement>('[data-camps]')!;
 		const peu = formulari.querySelector<HTMLElement>('[data-peu]')!;
-		const remitent = formulari.querySelector<HTMLElement>('[data-remitent]')!;
 		const segon = formulari.querySelector<HTMLElement>('[data-segon]')!;
-		const ambSessio = formulari.dataset.ambSessio !== undefined;
 		const blocs = [...camps.querySelectorAll<HTMLElement>('[data-per]')];
 		const assumpte = formulari.querySelector<HTMLInputElement>('#assumpte')!;
 		/** El que fem servir d'un <select> (en aquest fitxer, el tipus del DOM no es resol bé) */
@@ -690,8 +672,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			const t = tipus();
 			segon.hidden = !t;
 			peu.hidden = !t;
-			// Amb sessió, ja diu l'avís (públic o privat) amb quin correu ho envies
-			remitent.hidden = !t || ambSessio;
 			if (!t) return;
 			const claus = t === 'error' ? ['error', `error:${onError()}`] : [t];
 			for (const bloc of blocs) bloc.hidden = !bloc.dataset.per!.split(' ').some((c) => claus.includes(c));
@@ -736,8 +716,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		);
 		aplicaTipus();
 
-
-
 		/** Què no quadra dels fitxers triats, dit abans d'enviar res */
 		const revisaFitxers = (): string => {
 			const tria = [...(fitxers.files ?? [])];
@@ -767,19 +745,25 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			mostra(errorFitxers, revisaFitxers());
 		});
 
-		// Si vas a entrar a mig formulari, el que has escrit es guarda i torna quan tornes (els fitxers no)
-		const CLAU_ESBORRANY = 'esborrany-col-labora';
-		formulari.querySelector('[data-entra]')?.addEventListener('click', () => {
-			const valors = [...new FormData(formulari)].filter(([nom, v]) => typeof v === 'string' && nom !== 'web' && nom !== 'correu');
+		// L'esborrany: el que escrius es guarda sol en aquest navegador fins que l'envies (com a l'editor) i
+		// torna si recarregues o tanques la pàgina sense voler. Els fitxers no.
+		// Si s'hi arriba amb el formulari ja començat (?tipus=, ?capitol=…), mana l'adreça, tret que tornis
+		// d'entrar (aleshores és la mateixa adreça d'on has sortit).
+		const CLAU_ESBORRANY = 'esborrany-forum';
+		const desaEsborrany = () => {
+			const valors = [...new FormData(formulari)].filter(([nom, v]) => typeof v === 'string' && nom !== 'web');
 			try {
-				sessionStorage.setItem(CLAU_ESBORRANY, JSON.stringify(valors));
+				if (assumpte.value.trim() || cos.value.trim()) localStorage.setItem(CLAU_ESBORRANY, JSON.stringify(valors));
+				else localStorage.removeItem(CLAU_ESBORRANY);
 			} catch {}
-		});
+		};
+		formulari.addEventListener('input', desaEsborrany);
+		formulari.addEventListener('change', desaEsborrany);
 		const recupera = () => {
 			let valors: [string, string][] = [];
 			try {
-				valors = JSON.parse(sessionStorage.getItem(CLAU_ESBORRANY) ?? '[]');
-				sessionStorage.removeItem(CLAU_ESBORRANY);
+				if (formulari.closest('dialog')?.hasAttribute('data-obre-sol')) return;
+				valors = JSON.parse(localStorage.getItem(CLAU_ESBORRANY) ?? '[]');
 			} catch {}
 			if (valors.length === 0) return;
 			const valor = (nom: string) => valors.find(([n]) => n === nom)?.[1];
@@ -816,7 +800,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			const problema = revisaFitxers();
 			mostra(errorFitxers, problema);
 			if (problema) return;
-			if (!formulari.reportValidity()) return;
+			if (!validaFormulari(formulari)) return;
 			// El que el navegador no sap comprovar sol
 			if (tipus() === 'collaborar' && !formulari.querySelector('input[name="comAjudar"]:checked')) {
 				mostra(error, 'Digues com vols ajudar (pots triar-ne més d’un).');
@@ -843,7 +827,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 				const dades = (await resposta.json().catch(() => ({}))) as {
 					error?: string;
 					id?: number;
-					senseCompte?: boolean;
 					public?: boolean;
 					adjuntsFallats?: string[];
 				};
@@ -853,27 +836,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 					refesBoto();
 					return;
 				}
-				// Sense compte no hi ha conversa a la web: es diu aquí mateix on li contestarem
-				if (dades.senseCompte) {
-					const rebut = document.querySelector<HTMLElement>('[data-rebut]')!;
-					rebut.querySelector('[data-rebut-correu]')!.textContent =
-						formulari.querySelector<HTMLInputElement>('input[name="correu"]')?.value ?? '';
-					// Fitxers que no s'han pogut desar (l'espai ple, posem): que ens els facin arribar amb un enllaç
-					const fallatsRebut = rebut.querySelector<HTMLElement>('[data-rebut-fallats]')!;
-					fallatsRebut.textContent = dades.adjuntsFallats?.length
-						? `No s’han pogut desar: ${dades.adjuntsFallats.join(', ')}. Penja’ls al Drive (o on vulguis) i envia’ns l’enllaç contestant el nostre correu.`
-						: '';
-					fallatsRebut.hidden = !dades.adjuntsFallats?.length;
-					// Si és públic, ja es pot anar a mirar (i a veure si algú hi respon)
-					const filRebut = rebut.querySelector<HTMLAnchorElement>('[data-rebut-fil]')!;
-					filRebut.hidden = !(dades.public && dades.id);
-					if (dades.id) filRebut.href = `/forum/${dades.id}`;
-					refesBoto();
-					formulari.hidden = true;
-					rebut.hidden = false;
-					rebut.scrollIntoView({ block: 'center' });
-					return;
-				}
+				localStorage.removeItem(CLAU_ESBORRANY);
 				// Directe a la conversa: allà mateix es diu que ha arribat i quins fitxers no s'han pogut pujar
 				const fallats = dades.adjuntsFallats ?? [];
 				const q = new URLSearchParams({ rebut: '1' });
@@ -897,7 +860,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	/* Més ampla que una pàgina de text: les rajoles i els camps hi respiren, i als filtres de la
 	   Comunitat hi caben el tipus i l'estat en una sola fila (també a la versió dels editors) */
 	.colabora {
-		max-width: 66rem;
+		max-width: var(--amplada);
 		padding-top: 2.5rem;
 		padding-bottom: 4rem;
 	}
@@ -970,13 +933,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		font-size: var(--mida-s);
 	}
 	.dialeg-forum::backdrop {
-		background: rgb(30 27 75 / 0.5);
-	}
-	/* En fosc, el pop-up i la pàgina tenen el mateix fons: el vel de darrere, més fosc, perquè es
-	   vegi on acaba la finestra */
-	:global(:root[data-mode='fosc']) .dialeg-forum::backdrop,
-	:global(:root[data-mode='fosc']) .dialeg-correu::backdrop {
-		background: rgb(13 11 36 / 0.75);
+		background: var(--vel);
 	}
 	/* Dins del pop-up, els dos requadres no porten vora: la finestra ja fa de caixa */
 	.dialeg-forum .requadre {
@@ -1053,10 +1010,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
 		gap: 0.75rem;
-	}
-	/* Els editors també hi tenen «Avís»: sis en fila */
-	.tipus.amb-avis {
-		grid-template-columns: repeat(6, 1fr);
 	}
 	.rajola {
 		--tall: 0.5rem;
@@ -1283,13 +1236,15 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		display: grid;
 		gap: 1rem;
 	}
-	/* El missatge (assumpte, text i fitxers), en una caixa a part */
+	/* Als editors no els surt el que és per a la Comunitat: com es publica, amb quin correu i la via de
+	   l'editor. Les condicions, sí */
+	form[data-editor] :is(.avis-public, .via-editor) {
+		display: none !important;
+	}
+	/* El missatge (assumpte, text i fitxers), sense caixa al voltant: els camps ja tenen la seva vora */
 	.caixa-missatge {
 		display: grid;
 		gap: 1rem;
-		padding: 1.1rem 1.25rem;
-		background: var(--fons-targeta);
-		border: 1.5px solid var(--vora);
 	}
 	/* El formulari, en dos requadres: el tipus (amb el correu lliure) i els camps */
 	.requadre {
@@ -1355,7 +1310,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		color: var(--tinta);
 	}
 	.dialeg-correu::backdrop {
-		background: rgb(30 27 75 / 0.5);
+		background: var(--vel);
 	}
 	.form-correu {
 		display: flex;
@@ -1377,18 +1332,29 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		margin: 0;
 		font-size: var(--mida-h3);
 	}
+	/* La creu sola, com la dels avisos: del color del text. Per sobre, un quadrat del fons de targeta */
 	.cap-dialeg .tanca {
-		width: 2.25rem;
-		height: 2.25rem;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--tinta-suau);
-		font-size: var(--mida-h2);
-		line-height: 1;
+		color: var(--tinta);
 		cursor: pointer;
 	}
 	.cap-dialeg .tanca:hover {
-		color: var(--accent-text);
+		background: var(--fons-targeta);
+	}
+	.cap-dialeg .tanca:focus-visible {
+		outline: 2px solid var(--tinta);
+		outline-offset: 2px;
+	}
+	.cap-dialeg .tanca :global(.icona) {
+		width: 1.5rem;
+		height: 1.5rem;
+		stroke-width: 2.25;
 	}
 	/* De, Per a i Assumpte: el nom a l'esquerra i el camp en una caixa, com el missatge de sota */
 	.linia {
@@ -1423,10 +1389,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	.linia input[readonly] {
 		background: transparent;
 		color: var(--tinta-suau);
-	}
-	.linia input[readonly]:focus {
-		outline: none;
-		border-color: var(--vora);
 	}
 	.form-correu textarea {
 		margin-top: 0.75rem;
@@ -1520,6 +1482,12 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	.fila .camp.sense-capitol {
 		display: none;
 	}
+	.bloc-adjunts {
+		display: contents;
+	}
+	.bloc-adjunts[hidden] {
+		display: none;
+	}
 	.fila-adjunta {
 		display: flex;
 		flex-wrap: wrap;
@@ -1583,61 +1551,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		accent-color: var(--tinta); /* triat: de tinta, no corall */
 	}
 	/* .error-camp: l'estil comú dels errors (Base.astro) */
-	/* Sense sessió: com et contestem */
-	.contacte {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		margin-top: 0.5rem;
-		padding: 1.1rem 1.25rem;
-		background: var(--fons-targeta);
-		border-left: 0.3rem solid var(--tinta);
-	}
-	.titol-contacte {
-		margin: 0;
-		font-family: var(--font-titol);
-		font-weight: 700;
-		font-size: var(--mida-text);
-	}
-	.opcions-contacte {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.75rem 1rem;
-	}
-	.opcions-contacte .camp {
-		flex: 1 1 16rem;
-	}
-	.opcions-contacte input[type='email'] {
-		width: 100%;
-		padding: 0.7rem 0.9rem;
-		border: 1.5px solid var(--vora);
-		background: var(--fons);
-		color: var(--tinta);
-		font: inherit;
-	}
-	.opcions-contacte .o {
-		padding-bottom: 0.75rem;
-	}
-	.entra {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		padding: 0.7rem 1rem;
-		border: 1.5px solid var(--vora);
-		background: var(--fons);
-	}
-	.entra:hover {
-		background: var(--fons-sobre);
-	}
-	.entra :global(.icona) {
-		width: 1.1rem;
-		height: 1.1rem;
-	}
-	.contacte .petit {
-		margin: 0;
-		font-size: var(--mida-s);
-	}
 	.trampa {
 		position: absolute;
 		left: -9999px;
@@ -1645,55 +1558,8 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		height: 1px;
 		opacity: 0;
 	}
-	.rebut-sense-compte {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 2.5rem 1rem;
-		text-align: center;
-	}
-	.rebut-sense-compte :global(.icona) {
-		width: 3rem;
-		height: 3rem;
-		color: var(--tinta);
-	}
-	.rebut-sense-compte h2 {
-		margin: 0;
-	}
-	.rebut-sense-compte p {
-		max-width: 32rem;
-		margin: 0;
-	}
-	.accions-rebut {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.75rem;
-		margin-top: 0.5rem;
-	}
-	.remitent {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		margin-top: 0.5rem;
-		padding: 0.85rem 1rem;
-		background: var(--fons-targeta);
-		border-left: 0.3rem solid var(--tinta);
-		font-size: var(--mida-m);
-	}
-	.remitent p {
-		margin: 0;
-	}
-	.avis-public strong,
-	.remitent strong {
+	.avis-public strong {
 		overflow-wrap: anywhere;
-	}
-	.remitent :global(.icona) {
-		flex-shrink: 0;
-		width: 1.2rem;
-		height: 1.2rem;
-		color: var(--tinta);
 	}
 	.peu {
 		display: flex;
@@ -1750,26 +1616,8 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		.fila {
 			flex-direction: column;
 		}
-		.caixa-missatge {
-			padding: 0.75rem;
-		}
 		.altra-cosa {
 			text-align: left;
-		}
-		/* «El teu correu», «o» i el botó d'entrar, un sota l'altre */
-		.opcions-contacte {
-			flex-direction: column;
-			align-items: stretch;
-		}
-		.opcions-contacte .camp {
-			flex: 0 0 auto;
-		}
-		.opcions-contacte .o {
-			padding-bottom: 0;
-			text-align: center;
-		}
-		.opcions-contacte .entra {
-			justify-content: center;
 		}
 		/* El correu lliure: menys marge i els noms més estrets, que l'adreça hi càpiga sencera */
 		.dialeg-correu {
@@ -1783,8 +1631,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		}
 	}
 	@media (max-width: 34rem) {
-		.tipus,
-		.tipus.amb-avis {
+		.tipus {
 			grid-template-columns: repeat(2, 1fr);
 		}
 		.nou-fil {

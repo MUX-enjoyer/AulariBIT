@@ -2,7 +2,6 @@
 // No es desa enlloc: s'envia i prou, amb els adjunts dins del correu. El destinatari és fix.
 // Arriba com a multipart/form-data (pels fitxers).
 import type { APIRoute } from 'astro';
-import { netejaCorreu } from '../../lib/acces';
 import { MAX_ADJUNTS, MAX_ASSUMPTE, MAX_COS, MIDA_ADJUNT, MIDA_TOTAL_CORREU, MIN_ASSUMPTE, PENJA_ENLLAC, TIPUS_ADJUNT } from '../../lib/contribucions';
 import { enviaCorreuContacte } from '../../lib/correu';
 import { apuntaPeticio, clausDe, LIMITS_CONTACTE, missatgeLimit } from '../../lib/limits';
@@ -13,6 +12,9 @@ export const prerender = false;
 const MIN_MISSATGE = 10;
 
 export const POST: APIRoute = async ({ clientAddress, cookies, request, url }) => {
+	// Cal sessió: el remitent és el correu del teu compte
+	const usuari = await usuariActual(cookies);
+	if (!usuari) return json({ error: 'Cal entrar per escriure’ns.' }, 401);
 	if (request.headers.get('origin') !== url.origin) return json({ error: 'Petició d’una altra web.' }, 403);
 
 	let dades: FormData;
@@ -29,10 +31,7 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request, url }) =
 	// Camp trampa: només l'omplen els robots. Se'ls diu que ha anat bé i prou.
 	if (text('web').trim()) return json({ ok: true });
 
-	// Amb sessió, el remitent és el teu correu (no es pot canviar); sense, el que hi escriguis
-	const usuari = await usuariActual(cookies);
-	const de = usuari ? usuari.correu : netejaCorreu(text('de'));
-	if (!de) return json({ error: 'Escriu un correu on et puguem contestar.' }, 400);
+	const de = usuari.correu;
 
 	const assumpte = text('assumpte').trim().replace(/\s+/g, ' ');
 	if (assumpte.length < MIN_ASSUMPTE || assumpte.length > MAX_ASSUMPTE) {
@@ -61,8 +60,8 @@ export const POST: APIRoute = async ({ clientAddress, cookies, request, url }) =
 	const limit = await apuntaPeticio(
 		db(),
 		'contacte',
-		await clausDe(usuari?.id, ip),
-		usuari ? LIMITS_CONTACTE.ambCompte : LIMITS_CONTACTE.senseCompte,
+		await clausDe(usuari.id, ip),
+		LIMITS_CONTACTE,
 	);
 	if (!limit.ok) return json({ error: missatgeLimit(limit, 'correus') }, 429);
 

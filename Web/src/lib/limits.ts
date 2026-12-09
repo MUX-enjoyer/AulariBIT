@@ -18,7 +18,7 @@ const MINUT = 60_000;
 export const HORA = 60 * MINUT;
 const DIA = 24 * HORA;
 
-export type Mena = 'contacte' | 'contribucio' | 'resposta' | 'avis-editor' | 'correu-inexistent';
+export type Mena = 'contacte' | 'contribucio' | 'resposta' | 'edicio' | 'avis-editor' | 'correu-inexistent' | 'login';
 
 export interface Limit {
 	max: number;
@@ -28,21 +28,13 @@ export interface Limit {
 	total?: boolean;
 }
 
-/** El correu lliure a contacte@ (el pop-up del Fòrum) */
-export const LIMITS_CONTACTE = {
-	senseCompte: [
-		{ max: 2, finestra: MINUT },
-		{ max: 3, finestra: HORA },
-		{ max: 6, finestra: DIA },
-		{ max: 40, finestra: DIA, total: true },
-	],
-	ambCompte: [
-		{ max: 2, finestra: MINUT },
-		{ max: 5, finestra: HORA },
-		{ max: 10, finestra: DIA },
-		{ max: 40, finestra: DIA, total: true },
-	],
-} satisfies Record<string, Limit[]>;
+/** El correu lliure a contacte@ (el pop-up del Fòrum; cal sessió) */
+export const LIMITS_CONTACTE: Limit[] = [
+	{ max: 2, finestra: MINUT },
+	{ max: 5, finestra: HORA },
+	{ max: 10, finestra: DIA },
+	{ max: 40, finestra: DIA, total: true },
+];
 
 /** Contribucions noves del formulari del Fòrum (amb compte, a més, n'hi ha 5 d'obertes alhora). El
  *  del minut frena els bots: una persona no n'escriu més de dues en un minut. */
@@ -63,6 +55,11 @@ export const LIMITS_RESPOSTA: Limit[] = [
  * Correus d'avís a l'editor (contribució nova o resposta al fil). Si se supera, la contribució es
  * desa igual i només no surt el correu: es veu a /admin.
  */
+/** Editar o esborrar la teva resposta (dins dels 15 minuts): una mica més que respondre */
+export const LIMITS_EDICIO: Limit[] = [
+	{ max: 6, finestra: MINUT },
+	{ max: 30, finestra: HORA },
+];
 export const LIMITS_AVIS_EDITOR: Limit[] = [{ max: 40, finestra: DIA, total: true }];
 
 /** «Inicia sessió» amb correus que no tenen compte: cada 3, un minut d'espera (per IP). */

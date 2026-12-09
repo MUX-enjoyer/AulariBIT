@@ -1,6 +1,6 @@
 % !TeX program = xelatex
 % Guia de la web d'AulariBIT: com es fa servir la marca a la web. Esborrany, per reprendre.
-% Va amb el manual de marca (marca/manual-de-marca.tex), que recull els logos.
+% Va amb el manual de marca (../marca/manual-de-marca.tex), que recull els logos.
 % Els logos vectorials i els apunts de construcció s'insereixen amb node Docus/marca/generador/prepara-manual.mjs.
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
@@ -11,7 +11,7 @@
 \newfontfamily\seminegreta{IBMPlexSans-SemiBold.otf}
 % Les dues Chakra Petch són a marca/fonts/. A Prism, si no hi ha la carpeta, es busquen
 % entre els fitxers pujats.
-\newcommand{\directoriFonts}{marca/fonts/}
+\newcommand{\directoriFonts}{../marca/fonts/}
 \IfFileExists{fonts/ChakraPetch-SemiBold.ttf}{\renewcommand{\directoriFonts}{fonts/}}{}
 \IfFileExists{\directoriFonts ChakraPetch-SemiBold.ttf}{}{%
   \IfFileExists{prism-uploads/ChakraPetch-SemiBold.ttf}

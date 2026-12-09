@@ -5,7 +5,9 @@ import { T0, reinicia } from './bd';
 import {
 	CADUCITAT_ACCES,
 	ESPERA_ENTRE_CORREUS,
+	MAX_ERRORS_DIA,
 	MAX_ERRORS,
+	DIA,
 	MINUT,
 	SESSIO_CURTA,
 	SESSIO_LLARGA,
@@ -15,7 +17,11 @@ import {
 	enllacValid,
 	entraAmbCodi,
 	entraAmbEnllac,
+	empremtesIp,
 	esborraCompte,
+	fixaSalIp,
+	sessioDeToken,
+	tancaTotesLesSessions,
 	marcaCapitol,
 	netejaCorreu,
 	tancaSessio,
@@ -46,14 +52,17 @@ describe('correus i codis', () => {
 		expect(netejaCorreu('anna')).toBeNull();
 		expect(netejaCorreu('anna@exemple')).toBeNull();
 		expect(netejaCorreu(42)).toBeNull();
+		for (const dolent of ['a@exemple.cat?bcc=x@y.cat', 'a&body=1@exemple.cat', 'a@exemple.cat,b@exemple.cat', '"a"@exemple.cat', 'a%40b@exemple.cat']) {
+			expect(netejaCorreu(dolent)).toBeNull();
+		}
 	});
 	it('genera codis de 6 xifres', () => {
 		for (let i = 0; i < 200; i++) expect(codiAleatori()).toMatch(/^\d{6}$/);
 	});
-	it('no deixa demanar un correu nou abans d\'1 minut', async () => {
+	it('no deixa demanar un correu nou abans de 2 minuts', async () => {
 		await demana();
 		const r = await demanaAcces(db, 'anna@exemple.cat', true, T0 + 20_000);
-		expect(r).toEqual({ estat: 'espera', segons: 40 });
+		expect(r).toEqual({ estat: 'espera', segons: 100 });
 		const r2 = await demanaAcces(db, 'anna@exemple.cat', true, T0 + ESPERA_ENTRE_CORREUS + 1);
 		expect(r2.estat).toBe('enviat');
 	});
@@ -118,6 +127,24 @@ describe('entrar amb el codi', () => {
 		expect(primer.codi === segon.codi).toBe(false);
 		expect((await entraAmbCodi(db, 'anna@exemple.cat', primer.codi, T0 + 3 * MINUT)).estat).toBe('dins');
 		expect((await entraAmbCodi(db, 'anna@exemple.cat', segon.codi, T0 + 3 * MINUT)).estat).toBe('dins');
+	});
+});
+
+describe('límit diari', () => {
+	it('passat MAX_ERRORS_DIA intents en 24 h, ni el codi bo no serveix', async () => {
+		let codi = '';
+		for (let i = 0; i < 6; i++) {
+			// Un codi nou cada 16 minuts, perquè la finestra de 15 minuts no hi intervingui
+			codi = (await demana('anna@exemple.cat', T0 + i * 16 * MINUT)).codi;
+			const dolent = codi === '000000' ? '111111' : '000000';
+			for (let j = 0; j < 3; j++) await entraAmbCodi(db, 'anna@exemple.cat', dolent, T0 + i * 16 * MINUT + (j + 1) * 1000);
+		}
+		expect(6 * 3).toBeGreaterThan(MAX_ERRORS_DIA);
+		const t = T0 + 6 * 16 * MINUT;
+		expect((await entraAmbCodi(db, 'anna@exemple.cat', codi, t)).estat).toBe('massa-intents-dia');
+		// L'endemà, el límit ja no hi és
+		const nou = (await demana('anna@exemple.cat', T0 + 2 * DIA)).codi;
+		expect((await entraAmbCodi(db, 'anna@exemple.cat', nou, T0 + 2 * DIA + MINUT)).estat).toBe('dins');
 	});
 });
 
@@ -230,7 +257,7 @@ describe('límit per IP', () => {
 		for (let i = 0; i < 3; i++) enviats.push(await demanaAcces(db, `p${i}@exemple.cat`, true, T0 + i * 1000, ip));
 		expect(enviats.map((r) => r.estat)).toEqual(['enviat', 'enviat', 'enviat']);
 		expect(await demanaAcces(db, 'p3@exemple.cat', true, T0 + 10_000, ip)).toEqual({ estat: 'espera-ip', segons: 292 });
-		// Si és el mateix correu d'abans de fa menys d'un minut, mana el minut (i porta al codi)
+		// Si és el mateix correu d'abans de fa menys de 2 minuts, mana aquesta espera (i porta al codi)
 		expect((await demanaAcces(db, 'p2@exemple.cat', true, T0 + 10_000, ip)).estat).toBe('espera');
 		// Els codis enviats continuen valent
 		const primer = enviats[0];
@@ -314,5 +341,48 @@ describe('iniciar sessió o crear un compte', () => {
 		if (entra.estat !== 'enviat') throw new Error(entra.estat);
 		await entraAmbCodi(db, 'nou@exemple.cat', entra.codi, T0 + 6 * MINUT);
 		expect(await aliesDe('nou@exemple.cat')).toBe('Nou');
+	});
+});
+
+describe('SEG-12: sessions i empremta d’IP', () => {
+	async function entra(correu: string, recorda: boolean, quan = T0) {
+		const d = await demana(correu, quan, recorda);
+		const r = await entraAmbCodi(db, correu, d.codi, quan + MINUT);
+		if (r.estat !== 'dins') throw new Error(r.estat);
+		return r.sessio;
+	}
+
+	it('«tanca totes les sessions» treu les de tots els dispositius, només d’aquest usuari', async () => {
+		const a1 = await entra('anna@exemple.cat', true);
+		const a2 = await entra('anna@exemple.cat', false, T0 + 10 * MINUT);
+		const b = await entra('berta@exemple.cat', true);
+		const anna = await usuariDeSessio(db, a1.token, T0 + 2 * MINUT);
+		await tancaTotesLesSessions(db, anna!.id);
+		expect(await usuariDeSessio(db, a1.token, T0 + 2 * MINUT)).toBeNull();
+		expect(await usuariDeSessio(db, a2.token, T0 + 2 * MINUT)).toBeNull();
+		expect(await usuariDeSessio(db, b.token, T0 + 2 * MINUT)).not.toBeNull();
+	});
+
+	it('sessioDeToken diu si la sessió és de les que recorden', async () => {
+		const llarga = await entra('anna@exemple.cat', true);
+		const curta = await entra('berta@exemple.cat', false);
+		expect((await sessioDeToken(db, llarga.token, T0 + 2 * MINUT))?.recorda).toBe(true);
+		expect((await sessioDeToken(db, curta.token, T0 + 2 * MINUT))?.recorda).toBe(false);
+		expect(await sessioDeToken(db, 'inventat', T0)).toBeNull();
+	});
+
+	it('amb sal, l’empremta canvia, no depèn de la sal si no n’hi ha i no es pot treure la IP', async () => {
+		fixaSalIp(undefined);
+		const [senseSal] = await empremtesIp('1.2.3.4', T0);
+		fixaSalIp('secret');
+		const [ambSal, ambSalAhir] = await empremtesIp('1.2.3.4', T0);
+		expect(ambSal).not.toBe(senseSal);
+		expect(ambSal).toMatch(/^[0-9a-f]{64}$/);
+		expect(ambSalAhir).not.toBe(ambSal);
+		expect((await empremtesIp('1.2.3.4', T0))[0]).toBe(ambSal);
+		fixaSalIp('altre');
+		expect((await empremtesIp('1.2.3.4', T0))[0]).not.toBe(ambSal);
+		fixaSalIp(undefined);
+		expect((await empremtesIp('1.2.3.4', T0))[0]).toBe(senseSal);
 	});
 });

@@ -7,7 +7,8 @@ const VERSIO = `aularibit-${__VERSIO_BUILD__}`;
 const CODI = String.raw`// Service worker d'AulariBIT: permet llegir sense connexió les pàgines que ja has visitat.
 // - Pàgines: primer la xarxa; si no n'hi ha, la còpia desada; si tampoc, /sense-connexio.
 // - Fitxers de /_astro (CSS, JS, fonts; el nom canvia si canvien): de la còpia desada.
-// - L'API, les pàgines de compte, l'entrada i l'editor no es desen mai.
+// - L'API, les pàgines de compte, l'entrada, l'editor, l'administració i els fils del Fòrum no es desen mai,
+//   ni cap resposta amb cache-control no-store o private. En tancar sessió, /compte esborra aquesta memòria cau.
 // - Cada publicació té una versió nova: en activar-se, esborra les còpies de l'anterior.
 const VERSIO = '__VERSIO__';
 const INICIALS = [
@@ -22,7 +23,7 @@ const INICIALS = [
 	'/marca/favicon-clar.svg',
 	'/marca/favicon-fosc.svg',
 ];
-const MAI = [/^\/api\//, /^\/entra/, /^\/compte/, /^\/login/, /^\/editor/];
+const MAI = [/^\/api\//, /^\/entra/, /^\/compte/, /^\/login/, /^\/editor/, /^\/admin/, /^\/estat/, /^\/forum\//, /^\/benvinguda/];
 
 self.addEventListener('install', (e) => {
 	e.waitUntil(caches.open(VERSIO).then((c) => c.addAll(INICIALS)).then(() => self.skipWaiting()));
@@ -64,7 +65,7 @@ self.addEventListener('fetch', (e) => {
 		fetch(peticio)
 			.then((resposta) => {
 				// Una resposta redirigida no es pot fer servir per a una navegació: no es desa
-				if (resposta.ok && resposta.type === 'basic' && !resposta.redirected) {
+				if (resposta.ok && resposta.type === 'basic' && !resposta.redirected && !/no-store|private/.test(resposta.headers.get('cache-control') || '')) {
 					const copia = resposta.clone();
 					caches.open(VERSIO).then((c) => c.put(peticio, copia));
 				}

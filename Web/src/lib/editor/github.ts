@@ -7,12 +7,21 @@ export const REPO = 'MUX-enjoyer/AulariBIT-privat';
 export const BRANCA = 'main';
 export const WORKFLOW_DESPLEGA = 'desplega.yml';
 
+/** El que li diem a qui no és editor quan falla la connexió amb GitHub (el detall tècnic, només per als editors i a la consola) */
+export const EDITOR_NO_FUNCIONA = 'L’editor no funciona ara mateix. Torna-ho a provar més tard o escriu-nos al Fòrum.';
+
 export class ErrorEditor extends Error {
 	constructor(
 		readonly estat: number,
 		missatge: string,
+		/** Si el missatge és tècnic, el que ha de veure qui no és editor */
+		readonly perATothom?: string,
 	) {
 		super(missatge);
+	}
+	/** El missatge segons qui el llegeix */
+	per(editor: boolean): string {
+		return editor ? this.message : (this.perATothom ?? this.message);
 	}
 }
 
@@ -62,9 +71,13 @@ export function clientGithub(token: string, fetcher: Fetch = fetch) {
 			dades = text ? JSON.parse(text) : null;
 		} catch {}
 		if (resposta.status === 401 || resposta.status === 403) {
-			throw new ErrorEditor(502, 'GitHub no accepta el token de l’editor (GITHUB_EDITOR_TOKEN). Potser ha caducat.');
+			console.error('[editor] GitHub no accepta el token', resposta.status);
+			throw new ErrorEditor(502, 'GitHub no accepta el token de l’editor (GITHUB_EDITOR_TOKEN). Potser ha caducat.', EDITOR_NO_FUNCIONA);
 		}
-		if (resposta.status >= 500) throw new ErrorEditor(502, `GitHub no respon bé (${resposta.status}). Torna-ho a provar d’aquí a una estona.`);
+		if (resposta.status >= 500) {
+			console.error('[editor] GitHub no respon', resposta.status);
+			throw new ErrorEditor(502, `GitHub no respon bé (${resposta.status}). Torna-ho a provar d’aquí a una estona.`, EDITOR_NO_FUNCIONA);
+		}
 		return { estat: resposta.status, dades };
 	}
 

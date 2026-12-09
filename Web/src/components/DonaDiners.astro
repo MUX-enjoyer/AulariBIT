@@ -91,7 +91,7 @@ const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
 		align-items: center;
 		gap: 0.25rem 1.25rem;
 		padding: 1rem 1.25rem;
-		background: rgb(46 42 107 / 0.07);
+		background: var(--avis-targeta);
 		clip-path: polygon(0.5rem 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%, 0 0.5rem);
 	}
 	.dona-dades {
@@ -107,7 +107,7 @@ const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
 		}
 	}
 	.dona-opcio-titol {
-		font-family: 'Chakra Petch', sans-serif;
+		font-family: var(--font-titol);
 		font-weight: 700;
 		font-size: var(--mida-h3);
 	}
@@ -129,14 +129,14 @@ const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
 		border-color: var(--avis-corall);
 		color: var(--avis-nit);
 	}
-	/* «Copia l'IBAN»: secundari (fons de targeta); per sobre, el fons s'enfosqueix una mica */
+	/* «Copia l'IBAN»: secundari; sobre una targeta, fons de la pàgina (crema). Per sobre, s'enfosqueix una mica */
 	.avis-accio.dona-copia {
-		background: var(--avis-targeta);
-		border-color: var(--avis-targeta);
+		background: var(--avis-crema);
+		border-color: var(--avis-crema);
 		color: var(--avis-indi);
 	}
 	.avis-accio.dona-copia:hover {
-		background: color-mix(in srgb, var(--avis-indi) 9%, var(--avis-targeta));
+		background: color-mix(in srgb, var(--avis-indi) 9%, var(--avis-crema));
 		border-color: transparent;
 	}
 </style>

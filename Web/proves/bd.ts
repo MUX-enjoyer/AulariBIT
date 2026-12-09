@@ -8,6 +8,7 @@ const TAULES = [
 	'peticions',
 	'visites',
 	'adjunts',
+	'missatges_versions',
 	'missatges',
 	'contribucions',
 	'revisions',

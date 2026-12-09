@@ -1,6 +1,6 @@
 // Insereix al LaTeX els traçats dels SVG originals, sense modificar-los.
 // Ús (des de l'arrel): node Docus/marca/generador/prepara-manual.mjs. Actualitza el manual de marca
-// (Docus/marca/manual-de-marca.tex), la guia de la web (Docus/guia-de-la-web.tex), l'estil dels
+// (Docus/marca/manual-de-marca.tex), la guia de la web (Docus/esborranys/guia-de-la-web.tex), l'estil dels
 // dossiers dels apunts (Material/comu/aularibit-dossier.tex) i el dels documents de normes
 // (Docus/normes-comu.tex).
 // Només s'insereix la versió clara de cada peça: el manual fa les altres canviant els colors
@@ -110,7 +110,7 @@ const totes = peces.join('\n');
 // dels apunts i el dels documents de normes només fan servir l'isotip i l'imagotip.
 for (const [nom, macros] of [
 	['manual-de-marca.tex', totes],
-	['../guia-de-la-web.tex', totes],
+	['../esborranys/guia-de-la-web.tex', totes],
 	['../../Material/comu/aularibit-dossier.tex', peces.slice(0, 2).join('\n')],
 	['../normes-comu.tex', peces.slice(0, 2).join('\n')],
 ]) {

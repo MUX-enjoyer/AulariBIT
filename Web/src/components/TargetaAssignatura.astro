@@ -237,13 +237,17 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		gap: 0.35rem;
 		--tall: 0.4rem;
 		padding: 0.3rem 0.6rem 0.3rem 0.75rem;
-		background: var(--corall);
-		color: var(--sobre-corall);
+		/* Secundari: el principal de «continua» és la franja de dalt de la portada */
+		background: var(--fons);
+		color: var(--tinta);
 		font-family: var(--font-titol);
 		font-size: var(--mida-s);
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
+	}
+	.continua:hover {
+		background: var(--fons-sobre);
 	}
 	.continua[hidden] {
 		display: none;
@@ -252,7 +256,6 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		font-family: var(--font-codi);
 		font-size: var(--mida-xs);
 		font-weight: 400;
-		opacity: 0.85;
 	}
 	.continua svg {
 		width: 0.9rem;

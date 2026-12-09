@@ -1,6 +1,6 @@
 # Material
 
-Tot el que és d'assignatures: una carpeta per assignatura (`par`, `pro1`, `ic`, `pro2`, `eda`) i `comu/`.
+Tot el que és d'assignatures: una carpeta per assignatura (la sigla en minúscules, com `par`) i `comu/`.
 
 - Cada assignatura és un món. Hi pot haver els temes i capítols (carpetes numerades), `extres/` (PDF generals), `diapositives/` i `fib/`.
 - Cada PDF té el seu `.tex` al costat.

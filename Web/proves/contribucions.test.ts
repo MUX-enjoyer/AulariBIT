@@ -12,11 +12,16 @@ import {
 	afegeixAdjunt,
 	amagaMissatge,
 	corregeixProposta,
+	editaResposta,
 	esborraMissatge,
+	esborraResposta,
+	FINESTRA_EDICIO,
 	revisaProposta,
 	esborraContribucio,
 	canviaEstatContribucio,
 	clausAdjunts,
+	comencaCom,
+	TIPUS_ADJUNT,
 	contribucio,
 	contribucionsAmbFilDe,
 	filsForum,
@@ -197,7 +202,6 @@ describe('contribucions: el formulari', () => {
 		const dades = { tipus: 'avis', assumpte: 'Benvinguts', cos: 'x'.repeat(50) };
 		expect((await creaContribucio(db, anna, dades, T0)).estat).toBe('incompleta');
 		expect((await creaContribucio(db, anna, { ...dades, editor: false }, T0)).estat).toBe('incompleta');
-		expect((await creaContribucio(db, { correu: 'pep@exemple.cat' }, dades, T0)).estat).toBe('incompleta');
 
 		const r = await creaContribucio(db, anna, { ...dades, editor: true }, T0);
 		if (r.estat !== 'enviada') throw new Error('no enviada');
@@ -364,8 +368,7 @@ describe('Fòrum: els fils públics', () => {
 	it('a la Comunitat no surt mai el correu; als editors, sí', async () => {
 		await db.prepare('UPDATE usuaris SET alies = ?1 WHERE id = ?2').bind('anna', anna).run();
 		await contribueixOK();
-		const r = await creaContribucio(db, { correu: 'pep@exemple.cat' }, { tipus: 'error', assumpte: 'Una errada', cos: 'x'.repeat(50) }, T0 + 1);
-		if (r.estat !== 'enviada') throw new Error(r.estat);
+		await senseCompteAntiga('pep@exemple.cat', T0 + 1, 'error', 'Una errada');
 		const fils = await filsForum(db, comunitat);
 		expect(fils.map((f) => f.alies)).toEqual([null, 'anna']);
 		expect(fils.map((f) => f.senseCompte)).toEqual([true, false]);
@@ -428,6 +431,19 @@ describe('Fòrum: els fils públics', () => {
 });
 
 describe('adjunts', () => {
+	it('el tar s’admet i es comprova que ho sigui («ustar» a l’offset 257)', () => {
+		expect(TIPUS_ADJUNT['application/x-tar']).toBe('tar');
+		const capcalera = new Uint8Array(262);
+		expect(comencaCom(capcalera, 'application/x-tar')).toBe(false);
+		capcalera.set([...'ustar'].map((c) => c.charCodeAt(0)), 257);
+		expect(comencaCom(capcalera, 'application/x-tar')).toBe(true);
+		// Un zip fet passar per tar no hi passa
+		expect(comencaCom(new Uint8Array([0x50, 0x4b, 3, 4, ...new Array(258).fill(0)]), 'application/x-tar')).toBe(false);
+		// I els altres formats continuen igual
+		expect(comencaCom(new Uint8Array([0x50, 0x4b, 3, 4]), 'application/zip')).toBe(true);
+		expect(comencaCom(new Uint8Array([0x50, 0x4b, 3, 4]), 'image/png')).toBe(false);
+	});
+
 	it('es guarden lligats a la contribució i se’n poden treure les claus d’R2', async () => {
 		const id = await contribueixOK();
 		await afegeixAdjunt(db, id, { clau: `contribucions/${id}/abc-apunts.pdf`, nom: 'apunts.pdf', tipus: 'application/pdf', mida: 1234 }, T0);
@@ -447,51 +463,54 @@ describe('adjunts', () => {
 	});
 });
 
-describe('contribucions sense compte', () => {
-	const dades = { tipus: 'dubte', assumpte: 'Un dubte sense compte', cos: 'x'.repeat(40) };
+/** Una contribució d'abans d'exigir compte: de l'usuari intern, amb el correu per contestar */
+async function senseCompteAntiga(correu: string, ara = T0, tipus = 'dubte', assumpte = 'Un dubte sense compte'): Promise<number> {
+	await db
+		.prepare('INSERT OR IGNORE INTO usuaris (correu, creat, darrer_acces) VALUES (?1, ?2, ?2)')
+		.bind(CORREU_SENSE_COMPTE, ara)
+		.run();
+	const intern = await db.prepare('SELECT id FROM usuaris WHERE correu = ?1').bind(CORREU_SENSE_COMPTE).first<{ id: number }>();
+	const fila = await db
+		.prepare(
+			'INSERT INTO contribucions (usuari, correu, tipus, assumpte, cos, estat, creat, actualitzat, public) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8) RETURNING id',
+		)
+		.bind(intern!.id, correu, tipus, assumpte, 'x'.repeat(40), 'pendent', ara, 1)
+		.first<{ id: number }>();
+	return fila!.id;
+}
 
-	it('cal un correu bo per poder contestar', async () => {
-		const sense = await creaContribucio(db, { correu: '' }, dades, T0);
-		expect(sense.estat).toBe('incompleta');
-		if (sense.estat === 'incompleta') expect(sense.motiu).toContain('correu');
-		expect((await creaContribucio(db, { correu: 'no-és-un-correu' }, dades, T0)).estat).toBe('incompleta');
-		// Ningú no es pot fer passar per l'usuari intern
-		expect((await creaContribucio(db, { correu: CORREU_SENSE_COMPTE }, dades, T0)).estat).toBe('incompleta');
+describe('les contribucions d’abans, sense compte', () => {
+	it('ja no se’n poden crear: creaContribucio només rep l’id d’un compte', async () => {
+		// L'usuari intern continua sense poder entrar
 		expect(netejaCorreu(CORREU_SENSE_COMPTE)).toBeNull();
+		const r = await creaContribucio(db, anna, { tipus: 'dubte', assumpte: 'Un dubte', cos: 'x'.repeat(40) }, T0);
+		if (r.estat !== 'enviada') throw new Error(r.estat);
+		const c = await contribucio(db, r.id);
+		expect(Number(c?.senseCompte)).toBe(0);
 	});
 
-	it('es desa amb el correu, que es veu a l’administració', async () => {
-		const r = await creaContribucio(db, { correu: '  Bru@Exemple.cat ' }, dades, T0);
-		if (r.estat !== 'enviada') throw new Error('no enviada');
-		const c = await contribucio(db, r.id);
+	it('es continuen veient, amb el correu a l’administració', async () => {
+		const id = await senseCompteAntiga('bru@exemple.cat');
+		const c = await contribucio(db, id);
 		expect(c?.correu).toBe('bru@exemple.cat');
 		expect(Number(c?.senseCompte)).toBe(1);
 		// No surt a cap compte de veritat
 		expect(await contribucionsAmbFilDe(db, anna)).toEqual([]);
+		expect((await safataContribucions(db)).map((f) => f.id)).toContain(id);
 	});
 
-	it('el límit d’obertes alhora es compta per correu', async () => {
-		for (let i = 0; i < MAX_CONTRIBUCIONS_OBERTES; i++) {
-			expect((await creaContribucio(db, { correu: 'bru@exemple.cat' }, dades, T0 + i)).estat).toBe('enviada');
-		}
-		expect((await creaContribucio(db, { correu: 'bru@exemple.cat' }, dades, T0 + 10)).estat).toBe('massa-obertes');
-		// Un altre correu no en paga les conseqüències
-		expect((await creaContribucio(db, { correu: 'carla@exemple.cat' }, dades, T0 + 11)).estat).toBe('enviada');
-	});
-
-	it('quan entres amb aquell correu, passa al teu compte', async () => {
-		const r = await creaContribucio(db, { correu: 'bru@exemple.cat' }, dades, T0);
-		if (r.estat !== 'enviada') throw new Error('no enviada');
+	it('quan entres amb aquell correu, NO passa al teu compte (el correu no estava verificat)', async () => {
+		const id = await senseCompteAntiga('bru@exemple.cat');
 		const demanat = await demanaAcces(db, 'bru@exemple.cat', true, T0 + 1000);
 		if (demanat.estat !== 'enviat') throw new Error(demanat.estat);
 		const dins = await entraAmbCodi(db, 'bru@exemple.cat', demanat.codi, T0 + 2000);
 		if (dins.estat !== 'dins') throw new Error(dins.estat);
 
-		const c = await contribucio(db, r.id);
-		expect(Number(c?.senseCompte)).toBe(0);
+		const c = await contribucio(db, id);
+		expect(Number(c?.senseCompte)).toBe(1);
 		expect(c?.correu).toBe('bru@exemple.cat');
-		const usuari = c!.usuari;
-		expect((await contribucionsAmbFilDe(db, usuari)).map((x) => x.id)).toEqual([r.id]);
+		const usuari = await db.prepare('SELECT id FROM usuaris WHERE correu = ?1').bind('bru@exemple.cat').first<{ id: number }>();
+		expect(await contribucionsAmbFilDe(db, usuari!.id)).toEqual([]);
 	});
 });
 
@@ -645,5 +664,56 @@ describe('moderació', () => {
 		expect((await contribucio(db, id))?.fil).toEqual([]);
 		expect(await esborraMissatge(db, m.id)).toBe(false);
 		expect(await amagaMissatge(db, m.id, true)).toBe(false);
+	});
+});
+
+describe('editar i esborrar la teva resposta (versions)', () => {
+	const nou = async () => {
+		const r = await creaContribucio(db, anna, { tipus: 'dubte', assumpte: 'Una pregunta', cos: 'x'.repeat(50) }, T0);
+		if (r.estat !== 'enviada') throw new Error(r.estat);
+		await responContribucio(db, r.id, { admin: false, usuari: anna }, 'Primera versió', T0 + 1000);
+		const [m] = (await filsForum(db, { editor: true, usuari: null }, r.id))[0].fil;
+		return { id: r.id, m: m.id };
+	};
+	const fil = async (id: number, editor: boolean) => (await filsForum(db, { editor, usuari: editor ? null : anna }, id))[0].fil;
+
+	it('en editar, la resposta queda marcada i la versió d’abans es desa', async () => {
+		const { id, m } = await nou();
+		expect(await editaResposta(db, m, { editor: false, usuari: anna }, 'Segona versió', T0 + 2000)).toEqual({ ok: true });
+		const [r] = await fil(id, true);
+		expect(r.cos).toBe('Segona versió');
+		expect(r.editat).toBe(T0 + 2000);
+		expect(r.versions.map((v) => v.cos)).toEqual(['Primera versió']);
+	});
+
+	it('qui no és editor no rep les versions, però sí la marca', async () => {
+		const { id, m } = await nou();
+		await editaResposta(db, m, { editor: false, usuari: anna }, 'Segona versió', T0 + 2000);
+		const [r] = await fil(id, false);
+		expect(r.editat).toBe(T0 + 2000);
+		expect(r.versions).toEqual([]);
+	});
+
+	it('si el text no canvia, no es marca com a editada', async () => {
+		const { id, m } = await nou();
+		await editaResposta(db, m, { editor: false, usuari: anna }, 'Primera versió', T0 + 2000);
+		const [r] = await fil(id, true);
+		expect(r.editat).toBeNull();
+		expect(r.versions).toEqual([]);
+	});
+
+	it('una resposta esborrada deixa el text a la taula de versions', async () => {
+		const { id, m } = await nou();
+		expect(await esborraResposta(db, m, { editor: false, usuari: anna }, T0 + 3000)).toEqual({ ok: true });
+		expect(await fil(id, true)).toEqual([]);
+		const v = await db.prepare('SELECT cos, motiu FROM missatges_versions WHERE missatge = ?1').bind(m).all();
+		expect(v.results).toEqual([{ cos: 'Primera versió', motiu: 'esborrada' }]);
+	});
+
+	it('passats els 15 minuts, no es pot editar ni queda res', async () => {
+		const { m } = await nou();
+		const r = await editaResposta(db, m, { editor: false, usuari: anna }, 'Tard', T0 + 1000 + FINESTRA_EDICIO + 1);
+		expect(r.ok).toBe(false);
+		expect((await db.prepare('SELECT count(*) AS n FROM missatges_versions').first<{ n: number }>())!.n).toBe(0);
 	});
 });

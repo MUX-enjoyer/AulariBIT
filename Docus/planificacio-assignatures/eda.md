@@ -2,7 +2,7 @@
 
 ## Estat, fonts i abast
 
-**Estat: especificació pedagògica contrastada amb la fitxa pública EDA de la FIB el 4 d’octubre de 2026 (HTTP 200).** Els correctors i lliçons d’EDA encara no s’han implementat. Els calendaris i exàmens aportats són històrics; la pàgina pública consultada no confirma les dates d’aquells documents.
+**Estat: especificació pedagògica contrastada amb la fitxa pública EDA de la FIB el 4 d’octubre de 2026 (HTTP 200).** Els apunts d’EDA ja són a `Material/eda/` (7 temes, 33 capítols); les pràctiques i els correctors encara no. Els calendaris i exàmens aportats són històrics; la pàgina pública consultada no confirma les dates d’aquells documents.
 
 Fonts principals: EDA-F01..F06 i EDA-W01 (fitxa pública FIB); inventari i limitacions a [FONTS.md](FONTS.md). Els exemples i exercicis d’aquest document són propostes pròpies, no transcripcions d’enunciats oficials.
 
@@ -26,7 +26,7 @@ Itinerari ordinari: segueix dependències. Itinerari de repàs: diagnòstic → 
 
 ## Contracte de les activitats
 
-Els correctors i casos esperats següents són especificacions per implementar. Consulta [CONTRACTE-INTERACTIUS.md](CONTRACTE-INTERACTIUS.md) per esquema de dades, pistes, versions, accessibilitat i proves. Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Cap component s’ha executat ni validat encara.
+Els correctors i casos esperats següents són la proposta de partida. Com es fan de veritat els exercicis (les vuit mecàniques, la pantalla, el progrés) és a [exercicis-interactius.md](../exercicis-interactius.md). Els temps són estimacions de producció pedagògica, no durades oficials. Activitats C/A/T: comprensió, aplicació i transferència, respectivament. Cap component s’ha executat ni validat encara.
 
 ## EDA-T01 — Anàlisi d’algorismes
 

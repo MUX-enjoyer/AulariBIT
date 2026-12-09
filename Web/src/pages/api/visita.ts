@@ -3,7 +3,7 @@
 // si qui mira no té sessió, en té o és editor (a /estat els editors es poden treure), però res
 // més: sense galetes noves ni cap dada de qui és. Només «aquesta pàgina, avui, aquest tipus, +1».
 import type { APIRoute } from 'astro';
-import { GALETA } from '../../lib/acces';
+import { GALETA, GALETA_HOST } from '../../lib/acces';
 import { totesLesAssignatures } from '../../lib/contingut';
 import { db, esEditor, usuariActual } from '../../lib/servidor';
 import { camiNet, comptaVisita, PAGINES_FIXES, type Qui } from '../../lib/visites';
@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ cookies, request, url }) => {
 	if (!cami) return res();
 	// Només es mira la sessió si hi ha galeta (la majoria no en té)
 	let qui: Qui = 'anonim';
-	if (cookies.has(GALETA)) {
+	if (cookies.has(GALETA) || cookies.has(GALETA_HOST)) {
 		const usuari = await usuariActual(cookies);
 		if (usuari) qui = esEditor(usuari.correu) ? 'editor' : 'usuari';
 	}
