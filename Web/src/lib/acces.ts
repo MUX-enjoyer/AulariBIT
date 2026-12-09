@@ -1,20 +1,26 @@
 // Accés sense contrasenya, com al Portal d'Inscripcions:
 //  - un sol correu amb un enllaç i un codi de 6 xifres, que són el mateix accés;
 //  - obrir l'enllaç no el gasta: el gasta prémer «Entra» (POST);
-//  - valen tots els accessos no caducats (15 minuts), i entre correu i correu cal esperar 2 minuts;
+//  - valen tots els accessos no caducats (15 minuts), i entre correu i correu cal esperar, cada cop més (2 minuts, 5, 10…);
 //  - el codi va sempre amb el correu, i hi ha un màxim d'errors per correu;
 //  - a la base de dades només hi ha hashos, i el consum es fa en una sola operació.
 // Totes les funcions reben la base de dades i l'hora, perquè les proves les puguin controlar.
 import { drizzle } from 'drizzle-orm/d1';
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { accessos, adjunts, contribucions, cursant, desats, intents, missatges, peticions, progres, propostes, sessions, usuaris } from './bd/esquema';
-import { apuntaInexistent, esperaInexistents } from './limits';
+import { apuntaInexistent, esperaDelGrau, esperaInexistents } from './limits';
 
 export const MINUT = 60_000;
 export const DIA = 24 * 60 * MINUT;
 export const CADUCITAT_ACCES = 15 * MINUT;
-/** Entre dos correus d'accés al mateix correu (els codis anteriors continuen valent) */
+/** Entre dos correus d'accés al mateix correu (els codis anteriors continuen valent): l'espera mínima */
 export const ESPERA_ENTRE_CORREUS = 2 * MINUT;
+/**
+ * L'espera creix amb cada correu d'accés al mateix correu: després del 1r, 2 min; després del 2n, 5;
+ * 10, 30 i, a partir del 5è, 1 hora. Es compta des de l'últim cop que s'ha entrat bé amb aquest
+ * correu o, si no, les últimes 24 hores.
+ */
+export const ESPERES_ENTRE_CORREUS = [ESPERA_ENTRE_CORREUS, 5 * MINUT, 10 * MINUT, 30 * MINUT, 60 * MINUT];
 export const MAX_ERRORS = 5;
 /** Correus d'accés per IP i hora (perquè ningú no s'acabi la quota de correus de Brevo) */
 export const MAX_CORREUS_PER_IP = 10;
@@ -76,7 +82,8 @@ const hashToken = (token: string) => sha256(`enllac:${token}`);
 const hashSessio = (token: string) => sha256(`sessio:${token}`);
 
 export type ResultatDemanda =
-	| { estat: 'enviat'; token: string; codi: string }
+	/** `espera`: els segons que caldrà esperar per demanar-ne un altre al mateix correu */
+	| { estat: 'enviat'; token: string; codi: string; espera: number }
 	| { estat: 'espera'; segons: number }
 	/** «Inicia sessió» amb massa correus seguits que no tenen compte (des d'aquesta IP) */
 	| { estat: 'espera-inexistents'; segons: number }
@@ -126,8 +133,26 @@ export async function teCompte(d1: D1Database, correu: string): Promise<boolean>
 }
 
 /**
- * Crea un accés nou (enllaç + codi) per a aquest correu, si no se n'ha demanat cap fa menys d'un
- * minut i si des d'aquesta IP no se n'han demanat massa l'última hora.
+ * Quan s'han demanat els correus d'accés d'aquest correu dins de la finestra de l'espera creixent
+ * (les últimes 24 h, comptades des de l'última entrada bona), del més nou al més vell.
+ */
+async function correusDesDeLaFinestra(d1: D1Database, correu: string, ara: number): Promise<number[]> {
+	const db = bd(d1);
+	const [entrada] = await db
+		.select({ usat: sql<number | null>`max(${accessos.usat})` })
+		.from(accessos)
+		.where(eq(accessos.correu, correu));
+	const des = Math.max(ara - DIA, entrada?.usat ?? 0);
+	const files = await db
+		.select({ creat: accessos.creat })
+		.from(accessos)
+		.where(and(eq(accessos.correu, correu), gt(accessos.creat, des)))
+		.orderBy(sql`${accessos.creat} desc`);
+	return files.map((f) => f.creat);
+}
+
+/**
+ * Crea un accés nou (enllaç + codi) per a aquest correu, si no se n'ha demanat cap fa poc (l'espera creix) i si des d'aquesta IP no se n'han demanat massa l'última hora.
  * Les dues condicions es comproven dins del mateix INSERT, perquè dues peticions alhora no se
  * les puguin saltar.
  * Amb mode «entra», només si el compte ja existeix; amb mode «crea», només si encara no existeix.
@@ -150,7 +175,7 @@ export async function demanaAcces(
 	const [ipHash, ipAhir] = ip ? await empremtesIp(ip, ara) : [null, null];
 
 	if (mode) {
-		// Cada 3 correus seguits sense compte, un minut d'espera abans de provar-ne cap altre (també
+		// Cada 3 correus seguits sense compte, una espera que creix abans de provar-ne cap altre (també
 		// un que sí que en tingui): així no es pot anar provant correus per saber qui hi és
 		if (mode === 'entra' && ipHash && ipAhir) {
 			const segons = await esperaInexistents(d1, [ipHash, ipAhir], ara);
@@ -162,6 +187,14 @@ export async function demanaAcces(
 			return { estat: 'sense-compte' };
 		}
 		if (mode === 'crea' && existeix) return { estat: 'ja-te-compte' };
+	}
+
+	// L'espera entre correus al mateix correu creix a cada demanda (ESPERES_ENTRE_CORREUS). Aquí es
+	// mira l'espera llarga; el mínim de 2 minuts, a més, el guarda l'INSERT de sota (dues peticions alhora).
+	const previs = await correusDesDeLaFinestra(d1, correu, ara);
+	if (previs.length > 0) {
+		const falten = previs[0] + esperaDelGrau(ESPERES_ENTRE_CORREUS, previs.length) - ara;
+		if (falten > 0) return { estat: 'espera', segons: Math.max(1, Math.ceil(falten / 1000)) };
 	}
 
 	// Cada 3 correus seguits des d'aquesta IP, 5 minuts d'espera. Es compten els de la finestra en
@@ -211,7 +244,7 @@ export async function demanaAcces(
 			mode === 'crea' ? (alies ?? null) : null,
 		)
 		.run();
-	if (resultat.meta.changes === 1) return { estat: 'enviat', token, codi };
+	if (resultat.meta.changes === 1) return { estat: 'enviat', token, codi, espera: esperaDelGrau(ESPERES_ENTRE_CORREUS, previs.length + 1) / 1000 };
 
 	// No s'ha inserit: per què?
 	const [darrer] = await bd(d1)

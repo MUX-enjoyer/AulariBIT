@@ -9,7 +9,7 @@ import Pestanyes from '../../components/Pestanyes.astro';
 import FilaEditaAssignatura from '../../components/FilaEditaAssignatura.astro';
 import { capitolsLlegits } from '../../lib/acces';
 import { APARENCES, esAparenca, INFO_APARENCA } from '../../lib/aparenca';
-import { assignaturesCursant, capitolsDesats, COLLABORA, comSurt, MAX_ALIES, MAX_CURSANT, MAX_COLLABORA_ALTRES, MIN_ALIES, perfil, SENSE_ALIES } from '../../lib/compte';
+import { assignaturesCursant, capitolsDesats, COLLABORA, comSurt, MAX_ALIES, MAX_CURSANT, MAX_COLLABORA_ALTRES, perfil, SENSE_ALIES } from '../../lib/compte';
 import { seguentDe } from '../../lib/continua';
 import { PUBLICADES, totesLesAssignatures } from '../../lib/contingut';
 import {
@@ -488,7 +488,6 @@ const ICONA = ICONES;
 										name="alies"
 										type="text"
 										required
-										minlength={MIN_ALIES}
 										maxlength={MAX_ALIES}
 										value={jo?.alies ?? ''}
 										autocomplete="nickname"
@@ -523,7 +522,10 @@ const ICONA = ICONES;
 							</form>
 							<form method="post" action="/api/surt">
 								<input type="hidden" name="totes" value="si" />
-								<button type="submit" class="boto boto-secundari petit-boto">Tanca totes les sessions</button>
+								<button type="submit" class="boto boto-secundari petit-boto">
+									<svg class="icona petita" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.surt} /></svg>
+									Tanca totes les sessions
+								</button>
 							</form>
 						</div>
 					</div>

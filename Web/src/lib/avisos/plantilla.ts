@@ -12,9 +12,11 @@ export const CSS_AVIS = `
 	.avis-vel {
 		--avis-indi: #2e2a6b;
 		--avis-corall: #ff6c4a;
-		--avis-crema: #fbf7f2;
-		--avis-targeta: #f3ede4;
-		--avis-nit: #1e1b4b;
+		/* Segueixen el mode de la pàgina (Base.astro); els valors de reserva són els del mode clar */
+		--avis-crema: var(--fons, #fbf7f2);
+		--avis-targeta: var(--fons-targeta, #f3ede4);
+		--avis-text: var(--tinta, #2e2a6b);
+		--avis-nit: var(--sobre-corall, #1e1b4b);
 		--avis-tall: 1.5rem;
 		position: fixed;
 		inset: 0;
@@ -23,7 +25,7 @@ export const CSS_AVIS = `
 		place-items: center;
 		padding: 4vh 4vw;
 		background: var(--vel, rgb(30 27 75 / 0.5)); /* --vel és de Base.astro; la pàgina d'avís no la carrega */
-		color: var(--avis-indi);
+		color: var(--avis-text);
 		font-family: 'IBM Plex Sans', system-ui, sans-serif;
 	}
 	.avis-vel[hidden] { display: none; }
@@ -54,17 +56,21 @@ export const CSS_AVIS = `
 		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--avis-indi);
+		color: var(--avis-text);
 		cursor: pointer;
 		z-index: 1;
 	}
 	/* La creu sola, del color del text i sense corall. Per sobre, al darrere hi surt un quadrat
 	   del fons de targeta; amb el teclat, un contorn indi */
 	.avis-tanca:hover { background: var(--avis-targeta); }
-	.avis-tanca:focus-visible { outline: 3px solid var(--avis-indi); outline-offset: 3px; }
+	.avis-tanca:focus-visible { outline: 3px solid var(--avis-text); outline-offset: 3px; }
 	.avis-tanca svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 	.avis-text { display: flex; flex-direction: column; justify-content: center; gap: 1.25rem; min-width: 0; }
 	.avis-logo { width: 3.5rem; height: 3.5rem; }
+	/* El logo té una versió per al mode fosc (el confort també és fosc) */
+	.avis-logo-fosc { display: none; }
+	:root[data-mode='fosc'] .avis-logo-clar { display: none; }
+	:root[data-mode='fosc'] .avis-logo-fosc { display: block; }
 	.avis-etiqueta {
 		align-self: flex-start;
 		padding: 0.35rem 0.8rem;
@@ -81,7 +87,7 @@ export const CSS_AVIS = `
 		font-weight: 700;
 		font-size: clamp(2.6rem, 6.5vw, 5.5rem);
 		line-height: 0.95;
-		color: var(--avis-indi);
+		color: var(--avis-text);
 	}
 	/* El tros destacat del títol, en corall (decidit el 7-12: en lletra tan gran, es llegeix bé) */
 	.avis-titol em { font-style: normal; color: var(--avis-corall); }
@@ -92,7 +98,7 @@ export const CSS_AVIS = `
 	/* Els botons, a sota de tot el quadre: el principal (el primer) a baix a la dreta, i l'enllaç
 	   discret a la seva esquerra */
 	.avis-accions { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: flex-start; flex-wrap: wrap-reverse; align-items: center; gap: 0.75rem 1.5rem; }
-	.avis-accions a.avis-enllac { color: var(--avis-indi); font-weight: 600; text-underline-offset: 0.2em; }
+	.avis-accions a.avis-enllac { color: var(--avis-text); font-weight: 600; text-underline-offset: 0.2em; }
 	.avis-accions a.avis-enllac:hover, .avis-accions a.avis-enllac:focus-visible { color: var(--avis-corall); }
 	/* Els punts: peces amb una icona corall i un text curt, en graella */
 	.avis-punts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
@@ -101,7 +107,7 @@ export const CSS_AVIS = `
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem 0.9rem;
-		background: rgb(46 42 107 / 0.07);
+		background: color-mix(in srgb, var(--avis-text) 7%, transparent);
 		font-weight: 600;
 		line-height: 1.3;
 		clip-path: polygon(0.5rem 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%, 0 0.5rem);
@@ -136,8 +142,8 @@ export const CSS_AVIS = `
 	}
 	.avis-accio svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	/* El segon botó, si n'hi ha, és secundari: fons de targeta. Per sobre, el seu fons s'enfosqueix una mica */
-	.avis-accio + .avis-accio { background: var(--avis-targeta); border-color: var(--avis-targeta); color: var(--avis-indi); }
-	.avis-accio + .avis-accio:hover { background: color-mix(in srgb, var(--avis-indi) 9%, var(--avis-targeta)); border-color: transparent; }
+	.avis-accio + .avis-accio { background: var(--avis-targeta); border-color: var(--avis-targeta); color: var(--avis-text); }
+	.avis-accio + .avis-accio:hover { background: color-mix(in srgb, var(--avis-text) 9%, var(--avis-targeta)); border-color: transparent; }
 	/* El principal no canvia de color en passar-hi per sobre; amb el teclat, el contorn de focus */
 	.avis-accio:focus-visible { outline: 2px solid var(--avis-corall); outline-offset: 3px; }
 	/* La icona gran: un quadre indi tallat amb el dibuix en corall */
@@ -209,7 +215,7 @@ export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean 
 	<section class="avis-quadre${classes}" role="${creu ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="${id}-titol">
 		${creu ? `<button type="button" class="avis-tanca" data-tanca-avis aria-label="Tanca l'avís" title="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
 		<div class="avis-text">
-			<img class="avis-logo" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56">
+			<img class="avis-logo avis-logo-clar" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56"><img class="avis-logo avis-logo-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" width="56" height="56">
 			${avis.etiqueta ? `<span class="avis-etiqueta">${textAvis(avis.etiqueta)}</span>` : ''}
 			<h1 class="avis-titol" id="${id}-titol">${textAvis(avis.titol)}${avis.destacat ? `<br><em>${textAvis(avis.destacat)}</em>` : ''}</h1>
 			${avis.paragrafs.map((p) => `<p>${textAvis(p)}</p>`).join('\n\t\t\t')}
@@ -268,7 +274,7 @@ export function paginaAvis(avis: ContingutAvis & { id: string }, { creu = false 
 	@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url('${plex600}') format('woff2'); }
 	html, body { height: 100%; margin: 0; }
 	/* Els colors del mode fosc de la web (Base.astro): aquesta pàgina no en carrega els estils */
-	body { --fons: #1e1b4b; --fons-targeta: #28245e; --vora: #45407e; background: var(--fons); overflow: hidden; }
+	body { --fons: #1e1b4b; --fons-targeta: #28245e; --vora: #45407e; --tinta: #f6f1ff; --sobre-corall: #1e1b4b; background: var(--fons); overflow: hidden; }
 	/* Al fons, la web «apagada»: una silueta borrosa de la capçalera i les targetes */
 	.fons { position: fixed; inset: 0; padding: 1.25rem 4vw; filter: blur(6px); opacity: 0.35; pointer-events: none; }
 	.fons .barra { height: 3rem; border-bottom: 1px solid var(--vora); display: flex; gap: 0.75rem; align-items: center; }
@@ -276,6 +282,10 @@ export function paginaAvis(avis: ContingutAvis & { id: string }, { creu = false 
 	.fons .graella { margin-top: 3rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.5rem; }
 	.fons .graella span { height: 22rem; background: var(--fons-targeta); }
 	${CSS_AVIS}
+	.avis-logo-clar { display: none; }
+	.avis-logo-fosc { display: block; }
+	/* Aquí el vel no enfosqueix res (el fons ja és la nit): el quadre se separa amb un fons un graó més clar */
+	.avis-vel { --avis-crema: #28245e; --avis-targeta: #322e70; --vel: rgb(13 11 36 / 0.75); }
 </style>
 </head>
 <body>

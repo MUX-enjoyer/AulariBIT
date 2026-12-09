@@ -7,11 +7,11 @@
 import Base from '../../layouts/Base.astro';
 import Icona from '../../components/Icona.astro';
 import TitolPagina from '../../components/TitolPagina.astro';
-import { CORREUS_SEGUITS_PER_IP, demanaAcces, entraAmbCodi, netejaCorreu, ESPERA_ENTRE_CORREUS, MAX_ERRORS, type ModeAcces } from '../../lib/acces';
+import { CORREUS_SEGUITS_PER_IP, demanaAcces, entraAmbCodi, netejaCorreu, MAX_ERRORS, type ModeAcces } from '../../lib/acces';
 import { benvingudaSiCal, desti } from '../../lib/benvinguda';
-import { MAL_ALIES, MAX_ALIES, MIN_ALIES, netejaAlies } from '../../lib/compte';
+import { MAL_ALIES, MAX_ALIES, netejaAlies } from '../../lib/compte';
 import type { NomIcona } from '../../lib/icones';
-import { clausDe, digues, INEXISTENTS_SEGUITS } from '../../lib/limits';
+import { clausDe, digues } from '../../lib/limits';
 import { apuntaIntentLogin, calCaptchaAra, verificaTurnstile } from '../../lib/captcha';
 import { enviaCorreuAcces } from '../../lib/correu';
 import {
@@ -129,7 +129,7 @@ if (actius && Astro.request.method === 'POST') {
 		} else if (r.estat === 'espera-inexistents') {
 			missatge = {
 				tipus: 'error',
-				text: `Has provat ${INEXISTENTS_SEGUITS} correus seguits que no tenen compte. Espera ${digues(r.segons)} i torna-ho a provar.`,
+				text: `Has provat massa correus que no tenen compte. Espera ${digues(r.segons)} i torna-ho a provar.`,
 			};
 		} else if (r.estat === 'espera-ip') {
 			missatge = {
@@ -152,7 +152,7 @@ if (actius && Astro.request.method === 'POST') {
 			if (enviat) {
 				// La línia de sota el títol ja diu on l'hem enviat: cap missatge més
 				pas = 'codi';
-				segonsEspera = ESPERA_ENTRE_CORREUS / 1000;
+				segonsEspera = r.espera;
 			} else {
 				missatge = { tipus: 'error', text: "Ara mateix no podem enviar el correu. Torna-ho a provar d'aquí a una estona." };
 			}
@@ -169,7 +169,7 @@ if (actius && Astro.request.method === 'POST') {
 			r.estat === 'massa-intents-dia'
 				? {
 						tipus: 'error',
-						text: 'Avui ja has escrit massa codis equivocats. Entra amb l’enllaç del correu o torna-ho a provar demà.',
+						text: 'Avui ja has exhaurit els intents. Entra amb l’enllaç del correu o torna-ho a provar demà.',
 					}
 				: r.estat === 'massa-intents'
 				? {
@@ -246,7 +246,6 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 										autocomplete="nickname"
 										data-error="Escriu un nom o àlies per crear el compte."
 										required
-										minlength={MIN_ALIES}
 										maxlength={MAX_ALIES}
 										value={alies}
 										aria-invalid={errorAlies ? 'true' : undefined}
@@ -323,7 +322,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 								{jaEnviat && "Te l'havíem enviat fa poc: mira també el correu brossa. "}
 								Caduca als 15 minuts. No t'ha arribat?{' '}
 								<a href={adreca(mode, netejaCorreu(correu) ?? '')} data-reintent data-segons={segonsEspera}>Torna-ho a provar</a><span data-compte hidden>
-									{' '}en <span data-falten>{segonsEspera}</span> segons</span>
+									{' '}en <span data-falten>{digues(segonsEspera)}</span></span>
 							</p>
 						</form>
 					)}
@@ -355,7 +354,15 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 		enllac.href = desti.pathname + desti.search;
 	});
 
-	// «Torna-ho a provar en X segons»: fins que no passa el minut entre correu i correu, l'enllaç no va
+	// «Torna-ho a provar en X»: fins que no passa l'espera entre correu i correu, l'enllaç no va
+	// (el mateix text que digues, de lib/limits.ts, que aquí no es pot importar)
+	const digues = (segons: number) => {
+		if (segons < 60) return segons === 1 ? '1 segon' : `${segons} segons`;
+		const minuts = Math.ceil(segons / 60);
+		if (minuts < 60) return minuts === 1 ? '1 minut' : `${minuts} minuts`;
+		const hores = Math.ceil(minuts / 60);
+		return hores === 1 ? '1 hora' : `${hores} hores`;
+	};
 	const reintent = document.querySelector<HTMLAnchorElement>('[data-reintent]');
 	const compte = document.querySelector<HTMLElement>('[data-compte]');
 	const falten = document.querySelector<HTMLElement>('[data-falten]');
@@ -368,7 +375,7 @@ const errorCorreu = missatge?.camp === 'correu' ? missatge.text : null;
 			if (espera) reintent.setAttribute('aria-disabled', 'true');
 			else reintent.removeAttribute('aria-disabled');
 			compte.hidden = !espera;
-			falten.textContent = String(s);
+			falten.textContent = digues(Math.max(s, 0));
 			return espera;
 		};
 		if (actualitza()) {

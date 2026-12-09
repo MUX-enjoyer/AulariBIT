@@ -8,7 +8,7 @@ import { contribucions, cursant, desats, exercicis, missatges, propostes, usuari
 
 /** Un àlies curt, prou per reconèixer algú sense ser un nom i cognoms. */
 export const MAX_ALIES = 24;
-export const MIN_ALIES = 2;
+export const MIN_ALIES = 1;
 
 /**
  * Neteja un àlies. Retorna null si l'usuari no en vol («un lector»), i undefined si no serveix.
@@ -24,7 +24,7 @@ export function netejaAlies(entrada: unknown): string | null | undefined {
 }
 
 /** L'error quan l'àlies no serveix (a /compte i a «Crea un compte») */
-export const MAL_ALIES = `L’àlies ha de tenir entre ${MIN_ALIES} i ${MAX_ALIES} caràcters i només pot portar lletres, xifres, espais, punts, guions i guions baixos.`;
+export const MAL_ALIES = `L’àlies pot tenir fins a ${MAX_ALIES} caràcters i només pot portar lletres, xifres, espais, punts, guions i guions baixos.`;
 
 /** L'àlies és obligatori: és el nom amb què surts a la web (i el de la salutació de /compte) */
 export const FALTA_ALIES = 'Escriu un àlies: és el nom amb què surts a la web.';

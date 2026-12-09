@@ -12,8 +12,7 @@ interface Control extends HTMLElement {
 	type: string;
 	disabled: boolean;
 	readOnly: boolean;
-	minLength: number;
-	validity: { valueMissing: boolean; typeMismatch: boolean; tooShort: boolean };
+	validity: { valueMissing: boolean; typeMismatch: boolean };
 	form: HTMLFormElement | null;
 	checkValidity(): boolean;
 }
@@ -24,14 +23,14 @@ function text(c: Control): string {
 	if (mig && v.valueMissing) return mig;
 	const tipus = c.tagName === 'INPUT' ? c.type : '';
 	if (v.valueMissing) {
-		if (tipus === 'email') return 'Escriu el teu correu.';
-		if (tipus === 'checkbox') return 'Cal que ho marquis.';
+		if (tipus === 'email') return 'Ens falta el teu correu.';
+		if (tipus === 'checkbox') return 'Marca-ho per continuar.';
 		if (tipus === 'radio' || c.tagName === 'SELECT') return 'Tria una opció.';
-		return 'Omple aquest camp.';
+		return 'Això no pot quedar buit.';
 	}
-	if (v.typeMismatch) return tipus === 'url' ? 'Aquesta adreça no sembla correcta.' : 'Aquest correu no sembla correcte.';
-	if (v.tooShort) return `Escriu-ne almenys ${c.minLength} caràcters.`;
-	return 'Revisa aquest camp.';
+	// Els enllaços no es validen (es poden escriure com es vulgui); només el correu té format
+	if (v.typeMismatch && tipus === 'email') return 'Aquest correu no és correcte: mira que hi hagi l’@ i el domini.';
+	return 'Hi ha hagut un error. Revisa-ho i torna-ho a provar.';
 }
 
 function treuError(c: Control) {

@@ -248,7 +248,10 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 										{/* L'assignatura (i el capítol), a sobre del títol i ben visible: és el primer que es mira */}
 										{f.assignatura ? (
 											<span class="assignatura-fila">
-												<strong>{sigles.get(f.assignatura) ?? f.assignatura}</strong>
+												{/* La sigla és un botó: filtra el Fòrum per aquesta assignatura, sense desplegar la fila */}
+												<button type="button" class="sigla-filtre" data-filtra-assignatura={f.assignatura} title={`Filtra per ${sigles.get(f.assignatura) ?? f.assignatura}`}>
+													<strong>{sigles.get(f.assignatura) ?? f.assignatura}</strong>
+												</button>
 												{cap && <span>{cap.num} · {cap.titol}</span>}
 											</span>
 										) : (
@@ -714,6 +717,16 @@ cap.hidden = visibles > 0;
 		}
 		cerca.addEventListener('input', aplica);
 		assignatura.addEventListener('change', aplica);
+		// La sigla de cada fila filtra per la seva assignatura (com el desplegable); no desplega la fila
+		for (const sigla of document.querySelectorAll<HTMLButtonElement>('[data-filtra-assignatura]')) {
+			sigla.addEventListener('click', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				assignatura.value = sigla.dataset.filtraAssignatura!;
+				if (assignatura.selectedIndex < 0) assignatura.value = '';
+				aplica();
+			});
+		}
 		document.querySelector('[data-treu-filtres]')?.addEventListener('click', () => {
 			for (const b of botons) b.setAttribute('aria-pressed', 'false');
 			cerca.value = '';
@@ -1396,6 +1409,23 @@ list-style: none;
 	}
 	.assignatura-fila span {
 		color: var(--tinta-suau);
+	}
+	/* La sigla com a botó: res més que l'etiqueta corall; per sobre, s'enfosqueix com els botons plens */
+	.sigla-filtre {
+		display: inline-flex;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+	}
+	.sigla-filtre:hover strong {
+		background: color-mix(in srgb, var(--corall) 80%, var(--tinta));
+	}
+	.sigla-filtre:focus-visible {
+		outline: 2px solid var(--tinta);
+		outline-offset: 2px;
 	}
 	/* El fil sol: sense vora corall (no hi ha res més a la pàgina) i el títol, més gran */
 	.tiquet.sol {

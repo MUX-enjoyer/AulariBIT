@@ -19,7 +19,6 @@ import {
 	MAX_ALIES,
 	MAX_COLLABORA_ALTRES,
 	MAX_CURSANT,
-	MIN_ALIES,
 	netejaAlies,
 	netejaCollabora,
 	perfil,
@@ -121,7 +120,6 @@ const n = (i: number) => (demanaAlies ? i + 1 : i);
 							autocomplete="nickname"
 							data-error={FALTA_ALIES}
 							required
-							minlength={MIN_ALIES}
 							maxlength={MAX_ALIES}
 							value={alies}
 							placeholder="Nom o àlies"
@@ -165,7 +163,7 @@ const n = (i: number) => (demanaAlies ? i + 1 : i);
 
 			<fieldset class="bloc tallat">
 				<legend><span class="num">{n(2)}</span> Què vols que t'enviem?</legend>
-				<p class="suau petit">Els codis per entrar sempre te'ls enviem: és l'única manera d'entrar.</p>
+				<p class="suau petit">Cada vegada que vulguis entrar, t'enviarem un codi al correu.</p>
 				<ul class="caselles">
 					<li class="pregunta" role="radiogroup" aria-labelledby="av-web" data-error="Respon aquesta pregunta.">
 						<span id="av-web">Avisos del web <span class="suau">· assignatures i capítols nous</span></span>

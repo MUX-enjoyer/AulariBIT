@@ -57,7 +57,7 @@ describe('àlies', () => {
 	it('no deixa passar res que sembli codi, un enllaç o un nom massa llarg', () => {
 		expect(netejaAlies('<b>hola</b>')).toBeUndefined();
 		expect(netejaAlies('https://exemple.cat')).toBeUndefined();
-		expect(netejaAlies('a')).toBeUndefined();
+	expect(netejaAlies('a')).toBe('a');
 		expect(netejaAlies('x'.repeat(MAX_ALIES + 1))).toBeUndefined();
 		expect(netejaAlies('-comenca-amb-guio')).toBeUndefined();
 		expect(netejaAlies(42)).toBeUndefined();

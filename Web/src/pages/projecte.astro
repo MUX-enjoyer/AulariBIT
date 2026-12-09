@@ -1,18 +1,20 @@
 ---
 // El projecte, en una sola pàgina: què és AulariBIT en tres targetes i els documents (el repositori
 // i els manuals). Com s'hi col·labora és a la pestanya «Col·labora» de la portada.
-// Els documents i el repositori enllacen a GitHub: fins que el repositori sigui públic, donen 404.
+// El repositori i les bases enllacen a GitHub (les bases són privades: donen 404). Els manuals són
+// còpies de Docus/ a public/documents/ i s'obren en una pestanya nova.
 import PaginaText from '../layouts/PaginaText.astro';
 import Icona from '../components/Icona.astro';
 import type { NomIcona } from '../lib/icones';
 
 const REPO = 'https://github.com/MUX-enjoyer/AulariBIT';
-const pdf = (cami: string) => `${REPO}/blob/main/Docus/${cami}`;
+// Els manuals, servits per la web (còpies de Docus/ a public/documents/)
+const pdf = (nom: string) => `/documents/${nom}`;
 
 // Els documents que expliquen com es fa AulariBIT
 const DOCUMENTS = [
-	{ titol: 'Decisions', text: 'Per què la web és com és.', href: pdf('decisions.md'), simbol: 'document' },
-	{ titol: 'Manual de marca', text: 'El logo, els colors i la lletra.', href: pdf('marca/manual-de-marca.pdf'), simbol: 'marca' },
+	{ titol: 'Bases del projecte', text: 'Què és AulariBIT, per a qui és i cap on va.', href: `${REPO}/blob/main/Docus/bases-del-projecte.pdf`, simbol: 'document' },
+	{ titol: 'Manual de marca', text: 'El logo, els colors i la lletra.', href: pdf('manual-de-marca.pdf'), simbol: 'marca' },
 	{ titol: 'Manual de disseny', text: 'Com és la web: les peces i els seus estats.', href: pdf('manual-de-disseny.pdf'), simbol: 'web' },
 	{ titol: 'Manual del temari', text: 'Com escrivim els capítols i els exercicis.', href: pdf('manual-del-temari.pdf'), simbol: 'llapis' },
 ];
@@ -101,7 +103,7 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 			{
 				DOCUMENTS.map((d) => (
 					<li>
-						<a class="document tallat" href={d.href} rel="noopener">
+						<a class="document tallat" href={d.href} target="_blank" rel="noopener">
 							<span class="insignia-doc" aria-hidden="true">
 								{d.simbol === 'marca' ? (
 									// L'isotip, en corall

@@ -17,7 +17,8 @@ const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
 		</button>
 		<div class="avis-text">
 			<div class="dona-cap">
-				<img class="avis-logo" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56" />
+				<img class="avis-logo avis-logo-clar" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56" />
+				<img class="avis-logo avis-logo-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" width="56" height="56" />
 				<h1 class="avis-titol" id="dona-titol">Fes una <em>aportació</em></h1>
 			</div>
 			<p>Si el projecte t'ha sigut útil, ajuda'ns a seguir!</p>
@@ -133,10 +134,10 @@ const ibanLlegible = IBAN.replace(/(.{4})/g, '$1 ').trim();
 	.avis-accio.dona-copia {
 		background: var(--avis-crema);
 		border-color: var(--avis-crema);
-		color: var(--avis-indi);
+		color: var(--avis-text);
 	}
 	.avis-accio.dona-copia:hover {
-		background: color-mix(in srgb, var(--avis-indi) 9%, var(--avis-crema));
+		background: color-mix(in srgb, var(--avis-text) 9%, var(--avis-crema));
 		border-color: transparent;
 	}
 </style>

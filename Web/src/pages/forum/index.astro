@@ -22,7 +22,6 @@ import {
 	MAX_ETIQUETA,
 	MIDA_ADJUNT,
 	MIDA_TOTAL_CORREU,
-	MIN_ASSUMPTE,
 	PENJA_ENLLAC,
 	NOMS_TIPUS,
 	ON_ERROR,
@@ -137,10 +136,19 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 						<Icona nom="persona" />
 						<span>Per respondre i participar, entra al teu compte.</span>
 						<span class="botons-entra">
-							<a class="boto petit-boto" href={`/login?torna=${encodeURIComponent('/forum')}`}>Inicia sessió <Icona nom="fletxaDreta" /></a>
+							<a class="boto boto-secundari petit-boto" href={`/login?torna=${encodeURIComponent('/forum')}`}>Inicia sessió <Icona nom="fletxaDreta" /></a>
 							<a class="boto boto-secundari petit-boto" href={`/login?compte=nou&torna=${encodeURIComponent('/forum')}`}>Crea un compte <Icona nom="fletxaDreta" /></a>
 						</span>
 					</p>
+				)
+			}
+			{/* Sense sessió no hi ha el formulari del Fòrum, però el correu lliure sí que va */}
+			{
+				!usuari && (
+					<button type="button" class="altra-cosa fora-quadre" data-obre-correu>
+						<span>Per a qualsevol altra cosa, escriu-nos a <strong>{BUSTIA_CONTACTE}</strong>.</span>
+						<span class="icona-correu" aria-hidden="true"><Icona nom="sobre" /></span>
+					</button>
 				)
 			}
 			<SafataForum fils={fils} editor={editor} usuari={usuari?.id ?? null} obert={obert} sigles={sigles} capitols={capitols} />
@@ -171,7 +179,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 						data-editor={editor ? '' : undefined}
 					>
 						<div class="requadre quadre-tipus">
-						<fieldset class="tipus" data-error="Tria de què es tracta.">
+						<fieldset class="tipus" data-error="Digues-nos de què va.">
 							<legend class="visualment-amagat">De què es tracta?</legend>
 							{/* «Avís», només als editors (el servidor el rebutja a qualsevol altre). Els editors no
 							    hi tenen «Vull col·laborar»: ja col·laboren. Així també són cinc */}
@@ -275,7 +283,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 
 							<label class="camp" data-per="error:web">
 								<span class="etiqueta-camp">A quina pàgina?</span>
-								<input type="url" name="pagina" placeholder="https://aularibit.cat/…" />
+								<input type="text" name="pagina" placeholder="https://aularibit.cat/…" />
 							</label>
 
 							{/* El missatge en si (assumpte, text i fitxers), en una caixa a part dels camps per classificar-lo */}
@@ -323,7 +331,7 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 								<span class="etiqueta-camp">
 									Enllaç <span class="suau">(si no adjuntes fitxers)</span>
 								</span>
-								<input type="url" name="enllac" placeholder="Drive, GitHub, una web…" />
+								<input type="text" name="enllac" placeholder="Drive, GitHub, una web…" />
 							</label>
 
 							<div class="bloc-adjunts">
@@ -411,7 +419,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	)}
 
 	{/* El correu lliure: de qui, per a qui (sempre la bústia de contacte), assumpte, missatge i fitxers */}
-	{usuari && (
 	<dialog class="dialeg-correu tallat" data-dialeg-correu aria-labelledby="t-correu">
 		<form class="form-correu" data-form-correu novalidate method="post" action="/api/correu-contacte" enctype="multipart/form-data">
 			<div class="cap-dialeg">
@@ -420,7 +427,13 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			</div>
 			<label class="linia">
 				<span class="nom-linia">De</span>
-				<input type="email" value={usuari.correu} readonly aria-readonly="true" title="El correu del teu compte" />
+				{
+					usuari ? (
+						<input type="email" value={usuari.correu} readonly aria-readonly="true" title="El correu del teu compte" />
+					) : (
+						<input type="email" name="de" required maxlength="254" autocomplete="email" placeholder="tu@exemple.cat" />
+					)
+				}
 			</label>
 			<label class="linia">
 				<span class="nom-linia">Per a</span>
@@ -428,9 +441,9 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			</label>
 			<label class="linia">
 				<span class="nom-linia">Assumpte</span>
-				<input type="text" name="assumpte" required minlength={MIN_ASSUMPTE} maxlength={MAX_ASSUMPTE} />
+				<input type="text" name="assumpte" required maxlength={MAX_ASSUMPTE} />
 			</label>
-			<textarea name="missatge" required minlength="10" maxlength={MAX_COS} rows="8" aria-label="Missatge" placeholder="Escriu el teu missatge"></textarea>
+			<textarea name="missatge" required maxlength={MAX_COS} rows="8" aria-label="Missatge" placeholder="Escriu el teu missatge"></textarea>
 			<p class="nota-mida suau">
 				Fins a {MAX_ADJUNTS} fitxers i {meguesCorreu} MB entre tots. Si és més gran, penja'l al Drive (o on vulguis) i
 				enganxa'n l'enllaç.
@@ -454,7 +467,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 			<button type="button" class="boto" data-tanca-correu><Icona nom="creu" /> Tanca</button>
 		</div>
 	</dialog>
-	)}
 </Base>
 
 <script>
@@ -1267,6 +1279,10 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	.quadre-camps {
 		display: grid;
 		gap: 1rem;
+	}
+	/* Sense sessió, fora del pop-up: a la dreta, sota el recordatori */
+	.altra-cosa.fora-quadre {
+		margin: -0.5rem 0 1rem auto;
 	}
 	/* A sota: el correu lliure, que obre el pop-up */
 	.altra-cosa {

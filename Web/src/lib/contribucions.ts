@@ -338,7 +338,7 @@ export interface DetallsFormulari {
 /**
  * Els camps propis del tipus, convertits en línies que van al davant del text («Com vol ajudar:
  * Escriure apunts, Gravar vídeos»). Així es veuen al fil sense cap columna nova. Només es fa cas
- * dels camps del tipus triat i dels valors que són a les llistes; els enllaços, només http(s).
+ * dels camps del tipus triat i dels valors que són a les llistes; els enllaços, qualsevol text menys els esquemes perillosos (javascript:, data:…).
  */
 /** L'etiqueta del Calaix de sastre: una línia, sense espais de més i com a molt MAX_ETIQUETA caràcters */
 const netejaEtiqueta = (v?: string | null) => (v ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_ETIQUETA).trim();
@@ -347,12 +347,9 @@ export function detallsDe(tipus: unknown, d: DetallsFormulari): string[] {
 	const enllac = (v?: string) => {
 		const net = (v ?? '').trim();
 		if (!net || net.length > MAX_ENLLAC) return null;
-		try {
-			const u = new URL(net);
-			return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-		} catch {
-			return null;
-		}
+		// L'enllaç es pot escriure com es vulgui; només es descarta el que seria perillós (javascript:, data:…)
+		if (/^\s*(javascript|data|vbscript|file):/i.test(net)) return null;
+		return net.replace(/\s+/g, ' ');
 	};
 	const linies: string[] = [];
 	// Una assignatura que no és a la llista: es diu amb paraules
@@ -426,10 +423,10 @@ export async function creaContribucio(
 	if (esTipusEditors(dades.tipus) && !dades.editor) return { estat: 'incompleta', motiu: 'Digues de què es tracta.' };
 	const assumpte = typeof dades.assumpte === 'string' ? dades.assumpte.trim().replace(/\s+/g, ' ') : '';
 	const cos = typeof dades.cos === 'string' ? dades.cos.trim() : '';
-	if (assumpte.length < MIN_ASSUMPTE || assumpte.length > MAX_ASSUMPTE) {
+	if (!assumpte || assumpte.length > MAX_ASSUMPTE) {
 		return { estat: 'incompleta', motiu: assumpte ? `L’assumpte pot tenir fins a ${MAX_ASSUMPTE} caràcters.` : 'Posa-hi un assumpte.' };
 	}
-	if (cos.length < MIN_COS || cos.length > MAX_COS) {
+	if (!cos || cos.length > MAX_COS) {
 		return { estat: 'incompleta', motiu: cos ? `El text pot tenir fins a ${MAX_COS} caràcters.` : 'Explica-ho una mica.' };
 	}
 	const detalls = dades.detalls ?? [];

@@ -90,5 +90,6 @@ Receptes deduïdes del codi. Si alguna no et quadra amb el que veus, pregunta ab
 
 ## Contingut a la web
 
+- Els manuals en PDF de `/projecte` (marca, disseny i temari) són còpies de `Docus/` a `public/documents/` i s'obren en una pestanya nova. Quan se'n refà un, cal tornar-lo a copiar. Les bases no s'hi copien mai: són privades.
 - Miniatures dels capítols (quadres de la pàgina de l'assignatura) a `public/miniatures/`, en mode clar i fosc. Les fa `eines/miniatures.mjs` amb el Chrome de l'ordinador (`playwright-core`). Si en falta una, el quadre mostra el número del capítol. Si una figura del capítol porta `miniatura` (`<Figura miniatura>` o `<DibuixCompilacio … miniatura />`), la miniatura és aquesta figura sola, escalada perquè hi càpiga sencera; amb `nu miniatura`, només aquella peça d'una figura. Quan canvia molt un capítol o l'estil, cal refer-les amb `--totes`.
 - Enllaços d'interès (repositoris, apunts o webs d'altres bandes): camp `enllacos` del YAML de l'assignatura (`titol`, `href` amb https, i opcionals `descripcio` i `autor`). Surten en un quadre petit a l'esquerra del dels apunts, amb un botó que obre una finestra amb tots els enllaços; sense enllaços, no surt. També surten al Llegat fiber (`/llegat`), a «Materials externs»; allà només s'hi escriu a mà el material que no és d'una assignatura concreta.

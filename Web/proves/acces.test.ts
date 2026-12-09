@@ -66,6 +66,41 @@ describe('correus i codis', () => {
 		const r2 = await demanaAcces(db, 'anna@exemple.cat', true, T0 + ESPERA_ENTRE_CORREUS + 1);
 		expect(r2.estat).toBe('enviat');
 	});
+	it('l’espera entre correus al mateix correu creix: 2 minuts, 5, 10, 30 i 1 hora', async () => {
+		let t = T0;
+		const ESPERES = [2, 5, 10, 30, 60, 60];
+		for (const min of ESPERES) {
+			const r = await demanaAcces(db, 'anna@exemple.cat', true, t);
+			expect(r.estat).toBe('enviat');
+			if (r.estat === 'enviat') expect(r.espera).toBe(min * 60);
+			// Un segon abans no hi cap; i diu quant falta
+			expect(await demanaAcces(db, 'anna@exemple.cat', true, t + min * MINUT - 1000)).toEqual({ estat: 'espera', segons: 1 });
+			t += min * MINUT;
+		}
+	});
+	it('els codis anteriors continuen valent mentre s’espera', async () => {
+		const a = await demana('anna@exemple.cat', T0);
+		await demana('anna@exemple.cat', T0 + 2 * MINUT);
+		expect((await demanaAcces(db, 'anna@exemple.cat', true, T0 + 3 * MINUT)).estat).toBe('espera');
+		expect(await enllacValid(db, a.token, T0 + 3 * MINUT)).not.toBeNull();
+	});
+	it('l’espera es reinicia en entrar bé', async () => {
+		await demana('anna@exemple.cat', T0);
+		const b = await demana('anna@exemple.cat', T0 + 2 * MINUT);
+		expect((await demanaAcces(db, 'anna@exemple.cat', true, T0 + 3 * MINUT)).estat).toBe('espera');
+		expect((await entraAmbEnllac(db, b.token, T0 + 3 * MINUT)).estat).toBe('dins');
+		// Torna a començar: només els 2 minuts del primer correu
+		const c = await demanaAcces(db, 'anna@exemple.cat', true, T0 + 5 * MINUT + 1);
+		expect(c.estat).toBe('enviat');
+		if (c.estat === 'enviat') expect(c.espera).toBe(2 * 60);
+	});
+	it('l’espera es reinicia al cap de 24 hores', async () => {
+		await demana('anna@exemple.cat', T0);
+		await demana('anna@exemple.cat', T0 + 2 * MINUT);
+		const d = await demanaAcces(db, 'anna@exemple.cat', true, T0 + DIA + 3 * MINUT);
+		expect(d.estat).toBe('enviat');
+		if (d.estat === 'enviat') expect(d.espera).toBe(2 * 60);
+	});
 	it('a la base de dades no hi ha ni el token ni el codi', async () => {
 		const { token, codi } = await demana();
 		const files = await db.prepare('SELECT * FROM accessos').all();
@@ -134,13 +169,13 @@ describe('límit diari', () => {
 	it('passat MAX_ERRORS_DIA intents en 24 h, ni el codi bo no serveix', async () => {
 		let codi = '';
 		for (let i = 0; i < 6; i++) {
-			// Un codi nou cada 16 minuts, perquè la finestra de 15 minuts no hi intervingui
-			codi = (await demana('anna@exemple.cat', T0 + i * 16 * MINUT)).codi;
+			// Un codi nou cada 61 minuts, perquè ni la finestra de 15 minuts ni l'espera creixent hi intervinguin
+			codi = (await demana('anna@exemple.cat', T0 + i * 61 * MINUT)).codi;
 			const dolent = codi === '000000' ? '111111' : '000000';
-			for (let j = 0; j < 3; j++) await entraAmbCodi(db, 'anna@exemple.cat', dolent, T0 + i * 16 * MINUT + (j + 1) * 1000);
+			for (let j = 0; j < 3; j++) await entraAmbCodi(db, 'anna@exemple.cat', dolent, T0 + i * 61 * MINUT + (j + 1) * 1000);
 		}
 		expect(6 * 3).toBeGreaterThan(MAX_ERRORS_DIA);
-		const t = T0 + 6 * 16 * MINUT;
+		const t = T0 + 6 * 61 * MINUT;
 		expect((await entraAmbCodi(db, 'anna@exemple.cat', codi, t)).estat).toBe('massa-intents-dia');
 		// L'endemà, el límit ja no hi és
 		const nou = (await demana('anna@exemple.cat', T0 + 2 * DIA)).codi;
@@ -297,11 +332,12 @@ describe('peticions simultànies', () => {
 	it('entrar no fa baixar el comptador de la IP', async () => {
 		const { MAX_CORREUS_PER_IP } = await import('../src/lib/acces');
 		const accessos = [];
-		for (let i = 0; i < MAX_CORREUS_PER_IP; i++) accessos.push(await demanaAcces(db, 'jo@exemple.cat', true, T0 + i * 6 * MINUT, '203.0.113.10'));
+		for (let i = 0; i < MAX_CORREUS_PER_IP; i++) accessos.push(await demanaAcces(db, `jo${i}@exemple.cat`, true, T0 + i * 6 * MINUT, '203.0.113.10'));
+		expect(accessos.every((r) => r.estat === 'enviat')).toBe(true);
 		const darrer = accessos.at(-1)!;
 		if (darrer.estat !== 'enviat') throw new Error(darrer.estat);
 		await entraAmbEnllac(db, darrer.token, T0 + 55 * MINUT);
-		expect((await demanaAcces(db, 'jo@exemple.cat', true, T0 + 58 * MINUT, '203.0.113.10')).estat).toBe('massa-correus');
+		expect((await demanaAcces(db, 'jo-nou@exemple.cat', true, T0 + 58 * MINUT, '203.0.113.10')).estat).toBe('massa-correus');
 	});
 });
 

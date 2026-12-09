@@ -241,6 +241,8 @@ describe('contribucions: el formulari', () => {
 		]);
 		// Res que no sigui de la llista, ni enllaços que no siguin http(s)
 		expect(detallsDe('material', { tipusMaterial: 'Inventat', enllac: 'javascript:alert(1)' })).toEqual([]);
+		// L'enllaç no es valida: es pot escriure com es vulgui
+		expect(detallsDe('material', { tipusMaterial: 'Codi', enllac: 'el meu Drive' })).toEqual(['Material: Codi', 'Enllaç: el meu Drive']);
 		expect(detallsDe('error', { onError: 'web', pagina: 'https://aularibit.cat/par' })).toEqual([
 			'On és: a la web',
 			'Pàgina: https://aularibit.cat/par',

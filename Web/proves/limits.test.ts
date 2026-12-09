@@ -67,16 +67,35 @@ describe('login amb correus que no tenen compte', () => {
 	const IP = '5.6.7.8';
 	const entra = (correu: string, ara: number) => demanaAcces(db, correu, true, ara, IP, 'entra');
 
-	it('cada 3 correus inexistents, 1 minut d’espera (també per als que sí que existeixen)', async () => {
+	it('cada 3 correus inexistents, una espera (també per als que sí que existeixen)', async () => {
 		await usuariDeProva(db, 'anna@exemple.cat');
 		for (let i = 0; i < 3; i++) expect((await entra(`no${i}@exemple.cat`, T0 + i * 1000)).estat).toBe('sense-compte');
-		expect(await entra('no3@exemple.cat', T0 + 10_000)).toEqual({ estat: 'espera-inexistents', segons: 52 });
+		expect(await entra('no3@exemple.cat', T0 + 10_000)).toEqual({ estat: 'espera-inexistents', segons: 112 });
 		expect((await entra('anna@exemple.cat', T0 + 10_000)).estat).toBe('espera-inexistents');
-		// Passat el minut, se'n poden tornar a provar 3
-		expect((await entra('no3@exemple.cat', T0 + 2000 + MINUT)).estat).toBe('sense-compte');
-		expect((await entra('no4@exemple.cat', T0 + 3000 + MINUT)).estat).toBe('sense-compte');
-		expect((await entra('no5@exemple.cat', T0 + 4000 + MINUT)).estat).toBe('sense-compte');
-		expect((await entra('no6@exemple.cat', T0 + 5000 + MINUT)).estat).toBe('espera-inexistents');
+		// Passats els 2 minuts, se'n poden tornar a provar 3
+		expect((await entra('no3@exemple.cat', T0 + 2000 + 2 * MINUT)).estat).toBe('sense-compte');
+		expect((await entra('no4@exemple.cat', T0 + 3000 + 2 * MINUT)).estat).toBe('sense-compte');
+		expect((await entra('no5@exemple.cat', T0 + 4000 + 2 * MINUT)).estat).toBe('sense-compte');
+		expect((await entra('no6@exemple.cat', T0 + 5000 + 2 * MINUT)).estat).toBe('espera-inexistents');
+	});
+
+	it('l’espera creix a cada grup de 3: 2 minuts, 5, 10, 30 i 1 hora', async () => {
+		let t = T0;
+		for (const min of [2, 5, 10, 30, 60, 60]) {
+			for (let i = 0; i < 3; i++) expect((await entra(`no${t}-${i}@exemple.cat`, t + i)).estat).toBe('sense-compte');
+			const ultim = t + 2;
+			expect(await entra('un-altre@exemple.cat', ultim + min * MINUT - 1000)).toEqual({ estat: 'espera-inexistents', segons: 1 });
+			t = ultim + min * MINUT;
+		}
+	});
+
+	it('l’escala es reinicia al cap d’un dia', async () => {
+		for (let i = 0; i < 6; i++) await entra(`no${i}@exemple.cat`, T0 + i * 1000);
+		expect((await entra('no9@exemple.cat', T0 + 10 * MINUT)).estat).toBe('sense-compte');
+		expect((await entra('no10@exemple.cat', T0 + 25 * HORA)).estat).toBe('sense-compte');
+		expect((await entra('no11@exemple.cat', T0 + 25 * HORA + 1)).estat).toBe('sense-compte');
+		expect((await entra('no12@exemple.cat', T0 + 25 * HORA + 2)).estat).toBe('sense-compte');
+		expect(await entra('no13@exemple.cat', T0 + 25 * HORA + 3)).toEqual({ estat: 'espera-inexistents', segons: 120 });
 	});
 
 	it('una altra IP no ha d’esperar', async () => {

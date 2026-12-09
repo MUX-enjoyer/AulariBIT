@@ -28,13 +28,21 @@ export interface Limit {
 	total?: boolean;
 }
 
-/** El correu lliure a contacte@ (el pop-up del Fòrum; cal sessió) */
-export const LIMITS_CONTACTE: Limit[] = [
-	{ max: 2, finestra: MINUT },
-	{ max: 5, finestra: HORA },
-	{ max: 10, finestra: DIA },
-	{ max: 40, finestra: DIA, total: true },
-];
+/** El correu lliure a contacte@ (el pop-up del Fòrum): per a tothom, amb o sense compte */
+export const LIMITS_CONTACTE = {
+	senseCompte: [
+		{ max: 2, finestra: MINUT },
+		{ max: 3, finestra: HORA },
+		{ max: 6, finestra: DIA },
+		{ max: 40, finestra: DIA, total: true },
+	],
+	ambCompte: [
+		{ max: 2, finestra: MINUT },
+		{ max: 5, finestra: HORA },
+		{ max: 10, finestra: DIA },
+		{ max: 40, finestra: DIA, total: true },
+	],
+} satisfies Record<string, Limit[]>;
 
 /** Contribucions noves del formulari del Fòrum (amb compte, a més, n'hi ha 5 d'obertes alhora). El
  *  del minut frena els bots: una persona no n'escriu més de dues en un minut. */
@@ -62,11 +70,23 @@ export const LIMITS_EDICIO: Limit[] = [
 ];
 export const LIMITS_AVIS_EDITOR: Limit[] = [{ max: 40, finestra: DIA, total: true }];
 
-/** «Inicia sessió» amb correus que no tenen compte: cada 3, un minut d'espera (per IP). */
+/**
+ * Una espera que creix: la que toca després del grau `n` (1 = el primer), i l'última es repeteix.
+ * Les fan servir els correus d'accés (acces.ts) i els correus inexistents (aquí).
+ */
+export function esperaDelGrau(escala: readonly number[], n: number): number {
+	return escala[Math.min(Math.max(n, 1), escala.length) - 1];
+}
+
+/**
+ * «Inicia sessió» amb correus que no tenen compte (per IP): cada 3, una espera que creix a cada
+ * grup (2 min, 5, 10, 30 i, a partir del cinquè grup, 1 hora). Provar correus que no existeixen
+ * surt cada cop més car.
+ */
 export const INEXISTENTS_SEGUITS = 3;
-export const ESPERA_INEXISTENTS = MINUT;
-/** Els correus inexistents més vells que això ja no compten */
-export const FINESTRA_INEXISTENTS = 15 * MINUT;
+export const ESPERES_INEXISTENTS = [2 * MINUT, 5 * MINUT, 10 * MINUT, 30 * MINUT, HORA];
+/** Els correus inexistents més vells que això ja no compten: l'escala es reinicia al cap d'un dia */
+export const FINESTRA_INEXISTENTS = DIA;
 
 /** Tots els adjunts junts, a l'R2: per sota dels 10 GB gratuïts, amb marge */
 export const ESPAI_MAXIM_ADJUNTS = 8 * 1024 ** 3;
@@ -127,8 +147,9 @@ export async function apuntaPeticio(d1: D1Database, mena: Mena, claus: string[],
 }
 
 /**
- * Login amb correus que no tenen compte: si els últims n'han estat 3 (o 6, o 9…) i l'últim fa menys
- * d'un minut, cal esperar. Torna els segons que falten, o 0 si pot provar.
+ * Login amb correus que no tenen compte: si els d'avui n'han estat 3 (o 6, o 9…), cal esperar
+ * des de l'últim, i cada grup espera més que l'anterior (ESPERES_INEXISTENTS). Torna els segons
+ * que falten, o 0 si pot provar.
  */
 export async function esperaInexistents(d1: D1Database, claus: string[], ara = Date.now()): Promise<number> {
 	const files = await bd(d1)
@@ -137,7 +158,7 @@ export async function esperaInexistents(d1: D1Database, claus: string[], ara = D
 		.where(and(eq(peticions.mena, 'correu-inexistent'), inArray(peticions.clau, claus), gt(peticions.moment, ara - FINESTRA_INEXISTENTS)))
 		.orderBy(desc(peticions.moment));
 	if (files.length === 0 || files.length % INEXISTENTS_SEGUITS !== 0) return 0;
-	const falten = files[0].moment + ESPERA_INEXISTENTS - ara;
+	const falten = files[0].moment + esperaDelGrau(ESPERES_INEXISTENTS, files.length / INEXISTENTS_SEGUITS) - ara;
 	return falten > 0 ? Math.ceil(falten / 1000) : 0;
 }
 
