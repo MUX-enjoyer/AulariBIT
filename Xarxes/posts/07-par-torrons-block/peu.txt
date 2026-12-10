@@ -1,0 +1,10 @@
+El teu codi OpenMP va lent i no saps per què? Potser un thread s'està menjant tots els torrons 🎄👇
+
+Quan paral·lelitzes un bucle amb OpenMP i el reparteixes en block, cada thread fa un tros seguit de N / nt iteracions. Però si N no és divisible per nt, el que sobra pot anar tot a l'últim thread, i tots els altres l'esperen.
+Llisca i mira com repartir-ho perquè ningú no en faci més d'un de més 👉
+
+Descomposició de dades i paral·lelisme amb OpenMP: tot el T5 de PAR, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#FIB #UPC #informàtica #enginyeria #estudiants #apunts #programació #openmp

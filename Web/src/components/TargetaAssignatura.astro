@@ -2,8 +2,8 @@
 // Targeta d'una assignatura per a la portada: capçalera i la llista de temes,
 // perquè puguis anar directament al tema que vols. Amb sessió, cada tema porta el seu estat (ho omple
 // Progres.astro): fet, el ✓ dins del cercle ple; començat, un anell que s'omple i el comptador (2/12). Si l'has
-// començada i no l'has acabada, surt un «Continua» sota
-// del quadrimestre que porta al primer capítol que et falta.
+// començada i no l'has acabada, surt un «Continua» a la cantonada de baix a la dreta de la capçalera
+// que porta al primer capítol que et falta.
 import type { AssignaturaAmbTemes } from '../lib/contingut';
 import { nomQuadrimestre, plural } from '../lib/contingut';
 import { ICONES } from '../lib/icones';
@@ -21,20 +21,20 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 ---
 
 <article class="targeta-assig tallat" id={a.slug}>
-	<header class="cap">
-		<a class="sigla travesser" href={a.ruta}>{d.sigla}</a>
-		<div class="dreta">
+	<div class="capcalera">
+		<header class="cap">
+			<a class="sigla travesser" href={a.ruta}>{d.sigla}</a>
 			<span class="etiqueta">{nomQuadrimestre(d.quadrimestre)}</span>
-			<a class="continua tallat" href={a.ruta} data-continua={a.slug} data-ordre={JSON.stringify(ordre)} hidden>
-				Continua <span class="on"></span>
-				<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta} /></svg>
-			</a>
-		</div>
-	</header>
-	<h3><a href={a.ruta}>{d.nom}</a></h3>
-	<p class="xifres suau">
-		{plural(a.temes.length, 'tema', 'temes')} · {plural(a.nCapitols, 'capítol', 'capítols')}
-	</p>
+		</header>
+		<h3><a href={a.ruta}>{d.nom}</a></h3>
+		<p class="xifres suau">
+			{plural(a.temes.length, 'tema', 'temes')} · {plural(a.nCapitols, 'capítol', 'capítols')}
+		</p>
+		<a class="continua tallat" href={a.ruta} data-continua={a.slug} data-ordre={JSON.stringify(ordre)} hidden>
+			Continua <span class="on"></span>
+			<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta} /></svg>
+		</a>
+	</div>
 	<ol class="temes">
 		{
 			a.temes.map((t) => (
@@ -88,12 +88,20 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 
 <style>
 	.targeta-assig {
+		--marge: 1.5rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		height: 100%;
-		padding: 1.5rem;
+		padding: var(--marge);
 		background: var(--fons-targeta);
+	}
+	/* La part de dalt: sigla i quadrimestre, nom i xifres. El «Continua» va a la seva cantonada */
+	.capcalera {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 	}
 	.cap {
 		display: flex;
@@ -109,6 +117,10 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		color: var(--accent-text);
 		text-decoration: none;
 	}
+	.cap .etiqueta {
+		padding: 0.15rem 0.6rem;
+		font-size: var(--mida-s);
+	}
 	h3 {
 		margin: 0.25rem 0 0;
 	}
@@ -123,16 +135,18 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		margin: 0;
 		font-size: var(--mida-s);
 	}
+	/* La llista va de vora a vora de la targeta (les línies i el fons de la fila per sobre), amb una
+	   línia gruixuda corall a dalt que la separa de la capçalera; el text es queda alineat amb la resta */
 	.temes {
-		margin: 0.75rem 0 0;
+		margin: 0.75rem calc(-1 * var(--marge)) 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid var(--vora);
+		border-top: 3px solid var(--corall);
 	}
 	.temes a {
 		display: flex;
 		gap: 0.75rem;
-		padding: 0.55rem 0.25rem;
+		padding: 0.55rem var(--marge);
 		border-bottom: 1px solid var(--vora);
 		font-weight: 600;
 		text-decoration: none;
@@ -217,31 +231,25 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		font-weight: 700;
 		color: var(--accent-text);
 	}
-	/* Quadrimestre i, a sota, «Continua». El botó flota: no ocupa alçada, perquè les targetes
-	   quedin alineades tant si hi és com si no; el títol li deixa lloc al costat. */
-	.dreta {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-	}
-	.targeta-assig:has(.continua:not([hidden])) h3 {
-		padding-right: 8rem;
+	/* «Continua», a la cantonada de baix a la dreta de la capçalera. Flota: no ocupa alçada, perquè
+	   les targetes quedin alineades tant si hi és com si no; el nom i les xifres li deixen lloc. */
+	.capcalera:has(.continua:not([hidden])) :is(h3, .xifres) {
+		padding-right: 10rem;
 	}
 	.continua {
 		position: absolute;
-		top: calc(100% + 0.5rem);
+		bottom: 0;
 		right: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
-		--tall: 0.4rem;
-		padding: 0.3rem 0.6rem 0.3rem 0.75rem;
+		gap: 0.4rem;
+		--tall: 0.5rem;
+		padding: 0.45rem 0.75rem 0.45rem 0.9rem;
 		/* Secundari: el principal de «continua» és la franja de dalt de la portada */
 		background: var(--fons);
 		color: var(--tinta);
 		font-family: var(--font-titol);
-		font-size: var(--mida-s);
+		font-size: var(--mida-m);
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
@@ -252,14 +260,24 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 	.continua[hidden] {
 		display: none;
 	}
+	/* Al mòbil no hi cap al costat: va a sota de les xifres, a la dreta */
+	@media (max-width: 40rem) {
+		.capcalera:has(.continua:not([hidden])) :is(h3, .xifres) {
+			padding-right: 0;
+		}
+		.continua {
+			position: static;
+			align-self: flex-end;
+		}
+	}
 	.continua .on {
 		font-family: var(--font-codi);
-		font-size: var(--mida-xs);
+		font-size: var(--mida-s);
 		font-weight: 400;
 	}
 	.continua svg {
-		width: 0.9rem;
-		height: 0.9rem;
+		width: 1rem;
+		height: 1rem;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2.2;

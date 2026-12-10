@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: ⟨SIGLA⟩, ⟨tema del post⟩</title>
+<!--
+	Plantilla d'un post de temari, de qualsevol mena: un error, com funciona una cosa, una comparació, un truc…
+	Copia aquesta carpeta a Xarxes/posts/NN-<sigla>-<tema>/, omple els ⟨…⟩ i treu les imatges del mig que no calguin.
+	Normes i formes de ganxo: ../README.md. Exemples fets: ../../posts/02-pro2-punters/, ../../posts/04-pro2-fuites/ (PRO2), ../../posts/03-par-false-sharing/ i ../../posts/05-par-padding-matrius/ (PAR).
+	Cada <section class="diapo"> és una imatge de 1080 × 1350.
+	Dins de cada targeta hi va el que expliqui el concepte: codi (.codi), terminal (.terminal), un dibuix de memòria
+	(<svg data-memoria>), iteracions o una matriu repartides entre threads (<svg data-iteracions>, <svg data-matriu>), caches (<svg data-caches>),
+	un gràfic fet a mà amb dades mesurades… Les opcions de cada dibuix són a ../dibuixos.js. Els .lloc només marquen on va el dibuix.
+	El codi, sempre amb colors: .pc (tipus i paraules clau), .fn (funcions), .num (números), .com (comentaris), .dir (#define, #pragma).
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/posts/<carpeta> --fletxa
+-->
+<link rel="stylesheet" href="../estil.css" />
+</head>
+<body>
+
+<!-- PORTADA: etiqueta de l'assignatura, isotip, el ganxo (una paraula en bloc corall, una altra subratllada)
+     i una targeta inclinada amb el dibuix que crida l'atenció. -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">⟨SIGLA⟩</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>⟨Ganxo, primera part⟩<br /><span class="bloc-corall">⟨PARAULA FORTA⟩</span><br />⟨i el final amb el⟩ <span class="marca">⟨concepte⟩</span>?</h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="lloc">⟨El dibuix que enganxa: el resultat, la pregunta, el «abans»…⟩</div>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- MIG · BASE: títol que obre la idea, targeta amb el que la mostra, i una o dues frases a baix.
+     Les imatges del mig s'encadenen com una frase (cada títol continua l'anterior). -->
+<section class="diapo">
+	<h2>⟨Títol que obre la idea⟩<br /><span class="marca">⟨la clau⟩</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="codi"><span><span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span class="ara">⟨la línia de la qual parlem⟩</span></div>
+			<div class="lloc">⟨Dibuix⟩</div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">⟨Què passa⟩, amb <span class="marca">⟨una paraula destacada⟩</span>.</p><p class="bloc">⟨Per què, en una frase⟩.</p></div>
+	</div>
+</section>
+
+<!-- MIG · DE COSTAT + LLISTA: quan cal lloc per a l'explicació, o hi ha diverses opcions, parts o casos. -->
+<section class="diapo">
+	<h2>⟨Títol⟩<br />⟨que continua l'anterior⟩…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos costat">
+			<div class="codi"><span>⟨codi curt⟩</span></div>
+			<div class="lloc" style="min-height: 200px">⟨Dibuix⟩</div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">⟨Frase⟩.</p><div class="bloc"><p>⟨Entrada de la llista⟩…</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span class="marca">⟨element 1⟩</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>⟨element 2⟩</p></div></div>
+	</div>
+</section>
+
+<!-- MIG · CENTRADA AMB FLETXA: causa → efecte, abans → després, pregunta → resposta. -->
+<section class="diapo">
+	<h2>⟨Títol⟩ <span class="marca">⟨clau⟩</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="lloc">⟨Dibuix o codi⟩</div>
+		</div></div></div>
+		<div class="explicacio centrada"><p>⟨Causa, abans o pregunta⟩…</p><svg class="avall" viewBox="0 0 26 56"><path d="M13 3V50M3 38L13 50L23 38" /></svg><p>⟨Efecte, després o resposta⟩, <span class="marca">⟨resultat⟩</span>.</p></div>
+	</div>
+</section>
+
+<!-- MIG · TERMINAL SOL: l'error de debò (provoca'l i copia'l tal com surt). Títol amb una paraula en bloc corall. -->
+<section class="diapo terminal-gran">
+	<h2>⟨Però quan …⟩, <span class="bloc-corall">⟨PETA⟩</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">⟨l'error, línia a línia⟩</span></div></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">⟨Per què passa⟩.</p><p class="bloc">⟨Què fa el programa⟩, <span class="marca">⟨clau⟩</span>.</p></div>
+	</div>
+</section>
+
+<!-- MIG · PARELLA SENSE / AMB: dues imatges seguides amb el mateix format (mateix codi, mateix dibuix), perquè es vegi la diferència.
+     La solució s'explica just abans, en una imatge pròpia. -->
+<section class="diapo">
+	<h2>Sense <span class="marca">⟨la solució⟩</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+			<div class="codi"><span class="ara">⟨el codi⟩</span><span>⟨…⟩</span></div>
+			<div class="lloc">⟨El dibuix amb el problema (en corall)⟩</div>
+		</div></div></div>
+		<div class="explicacio"><div class="bloc"><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>⟨problema 1⟩</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>⟨problema 2⟩</p></div><p class="bloc">Això provoca <span class="marca">⟨l'efecte⟩</span>.</p></div>
+	</div>
+</section>
+<section class="diapo">
+	<h2>Amb <span class="marca">⟨la solució⟩</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+			<div class="codi"><span class="ara">⟨el que canvia⟩</span><span>⟨la resta, igual⟩</span></div>
+			<div class="lloc">⟨El mateix dibuix, ja sense el problema⟩</div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">⟨Una frase⟩ <span class="marca">⟨clau⟩</span>.</p></div>
+	</div>
+</section>
+
+<!-- MIG · DUES TARGETES AMB ETIQUETA: el tancament del post. L'etiqueta canvia segons el post:
+     «La regla», «Resum», «La clau», «Compara»… Cada targeta: entrada, la idea en negreta, el codi i, si hi cap, el dibuix.
+     El plafó comença a mitja etiqueta. -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">⟨Resum⟩</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>⟨Entrada⟩…</p>
+				<p class="norma">⟨Idea 1⟩</p>
+				<div class="codi"><span>⟨codi⟩</span></div>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>⟨Entrada⟩…</p>
+				<p class="norma">⟨Idea 2⟩</p>
+				<div class="codi"><span>⟨codi⟩</span></div>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- CONTRAPORTADA (sense número): una frase que inciti a entrar, lligada al ganxo («Si no vols que el codi se't mengi la memòria,
+     mira't el T7 de PRO2 a», «Aprèn a malgastar recursos de forma eficient al T5 de PAR a»), l'imagotip i una sola peça
+     (un terminal amb «Aprèn a aularibit.cat», el gràfic de «el que saps»…). A baix, «Projecte independent…». Que respiri. -->
+<section class="diapo final">
+	<h2>⟨Frase que lligui amb el ganxo⟩, mira’t el <span class="bloc-corall">T⟨N⟩</span> de <span class="bloc-corall">⟨SIGLA⟩</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../dibuixos.js"></script>
+</body>
+</html>

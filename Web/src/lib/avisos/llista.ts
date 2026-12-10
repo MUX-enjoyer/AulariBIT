@@ -76,6 +76,18 @@ export const AVISOS_VISITA: AvisVisita[] = [
 		imatges: [],
 	},
 	{
+		// A la tercera visita: et convidem a seguir-nos a Instagram
+		id: 'convida-instagram',
+		desDeLaVisita: 3,
+		etiqueta: 'Instagram',
+		titol: 'Segueix-nos a *Instagram*',
+		paragrafs: [],
+		frase: { icona: 'M3 11l15-6v14L3 13zM3 11v2M18 9a3 3 0 0 1 0 6M7.5 14l1.5 5h3l-1.3-4.3', text: 'Assabenta’t de totes les novetats', nota: 'Apunts nous, millores de la web i un concepte d’examen cada setmana' },
+		accions: [{ text: 'Segueix @aularibit', href: 'https://www.instagram.com/aularibit/', icona: ICONES.instagram }],
+		marca: 'perfil',
+		imatges: [],
+	},
+	{
 		// Més endavant: et convidem a participar al Fòrum
 		id: 'convida-forum',
 		desDeLaVisita: 5,
@@ -90,7 +102,7 @@ export const AVISOS_VISITA: AvisVisita[] = [
 		],
 		accions: [
 			{ text: 'Escriu al Fòrum', href: '/forum?envia', icona: ICONES.enviat },
-			{ text: 'Mira què s’hi pregunta', href: '/forum', enllac: true },
+			{ text: 'Mira què s’hi pregunta', href: '/forum' },
 		],
 		icona: { cami: ICONES.forum },
 		imatges: [],

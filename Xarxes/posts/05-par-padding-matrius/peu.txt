@@ -1,0 +1,10 @@
+Cada thread té la seva fila… i tot i així es barallen. 🤔
+
+La matriu es guarda fila a fila, i si una fila no omple línies de cache senceres, el final d'una i el principi de la següent cauen a la mateixa línia: false sharing.
+La solució és afegir columnes que no fas servir per a res. Un 33 % més de memòria, i més del doble de ràpid. Llisca 👉
+
+Tot el tema de descomposició de dades, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#FIB #UPC #informàtica #enginyeria #estudiants #apunts #programació

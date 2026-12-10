@@ -1,5 +1,5 @@
 ---
-// El projecte, en una sola pàgina: què és AulariBIT en tres targetes i els documents (el repositori
+// El projecte, en una sola pàgina: les altres pestanyes de la portada, on estar al dia i els documents (el repositori
 // i els manuals). Com s'hi col·labora és a la pestanya «Col·labora» de la portada.
 // El repositori i les bases enllacen a GitHub (les bases són privades: donen 404). Els manuals són
 // còpies de Docus/ a public/documents/ i s'obren en una pestanya nova.
@@ -19,11 +19,11 @@ const DOCUMENTS = [
 	{ titol: 'Manual del temari', text: 'Com escrivim els capítols i els exercicis.', href: pdf('manual-del-temari.pdf'), simbol: 'llapis' },
 ];
 
-// Què és AulariBIT, en quatre punts
-const PUNTS: { icona: NomIcona; titol: string }[] = [
-	{ icona: 'llibres', titol: 'Apunts, vídeos i exercicis' },
-	{ icona: 'cadenatObert', titol: 'Gratuït i obert' },
-	{ icona: 'forum', titol: 'Íntegrament en català' },
+// Les altres pestanyes de la portada (la primera, «Assignatures», ja és a la capçalera)
+const PORTADA: { titol: string; text: string; href: string; icona: NomIcona | 'isotip' }[] = [
+	{ titol: 'Què és AulariBIT?', text: 'Aprèn com funciona el projecte.', href: '/#que-es', icona: 'isotip' },
+	{ titol: 'Qui ho fa possible?', text: 'Qui hi ha darrere d\'AulariBIT.', href: '/#qui-ho-fa-possible', icona: 'persona' },
+	{ titol: 'Col·labora', text: 'Com ens pots ajudar a fer créixer el projecte?', href: '/#col-labora', icona: 'cor' },
 ];
 
 // Estigues al dia: on passen les coses
@@ -41,22 +41,35 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 	entradeta={false}
 >
 	<section>
-		{/* Què és: la filosofia (com el lema) i tres targetes amb el més important */}
-		<p class="filosofia"><span class="nom-marca">Aulari<span>BIT</span></span> és per a <span class="subratllat">tothom</span>, i creix <span class="invertida">entre tots</span>.</p>
-		<ul class="punts">
+
+		{/* Les altres pestanyes de la portada, en targetes com les d'«Estigues al dia» */}
+		<ul class="al-dia portada">
 			{
-				PUNTS.map((pt) => (
-					<li class="punt tallat">
-						<span class="icona-punt tallat" aria-hidden="true">
-							<Icona nom={pt.icona} />
-						</span>
-						<strong>{pt.titol}</strong>
+				PORTADA.map((d) => (
+					<li>
+						<a class="document tallat" href={d.href}>
+							<span class="insignia-doc insignia-icona" aria-hidden="true">
+								{d.icona === 'isotip' ? (
+									<svg class="isotip" viewBox="54.5 33.6 91 91.4">
+										<path d="M60.5 39.6H63.5V116H136.5V39.6H139.5V118.5H121.25L121.5 119H78.5L78.75 118.5H60.5Z" />
+										<path fill-rule="evenodd" d="M100 40L139.5 119H60.5ZM100 76L78.5 119H121.5Z" />
+										<path d="M60.5 39.6H139.5V42.6H60.5Z" />
+									</svg>
+								) : (
+									<Icona nom={d.icona} />
+								)}
+							</span>
+							<span class="cos-doc">
+								<strong>{d.titol}</strong>
+								<span>{d.text}</span>
+							</span>
+							<Icona nom="fletxaDreta" class="fletxa" />
+						</a>
 					</li>
 				))
 			}
 		</ul>
 		<p class="independent">AulariBIT és un projecte independent de la FIB i la UPC.</p>
-
 
 		{/* Estigues al dia: el Fòrum i les xarxes, en targetes com les dels documents */}
 		<h2 class="qe-cap" id="al-dia">Estigues al dia de tot</h2>
@@ -81,7 +94,6 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 
 		{/* Els documents: el repositori (ample, a dalt) i els manuals, cadascun amb el seu símbol */}
 		<h2 class="qe-cap">Documentació</h2>
-		<p>Tot allò que necessites per col·laborar.</p>
 		<ul class="documents">
 			<li class="ample">
 				<a class="document tallat" href={REPO} rel="noopener">
@@ -154,79 +166,7 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 	section > p {
 		margin: 0 0 0.75rem;
 	}
-	/* Les tres coses que és AulariBIT: tres targetes en fila, amb la icona, el títol i una frase */
-	.punts {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-		gap: 1rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.punt {
-		--tall: 0.9rem;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.4rem;
-		margin: 0;
-		padding: 1.5rem 1.25rem;
-		background: var(--fons-targeta);
-		text-align: center;
-	}
-	.icona-punt {
-		--tall: 0.6rem;
-		display: grid;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		margin-bottom: 0.5rem;
-		background: var(--fons);
-		color: var(--corall);
-	}
-	.icona-punt :global(svg) {
-		width: 1.9rem;
-		height: 1.9rem;
-		stroke-width: 1.6;
-	}
-	.punt strong {
-		font-family: var(--font-titol);
-		font-size: var(--mida-h3);
-		line-height: 1.25;
-		text-wrap: balance;
-	}
-	/* La filosofia, com el lema de la portada: centrada, gran, amb les paraules clau subratllades
-	   en corall. A sota, petit i suau, que és independent */
-	section > .filosofia {
-		max-width: none;
-		margin: 0 0 2rem;
-		font-family: var(--font-titol);
-		font-size: var(--mida-h1);
-		font-weight: 600;
-		line-height: 1.3;
-		text-align: center;
-		text-wrap: balance;
-	}
-	/* «BIT» en corall també en mode clar, com a l'imagotip: és el nom de la marca (les WCAG no
-	   demanen contrast als logotips) i, en lletra tan gran, es llegeix bé */
-	.filosofia :global(.nom-marca > span) {
-		color: var(--corall);
-	}
-	/* Com el lema de la portada: una paraula subratllada en corall i l'altra invertida */
-	.filosofia .subratllat {
-		text-decoration: underline var(--corall);
-		text-decoration-thickness: 0.09em;
-		text-underline-offset: 0.25em;
-	}
-	.filosofia .invertida {
-		--tall: 0.35em;
-		padding: 0.05em 0.4em;
-		background: var(--tinta);
-		color: var(--fons);
-		clip-path: polygon(0 0, calc(100% - var(--tall)) 0, 100% var(--tall), 100% 100%, var(--tall) 100%, 0 calc(100% - var(--tall)));
-		box-decoration-break: clone;
-		-webkit-box-decoration-break: clone;
-	}
+	/* Sota els tres quadres, petit i suau, que és independent */
 	section > .independent {
 		max-width: none;
 		margin: 1rem 0 0;
@@ -303,6 +243,9 @@ const AL_DIA: { titol: string; text: string; href: string; icona: NomIcona; fora
 		stroke-width: 1.6;
 	}
 	/* La fletxa de dins d'AulariBIT (el Fòrum) avança cap a la dreta, no en diagonal */
+	.al-dia.portada {
+		margin-top: 0;
+	}
 	.al-dia a[href^='/']:hover :global(.fletxa) {
 		transform: translateX(4px);
 	}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, treure un node d'una llista</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Treure un node<br />és <span class="bloc-corall">FÀCIL</span>…<br />si saps quines<br /><span class="marca">fletxes</span> moure</h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"escala": 0.9, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "perpendicular": true, "fletxes": [{"de": "a.seg", "a": "c", "tipus": "nova"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "a", "tipus": "nova"}]}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Un node: info, ant i seg -->
+<section class="diapo">
+	<h2>Cada node de la llista té <span class="marca">tres parts</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">struct</span> node_llista {</span><span>    <span class="pc">int</span> info;</span><span>    node_llista* seg;</span><span>    node_llista* ant;</span><span>};</span></div>
+<svg data-nodes='{"escala": 1.2, "etiquetes": true, "nodes": [{"id": "b", "valor": "2026"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><div class="bloc"><p>Cada node d’una llista doblement enllaçada:</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span><code>info</code>: el valor</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span><code>seg</code>: un punter al <span class="marca">següent</span></span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span><code>ant</code>: un punter a l’<span class="marca">anterior</span></span></p></div></div>
+	</div>
+</section>
+
+<!-- 3. La llista sencera -->
+<section class="diapo">
+	<h2>Si n’ajuntem uns quants,<br />tenim una <span class="marca">llista</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}], "variables": [{"nom": "primer_node", "a": "a"}, {"nom": "ultim_node", "a": "c"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Guardem un punter a cada punta:<br /><code>primer_node</code> i <code>ultim_node</code>.</p><p class="bloc">El primer no té anterior, ni l’últim té següent:<br />aquests punters valen <code>nullptr</code> (la ratlla).</p></div>
+	</div>
+</section>
+
+<!-- 4. Des de p, els veïns -->
+<section class="diapo">
+	<h2>Des d’un node, arribes als seus <span class="marca">veïns</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"escala": 0.82, "talla": "ambdues", "separacio": 200, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c", "tipus": "nova", "etiqueta": "p-&gt;seg"}, {"de": "b.ant", "a": "a", "tipus": "nova", "etiqueta": "p-&gt;ant"}, {"de": "c.ant", "a": "b"}], "variables": [{"nom": "p", "a": "b", "costat": "baix"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Si <code>p</code> apunta al 2026, amb <code>seg</code> avances<br />al següent: <code>p-&gt;seg</code> és el <span class="marca">2027</span>.</p><p class="bloc">I amb <code>ant</code> tornes a l’anterior:<br /><code>p-&gt;ant</code> és el <span class="marca">2025</span>.</p></div>
+	</div>
+</section>
+
+<!-- 5. El volem treure -->
+<section class="diapo">
+	<h2>Volem treure el 2026, ara que <span class="marca">s’acaba</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="pc">delete</span> p;   <span class="com">// i ja està?</span></span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}], "variables": [{"nom": "p", "a": "b", "costat": "baix"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El més fàcil sembla esborrar-lo amb <code>delete</code>…</p></div>
+	</div>
+</section>
+
+<!-- 6. El problema: delete sense moure les fletxes -->
+<section class="diapo">
+	<h2>Què passaria si féssim <span class="marca">delete</span>?</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="pc">delete</span> p;</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "esborrada"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b", "tipus": "corall"}, {"de": "c.ant", "a": "b", "tipus": "corall"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El 2025 i el 2027 encara apunten<br />a un node que ja no existeix.</p><p class="bloc">Si hi intentem accedir, podria ser<br />que el programa <span class="marca">peti</span><br />(té un comportament indefinit).</p></div>
+	</div>
+</section>
+
+<!-- 7. L'anterior se'l salta -->
+<section class="diapo">
+	<h2>Per això, primer cal canviar les <span class="marca">fletxes</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">p-&gt;ant-&gt;seg = p-&gt;seg;</span></div>
+<svg data-nodes='{"escala": 0.8, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "perpendicular": true, "talla": "dreta", "separacio": 190, "fletxes": [{"de": "a.seg", "a": "b", "tipus": "vella"}, {"de": "a.seg", "a": "c", "tipus": "nova", "etiqueta": "p-&gt;ant-&gt;seg"}, {"de": "b.seg", "a": "c", "tipus": "ressalta", "etiqueta": "p-&gt;seg"}, {"de": "b.ant", "a": "a", "tipus": "ressalta", "etiqueta": "p-&gt;ant"}, {"de": "c.ant", "a": "b"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Fem que l’anterior <span class="marca">se’l salti</span>.</p><p class="bloc"><code>p-&gt;ant-&gt;seg</code> és el <code>seg</code> del 2025:<br />li posem <code>p-&gt;seg</code>, i va directe al 2027.</p></div>
+	</div>
+</section>
+
+<!-- 8. El següent també -->
+<section class="diapo">
+	<h2>Després, el següent <span class="marca">també</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span>p-&gt;ant-&gt;seg = p-&gt;seg;</span><span class="ara">p-&gt;seg-&gt;ant = p-&gt;ant;</span></div>
+<svg data-nodes='{"escala": 0.8, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "perpendicular": true, "talla": "esquerra", "separacio": 190, "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "b.seg", "a": "c", "tipus": "ressalta", "etiqueta": "p-&gt;seg"}, {"de": "b.ant", "a": "a", "tipus": "ressalta", "etiqueta": "p-&gt;ant"}, {"de": "c.ant", "a": "b", "tipus": "vella"}, {"de": "c.ant", "a": "a", "tipus": "nova", "etiqueta": "p-&gt;seg-&gt;ant"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>p-&gt;seg-&gt;ant</code> és l’<code>ant</code> del 2027:<br />li posem <code>p-&gt;ant</code>, i va directe al 2025.</p><p class="bloc">Ja no hi passa ni endavant <span class="marca">ni enrere</span>.</p></div>
+	</div>
+</section>
+
+<!-- 9. Ara sí, delete -->
+<section class="diapo">
+	<h2>Llavors ja podem fer <span class="marca">delete</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span>p-&gt;ant-&gt;seg = p-&gt;seg;</span><span>p-&gt;seg-&gt;ant = p-&gt;ant;</span><span class="ara"><span class="pc">delete</span> p;</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "esborrada"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "perpendicular": true, "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "c.ant", "a": "a"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Ningú no hi apunta: l’esborrem<br />sense por que el programa <span class="marca">peti</span>.</p></div>
+	</div>
+</section>
+
+<!-- 10. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="targeta"><div class="dins"><div class="cos passa">
+				<p class="norma">Primer, els veïns se’l salten</p>
+<div class="codi"><span>p-&gt;ant-&gt;seg = p-&gt;seg;</span><span>p-&gt;seg-&gt;ant = p-&gt;ant;</span></div>
+<svg data-nodes='{"escala": 0.62, "perpendicular": true, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "ressalta"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c", "tipus": "nova"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "a", "tipus": "nova"}]}'></svg>
+				<p class="norma">Després, <code>delete</code></p>
+<div class="codi"><span><span class="pc">delete</span> p;</span></div>
+<svg data-nodes='{"escala": 0.62, "perpendicular": true, "nodes": [{"id": "a", "valor": "2025", "nuls": ["ant"]}, {"id": "b", "valor": "2026", "estat": "esborrada"}, {"id": "c", "valor": "2027", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "c.ant", "a": "a"}]}'></svg>
+		</div></div></div>
+	</div>
+</section>
+
+<!-- 11. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn a treure nodes sense trencar la llista amb el <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

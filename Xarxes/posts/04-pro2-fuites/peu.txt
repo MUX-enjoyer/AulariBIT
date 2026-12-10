@@ -1,0 +1,10 @@
+Al principi no dona cap error… però cada vegada ocupa més, fins que peta. 🍪
+
+Una dada creada amb new viu fins que algú en fa delete. Si perds l'últim punter que hi arribava, ja no la podràs alliberar mai: és una fuita de memòria.
+Llisca i aprèn la regla perquè no et torni a passar 👉
+
+Tota la memòria dinàmica, explicada pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#programació #cplusplus #cpp #informàtica #enginyeria #FIB #UPC #estudiants #apunts

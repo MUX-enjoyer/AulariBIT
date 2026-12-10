@@ -347,7 +347,7 @@ const revisionsText = (n: number) => (n === 1 ? '1 revisió' : `${n} revisions`)
 												{/* El fil sol, en una pàgina: petit i a la dreta (abans dels botons dels editors) */}
 												{!sol && (
 													<a class="boto boto-secundari esborra-fil obre-sol" href={`/forum/${f.id}`} title="Obre el fil en una pàgina a part">
-														<Icona nom="fletxaFora" /> Obre'l en una pàgina
+														Obre'l en una pàgina <Icona nom="fletxaDreta" />
 													</a>
 												)}
 												{/* Als editors, a la mateixa fila i a la dreta, «Esborra el fil» (es fa poc i no es pot
@@ -1604,6 +1604,10 @@ list-style: none;
 	.quan {
 		color: var(--tinta-suau);
 	}
+	/* Qui ha obert el fil, en gran perquè destaqui */
+	.pregunta .cap-post strong {
+		font-size: var(--mida-text);
+	}
 	.versions {
 		margin-top: 0.4rem;
 		color: var(--tinta-suau);
@@ -1973,8 +1977,20 @@ list-style: none;
 		background: var(--fons);
 		border-left: 0.3rem solid var(--tinta);
 	}
+	/* «Entra per respondre», a la dreta. Com «Obre'l en una pàgina», sobre la targeta del fil va
+	   amb el fons de la pàgina (més clar en clar, més fosc en fosc); per sobre, s'enfosqueix */
 	.entra-per-respondre {
+		display: flex;
+		justify-content: flex-end;
 		margin-top: 1.25rem !important;
+	}
+	.entra-per-respondre .boto,
+	.desplegat .obre-sol {
+		background: var(--fons);
+	}
+	.entra-per-respondre .boto:hover,
+	.desplegat .obre-sol:hover {
+		background: var(--fons-sobre);
 	}
 
 	/* Sense cap fil, o res que coincideixi amb els filtres: un quadre centrat */

@@ -1,0 +1,10 @@
+Per girar una llista no cal tornar-la a construir: n'hi ha prou que cada node intercanviï les seves fletxes. 🔄
+
+En una llista doblement enllaçada, cada node fa swap del seu ant i el seu seg, i al final primer_node i ultim_node s'intercanvien. Cap new, cap delete i una sola volta.
+Llisca i mira-ho pas a pas 👉
+
+Tota la implementació d'estructures amb punters, explicada pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#programació #cplusplus #cpp #informàtica #enginyeria #FIB #UPC #estudiants #apunts

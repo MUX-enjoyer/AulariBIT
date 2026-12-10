@@ -1,0 +1,269 @@
+/*
+	Estil comú dels carrusels d'Instagram (1080 × 1350), en mode clar.
+	Sobre crema, el corall no va mai en text (no té prou contrast): només en franges, blocs i ombres. Sobre indi, sí.
+*/
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; src: url('../../Docus/marca/fonts/ChakraPetch-Bold.ttf'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; src: url('../../Docus/marca/fonts/IBMPlexSans-Regular.ttf'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 700; src: url('../../Docus/marca/fonts/IBMPlexSans-Bold.ttf'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../Docus/marca/fonts/JetBrainsMono-Regular.ttf'); }
+
+:root {
+	--fons: #FBF7F2;
+	--targeta: #F3EDE4;
+	--tinta: #2E2A6B;
+	--tinta-suau: #5C5891;
+	--vora: #D9D4EA;
+	--corall: #FF6C4A;
+	--corall-suau: color-mix(in srgb, var(--corall) 24%, var(--fons));
+	--clar: #F6F1FF;
+	--clar-suau: color-mix(in srgb, var(--clar) 72%, var(--tinta));
+
+	/* Tres mides i prou: títols, text i codi. Els dibuixos fan servir les mateixes (dibuixos.js). */
+	--mida-titol: 80px;
+	--mida-text: 38px;
+	--mida-codi: 32px;
+
+	--marge: 96px;
+	--buit: 56px; /* el mínim entre la targeta i l'explicació, i entre l'explicació i el número */
+	/*
+		Marges segurs. Instagram hi posa coses a sobre:
+		- dalt a la dreta, el comptador del carrusel («1/8»);
+		- en vertical (el post dins d'una pantalla 9:16, com un reel), el peu a baix i la columna
+		  de botons a la dreta, de la meitat cap avall.
+		El que s'hi pot tapar és només decoració (plafons, ombres). genera.mjs --guies els pinta.
+	*/
+	--segur-dalt: 150px;
+	--segur-dreta-dalt: 220px;
+	--segur-baix: 270px;
+	--segur-dreta: 150px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #888; font-family: 'IBM Plex Sans', sans-serif; font-size: var(--mida-text); color: var(--tinta); }
+
+.diapo {
+	position: relative;
+	width: 1080px;
+	height: 1350px;
+	overflow: hidden;
+	padding: var(--marge) var(--marge) 0;
+	background: var(--fons);
+	display: flex;
+	flex-direction: column;
+}
+
+h1, h2, h3 { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: var(--mida-titol); line-height: 1.08; text-wrap: balance; }
+code, .codi, .terminal { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-variant-ligatures: none; }
+h1 code, h2 code, h3 code { font-size: 0.92em; }
+
+/* Paraula destacada sobre crema: indi sobre una franja corall, com un retolador */
+.marca {
+	background: linear-gradient(transparent 62%, var(--corall) 62%, var(--corall) 88%, transparent 88%);
+	padding: 0 0.06em;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/* Cantonades tallades com les de la web (i la A del logo): dalt a l'esquerra i baix a la dreta */
+.tall { --t: 16px; clip-path: polygon(var(--t) 0, 100% 0, 100% calc(100% - var(--t)), calc(100% - var(--t)) 100%, 0 100%, 0 var(--t)); }
+
+/* L'etiqueta: indi plena (l'assignatura) o corall (la regla) */
+.etiqueta {
+	--t: 16px;
+	align-self: flex-start;
+	padding: 10px 26px 8px;
+	background: var(--tinta);
+	color: var(--clar);
+	font-family: 'Chakra Petch', sans-serif;
+	font-weight: 700;
+	font-size: var(--mida-text);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+.etiqueta.corall { background: var(--corall); color: var(--tinta); }
+.etiqueta.gran { position: relative; z-index: 1; --t: 24px; font-size: var(--mida-titol); padding: 8px 36px 4px; }
+.etiqueta + h2 { margin-top: 36px; }
+
+/* Capçalera de la portada: l'etiqueta de l'assignatura a l'esquerra i l'isotip a la dreta */
+.cap { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.cap .isotip { width: 100px; height: 100px; }
+
+/*
+	L'escena: el que hi ha sota el títol. Un plafó indi a sang (sense línia: ja fa de color l'ombra corall de la targeta) entra per
+	darrere de la targeta; a sota de la targeta, damunt del plafó, l'explicació. La targeta queda al mig
+	i l'explicació, a baix, per sobre del número. El contingut no s'acosta a la dreta més que --segur-dreta.
+*/
+.escena {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	margin-right: calc(var(--segur-dreta) - var(--marge));
+	padding-bottom: 92px; /* del peu de la imatge a dalt del número */
+}
+.plafo {
+	position: absolute;
+	top: var(--entra, 140px);
+	left: calc(-1 * var(--marge));
+	right: calc(-1 * var(--segur-dreta));
+	bottom: 0;
+	background: var(--tinta);
+}
+/* Títol, targeta, explicació i número, a la mateixa distància (space-evenly). El plafó entra fins
+   a la meitat de la targeta: la línia corall li passa pel mig (dibuixos.js). */
+.escena { justify-content: space-evenly; }
+.escena > .targeta { margin-bottom: 22px; } /* la seva ombra */
+
+/* Propostes de forma del plafó (a la secció o al <body>): recte (per defecte), simètric o sense */
+.plafo-simetric .plafo { clip-path: polygon(90px 0, calc(100% - 90px) 0, 100% 90px, 100% 100%, 0 100%, 0 90px); }
+.plafo-sense .plafo { display: none; }
+.plafo-sense .explicacio { color: var(--tinta); }
+.plafo-sense .explicacio .marca { color: var(--tinta); background: linear-gradient(transparent 62%, var(--corall) 62%, var(--corall) 88%, transparent 88%); }
+.plafo-sense .explicacio code { background: var(--targeta); }
+
+/* La targeta: on van el codi i el dibuix, amb cantonades tallades i una ombra plana corall */
+.targeta { --t: 40px; position: relative; }
+.targeta::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	transform: translate(22px, 22px);
+	background: var(--corall);
+	clip-path: polygon(var(--t) 0, 100% 0, 100% calc(100% - var(--t)), calc(100% - var(--t)) 100%, 0 100%, 0 var(--t));
+}
+.targeta > .dins {
+	position: relative;
+	padding: 6px;
+	background: var(--tinta);
+	clip-path: polygon(var(--t) 0, 100% 0, 100% calc(100% - var(--t)), calc(100% - var(--t)) 100%, 0 100%, 0 var(--t));
+}
+.targeta .cos {
+	--ti: calc(var(--t) - 3.5px);
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
+	background: var(--targeta);
+	padding: 40px;
+	clip-path: polygon(var(--ti) 0, 100% 0, 100% calc(100% - var(--ti)), calc(100% - var(--ti)) 100%, 0 100%, 0 var(--ti));
+}
+
+/* Codi, com a la web: fons crema, vora suau, la línia actual en corall suau amb una barra corall */
+.codi {
+	background: var(--fons);
+	border: 3px solid var(--vora);
+	padding: 16px 0;
+	font-size: var(--mida-codi);
+	line-height: 1.6;
+	white-space: pre;
+}
+.codi > span { display: block; padding: 0 26px; border-left: 8px solid transparent; }
+.codi > span.ara { background: var(--corall-suau); border-left-color: var(--corall); }
+.codi .k { color: var(--tinta-suau); }
+
+/* Terminal, com el dels pas a pas de la web: indi, amb la barra «>_ Terminal» i el cursor corall */
+.terminal { background: var(--tinta); color: var(--fons); font-size: var(--mida-codi); line-height: 1.5; }
+.terminal .barra-t { padding: 8px 24px; background: color-mix(in srgb, black 18%, transparent); color: var(--clar-suau); }
+.terminal .barra-t b { color: var(--corall); font-weight: 400; margin-right: 12px; }
+.terminal .sortida { padding: 16px 24px 18px; white-space: pre; }
+.terminal .error { color: var(--corall); }
+.terminal .cursor { display: inline-block; width: 0.6em; height: 1.1em; vertical-align: -0.2em; background: var(--corall); margin-left: 6px; }
+
+/* Dibuix de memòria (el fa dibuixos.js, a mida real: el text, a --mida-text) */
+svg.memoria { display: block; margin: 0 auto; overflow: visible; }
+
+/* L'explicació: text sol damunt del plafó, a baix. Les frases, cadascuna a la seva línia. */
+.explicacio { position: relative; color: var(--clar); line-height: 1.35; text-wrap: pretty; }
+.explicacio.centrada { text-align: center; }
+.explicacio.centrada .avall { margin-left: auto; margin-right: auto; }
+.explicacio .marca { background: none; padding: 0; color: var(--corall); font-weight: 700; }
+.explicacio .bloc + .bloc { margin-top: 1em; }
+.explicacio .opcio { display: flex; align-items: center; gap: 22px; margin-top: 10px; }
+.explicacio .opcio svg { flex: none; width: 56px; height: 26px; fill: none; stroke: var(--corall); stroke-width: 5; stroke-linecap: square; }
+.explicacio code { font-size: var(--mida-codi); background: color-mix(in srgb, var(--clar) 14%, transparent); padding: 0 8px; }
+
+/* El número de la imatge (el posa genera.mjs), a baix a l'esquerra, damunt del plafó */
+.pagina { position: absolute; left: var(--marge); bottom: 52px; z-index: 3; font-family: 'JetBrains Mono', monospace; font-size: var(--mida-codi); color: var(--clar-suau); }
+.pagina b { color: var(--clar); font-weight: 400; }
+.plafo-sense .pagina { color: var(--tinta-suau); }
+.plafo-sense .pagina b { color: var(--tinta); }
+
+/* Proposta: una fletxa a baix a la dreta, a l'altura del número, perquè continuïs (la posa genera.mjs amb --fletxa) */
+.seguent { position: absolute; right: var(--marge); bottom: 58px; z-index: 3; width: 80px; height: 34px; fill: none; stroke: var(--corall); stroke-width: 7; stroke-linecap: square; }
+
+/* «Llisca» de les portades: a baix a la dreta, en una etiqueta indi (en vertical, se'n pot tapar un tros) */
+.llisca {
+	--t: 16px;
+	position: absolute;
+	right: var(--marge);
+	bottom: 60px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	color: var(--clar);
+	font-family: 'Chakra Petch', sans-serif;
+	font-weight: 700;
+	font-size: var(--mida-text);
+}
+.llisca svg { width: 80px; height: 34px; fill: none; stroke: var(--corall); stroke-width: 7; stroke-linecap: square; }
+
+/* Portades: el ganxo i la targeta (sense explicació) */
+.portada h1 { margin-top: 40px; text-align: center; }
+.portada h1 .bloc-corall { display: inline-block; margin: 6px 0 10px; padding: 0 22px; background: var(--corall); }
+.portada .escena { padding-bottom: 130px; } /* el «Llisca» */
+.portada .escena > .targeta { margin: 0; flex: none; }
+.portada .escena > .targeta .cos { justify-content: flex-start; }
+.inclinat .targeta { transform: rotate(-2.5deg); }
+
+/* Final: on trobar-ne més, amb l'imagotip i una targeta al mig; a baix, «projecte independent» */
+.final { align-items: center; text-align: center; }
+.final .imagotip { width: 888px; margin-top: 64px; }
+.final .escena { width: 100%; margin-right: 0; justify-content: center; padding-bottom: 170px; }
+.final h2 { line-height: 1.3; }
+.final .escena > .targeta { margin: auto; }
+.final .terminal { text-align: left; }
+.final .plafo { --c: 70px; top: auto; height: 150px; right: calc(-1 * var(--marge)); background: var(--corall); clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%, 0 var(--c)); }
+/* A dins, l'indi, 16 px més avall; el tall és 16·√2 més ample perquè la línia faci el mateix gruix a la diagonal */
+.final .plafo::after { --ci: calc(var(--c) - 16px + 22.6px); content: ''; position: absolute; inset: 16px 0 0; background: var(--tinta); clip-path: polygon(var(--ci) 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% 100%, 0 100%, 0 var(--ci)); }
+.final .independent { z-index: 1; }
+.final .independent { position: absolute; left: 0; right: 0; bottom: 48px; color: var(--clar-suau); }
+
+/* Les guies dels marges segurs (genera.mjs --guies): només per comprovar */
+.guies .diapo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(rgba(255, 0, 0, 0.35), rgba(255, 0, 0, 0.35)) top right / var(--segur-dreta-dalt) var(--segur-dalt) no-repeat,
+		linear-gradient(rgba(255, 0, 0, 0.35), rgba(255, 0, 0, 0.35)) bottom / 100% var(--segur-baix) no-repeat,
+		linear-gradient(rgba(255, 0, 0, 0.35), rgba(255, 0, 0, 0.35)) bottom right / var(--segur-dreta) 50% no-repeat;
+}
+
+/* Peces que es repeteixen d'un post a l'altre */
+/* El codi i el dibuix, l'un al costat de l'altre (quan cal deixar lloc a l'explicació) */
+.cos.costat { flex-direction: row; align-items: center; justify-content: space-around; }
+.cos.costat svg.memoria { margin: 0; }
+/* Una fletxa cap avall entre dues frases de l'explicació (amb .explicacio.centrada) */
+.avall { display: block; width: 26px; height: 56px; margin: 12px 0; fill: none; stroke: var(--corall); stroke-width: 5; stroke-linecap: square; }
+/* La regla: una targeta per pas, amb l'entrada, la norma (en negreta) i el codi */
+.parell { position: relative; display: flex; flex-direction: column; gap: 64px; }
+.passa { gap: 0 !important; }
+.passa .norma { font-weight: 700; margin: 6px 0 24px; }
+/* Una paraula del títol en bloc corall (com a la portada): a les del mig («…, PETA») i al final (el tema i l'assignatura) */
+h2 .bloc-corall { padding: 0 14px; background: var(--corall); }
+/* Un terminal sol a la targeta (p. ex. l'error de debò): a la mida del text */
+.terminal-gran .cos { padding: 28px; }
+.terminal-gran .terminal { font-size: var(--mida-text); }
+/* A les targetes de la regla, el dibuix va una mica separat del codi */
+.passa svg.memoria { margin-top: 24px; }
+/* Plantilla: lloc per a un dibuix que encara no hi és */
+.lloc { display: flex; align-items: center; justify-content: center; min-height: 260px; border: 4px dashed var(--tinta-suau); color: var(--tinta-suau); font-size: var(--mida-text); text-align: center; padding: 24px; }
+/* Un dibuix una mica més ample que la targeta s'encongeix per cabre-hi */
+svg.memoria { max-width: 100%; height: auto; }
+
+/* Colors del codi: els d'un editor, però apagats perquè lliguin amb l'indi, el corall i el crema. Només dins dels blocs de codi. */
+.codi .pc { color: #3A62A0; }
+.codi .dir { color: #9A3E78; }
+.codi .com { color: #5F7F55; font-style: italic; }
+.codi .fn { color: #9A6A1C; }
+.codi .num { color: #2B7A70; }

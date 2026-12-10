@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, per què peten els punters</title>
+<!--
+	Carrusel de PRO2 (7.1 Punters i l'adreça 0 del 7.2): per què peta un programa amb punters.
+	Punter sense inicialitzar, nullptr, per què nullptr és l'adreça 0, comprovar-lo i la regla.
+	new i delete van a un altre post.
+	Cada <section class="diapo"> és una imatge de 1080 × 1350. Els dibuixos de memòria els fa ../../plantilles/dibuixos.js a partir de data-memoria; la fila de
+	l'adreça 0 és un SVG fet aquí.
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/posts/02-pro2-punters
+-->
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Per això et <span class="bloc-corall">PETA</span><br />el programa<br />cada vegada que<br />utilitzes <span class="marca">punters</span></h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 0">
+<div class="codi"><span><span class="k">int</span>* p = nullptr;</span><span class="ara">cout &lt;&lt; *p &lt;&lt; endl;</span></div>
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">Segmentation fault (core dumped)</span><span class="cursor"></span></div></div>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Sense inicialitzar -->
+<section class="diapo">
+	<h2>Quan declares<br />un punter<br /><span class="marca">sense&nbsp;inicialitzar-lo</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos costat">
+<div class="codi"><span><span class="k">int</span>* p;</span><span class="ara">cout &lt;&lt; *p &lt;&lt; endl;</span></div>
+			<svg data-memoria='{"titols":false,"variables":[{"nom":"p","valor":"?"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Si no està inicialitzat, <code>p</code> apunta a <span class="marca">qualsevol</span> lloc.</p><div class="bloc"><p>El comportament llavors és indefinit.<br />En usar <code>*p</code>, podria…</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span class="marca">petar</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>escriure alguna cosa indeterminada</p></div></div>
+	</div>
+</section>
+
+<!-- 3. nullptr -->
+<section class="diapo">
+	<h2>En canvi,<br />si l’inicialitzes<br />amb <span class="marca">nullptr</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="k">int</span>* p = nullptr;</span><span class="ara">cout &lt;&lt; *p &lt;&lt; endl;</span></div>
+			<svg data-memoria='{"titols":false,"variables":[{"nom":"p","a":null,"nota":"nullptr"}]}'></svg>
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">Segmentation fault (core dumped)</span></div></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>p</code> no apuntarà <span class="marca">enlloc</span>.</p><p class="bloc">I sempre que facis <code>*p</code>, el programa <span class="marca">petarà</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. Per què: nullptr és l'adreça 0 -->
+<section class="diapo">
+	<h2>nullptr és <span class="marca">l’adreça&nbsp;0</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="k">int</span>* p = nullptr;</span></div>
+			<svg class="memoria" viewBox="0 0 740 315" width="740"><defs><marker id="fz" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B"/></marker></defs><text x="112" y="60" font-family="IBM Plex Sans" font-weight="700" font-size="38" fill="#2E2A6B" text-anchor="end">p</text><rect x="128" y="5" width="84" height="84" fill="#FBF7F2" stroke="#2E2A6B" stroke-width="5"/><text x="170" y="60" font-family="JetBrains Mono" font-size="38" fill="#2E2A6B" text-anchor="middle">0</text><line x1="170" y1="91" x2="170" y2="164" stroke="#2E2A6B" stroke-width="5" marker-end="url(#fz)"/><rect x="120" y="170" width="100" height="90" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="5"/><line x1="120" y1="260" x2="220" y2="170" stroke="#2E2A6B" stroke-width="5"/><text x="170" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x0</text><rect x="220" y="170" width="100" height="90" fill="#FBF7F2" stroke="#5C5891" stroke-width="3"/><text x="270" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x1</text><rect x="320" y="170" width="100" height="90" fill="#FBF7F2" stroke="#5C5891" stroke-width="3"/><text x="370" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x2</text><rect x="420" y="170" width="100" height="90" fill="#FBF7F2" stroke="#5C5891" stroke-width="3"/><text x="470" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x3</text><rect x="520" y="170" width="100" height="90" fill="#FBF7F2" stroke="#5C5891" stroke-width="3"/><text x="570" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x4</text><rect x="620" y="170" width="100" height="90" fill="#FBF7F2" stroke="#5C5891" stroke-width="3"/><text x="670" y="305" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">0x5</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El sistema no deixa <span class="marca">mai</span> entrar a l’adreça 0.<br />Per això <code>*p</code> peta sempre!</p><p class="bloc">Però sí que és un <span class="marca">valor conegut</span>, i per tant…</p></div>
+	</div>
+</section>
+
+<!-- 5. Preveure-ho -->
+<section class="diapo">
+	<h2>Ho pots <span class="marca">preveure</span> comparant-lo amb nullptr</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="k">int</span>* p = nullptr;</span><span class="ara"><span class="k">if</span> (p != nullptr) cout &lt;&lt; *p;</span><span>cout &lt;&lt; "Programa acabat!";</span></div>
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Programa acabat!<span class="cursor"></span></div></div>
+		</div></div></div>
+		<div class="explicacio centrada"><p>Així, si el punter no apunta enlloc…</p><svg class="avall" viewBox="0 0 26 56"><path d="M13 3V50M3 38L13 50L23 38" /></svg><p>No hi entraràs, i per tant,<br />el programa <span class="marca">no petarà</span>.</p></div>
+	</div>
+</section>
+
+<!-- 6. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Si vols que un punter <b>NO</b> apunti enlloc…</p>
+				<p class="norma">Inicialitza’l a <code>nullptr</code></p>
+<div class="codi"><span><span class="k">int</span>* p = nullptr;</span></div>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>I per estalviar-te que peti…</p>
+				<p class="norma">Comprova que no sigui <code>nullptr</code></p>
+<div class="codi"><span><span class="k">if</span> (p != nullptr) cout &lt;&lt; *p;</span></div>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 7. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn moltes més coses de com utilitzar punters al <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

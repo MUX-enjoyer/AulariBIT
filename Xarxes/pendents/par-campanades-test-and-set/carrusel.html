@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, test-and-set o test-and-test-and-set</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Tothom esperant les campanades…<br />i el bus <span class="bloc-corall">COL·LAPSA</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-crono='{"tipus": "ts"}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Un lock amb test-and-set -->
+<section class="diapo">
+	<h2>Un lock es fa amb <span class="marca">test-and-set</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="fn">lock</span>:   <span class="pc">t&amp;s</span>  r1, flag</span><span>        <span class="pc">bnez</span> r1, <span class="fn">lock</span></span><span>        <span class="com">// secció crítica</span></span><span><span class="fn">unlock</span>: <span class="pc">st</span>   flag, #<span class="num">0</span></span></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>t&amp;s</code> llegeix el <code>flag</code> i hi escriu un 1,<br />tot en un sol pas que ningú no pot partir.</p><p class="bloc">Si ja hi havia un 1, el lock és d’un altre,<br />i ho tornem a <span class="marca">provar</span>. I així fins que s’alliberi.</p></div>
+	</div>
+</section>
+
+<!-- 3. Cada intent és una escriptura -->
+<section class="diapo">
+	<h2>Però cada intent és una <span class="marca">escriptura</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-crono='{"tipus": "ts", "llegenda": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Per escriure, la cache demana la línia pel bus,<br />i les còpies dels altres s’invaliden.</p><p class="bloc">Encara que el lock sigui ocupat,<br />cada <code>t&amp;s</code> que falla fa <span class="marca">trànsit</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. Com més esperen, pitjor -->
+<section class="diapo">
+	<h2>I com més threads esperen, <span class="bloc-corall">PITJOR</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-crono='{"tipus": "ts", "cores": 4}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El bus no para, i el thread que té el lock<br />també el necessita per fer la seva feina.</p><p class="bloc">Esperar <span class="marca">alenteix</span> qui treballa.</p></div>
+	</div>
+</section>
+
+<!-- 5. La solució: test-and-test-and-set -->
+<section class="diapo">
+	<h2>La solució: primer <span class="marca">mirar</span>, després provar</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="fn">lock</span>: <span class="pc">ld</span>   r1, flag   <span class="com">// mirar</span></span><span class="ara">      <span class="pc">bnez</span> r1, <span class="fn">lock</span></span><span>      <span class="pc">t&amp;s</span>  r1, flag   <span class="com">// provar</span></span><span>      <span class="pc">bnez</span> r1, <span class="fn">lock</span></span></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">És el <span class="marca">test-and-test-and-set</span>.</p><p class="bloc">Mentre el lock és ocupat, cada thread llegeix<br />la seva còpia del <code>flag</code>: un encert a la cache,<br />sense passar pel bus.</p></div>
+	</div>
+</section>
+
+<!-- 6. Ara el bus descansa -->
+<section class="diapo">
+	<h2>Ara el bus només treballa quan <span class="marca">toca</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-crono='{"tipus": "tts", "llegenda": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Quan el lock s’allibera, les còpies s’invaliden,<br />tothom torna a llegir i prova un <code>t&amp;s</code>.</p><p class="bloc">Un el guanya, i els altres tornen a esperar<br />llegint, en <span class="marca">silenci</span>.</p></div>
+	</div>
+</section>
+
+<!-- 7. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Amb test-and-set…</p>
+				<p class="norma">cada intent escriu i surt al bus</p>
+<svg data-crono='{"tipus": "ts", "escala": 0.8, "cores": 2, "sensenoms": true}'></svg>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Amb test-and-test-and-set…</p>
+				<p class="norma">espera llegint, i prova quan toca</p>
+<svg data-crono='{"tipus": "tts", "escala": 0.8, "cores": 2, "sensenoms": true}'></svg>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 8. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Acaba l’any sense col·lapsar el bus: mira’t el <span class="bloc-corall">T4</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script>
+	// Un cronograma com el dels apunts (4.12): Core 0 té el lock i la resta espera; a baix, el bus.
+	// tipus: "ts" (cada intent surt al bus) o "tts" (esperen llegint; trànsit només quan s'allibera)
+	// cores: quants cores (3 per defecte); llegenda: la llegenda a sota; sensenoms: sense el text de dins de les franges
+	for (const svg of document.querySelectorAll('svg[data-crono]')) {
+		const d = JSON.parse(svg.dataset.crono);
+		const NS = 'http://www.w3.org/2000/svg', TINTA = '#2E2A6B', SUAU = '#5C5891', CORALL = '#FF6C4A', CARTA = '#FBF7F2';
+		const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+		const cores = d.cores ?? 3, U = 52, X0 = 150, FH = 56, FG = 18, FINS = 12, ts = d.tipus === 'ts';
+		const files = [...Array.from({ length: cores }, (_, i) => `Core ${i}`), 'bus'];
+		const alt = files.length * (FH + FG) + (d.llegenda ? 70 : 0), ample = X0 + FINS * U;
+		svg.setAttribute('viewBox', `0 0 ${ample} ${alt}`);
+		svg.setAttribute('width', ample * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		const y = (f) => f * (FH + FG);
+		const tram = (f, de, a, tipus, text) => {
+			const x = X0 + de * U, w = (a - de) * U, yy = y(f);
+			const estil = tipus === 'lock' ? { fill: '#9C98C9', stroke: TINTA } : tipus === 'bus' ? { fill: CORALL, stroke: TINTA } : tipus === 'espera' ? { fill: CARTA, stroke: SUAU, 'stroke-dasharray': '10 7' } : { fill: '#EADBC0', stroke: TINTA };
+			svg.append(el('rect', { x, y: yy, width: w, height: FH, 'stroke-width': 3, ...estil }));
+			if (text && !d.sensenoms) svg.append(el('text', { x: x + 14, y: yy + FH / 2 + 10, 'font-family': 'IBM Plex Sans', 'font-size': 28, fill: tipus === 'espera' ? SUAU : TINTA }, text));
+		};
+		files.forEach((nom, f) => svg.append(el('text', { x: 0, y: y(f) + FH / 2 + 11, 'font-family': 'JetBrains Mono', 'font-size': 30, 'font-weight': 700, fill: f === cores ? CORALL : TINTA }, nom)));
+		const allibera = 8.5;
+		tram(0, 0, allibera, 'lock', 'té el lock');
+		for (let c = 1; c < cores; c++) tram(c, 0, c === 1 ? allibera + (ts ? 0.4 : 1.6) : FINS, 'espera', ts ? 't&s, t&s, t&s…' : 'ld (a la cache)');
+		tram(1, allibera + (ts ? 0.4 : 1.6), FINS, 'lock', 'lock');
+		if (ts) for (let t = 0.3; t < FINS - 0.6; t += 0.9 - Math.min(cores - 3, 2) * 0.2) tram(cores, t, t + 0.6, 'bus');
+		else { tram(cores, allibera, allibera + 0.8, 'bus'); tram(cores, allibera + 0.8, allibera + 1.6, 'bus'); }
+		if (d.llegenda) {
+			const yl = files.length * (FH + FG) + 20;
+			svg.append(el('rect', { x: X0, y: yl, width: 34, height: 34, fill: CORALL, stroke: TINTA, 'stroke-width': 3 }));
+			svg.append(el('text', { x: X0 + 48, y: yl + 27, 'font-family': 'IBM Plex Sans', 'font-size': 28, fill: TINTA }, 'trànsit al bus'));
+		}
+	}
+</script>
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

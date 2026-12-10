@@ -45,6 +45,13 @@ export interface ContingutAvis {
 	 * lib/icones.ts. «ombra» és la part de darrere, més suau.
 	 */
 	icona?: { cami: string; ombra?: string };
+	/**
+	 * En lloc d'«icona», l'isotip d'AulariBIT gran (i llavors no surt el logo petit de dalt). Amb
+	 * «perfil», rodó amb l'anella corall i la insígnia d'Instagram, com els comptes de /llegat.
+	 */
+	marca?: boolean | 'perfil';
+	/** Una frase destacada sota el títol, en una targeta amb la icona al davant i una nota opcional a sota */
+	frase?: { icona: string; text: string; nota?: string };
 	/** Sense imatges, el quadre és més estret */
 	imatges: ImatgeAvis[];
 }

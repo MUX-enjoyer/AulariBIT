@@ -1,0 +1,10 @@
+Segmentation fault (core dumped). Et sona? 💥
+
+Un punter sense inicialitzar apunta a qualsevol lloc. Un nullptr no apunta enlloc, però el pots comprovar.
+Llisca i aprèn la regla per no tornar-lo a veure 👉
+
+Tot el tema de punters, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#programació #cplusplus #cpp #informàtica #enginyeria #FIB #UPC #estudiants #apunts #segmentationfault #programming #coding

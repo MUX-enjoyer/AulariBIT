@@ -1,0 +1,10 @@
+El programa no veu l'arbre, només l'arrel. Com pot saber quantes boles hi caben? 🎄👇
+
+En un arbre binari amb punters, cada branca és un arbre més petit. Per comptar les boles fem servir la recursivitat: cada node ho pregunta als seus dos fills; a baix de tot la resposta és fàcil (un nullptr, una bola), i després cada node retorna la suma cap amunt fins a l'arrel.
+Llisca i mira-ho pas a pas 👉
+
+Arbres, punters i recursivitat en C++: tot el T7 de PRO2, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#programació #cplusplus #informàtica #enginyeria #FIB #UPC #estudiants #apunts

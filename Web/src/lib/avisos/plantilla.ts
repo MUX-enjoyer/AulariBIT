@@ -3,6 +3,7 @@
 //   - htmlAvis: el pop-up sol, per posar-lo damunt d'una pàgina (Base.astro, amb creu).
 //   - respostaAvis: una pàgina sencera amb el pop-up, que respon el Worker (sense creu).
 import { textAvis, finsMitjanit, type Avis, type ContingutAvis } from '../avisos';
+import { ICONES } from '../icones';
 import chakra700 from '@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2?url';
 import plex400 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
 import plex600 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2?url';
@@ -71,11 +72,12 @@ export const CSS_AVIS = `
 	.avis-logo-fosc { display: none; }
 	:root[data-mode='fosc'] .avis-logo-clar { display: none; }
 	:root[data-mode='fosc'] .avis-logo-fosc { display: block; }
+	/* Peça petita: invertida (fons de tinta, text del fons), mai corall */
 	.avis-etiqueta {
 		align-self: flex-start;
 		padding: 0.35rem 0.8rem;
-		background: var(--avis-corall);
-		color: var(--avis-nit);
+		background: var(--avis-text);
+		color: var(--avis-crema);
 		font-family: 'Chakra Petch', sans-serif;
 		font-weight: 700;
 		letter-spacing: 0.08em;
@@ -93,14 +95,16 @@ export const CSS_AVIS = `
 	.avis-titol em { font-style: normal; color: var(--avis-corall); }
 	.avis-text p { margin: 0; font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.5; }
 	.avis-text p.avis-lema { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: clamp(1.2rem, 2vw, 1.6rem); }
-	.avis-text p.avis-nota { padding: 1rem 1.25rem; background: var(--avis-indi); color: #f6f1ff; font-weight: 600; }
-	.avis-nota strong { color: var(--avis-corall); }
+	/* La nota, invertida: fons de tinta i text del color del fons. Destaca amb el pes, no amb el color */
+	.avis-text p.avis-nota { padding: 1rem 1.25rem; background: var(--avis-text); color: var(--avis-crema); font-weight: 600; }
+	.avis-nota strong { color: inherit; font-weight: 700; }
 	/* Els botons, a sota de tot el quadre: el principal (el primer) a baix a la dreta, i l'enllaç
 	   discret a la seva esquerra */
 	.avis-accions { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: flex-start; flex-wrap: wrap-reverse; align-items: center; gap: 0.75rem 1.5rem; }
 	.avis-accions a.avis-enllac { color: var(--avis-text); font-weight: 600; text-underline-offset: 0.2em; }
 	.avis-accions a.avis-enllac:hover, .avis-accions a.avis-enllac:focus-visible { color: var(--avis-corall); }
-	/* Els punts: peces amb una icona corall i un text curt, en graella */
+	/* Els punts: peces amb una icona i un text curt, en graella. El quadret de la icona, sense corall:
+	   del color del fons, amb el dibuix en tinta */
 	.avis-punts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 	.avis-punts li {
 		display: flex;
@@ -118,9 +122,9 @@ export const CSS_AVIS = `
 		place-items: center;
 		width: 2.5rem;
 		height: 2.5rem;
-		background: var(--avis-indi);
+		background: var(--avis-crema);
 	}
-	.avis-punts svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: var(--avis-corall); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.avis-punts svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: var(--avis-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 	@media (max-width: 30rem) {
 		.avis-punts { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 		.avis-punts li { padding: 0.5rem 0.75rem; }
@@ -141,23 +145,47 @@ export const CSS_AVIS = `
 		clip-path: polygon(0.6rem 0, 100% 0, 100% calc(100% - 0.6rem), calc(100% - 0.6rem) 100%, 0 100%, 0 0.6rem);
 	}
 	.avis-accio svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	/* La fletxa del final (→ una altra pàgina, ↗ fora d'AulariBIT) avança en passar-hi per sobre, com a la web */
+	.avis-accio .avis-fletxa { transition: transform 0.15s; }
+	.avis-accio:is(:hover, :focus-visible) .avis-fletxa-endavant { transform: translateX(3px); }
+	.avis-accio:is(:hover, :focus-visible) .avis-fletxa-fora { transform: translate(2px, -2px); }
 	/* El segon botó, si n'hi ha, és secundari: fons de targeta. Per sobre, el seu fons s'enfosqueix una mica */
 	.avis-accio + .avis-accio { background: var(--avis-targeta); border-color: var(--avis-targeta); color: var(--avis-text); }
 	.avis-accio + .avis-accio:hover { background: color-mix(in srgb, var(--avis-text) 9%, var(--avis-targeta)); border-color: transparent; }
 	/* El principal no canvia de color en passar-hi per sobre; amb el teclat, el contorn de focus */
 	.avis-accio:focus-visible { outline: 2px solid var(--avis-corall); outline-offset: 3px; }
-	/* La icona gran: un quadre indi tallat amb el dibuix en corall */
+	/* La icona gran: un quadre tallat del color de les targetes amb el dibuix en tinta (sense corall) */
 	.avis-icona {
 		display: grid;
 		place-items: center;
 		align-self: center;
 		width: 100%;
 		aspect-ratio: 1;
-		background: var(--avis-indi);
+		background: var(--avis-targeta);
 		clip-path: polygon(var(--avis-tall) 0, 100% 0, 100% calc(100% - var(--avis-tall)), calc(100% - var(--avis-tall)) 100%, 0 100%, 0 var(--avis-tall));
 	}
-	.avis-icona svg { width: 62%; height: 62%; fill: none; stroke: var(--avis-corall); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-	.avis-icona .avis-ombra { stroke: #f6f1ff; opacity: 0.45; }
+	.avis-icona svg { width: 62%; height: 62%; fill: none; stroke: var(--avis-text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+	.avis-icona .avis-ombra { stroke: var(--tinta-suau, var(--avis-text)); }
+	/* Amb l'isotip gran, el logo petit de dalt sobra */
+	.avis-icona img { width: 62%; height: 62%; }
+	.avis-amb-marca .avis-logo { display: none !important; }
+	/* Com una foto de perfil d'Instagram: rodona, amb l'anella de tinta i la insígnia a sota a la dreta,
+	   invertida (fons de tinta, dibuix del color del fons) */
+	.avis-perfil { position: relative; }
+	.avis-anella { position: relative; box-sizing: border-box; display: grid; place-items: center; width: 74%; height: auto; aspect-ratio: 1 / 1; align-self: center; justify-self: center; border: 3px solid var(--avis-text); border-radius: 50%; }
+	.avis-anella img { width: 58%; height: 58%; }
+	.avis-perfil { grid-template-rows: auto auto; align-content: center; gap: 0.75rem; }
+	.avis-insignia { position: absolute; right: -2%; bottom: -2%; box-sizing: border-box; display: grid; place-items: center; width: 30%; aspect-ratio: 1; border: 3px solid var(--avis-targeta); border-radius: 50%; background: var(--avis-text); }
+	.avis-insignia svg { width: 62%; height: 62%; fill: none; stroke: var(--avis-targeta); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+	/* La frase destacada: una peça com els punts (fons suau tallat, sense línia a l'esquerra), amb la
+	   icona com la dels punts i una nota a sota */
+	.avis-text .avis-frase { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; padding: 0.9rem 1.1rem; background: color-mix(in srgb, var(--avis-text) 7%, transparent); clip-path: polygon(0.6rem 0, 100% 0, 100% calc(100% - 0.6rem), calc(100% - 0.6rem) 100%, 0 100%, 0 0.6rem); }
+	.avis-frase-icona { flex: none; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; background: var(--avis-crema); }
+	.avis-frase svg { width: 2.2rem; height: 2.2rem; fill: none; stroke: var(--avis-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+	.avis-text .avis-frase p { margin: 0; }
+	.avis-text .avis-frase p.avis-frase-text { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: clamp(1.2rem, 2vw, 1.6rem); color: var(--avis-text); }
+	.avis-text .avis-frase p.avis-frase-nota { margin-top: 0.2rem; color: var(--tinta-suau, var(--avis-text)); line-height: 1.4; }
+	/* El QR del perfil, tal com el dona Instagram, sobre una targeta crema */
 	.avis-imatges { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.25rem; align-items: center; min-height: 0; }
 	.avis-imatges img {
 		display: block;
@@ -206,11 +234,17 @@ export const CSS_AVIS = `
 	}
 `;
 
+/** La fletxa del final d'un botó (Docus/disseny-web.md, «Fletxes dels botons»): ↗ si surt d'AulariBIT, → si canvia de pàgina */
+function fletxaAccio(href: string): string {
+	const fora = /^https?:/.test(href);
+	return `<svg class="avis-fletxa avis-fletxa-${fora ? 'fora' : 'endavant'}" viewBox="0 0 24 24" aria-hidden="true"><path d="${fora ? ICONES.fletxaFora : ICONES.fletxaDreta}"/></svg>`;
+}
+
 /** El pop-up. Amb «creu», hi posa el botó per tancar-lo (que fa anar Base.astro). */
 export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean }, { creu = avis.tancable ?? true, amagat = false } = {}): string {
 	const id = `avis-${avis.id}`;
 	const sol = avis.imatges.length === 0;
-	const classes = sol ? (avis.icona ? ' avis-sol avis-amb-icona' : ' avis-sol') : '';
+	const classes = sol ? (avis.marca ? ' avis-sol avis-amb-icona avis-amb-marca' : avis.icona ? ' avis-sol avis-amb-icona' : ' avis-sol') : '';
 	return `<div class="avis-vel" data-avis="${avis.id}"${amagat ? ' hidden' : ''}>
 	<section class="avis-quadre${classes}" role="${creu ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="${id}-titol">
 		${creu ? `<button type="button" class="avis-tanca" data-tanca-avis aria-label="Tanca l'avís" title="Tanca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
@@ -219,6 +253,7 @@ export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean 
 			${avis.etiqueta ? `<span class="avis-etiqueta">${textAvis(avis.etiqueta)}</span>` : ''}
 			<h1 class="avis-titol" id="${id}-titol">${textAvis(avis.titol)}${avis.destacat ? `<br><em>${textAvis(avis.destacat)}</em>` : ''}</h1>
 			${avis.paragrafs.map((p) => `<p>${textAvis(p)}</p>`).join('\n\t\t\t')}
+			${avis.frase ? `<div class="avis-frase"><span class="avis-frase-icona" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${avis.frase.icona}"/></svg></span><div><p class="avis-frase-text">${textAvis(avis.frase.text)}</p>${avis.frase.nota ? `<p class="avis-frase-nota">${textAvis(avis.frase.nota)}</p>` : ''}</div></div>` : ''}
 			${avis.lema ? `<p class="avis-lema">${textAvis(avis.lema)}</p>` : ''}
 			${avis.nota ? `<p class="avis-nota">${textAvis(avis.nota)}</p>` : ''}
 			${
@@ -233,7 +268,14 @@ export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean 
 			}
 		</div>
 		${
-			avis.icona
+			avis.marca === 'perfil'
+				? `<div class="avis-icona avis-perfil" aria-hidden="true"><span class="avis-anella"><img class="avis-logo-clar" src="/marca/aularibit-isotip-clar.svg" alt="" width="56" height="56"><img class="avis-logo-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" width="56" height="56"><span class="avis-insignia"><svg viewBox="0 0 24 24"><path d="M8 3.5h8A4.5 4.5 0 0 1 20.5 8v8a4.5 4.5 0 0 1-4.5 4.5H8A4.5 4.5 0 0 1 3.5 16V8A4.5 4.5 0 0 1 8 3.5zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17.2 6.8v.01"/></svg></span></span></div>`
+				: avis.marca
+					? `<div class="avis-icona" aria-hidden="true"><img class="avis-logo-clar" src="/marca/aularibit-isotip-clar.svg" alt="" width="56" height="56"><img class="avis-logo-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" width="56" height="56"></div>`
+					: ''
+		}
+		${
+			avis.icona && !avis.marca
 				? `<div class="avis-icona" aria-hidden="true"><svg viewBox="0 0 24 24">${avis.icona.ombra ? `<path class="avis-ombra" d="${avis.icona.ombra}"/>` : ''}<path d="${avis.icona.cami}"/></svg></div>`
 				: ''
 		}
@@ -249,7 +291,7 @@ export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean 
 				? `<div class="avis-accions">${avis.accions
 						.map(
 							(a) =>
-								`<a class="${a.enllac ? 'avis-enllac' : 'avis-accio'}" href="${textAvis(a.href)}">${a.icona ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.icona}"/></svg>` : ''}${textAvis(a.text)}</a>`,
+								`<a class="${a.enllac ? 'avis-enllac' : 'avis-accio'}" href="${textAvis(a.href)}">${a.icona ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.icona}"/></svg>` : ''}${textAvis(a.text)}${a.enllac ? '' : fletxaAccio(a.href)}</a>`,
 						)
 						.join('')}</div>`
 				: ''

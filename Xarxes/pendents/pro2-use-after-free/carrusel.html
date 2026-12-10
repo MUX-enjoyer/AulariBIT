@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, treure un node mentre recorres la llista</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>El programa funciona…<br />i està <span class="bloc-corall">MALAMENT</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 0">
+<div class="codi"><span><span class="pc">if</span> (p-&gt;info == x) {</span><span>    ...</span><span>    <span class="pc">delete</span> p;</span><span>}</span><span class="ara">p = p-&gt;seg;</span></div>
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">ERROR: AddressSanitizer:</span>
+<span class="error">heap-use-after-free</span><span class="cursor"></span></div></div>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. La llista: cada node té ant i seg -->
+<section class="diapo">
+	<h2>Tenim una llista <span class="marca">doblement enllaçada</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "05487", "nuls": ["ant"]}, {"id": "b", "valor": "72215"}, {"id": "c", "valor": "31896", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}], "variables": [{"nom": "primer_node", "a": "a"}, {"nom": "ultim_node", "a": "c"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada node guarda un número i dos punters:<br /><code>ant</code>, a l’anterior, i <code>seg</code>, al <span class="marca">següent</span>.</p><p class="bloc">Ha sortit el 72215, i el volem treure.</p></div>
+	</div>
+</section>
+
+<!-- 3. Els veïns se'l salten -->
+<section class="diapo">
+	<h2>Primer, els veïns <span class="marca">se’l salten</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">p-&gt;ant-&gt;seg = p-&gt;seg;</span><span class="ara">p-&gt;seg-&gt;ant = p-&gt;ant;</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "05487", "nuls": ["ant"]}, {"id": "b", "valor": "72215", "estat": "ressalta"}, {"id": "c", "valor": "31896", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c", "tipus": "nova"}, {"de": "b.seg", "a": "c"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "a", "tipus": "nova"}], "variables": [{"nom": "p", "a": "b", "costat": "baix"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">L’anterior apunta directament al següent,<br />i el següent, a l’anterior.</p><p class="bloc">Ara, recorrent la llista, el 72215<br />ja <span class="marca">no hi és</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. delete p -->
+<section class="diapo">
+	<h2>Després, <span class="marca">delete</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span>p-&gt;ant-&gt;seg = p-&gt;seg;</span><span>p-&gt;seg-&gt;ant = p-&gt;ant;</span><span class="ara"><span class="pc">delete</span> p;</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "05487", "nuls": ["ant"]}, {"id": "b", "valor": "72215", "estat": "esborrada"}, {"id": "c", "valor": "31896", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "c.ant", "a": "a"}], "variables": [{"nom": "p", "a": "b", "costat": "baix", "tipus": "corall"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El node s’esborra i la memòria torna al sistema.</p><p class="bloc">Però <code>p</code> encara apunta on era:<br />a un node que <span class="marca">ja no existeix</span>.</p></div>
+	</div>
+</section>
+
+<!-- 5. El bucle continua: p = p->seg -->
+<section class="diapo">
+	<h2>I el bucle continua…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">while</span> (p != <span class="pc">nullptr</span>) {</span><span>    <span class="pc">if</span> (p-&gt;info == x) {</span><span>        ...  <span class="pc">delete</span> p;</span><span>    }</span><span class="ara">    p = p-&gt;seg;</span><span>}</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "05487", "nuls": ["ant"]}, {"id": "b", "valor": "72215", "estat": "esborrada"}, {"id": "c", "valor": "31896", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "c.ant", "a": "a"}], "variables": [{"nom": "p-&gt;seg ?", "a": "b", "costat": "baix", "tipus": "corall"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>p-&gt;seg</code> llegeix el node <span class="marca">esborrat</span>.</p><p class="bloc">Sovint funciona, perquè la memòria encara té<br />el valor d’abans. Però ja no és teva.</p></div>
+	</div>
+</section>
+
+<!-- 6. L'error de debò, amb -fsanitize=address -->
+<section class="diapo terminal-gran">
+	<h2>Amb una opció del compilador, l’error <span class="bloc-corall">SURT</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">$ g++ -fsanitize=address treu.cc
+$ ./a.out
+<span class="error">ERROR: AddressSanitizer:</span>
+<span class="error">heap-use-after-free</span>
+<span class="error">READ of size 8</span>
+<span class="error">  #0 in treu(int) treu.cc:13</span></div></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Sense <code>-fsanitize=address</code>, el programa<br />acaba bé i la llista surt <span class="marca">correcta</span>.</p><p class="bloc">Amb l’opció, el programa vigila cada lectura<br />i et diu la línia on llegeixes memòria alliberada.</p></div>
+	</div>
+</section>
+
+<!-- 7. La solució: guarda el següent abans del delete -->
+<section class="diapo">
+	<h2>La solució: guarda el <span class="marca">següent</span> abans del delete</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">node_llista* seg = p-&gt;seg;</span><span><span class="pc">if</span> (p-&gt;info == x) {</span><span>    ...</span><span>    <span class="pc">delete</span> p;</span><span>}</span><span class="ara">p = seg;</span></div>
+<svg data-nodes='{"escala": 0.82, "nodes": [{"id": "a", "valor": "05487", "nuls": ["ant"]}, {"id": "b", "valor": "72215", "estat": "esborrada"}, {"id": "c", "valor": "31896", "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "c"}, {"de": "c.ant", "a": "a"}], "variables": [{"nom": "seg", "a": "c", "costat": "baix", "tipus": "nova"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Llegim el <code>seg</code> abans d’esborrar el node,<br />i avancem amb la <span class="marca">còpia</span>.</p></div>
+	</div>
+</section>
+
+<!-- 8. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Per treure un node…</p>
+				<p class="norma">Els veïns se’l salten, i després <code>delete</code></p>
+<div class="codi"><span>p-&gt;ant-&gt;seg = p-&gt;seg;</span><span>p-&gt;seg-&gt;ant = p-&gt;ant;</span><span><span class="pc">delete</span> p;</span></div>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>I si estàs recorrent la llista…</p>
+				<p class="norma">Guarda el següent abans del <code>delete</code></p>
+<div class="codi"><span>node_llista* seg = p-&gt;seg;</span><span><span class="pc">delete</span> p;</span><span>p = seg;</span></div>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 9. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Treu nodes sense ensurts amb el <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

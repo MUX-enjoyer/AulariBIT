@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, les fuites de memòria</title>
+<!--
+	Carrusel de PRO2 (7.2 Memòria dinàmica: «Una dada orfe» i «Els errors»): què passa quan deixes de fer servir un punter i la dada es queda a la memòria.
+	El fil: new → acaba la funció i la dada es queda sense punter (fuita) → un milió de vegades → quan s'acaba la memòria, peta (bad_alloc) →
+	posar-lo a nullptr tampoc l'esborra → la solució, delete → la regla.
+	Un sol exemple a tot el post: la funció dels apunts que fa new int(3) (aquí es diu fuita()), cridada des del main.
+	L'error de la 1 i la 5 és el de debò (g++, amb la memòria limitada amb ulimit -v): vegeu el README.
+	Les mossegades de la portada són un SVG d'aquí (.mossegada): cercles del color del fons que es mengen la targeta i la seva ombra.
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/posts/04-pro2-fuites --fletxa
+-->
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+<style>
+	.mossegada { position: absolute; top: -60px; right: -140px; width: 320px; height: 400px; overflow: visible; z-index: 2; }
+	.parell { gap: 44px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>El teu programa<br />es <span class="bloc-corall">MENJA</span><br />la <span class="marca">memòria</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta">
+			<div class="dins"><div class="cos" style="gap: 0">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span class="ara">    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span>}</span><span><span class="pc">int</span> <span class="fn">main</span>() {</span><span>    <span class="pc">while</span> (<span class="pc">true</span>) <span class="fn">fuita</span>();</span><span>}</span></div>
+				<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">  what():  std::bad_alloc</span>
+<span class="error">Aborted (core dumped)</span><span class="cursor"></span></div></div>
+			</div></div>
+			<svg class="mossegada" viewBox="0 0 320 400">
+				<defs><clipPath id="dins-targeta"><rect x="-600" y="60" width="780" height="600" /></clipPath></defs>
+				<g fill="none" stroke="#2E2A6B" stroke-width="12" clip-path="url(#dins-targeta)"><circle cx="176" cy="66" r="78" /><circle cx="214" cy="196" r="66" /><circle cx="70" cy="52" r="64" /><circle cx="186" cy="300" r="52" /></g>
+				<g fill="#FBF7F2"><circle cx="176" cy="66" r="78" /><circle cx="214" cy="196" r="66" /><circle cx="70" cy="52" r="64" /><circle cx="186" cy="300" r="52" /></g>
+				<g fill="#F3EDE4" stroke="#2E2A6B" stroke-width="4">
+					<path d="M262 22 l16 -6 l8 13 l-13 10 z" /><path d="M282 120 l14 3 l-2 14 l-15 -3 z" /><path d="M238 -6 l11 2 l1 11 l-11 -1 z" /><path d="M272 262 l12 6 l-6 12 l-12 -5 z" />
+				</g>
+				<g fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"><path d="M298 186 l11 5 l-5 11 l-11 -4 z" /><path d="M150 -30 l10 4 l-4 10 l-10 -4 z" /></g>
+			</svg>
+		</div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. new: p a la pila, el 3 a la memòria dinàmica -->
+<section class="diapo">
+	<h2>Quan fas <span class="marca">new</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span class="ara">    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span>}</span><span><span class="pc">int</span> <span class="fn">main</span>() {</span><span>    <span class="fn">fuita</span>();</span><span>}</span></div>
+<svg data-memoria='{"variables": [{"nom": "p", "a": "n"}], "heap": [{"id": "n", "valor": 3, "estat": "nova"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>p</code> és a la pila de crides,<br />i el 3 es crea a la <span class="marca">memòria dinàmica</span>.</p></div>
+	</div>
+</section>
+
+<!-- 3. Acaba fuita(): p s'esborra, el 3 no (fuita) -->
+<section class="diapo">
+	<h2>Però quan acaba <code>fuita()</code>, <span class="marca">p</span> s’esborra…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span>    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span class="ara">}</span></div>
+<svg data-memoria='{"heap": [{"id": "n", "valor": 3, "estat": "fuita"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El 3 es queda a la memòria,<br />i ja no hi apunta ningú.</p><p class="bloc">I el pitjor: has perdut on és,<br />i no el podràs alliberar <span class="marca">mai</span>.</p><p class="bloc">És el que es coneix com a <span class="marca">fuita de memòria</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. Un cop no és greu, però sense parar… -->
+<section class="diapo">
+	<h2>Un cop no és greu…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span>    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span>}</span><span><span class="pc">int</span> <span class="fn">main</span>() {</span><span class="ara">    <span class="pc">while</span> (<span class="pc">true</span>) <span class="fn">fuita</span>();</span><span>}</span></div>
+<svg class="memoria" viewBox="0 0 740 92" width="740"><rect x="3" y="3" width="100" height="84" fill="#FBF7F2" stroke="#FF6C4A" stroke-width="6" stroke-dasharray="16 11"/><text x="53" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">3</text><rect x="125" y="3" width="100" height="84" fill="#FBF7F2" stroke="#FF6C4A" stroke-width="6" stroke-dasharray="16 11"/><text x="175" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">3</text><rect x="247" y="3" width="100" height="84" fill="#FBF7F2" stroke="#FF6C4A" stroke-width="6" stroke-dasharray="16 11"/><text x="297" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">3</text><rect x="369" y="3" width="100" height="84" fill="#FBF7F2" stroke="#FF6C4A" stroke-width="6" stroke-dasharray="16 11"/><text x="419" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">3</text><rect x="491" y="3" width="100" height="84" fill="#FBF7F2" stroke="#FF6C4A" stroke-width="6" stroke-dasharray="16 11"/><text x="541" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">3</text><text x="700" y="58" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle">…</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Però si la crides sense parar, cada crida<br />deixa un altre 3 sense ningú que hi apunti.</p><p class="bloc">I com més temps funciona,<br />més memòria es <span class="marca">menja</span>.</p></div>
+	</div>
+</section>
+
+<!-- 5. Quan s'acaba la memòria, peta (l'error de debò: README) -->
+<section class="diapo terminal-gran">
+	<h2>Però quan s’acaba la memòria, <span class="bloc-corall">PETA</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida"><span class="error">terminate called after throwing</span>
+<span class="error">  an instance of 'St9bad_alloc'</span>
+<span class="error">  what():  std::bad_alloc</span>
+<span class="error">Aborted (core dumped)</span></div></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada <code>new</code> demana memòria al sistema.<br />Quan s’arriba al límit establert pel sistema<br />operatiu, ja no se’n concedeix <span class="marca">més</span>.</p><p class="bloc"><code>new</code> llança un error (<code>bad_alloc</code>)<br />i el programa s’atura.</p><p class="bloc">Quan s’atura, el sistema recupera<br />tota la memòria (fins i tot les <span class="marca">fuites</span>).</p></div>
+	</div>
+</section>
+
+<!-- 6. nullptr tampoc l'esborra -->
+<section class="diapo">
+	<h2>Posar-lo a <span class="marca">nullptr</span> tampoc l’esborra</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span>    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span class="ara">    p = <span class="pc">nullptr</span>;</span><span>}</span></div>
+<svg data-memoria='{"variables": [{"nom": "p", "a": null, "antiga": "n"}], "heap": [{"id": "n", "valor": 3, "estat": "fuita"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>p = nullptr</code> només treu la fletxa.</p><p class="bloc">El 3 continua ocupant memòria.<br />I sense cap punter, és una <span class="marca">fuita</span>.</p></div>
+	</div>
+</section>
+
+<!-- 7. La solució: delete. El 3 ja no hi és -->
+<section class="diapo">
+	<h2>Per solucionar-ho, fes <span class="marca">delete</span> abans de perdre el punter</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">fuita</span>() {</span><span>    <span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span class="ara">    <span class="pc">delete</span> p;</span><span>}</span></div>
+<svg data-memoria='{"variables": [{"nom": "p", "a": "n", "corall": true}], "heap": [{"id": "n", "valor": 3, "estat": "esborrada"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>delete</code> esborra el 3 i torna<br />la memòria al sistema.</p><p class="bloc">Quan acabi la funció <code>fuita</code>, no quedarà<br />res a la memòria dinàmica.</p></div>
+	</div>
+</section>
+
+<!-- 8. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Per cada dada que crees…</p>
+				<p class="norma">Cada <code>new</code>, exactament un <code>delete</code></p>
+<div class="codi"><span><span class="pc">int</span>* p = <span class="pc">new</span> <span class="pc">int</span>(<span class="num">3</span>);</span><span><span class="pc">delete</span> p;</span></div>
+<svg data-memoria='{"titols": false, "escala": 0.8, "variables": [{"nom": "p", "a": "n", "corall": true}], "heap": [{"id": "n", "valor": 3, "estat": "esborrada", "etiqueta": ""}]}'></svg>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>I perquè no se’t perdi cap dada…</p>
+				<p class="norma">Allibera-la abans de perdre l’últim punter</p>
+<div class="codi"><span><span class="pc">delete</span> p;      <span class="com">// primer, allibera</span></span><span>p = <span class="pc">nullptr</span>;  <span class="com">// després, perd-lo</span></span></div>
+<svg data-memoria='{"titols": false, "escala": 0.8, "variables": [{"nom": "p", "a": null, "antiga": "n"}], "heap": [{"id": "n", "valor": 3, "estat": "esborrada", "etiqueta": ""}]}'></svg>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 9. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Si no vols que el codi se’t mengi la memòria, mira’t el <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

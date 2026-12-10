@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, padding a les matrius</title>
+<!--
+	Carrusel de PAR (5.7 «Padding contra el false sharing», les matrius): continua el del false sharing (03).
+	El fil: el ganxo (malgastar memòria perquè vagi millor) → repartim per files i sembla que no hi ha false sharing → com es guarda a memòria →
+	la línia de cache queda partida → sense padding → la solució, amb padding (de costat, perquè es vegi la diferència) → cada fila, les seves línies → abans i després.
+	Un sol exemple a tot el post (el dels apunts): int M[4][6], una fila per thread (cada thread dobla la seva fila), línies de 4 int (16 bytes, com al 03), 2 columnes de padding.
+	Els colors dels threads són els dels diagrames dels apunts en PDF ("colors": "distints"): es distingeixen millor.
+	Els dibuixos els fa ../../plantilles/dibuixos.js (data-matriu, data-iteracions); els gràfics, amb els temps de mesura.c (vegeu el README).
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/posts/05-par-padding-matrius --fletxa
+-->
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+<style>
+	/* Final: tot una mica més amunt i el gràfic més petit, perquè respiri entre el logo, el gràfic i el peu */
+	.final { padding-top: 64px; }
+	.final .imagotip { margin-top: 48px; }
+	.final .escena { padding-bottom: 200px; }
+	.final svg.memoria { width: 540px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada: el preu (memòria per fila, 24 → 32 int a la mesura) i el premi (temps amb 8 threads, 0,54 → 0,24 s) -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Com <span class="bloc-corall">MALGASTAR</span><br />memòria perquè<br />el codi vagi <span class="marca">millor</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg class="memoria" viewBox="0 0 740 470" width="740">
+	<rect x="50" y="175" width="120" height="225" fill="#B9B5C7" stroke="#2E2A6B" stroke-width="4"/><rect x="180" y="100" width="120" height="300" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="430" y="100" width="120" height="300" fill="#B9B5C7" stroke="#2E2A6B" stroke-width="4"/><rect x="560" y="268" width="120" height="132" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/>
+	<path d="M20 400 H720" stroke="#2E2A6B" stroke-width="6"/>
+	<g font-family="Chakra Petch" font-weight="700" font-size="80" fill="#2E2A6B" text-anchor="middle"><text x="175" y="80">+33%</text><text x="555" y="80">−56%</text></g>
+	<g font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B" text-anchor="middle"><text x="175" y="452">memòria</text><text x="555" y="452">temps</text></g>
+</svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Repartim per files: sembla que no hi ha false sharing -->
+<section class="diapo">
+	<h2>Repartim una matriu <span class="marca">per files</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="pc">int</span> M[<span class="num">4</span>][<span class="num">6</span>];</span><span class="ara"><span class="dir">#pragma omp parallel for</span></span><span><span class="pc">for</span> (<span class="pc">int</span> i = <span class="num">0</span>; i &lt; <span class="num">4</span>; i++)</span><span>  <span class="pc">for</span> (<span class="pc">int</span> j = <span class="num">0</span>; j &lt; <span class="num">6</span>; j++)</span><span>    M[i][j] *= <span class="num">2</span>;</span></div>
+<svg data-matriu='{"colors": "distints", "files": 4, "columnes": 6, "cel": 66}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada thread només canvia la seva fila.</p><p class="bloc">Sembla que ningú no toca les dades de ningú,<br />i per tant, que no hi ha <span class="marca">false sharing</span>…</p></div>
+	</div>
+</section>
+
+<!-- 3. Com es guarda a memòria -->
+<section class="diapo">
+	<h2>Però mirem com es guarda la matriu a <span class="marca">memòria</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-iteracions='{"propietaris": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], "linia": 4, "colors": "distints", "ample": 58}'></svg>
+<svg data-iteracions='{"propietaris": [2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3], "linia": 4, "colors": "distints", "ample": 58, "primeraLinia": 3}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Les files van seguides, una darrere l’altra.</p><p class="bloc">Pot ser que les línies de la cache<br />no coincideixin amb les files de la matriu<br />(en aquest exemple, la línia és de 4 <code>int</code>).</p></div>
+	</div>
+</section>
+
+<!-- 4. La línia queda partida (només les files 0 i 1) -->
+<section class="diapo">
+	<h2>I la línia de cache queda <span class="marca">partida</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-iteracions='{"propietaris": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], "linia": 4, "colors": "distints", "ample": 58, "falsSharing": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Si una línia de cache queda dividida<br />entre dues files, dos threads diferents<br />hi escriuen.</p><p class="bloc">Això causa <span class="marca">false sharing</span>:<br />cada escriptura invalida la còpia de l’altre.</p></div>
+	</div>
+</section>
+
+<!-- 4b. La solució i com es calcula el padding -->
+<section class="diapo">
+	<h2>La solució: afegir espai perquè cada fila ocupi línies <span class="marca">senceres</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="dir">#define</span> COLS <span class="num">6</span></span><span><span class="dir">#define</span> CL <span class="num">16</span>  <span class="com">// bytes per línia</span></span><span><span class="dir">#define</span> ELEMS (CL / <span class="pc">sizeof</span>(<span class="pc">int</span>))</span><span class="ara"><span class="dir">#define</span> PAD (ELEMS - COLS % ELEMS)</span></div>
+			<svg data-iteracions='{"propietaris": [0, 0, 0, 0, 0, 0, null, null], "linia": 4, "falsSharing": true, "guio": true, "ample": 84, "colors": "distints"}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><code>ELEMS</code>: els <code>int</code> que caben en una línia (4).<br /><code>COLS % ELEMS</code>: els de l’última línia (2).<br /><code>PAD</code>: els que falten per omplir-la (2).</p><p class="bloc">Aquestes columnes buides són el <span class="marca">padding</span>.</p></div>
+	</div>
+</section>
+
+<!-- 5. Sense padding (de costat amb la 6) -->
+<section class="diapo">
+	<h2>Sense <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span class="ara"><span class="pc">int</span> M[<span class="num">4</span>][<span class="num">6</span>];</span><span><span class="dir">#pragma omp parallel for</span></span><span><span class="pc">for</span> (<span class="pc">int</span> i = <span class="num">0</span>; i &lt; <span class="num">4</span>; i++)</span><span>  <span class="pc">for</span> (<span class="pc">int</span> j = <span class="num">0</span>; j &lt; <span class="num">6</span>; j++)</span><span>    M[i][j] *= <span class="num">2</span>;</span></div>
+<svg data-matriu='{"colors": "distints", "files": 4, "columnes": 6, "linia": 4, "falsSharing": true, "cel": 62}'></svg>
+		</div></div></div>
+		<div class="explicacio"><div class="bloc"><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>P0 i P1 es barallen per una línia</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>P2 i P3 es barallen per una altra</p></div><p class="bloc">Això provoca <span class="marca">false sharing</span>.</p></div>
+	</div>
+</section>
+
+<!-- 6. Amb padding (de costat amb la 5), amb la fórmula -->
+<section class="diapo">
+	<h2>Amb <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="dir">#define</span> COLS <span class="num">6</span></span><span><span class="dir">#define</span> CL <span class="num">16</span>  <span class="com">// bytes per línia</span></span><span><span class="dir">#define</span> ELEMS (CL / <span class="pc">sizeof</span>(<span class="pc">int</span>))</span><span class="ara"><span class="dir">#define</span> PAD (ELEMS - COLS % ELEMS)</span><span class="ara"><span class="pc">int</span> M[<span class="num">4</span>][COLS + PAD];</span><span><span class="dir">#pragma omp parallel for</span></span><span><span class="pc">for</span> (<span class="pc">int</span> i = <span class="num">0</span>; i &lt; <span class="num">4</span>; i++)</span><span>  <span class="pc">for</span> (<span class="pc">int</span> j = <span class="num">0</span>; j &lt; COLS; j++)</span><span>    M[i][j] *= <span class="num">2</span>;</span></div>
+<svg data-matriu='{"colors": "distints", "files": 4, "columnes": 6, "pad": 2, "linia": 4, "falsSharing": true, "cel": 58, "padDreta": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada fila ocupa dues línies <span class="marca">senceres</span>.</p></div>
+	</div>
+</section>
+
+<!-- 7. Cada fila, les seves línies -->
+<section class="diapo">
+	<h2>Ara cada fila té les seves <span class="marca">línies</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-iteracions='{"propietaris": [0, 0, 0, 0, 0, 0, null, null, 1, 1, 1, 1, 1, 1, null, null], "linia": 4, "colors": "distints", "ample": 44, "falsSharing": true, "guio": true}'></svg>
+<svg data-iteracions='{"propietaris": [2, 2, 2, 2, 2, 2, null, null, 3, 3, 3, 3, 3, 3, null, null], "linia": 4, "colors": "distints", "ample": 44, "falsSharing": true, "guio": true, "primeraLinia": 4}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada fila ocupa dues línies justes,<br />i cap línia no és de dos threads.</p><p class="bloc">Ningú invalida la línia de <span class="marca">ningú</span>.</p></div>
+	</div>
+</section>
+
+<!-- 8. Abans i després: temps mesurats (README) i el preu en memòria -->
+<section class="diapo">
+	<h2>Abans i després del <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg class="memoria" viewBox="0 0 740 520" width="740"><defs><marker id="fl-c" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker></defs><rect x="60" y="320.8" width="64" height="79.2" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="130" y="320.8" width="64" height="79.2" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="127" y="306.8" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">147</text><text x="127" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">1</text><rect x="212" y="210.3" width="64" height="189.7" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="282" y="317.0" width="64" height="83.0" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="244" y="196.3" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">352</text><text x="320" y="303.0" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">154</text><text x="279" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">2</text><rect x="364" y="187.6" width="64" height="212.4" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="434" y="304.1" width="64" height="95.9" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="396" y="173.6" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">394</text><text x="472" y="290.1" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">178</text><text x="431" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">4</text><rect x="516" y="110.0" width="64" height="290.0" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="586" y="272.2" width="64" height="127.8" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="548" y="96.0" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">538</text><text x="624" y="258.2" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" font-weight="700">237</text><text x="583" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">8</text><path d="M30 400 V24" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-c)" /><path d="M30 400 H700" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-c)" /><g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="54" y="34">temps (ms)</text><text x="740" y="445" text-anchor="end">threads</text></g><rect x="40" y="480" width="34" height="34" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><text x="88" y="510" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B">sense padding</text><rect x="390" y="480" width="34" height="34" fill="#2E2A6B"/><text x="438" y="510" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B">amb padding</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Gastes un <span class="marca">33 %</span> més de memòria…</p><p class="bloc">I amb 8 threads, va <span class="marca">2,3 vegades</span> més ràpid.</p></div>
+	</div>
+</section>
+
+<!-- 9. On trobar-ne més (el mateix dibuix que el final del 03) -->
+<section class="diapo final">
+	<h2>Aprèn a malgastar recursos de forma eficient al <span class="bloc-corall">T5</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 640 330" width="640">
+				<defs><marker id="fl-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker><marker id="fl-f2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF6C4A" /></marker></defs>
+				<path d="M40 280 V24" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-f)" />
+				<path d="M40 280 H610" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-f)" />
+				<path d="M70 250 C 220 245, 380 200, 560 70" fill="none" stroke="#FF6C4A" stroke-width="14" stroke-linecap="round" marker-end="url(#fl-f2)" />
+				<g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="34">el que saps</text><text x="620" y="325" text-anchor="end">dies a aularibit.cat</text></g>
+			</svg>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+Més threads i el programa va MÉS LENT? 🐢
+
+No dona cap error: és el false sharing.
+
+La coherència de cache va per línies, no per variables. Si dos threads escriuen variables diferents que són a la mateixa línia, cada escriptura invalida la còpia de l'altre, i la línia ha de viatjar d'una cache a l'altra a cada instrucció.
+
+La solució és el padding: deixar espai buit perquè cada thread treballi a la seva pròpia línia. Ningú invalida la línia de ningú, i el codi torna a anar ràpid. Llisca i mira com es fa 👉
+
+Tot el tema de coherència de cache, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#FIB #UPC #informàtica #enginyeria #estudiants #apunts #openmp #parallelcomputing #hpc

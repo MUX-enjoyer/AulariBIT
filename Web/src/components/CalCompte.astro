@@ -16,8 +16,8 @@ import Icona from './Icona.astro';
 		</div>
 		<p data-frase-cal-compte>Per respondre i participar, entra al teu compte.</p>
 		<div class="botons">
-			<a class="boto" href="/login" data-entra-cal-compte><Icona nom="entra" /> Inicia sessió</a>
 			<a class="boto boto-secundari" href="/login?compte=nou" data-crea-cal-compte><Icona nom="personaMes" /> Crea un compte</a>
+			<a class="boto" href="/login" data-entra-cal-compte><Icona nom="entra" /> Inicia sessió</a>
 		</div>
 	</div>
 </dialog>
@@ -99,9 +99,11 @@ import Icona from './Icona.astro';
 	p {
 		margin: 0 0 1.1rem;
 	}
+	/* El secundari a l'esquerra i el principal a la dreta, com a tots els pop-ups */
 	.botons {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 0.6rem;
 	}
 	.botons .boto {

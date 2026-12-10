@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, block, cyclic o block-cyclic</title>
+<!--
+	Carrusel de PAR (tema 5, capítols 2 a 5): block, cyclic i block-cyclic, i quan convé cadascun.
+	El mateix vector de 16 iteracions i 4 threads a tot el post; el bucle triangular (la iteració i costa i + 1),
+	i 4 elements per línia de cache, com a la web. Els totals de feina són els del capítol 5.5 (block 58, cyclic 40).
+	Els dibuixos els fa ../../plantilles/dibuixos.js a partir de data-iteracions.
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/pendents/par-block-cyclic --fletxa
+-->
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+<style>
+	/* Diverses files d'iteracions en una targeta */
+	.files { gap: 30px !important; }
+	/* La comparativa: estratègies en columnes, propietats en files; ✓ indi, ✗ corall, ≈ indi clar */
+	.compara { border-collapse: separate; border-spacing: 12px; margin: -12px; }
+	.compara th { font-size: var(--mida-codi); font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: center; line-height: 1.2; padding-bottom: 6px; }
+	.compara th:first-child, .compara td:first-child { text-align: left; }
+	.compara td:first-child { padding-right: 8px; line-height: 1.2; }
+	.compara td.s { width: 130px; height: 110px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: var(--mida-text); font-weight: 700; border: 3px solid var(--tinta); }
+	.compara .si { background: var(--tinta); color: var(--clar); }
+	.compara .no { background: var(--corall); color: var(--tinta); }
+	.compara .mig { background: #B9B5C7; color: var(--tinta); }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PAR</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1><span class="marca">Block</span>, <span class="marca">cyclic</span> o<br /><span class="marca" style="white-space: nowrap">block-cyclic</span>?<br />La diferència en<br /><span class="bloc-corall">30 SEGONS</span></h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="targeta"><div class="dins"><div class="cos files">
+			<svg data-iteracions='{"titol":"Block","n":16,"estrategia":"block"}'></svg>
+			<svg data-iteracions='{"titol":"Cyclic","n":16,"estrategia":"cyclic"}'></svg>
+			<svg data-iteracions='{"titol":"Block-cyclic","n":16,"estrategia":"block-cyclic","bs":2}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Block: un tros seguit per thread -->
+<section class="diapo">
+	<h2>Amb <span class="marca">block</span>, cada thread agafa un tros seguit</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span>ini = id * N/nt;</span><span>fi  = ini + N/nt;</span><span class="ara"><span class="k">for</span> (i = ini; i &lt; fi; i++)</span></div>
+			<svg data-iteracions='{"n":16,"estrategia":"block","linia":4,"falsSharing":true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada thread toca <span class="marca">les seves</span> línies de cache.</p><p class="bloc">Bona localitat, i cap línia compartida.</p></div>
+	</div>
+</section>
+
+<!-- 3. Block: desequilibri si el cost no és uniforme -->
+<section class="diapo">
+	<h2>Però si les iteracions no <span class="marca">costen igual</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="k">for</span> (i = ini; i &lt; fi; i++)</span><span class="ara">  <span class="k">for</span> (j = 0; j &lt;= i; j++)</span></div>
+			<svg data-iteracions='{"n":16,"estrategia":"block","cost":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}'></svg>
+		</div></div></div>
+		<div class="explicacio centrada"><p>P3 fa 58 unitats de feina,<br />i P0, només 10…</p><svg class="avall" viewBox="0 0 26 56"><path d="M13 3V50M3 38L13 50L23 38" /></svg><p>P3 marca el temps total,<br />i els altres <span class="marca">s’esperen</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. Cyclic: per torns, equilibrat -->
+<section class="diapo">
+	<h2>Amb <span class="marca">cyclic</span>, les reparteixes per torns</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="k">for</span> (i = id; i &lt; N; i += nt)</span></div>
+			<svg data-iteracions='{"n":16,"estrategia":"cyclic","cost":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada thread agafa iteracions barates i cares.</p><p class="bloc">La feina queda <span class="marca">equilibrada</span>: de 28 a 40.</p></div>
+	</div>
+</section>
+
+<!-- 5. Cyclic: false sharing -->
+<section class="diapo">
+	<h2>Però cada línia de cache la toquen <span class="marca">tots</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="k">for</span> (i = id; i &lt; N; i += nt)</span><span class="ara">  a[i] = f(i);</span></div>
+			<svg data-iteracions='{"n":16,"estrategia":"cyclic","linia":4,"falsSharing":true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada escriptura invalida la línia a les caches dels altres.</p><p class="bloc">És el <span class="marca">false sharing</span>, i la localitat desapareix.</p></div>
+	</div>
+</section>
+
+<!-- 6. Block-cyclic: el punt mig, i BS alineat -->
+<section class="diapo">
+	<h2>Amb <span class="marca">block-cyclic</span>, blocs de BS per torns</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos files">
+			<svg data-iteracions='{"titol":"BS = 3","n":16,"nt":2,"estrategia":"block-cyclic","bs":3,"linia":4,"falsSharing":true}'></svg>
+			<svg data-iteracions='{"titol":"BS = 4, com la línia","n":16,"nt":2,"estrategia":"block-cyclic","bs":4,"linia":4,"falsSharing":true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">BS gran: localitat, com block.<br />BS petit: balanceig, com cyclic.</p><p class="bloc">Si BS és <span class="marca">múltiple</span> de la línia, cap línia compartida.</p></div>
+	</div>
+</section>
+
+<!-- 7. Compara -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">Compara</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<table class="compara">
+				<tr><th></th><th>Block</th><th>Cyclic</th><th>Block-<br />cyclic</th></tr>
+				<tr><td>Localitat</td><td class="s si">✓</td><td class="s no">✗</td><td class="s si">✓</td></tr>
+				<tr><td>Sense false sharing</td><td class="s si">✓</td><td class="s no">✗</td><td class="s si">✓</td></tr>
+				<tr><td>Balanceig amb cost irregular</td><td class="s no">✗</td><td class="s si">✓</td><td class="s mig">≈</td></tr>
+			</table>
+		</div></div></div>
+		<div class="explicacio"><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>Totes costen igual: <span class="marca">block</span>.</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>Costen diferent: <span class="marca">block-cyclic</span> alineat.</span></p></div>
+	</div>
+</section>
+
+<!-- 8. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn molt més sobre com repartir les dades al <span class="bloc-corall">T5</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

@@ -302,17 +302,17 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 				{/* Has acabat de llegir: la pràctica del capítol, d'un clic */}
 				{
 					c.practica && (
-						<a class="practica-ho" href={c.practica.ruta} data-marca-en-sortir={c.id} data-pagefind-ignore>
+						<div class="practica-ho" data-pagefind-ignore>
 							<svg class="llapis" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.llapis}></path></svg>
 							<span class="text-practica-ho">
 								<strong>Practica-ho</strong>
 								<span class="suau">{plural(c.practica.exercicis.length, 'exercici', 'exercicis')} del {t.numero}.{c.numero}</span>
 							</span>
-							<span class="boto">
+							<a class="boto" href={c.practica.ruta} data-marca-en-sortir={c.id}>
 								Comença
 								<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
-							</span>
-						</a>
+							</a>
+						</div>
 					)
 				}
 
@@ -1746,7 +1746,6 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		padding: 1.1rem 1.25rem;
 		background: var(--fons-targeta);
 		color: var(--tinta);
-		text-decoration: none;
 		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
 	}
 	.practica-ho .llapis {
@@ -1772,7 +1771,7 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		flex-shrink: 0;
 		gap: 0.4rem;
 	}
-	/* Per sobre de la targeta no canvia res; el botó de dins reacciona quan hi ets a sobre */
+	/* La targeta no és un enllaç: només ho és el botó «Comença» */
 	@media print {
 		.practica-ho {
 			display: none;

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, el bus que col·lapsa</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Felicites l’any nou<br />a tothom…<br />i el bus <span class="bloc-corall">COL·LAPSA</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 8, "senseNoms": true, "caos": true, "gran": "Bon any nou!"}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Una UMA -->
+<section class="diapo">
+	<h2>En una <span class="marca">UMA</span>, tots els cores comparteixen el bus</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 4, "copies": [3], "baixa": [[3, "BusRd A"]], "memoria": "A"}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Tots els cores arriben a la memòria<br />pel mateix camí: el <span class="marca">bus</span>.</p><p class="bloc">El C3 demana la dada A pel bus (<code>BusRd</code>),<br />i la memòria li envia.</p></div>
+	</div>
+</section>
+
+<!-- 3. Les còpies -->
+<section class="diapo">
+	<h2>Per anar més ràpid, cada core es guarda <span class="marca">còpies</span> a la seva cache</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 4, "copies": [2, 3], "baixa": [[2, "BusRd A"]], "memoria": "A"}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El C2 també demana A pel bus (<code>BusRd</code>)<br />i la memòria li envia.</p><p class="bloc">Ara el C2 i el C3 en tenen una <span class="marca">còpia</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. Les còpies ja no valen -->
+<section class="diapo">
+	<h2>Quan un core escriu, les còpies dels altres <span class="marca">ja no valen</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 4, "copies": [2, 3], "escriu": 0}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El C0 canvia A. Les còpies del C2 i el C3<br />tenen el valor antic: s’han d’<span class="marca">invalidar</span>.</p><p class="bloc">Però el C0 no sap qui en té.</p></div>
+	</div>
+</section>
+
+<!-- 5. Snooping -->
+<section class="diapo">
+	<h2>Amb <span class="marca">snooping</span>, totes les caches escolten el bus</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 4, "copies": [2, 3], "escriu": 0, "baixa": [[0, "BusRdX A"]], "difusio": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El C0 ho diu pel bus (<code>BusRdX</code>):<br />«vull A per escriure-hi».</p><div class="bloc"><p>Tothom ho escolta:</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>Qui té còpia, la <span class="marca">invalida</span></span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>Qui no té còpia, la ignora</span></p></div></div>
+	</div>
+</section>
+
+<!-- 6. El bus col·lapsa -->
+<section class="diapo">
+	<h2>Però amb 8 cores, el bus <span class="bloc-corall">COL·LAPSA</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-uma='{"cores": 8, "caos": true, "textos": ["BusRd", "Flush", "BusRdX", "BusRd", "Flush"]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Lectures, escriptures, flush…<br />Tot passa pel bus, i tothom ho escolta.</p><p class="bloc">Si escalem el sistema, n’hi ha cada cop més.</p><p class="bloc">Massa missatges alhora:<br />el bus <span class="marca">no dona l’abast</span>.</p></div>
+	</div>
+</section>
+
+<!-- 7. NUMA -->
+<section class="diapo">
+	<h2>La solució: una <span class="marca">NUMA</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-numa='{}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada node té els seus cores i la seva memòria,<br />i la xarxa del mig els comunica.</p><p class="bloc">Només parla qui <span class="marca">té la dada</span>, i no se satura tot.</p><p class="bloc">La N vol dir <span class="marca">no uniforme</span>: la memòria<br />del teu node és a prop, i la dels altres, lluny.</p></div>
+	</div>
+</section>
+
+<!-- 8. El problema: a qui ho dic? -->
+<section class="diapo">
+	<h2>Però sense bus, a qui ho <span class="marca">dic</span>?</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-numa='{"escriu": 0, "pregunta": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El node 0 vol escriure A, però ja no hi ha<br />cap bus que tothom escolti.</p><p class="bloc">Per saber a qui avisar, cal portar el control<br />de <span class="marca">qui té cada còpia</span>.</p></div>
+	</div>
+</section>
+
+<!-- 9. El directori -->
+<section class="diapo">
+	<h2>Per això, un <span class="marca">directori</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-directori='{"nodes": 4, "copies": [1, 2]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Per a cada línia de la seva memòria, el node<br />apunta l’estat i un bit per node:<br />els <span class="marca">bits de presència</span>.</p><p class="bloc">Un 1 vol dir que aquell node en té còpia.</p></div>
+	</div>
+</section>
+
+<!-- 10. Només a qui toca -->
+<section class="diapo">
+	<h2>Ara l’avís només va a qui <span class="bloc-corall">TOCA</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-numa='{"copies": [1, 2], "escriu": 0, "avisa": true, "bits": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El node 1 i el 2 tenen el bit a 1:<br />només ells reben l’avís.</p><p class="bloc">El 3 té un 0, i ni se n’assabenta:<br /><span class="marca">segueix treballant</span>.</p></div>
+	</div>
+</section>
+
+<!-- 11. Compara -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">Compara</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos compara">
+<svg data-uma='{"cores": 8, "caos": true, "senseNoms": true, "escala": 0.44}'></svg>
+				<div><p class="norma">UMA amb<br />snooping</p><p>Tothom ho escolta:<br /><b>col·lapsa</b></p></div>
+			</div></div></div>
+			<div class="targeta"><div class="dins"><div class="cos compara">
+<svg data-numa='{"copies": [1, 2], "escriu": 0, "avisa": true, "bits": true, "escala": 0.42}'></svg>
+				<div><p class="norma">NUMA amb<br />directori</p><p>Només qui té còpia:<br /><b>escala</b></p></div>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 12. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Felicita l’any només a qui toca: mira’t el <span class="bloc-corall">T4</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<style>
+	.cos.compara { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px; }
+	.cos.compara > div { flex: 0 0 210px; display: flex; flex-direction: column; gap: 14px; }
+	.cos.compara p { margin: 0; }
+	.cos.compara .norma { font-weight: 700; }
+</style>
+<script>
+	const NS = 'http://www.w3.org/2000/svg', TINTA = '#2E2A6B', SUAU = '#7A76AD', CORALL = '#FF6C4A', CARTA = '#FBF7F2', COPIA = '#9C98C9', CLAR = '#FFD3C8', VORA = '#D9D4EA';
+	const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+	const puntes = (svg, id) => {
+		const defs = el('defs');
+		for (const [nom, c] of [['t', TINTA], ['c', CORALL]]) {
+			const m = el('marker', { id: id + nom, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto' });
+			m.append(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c })); defs.append(m);
+		}
+		svg.append(defs);
+	};
+	const caixa = (svg, x, y, w, h, fill, text, o = {}) => {
+		svg.append(el('rect', { x, y, width: w, height: h, rx: o.rx ?? 0, fill, stroke: o.stroke ?? TINTA, 'stroke-width': o.sw ?? 4, ...(o.dash ? { 'stroke-dasharray': o.dash } : {}) }));
+		if (text != null) svg.append(el('text', { x: x + w / 2, y: y + h / 2 + (o.mida ?? 30) * 0.36, 'text-anchor': 'middle', 'font-family': o.font ?? 'JetBrains Mono', 'font-size': o.mida ?? 30, 'font-weight': o.pes ?? 700, fill: o.color ?? TINTA }, text));
+	};
+	const fletxa = (svg, id, x1, y1, x2, y2, corall, gruix = 6) => svg.append(el('line', { x1, y1, x2, y2, stroke: corall ? CORALL : TINTA, 'stroke-width': gruix, 'marker-end': `url(#${id}${corall ? 'c' : 't'})` }));
+
+	// UMA: els cores amb la seva cache a dalt, el bus (una barra) al mig i la memòria a baix, a tota l'amplada.
+	//   cores; senseNoms; copies: caches amb X; escriu: el core que escriu X (corall)
+	//   baixa: [[core, text]] un missatge que el core posa al bus (fletxa avall i el text al bus); memoria: text de la resposta de la memòria
+	//   difusio: fletxes del bus cap a totes les altres caches (les còpies queden ratllades)
+	//   caos: fletxes amunt i avall a tots els cores i a la memòria, i el bus ple de missatges; textos: els dels missatges; gran: un sol missatge gran
+	for (const svg of document.querySelectorAll('svg[data-uma]')) {
+		const d = JSON.parse(svg.dataset.uma), id = 'u' + Math.random().toString(36).slice(2, 7);
+		const n = d.cores ?? 4, CW = n > 4 ? 104 : 150, G = n > 4 ? 22 : 40, PAS = CW + G, LM = 150;
+		const W = n * PAS + G, CH = 64, KH = 46, yK = CH, yBus = yK + KH + 110, BH = 64, yMem = yBus + BH + 110, MH = 96;
+		svg.setAttribute('viewBox', `0 0 ${W + LM} ${yMem + MH + 4}`);
+		svg.setAttribute('width', (W + LM) * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		puntes(svg, id);
+		// els noms de cada pis, a l'esquerra i a fora del dibuix
+		for (const [t, y] of [['core', CH / 2], ['cache', yK + KH / 2], ['bus', yBus + BH / 2]]) svg.append(el('text', { x: LM - 24, y: y + 11, 'text-anchor': 'end', 'font-family': 'IBM Plex Sans', 'font-size': 32, 'font-weight': 700, fill: SUAU }, t));
+		const g = el('g', { transform: `translate(${LM},0)` });
+		svg.append(g);
+		const copies = d.copies ?? [];
+		const cx = (i) => G + i * PAS + CW / 2;
+		for (let i = 0; i < n; i++) g.append(el('line', { x1: cx(i), y1: yK + KH, x2: cx(i), y2: yBus, stroke: TINTA, 'stroke-width': 4 }));
+		g.append(el('line', { x1: W / 2, y1: yBus + BH, x2: W / 2, y2: yMem, stroke: TINTA, 'stroke-width': 4 }));
+		caixa(g, 4, yBus, W - 8, BH, TINTA, null, { rx: 32 });
+		caixa(g, 4, yMem, W - 8, MH, VORA, 'Memòria', { font: 'IBM Plex Sans', mida: 36 });
+		for (let i = 0; i < n; i++) {
+			const x = G + i * PAS, escriu = i === d.escriu, te = copies.includes(i), demana = (d.demana ?? []).includes(i);
+			caixa(g, x, 0, CW, CH, escriu ? CORALL : CARTA, d.senseNoms ? null : `C${i}`);
+			// la cache, enganxada a sota del core: més estreta i d'un altre to
+			caixa(g, x + 14, yK, CW - 28, KH, te ? COPIA : VORA, te || escriu ? 'A' : demana ? '?' : null, { sw: 3, mida: 26, ...(demana ? { dash: '8 6', color: CORALL } : {}) });
+			if (d.difusio && te) for (const [a, b] of [[yK + 6, yK + KH - 6], [yK + KH - 6, yK + 6]]) g.append(el('line', { x1: x + 22, y1: a, x2: x + CW - 22, y2: b, stroke: CORALL, 'stroke-width': 6 }));
+		}
+		const etiqueta = (x, text, mida = 24) => {
+			const w = text.length * mida * 0.62 + 24;
+			caixa(g, Math.max(30, Math.min(W - w - 30, x - w / 2)), yBus + 12, w, BH - 24, CORALL, text, { rx: 8, sw: 2, mida });
+		};
+		for (const [i, text] of d.baixa ?? []) {
+			fletxa(g, id, cx(i) + 26, yK + KH + 10, cx(i) + 26, yBus - 8, true);
+			etiqueta(cx(i) + 60, text);
+		}
+		if (d.difusio) for (let i = 0; i < n; i++) if (!(d.baixa ?? []).some(([c]) => c === i)) fletxa(g, id, cx(i) - 26, yBus - 8, cx(i) - 26, yK + KH + 10, true);
+		if (d.memoria) {
+			fletxa(g, id, W / 2 + 30, yMem - 8, W / 2 + 30, yBus + BH + 10, true);
+			g.append(el('text', { x: W / 2 + 50, y: (yBus + BH + yMem) / 2 + 9, 'font-family': 'IBM Plex Sans', 'font-size': 26, 'font-weight': 700, fill: TINTA }, d.memoria));
+		}
+		if (d.caos) {
+			for (let i = 0; i < n; i++) {
+				fletxa(g, id, cx(i) + 22, yK + KH + 10, cx(i) + 22, yBus - 8, i % 3 !== 1, 5);
+				fletxa(g, id, cx(i) - 22, yBus - 8, cx(i) - 22, yK + KH + 10, i % 2 === 0, 5);
+			}
+			for (const dx of [-60, 60]) fletxa(g, id, W / 2 + dx, dx < 0 ? yBus + BH + 10 : yMem - 8, W / 2 + dx, dx < 0 ? yMem - 8 : yBus + BH + 10, true, 5);
+			if (d.gran) {
+				for (let k = 0; 40 + k * 46 < W - 70; k++) {
+					const x = 40 + k * 46;
+					if (Math.abs(x + 17 - W / 2) < 190) continue;
+					caixa(g, x, yBus + 16 + (k % 2) * 6, 34, BH - 38, CORALL, null, { rx: 5, sw: 2 });
+				}
+				etiqueta(W / 2, d.gran, 30);
+			} else {
+				const t = d.textos ?? [], pas = (W - 60) / Math.max(1, t.length);
+				t.forEach((text, k) => etiqueta(30 + pas * k + pas / 2, text, n > 4 ? 22 : 24));
+			}
+		}
+	}
+
+	// NUMA: quatre nodes (dos cores i la seva memòria) al voltant de la xarxa que els uneix.
+	//   copies: nodes amb X; escriu: el node que escriu; avisa: fletxes corall, per la xarxa, del que escriu a les còpies
+	//   pregunta: fletxes discontínues amb «?» a tots els altres; bits: el bit de presència de cada node; escala
+	for (const svg of document.querySelectorAll('svg[data-numa]')) {
+		const d = JSON.parse(svg.dataset.numa), id = 'n' + Math.random().toString(36).slice(2, 7);
+		const NW = 330, NH = 220, GX = 330, GY = 220, W = 2 * NW + GX, H = 2 * NH + GY;
+		const pos = [[0, 0], [NW + GX, 0], [0, NH + GY], [NW + GX, NH + GY]];
+		const MX = d.bits ? 96 : 4;
+		svg.setAttribute('viewBox', `${-MX} -4 ${W + 2 * MX} ${H + 8}`);
+		svg.setAttribute('width', (W + 2 * MX) * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		puntes(svg, id);
+		const hub = [W / 2, H / 2], copies = d.copies ?? [];
+		const vora = (i) => [pos[i][0] + (pos[i][0] ? 0 : NW), pos[i][1] + (pos[i][1] ? 0 : NH)];
+		// les connexions amb la xarxa, només quan no hi ha missatges (si no, es barregen amb les fletxes)
+		if (!d.avisa && !d.pregunta) for (let i = 0; i < 4; i++) { const [x, y] = vora(i); svg.append(el('line', { x1: x, y1: y, x2: hub[0], y2: hub[1], stroke: VORA, 'stroke-width': 16 })); }
+		caixa(svg, hub[0] - 90, hub[1] - 44, 180, 88, TINTA, 'xarxa', { rx: 44, font: 'IBM Plex Sans', mida: 32, color: CARTA });
+		const apagat = (i) => d.avisa && i !== d.escriu && !copies.includes(i);
+		pos.forEach(([x, y], i) => {
+			const escriu = i === d.escriu, te = copies.includes(i), ap = apagat(i), t = ap ? SUAU : TINTA;
+			caixa(svg, x, y, NW, NH, CARTA, null, { stroke: t, ...(ap ? { dash: '12 8' } : {}) });
+			svg.append(el('text', { x: x + 16, y: y + 36, 'font-family': 'IBM Plex Sans', 'font-size': 28, 'font-weight': 700, fill: t }, `node ${i}`));
+			for (let c = 0; c < 2; c++) caixa(svg, x + 20 + c * 150, y + 54, 140, 60, c === 0 && escriu ? CORALL : c === 0 && te ? COPIA : CARTA, `C${2 * i + c}`, { stroke: t, color: t, sw: 3 });
+			caixa(svg, x + 20, y + 134, NW - 40, 66, VORA, `Mem ${i}`, { stroke: t, color: t, sw: 3, font: 'IBM Plex Sans', mida: 28 });
+			if (d.bits) {
+				// el bit de presència, a fora del node (pel costat de fora)
+				const bit = te ? 1 : 0, bx = x ? x + NW + 18 : x - 78, by = y + NH / 2 - 30;
+				svg.append(el('text', { x: bx + 30, y: by - 12, 'text-anchor': 'middle', 'font-family': 'IBM Plex Sans', 'font-size': 24, 'font-weight': 700, fill: SUAU }, 'bit'));
+				caixa(svg, bx, by, 60, 60, bit ? CORALL : CARTA, String(bit), { sw: 3, mida: 36 });
+			}
+		});
+		const via = (i, corall, dash) => {
+			const [x, y] = vora(i), [hx, hy] = hub, L = Math.hypot(x - hx, y - hy), ux = (x - hx) / L, uy = (y - hy) / L;
+			svg.append(el('line', { x1: hx + ux * 100, y1: hy + uy * 60, x2: x - ux * 14, y2: y - uy * 14, stroke: corall ? CORALL : TINTA, 'stroke-width': 7, 'marker-end': `url(#${id}${corall ? 'c' : 't'})`, ...(dash ? { 'stroke-dasharray': '14 10' } : {}) }));
+			return [(hx + x) / 2 + ux * 30, (hy + y) / 2 + uy * 20];
+		};
+		const des = (i, corall, dash) => {
+			const [x, y] = vora(i), [hx, hy] = hub, L = Math.hypot(x - hx, y - hy), ux = (hx - x) / L, uy = (hy - y) / L;
+			svg.append(el('line', { x1: x + ux * 14, y1: y + uy * 14, x2: hx - ux * 100, y2: hy - uy * 60, stroke: corall ? CORALL : TINTA, 'stroke-width': 7, 'marker-end': `url(#${id}${corall ? 'c' : 't'})`, ...(dash ? { 'stroke-dasharray': '14 10' } : {}) }));
+		};
+		if (d.avisa) { des(d.escriu ?? 0, true); for (const c of copies) via(c, true); }
+		if (d.pregunta) {
+			des(d.escriu ?? 0, true);
+			for (let i = 0; i < 4; i++) if (i !== d.escriu) {
+				via(i, false, true);
+				// l'interrogant, a sota de la fletxa
+				const [x, y] = vora(i), [hx, hy] = hub, L = Math.hypot(x - hx, y - hy), ux = (x - hx) / L, uy = (y - hy) / L;
+				const px = -uy * Math.sign(ux || 1), py = Math.abs(ux), mx = (hx + x) / 2 + px * 44, my = (hy + y) / 2 + py * 44;
+				svg.append(el('text', { x: mx, y: my + 18, 'text-anchor': 'middle', 'font-family': 'Chakra Petch', 'font-weight': 700, 'font-size': 52, fill: CORALL }, '?'));
+			}
+		}
+	}
+
+	// Una entrada del directori: la línia X, el seu estat i un bit de presència per node (els 1, en corall).
+	for (const svg of document.querySelectorAll('svg[data-directori]')) {
+		const d = JSON.parse(svg.dataset.directori), n = d.nodes ?? 4, copies = d.copies ?? [], id = 'd' + Math.random().toString(36).slice(2, 7);
+		const W = 120, H = 90, xs = W, xb = 2 * W + 50, y0 = 70;
+		const ample = xb + n * W + 40, alt = y0 + H + 230;
+		svg.setAttribute('viewBox', `-2 0 ${ample} ${alt}`);
+		svg.setAttribute('width', ample * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		puntes(svg, id);
+		const et = (x, y, t, w = W, o = {}) => svg.append(el('text', { x: x + w / 2, y, 'text-anchor': 'middle', 'font-family': 'IBM Plex Sans', 'font-size': 28, 'font-weight': 700, fill: SUAU, ...o }, t));
+		// la línia i el seu estat, enganxats: l'estat és de tota la línia
+		et(0, y0 - 18, 'línia');
+		et(xs, y0 - 18, 'estat (M, S, U)', W, { 'font-size': 24 });
+		caixa(svg, 0, y0, W, H, CARTA, 'A', { mida: 40 });
+		caixa(svg, xs, y0, W, H, CARTA, 'S', { mida: 40 });
+		const yc = y0 + H + 22;
+		svg.append(el('path', { d: `M6,${yc - 10} V${yc} H${2 * W - 6} V${yc - 10} M${W},${yc} V${yc + 12}`, fill: 'none', stroke: TINTA, 'stroke-width': 3 }));
+		et(0, yc + 44, 'l’estat és de', 2 * W, { fill: TINTA });
+		et(0, yc + 76, 'tota la línia', 2 * W, { fill: TINTA });
+		et(xb, y0 - 18, 'bits de presència', n * W);
+		for (let i = 0; i < n; i++) {
+			const te = copies.includes(i);
+			caixa(svg, xb + i * W, y0, W, H, te ? CORALL : CARTA, te ? '1' : '0', { mida: 40 });
+			et(xb + i * W, y0 + H + 36, `node ${i}`);
+		}
+		// què vol dir un 1 i un 0
+		const u = copies[0] ?? 1, z = [...Array(n).keys()].reverse().find((i) => !copies.includes(i)) ?? 0, yt = y0 + H + 180;
+		for (const [i, t, c] of [[u, '1: en té còpia', true], [z, '0: no en té', false]]) {
+			const cx = xb + i * W + W / 2, tx = cx;
+			fletxa(svg, id, tx, yt - 36, cx, y0 + H + 56, c, 4);
+			svg.append(el('text', { x: tx, y: yt, 'text-anchor': 'middle', 'font-family': 'IBM Plex Sans', 'font-size': 30, 'font-weight': 700, fill: c ? CORALL : TINTA }, t));
+		}
+	}
+
+</script>
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

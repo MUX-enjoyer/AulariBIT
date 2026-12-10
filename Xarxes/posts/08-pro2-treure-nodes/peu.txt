@@ -1,0 +1,10 @@
+Si fas el delete abans d'hora, el programa peta… o pitjor: sembla que funciona. L'ordre bo, aquí 🎆👇
+
+En una llista doblement enllaçada, cada node sap quin és l'anterior i quin el següent. Per treure'n un del mig, els veïns se'l salten i, després, el delete.
+Llisca i mira-ho fletxa a fletxa 👉
+
+Llistes, punters i memòria dinàmica en C++: tot el T7 de PRO2, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#programació #cplusplus #informàtica #enginyeria #FIB #UPC #estudiants #apunts

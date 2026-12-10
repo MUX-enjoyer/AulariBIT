@@ -1,0 +1,10 @@
+Esperar també costa: depèn de com esperis. 🔔
+
+Un spinlock amb test-and-set escriu a cada intent, i cada escriptura surt al bus i invalida la cache dels altres. Amb test-and-test-and-set, els threads esperen llegint la seva còpia i només proven quan el lock s'allibera.
+Llisca i mira la diferència 👉
+
+Tot el tema d'arquitectures paral·leles, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#FIB #UPC #informàtica #enginyeria #estudiants #apunts #programació

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, el residu del block</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Divideixes els torrons<br />entre <span class="marca">tothom</span>…<br />i algú se’n menja<br /><span class="bloc-corall">EL TRIPLE</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-taula='{"plats": [[2], [2], [2], [2], [2, 4]]}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. 14 entre 5 -->
+<section class="diapo">
+	<h2>Tenim 14 trossos de torró i som 5: quants en toquen <span class="marca">per cap</span>?</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span>14 / 5 = 2</span><span class="ara">14 % 5 = 4</span></div>
+<svg data-torrons='{"files": [["1", 2], ["2", 2], ["3", 2], ["4", 2], ["5", 2]], "sobrenDreta": 4}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">En toquen 2 per cap, i en sobren <span class="marca">4</span>.</p></div>
+	</div>
+</section>
+
+<!-- 3. L'últim es queda els que sobraven -->
+<section class="diapo">
+	<h2>Quan arriba l’últim…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-taula='{"plats": [[2], [2], [2], [2], [2, 4, true]], "passa": true, "extraDalt": true}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cadascú n’agafa 2 i passa el plat.</p><p class="bloc">L’últim, que és molt pillo,<br />es queda els 4 trossos que sobraven.</p><p class="bloc">N’acaba tenint 6, el <span class="marca">triple</span>!</p></div>
+	</div>
+</section>
+
+<!-- 4. Paral·lelitzar un vector: la divisió exacta -->
+<section class="diapo">
+	<h2>Quan paral·lelitzem, ens passa <span class="marca">el mateix</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="dir">#pragma omp parallel</span> {</span><span>  <span class="pc">int</span> id = <span class="fn">omp_get_thread_num</span>();</span><span>  <span class="pc">int</span> nt = <span class="fn">omp_get_num_threads</span>();</span><span class="ara">  <span class="pc">int</span> BS = N / nt;</span><span class="ara">  <span class="pc">int</span> start = id * BS;</span><span class="ara">  <span class="pc">int</span> end = start + BS;</span><span>}</span></div>
+<svg data-torro='{"escala": 0.78, "trams": [[0, 2, "P0"], [2, 4, "P1"], [4, 6, "P2"], [6, 8, "P3"], [8, 10, "P4"], [10, 14, "?", true]], "extres": [10, 11, 12, 13]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada thread es queda la divisió exacta: <code>BS</code> = 2.<br />I els <span class="marca">4 que sobren</span>?</p></div>
+	</div>
+</section>
+
+<!-- 5. Els que sobren se'ls queda l'últim -->
+<section class="diapo">
+	<h2>Doncs farem que se’ls quedi <span class="marca">l’últim</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">int</span> end = start + BS;</span><span class="ara"><span class="pc">if</span> (id == nt - <span class="num">1</span>) end = N;</span></div>
+<svg data-torro='{"trams": [[0, 2, "P0"], [2, 4, "P1"], [4, 6, "P2"], [6, 8, "P3"], [8, 14, "P4", true]], "extres": [10, 11, 12, 13]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">P4 fa el <span class="marca">triple</span> de feina que la resta.</p></div>
+	</div>
+</section>
+
+<!-- 6. La solució, amb els plats -->
+<section class="diapo">
+	<h2>La solució: repartir els que sobren <span class="marca">entre tots</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-taula='{"plats": [[2, 1], [2, 1], [2, 1], [2, 1], [2]]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Dels 4 que sobren,<br />un per a cadascun dels 4 primers.</p><p class="bloc">D’aquesta manera està repartit de forma<br /><span class="marca">més equitativa</span> (encara que no sigui perfecte).</p></div>
+	</div>
+</section>
+
+<!-- 7. En codi: res, start i end -->
+<section class="diapo">
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">int</span> BS  = N / nt;   <span class="com">// 2</span></span><span><span class="pc">int</span> res = N % nt;   <span class="com">// 4</span></span><span class="ara"><span class="pc">int</span> start, end;</span><span class="ara"><span class="com">// Mentre en sobrin, n’agafen</span></span><span class="ara"><span class="com">// un de més</span></span><span class="ara"><span class="pc">if</span> (id &lt; res) {</span><span class="ara">  start = (BS + <span class="num">1</span>) * id;</span><span class="ara">  end   = start + BS + <span class="num">1</span>;</span><span class="ara"><span class="com">// Els altres salten els de més</span></span><span class="ara"><span class="com">// que s’han endut els d’abans</span></span><span class="ara">} <span class="pc">else</span> {</span><span class="ara">  start = BS * id + res;</span><span class="ara">  end   = start + BS;</span><span class="ara">}</span></div>
+<svg data-torro='{"trams": [[0, 3, "P0"], [3, 6, "P1"], [6, 9, "P2"], [9, 12, "P3"], [12, 14, "P4"]], "extres": [2, 5, 8, 11]}'></svg>
+		</div></div></div>
+	</div>
+</section>
+
+<!-- 8. Sense repartir (de costat amb la 10) -->
+<section class="diapo">
+	<h2>Sense <span class="marca">repartir</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi dens"><span><span class="dir">#pragma omp parallel</span> {</span><span>  <span class="pc">int</span> id = <span class="fn">omp_get_thread_num</span>();</span><span>  <span class="pc">int</span> nt = <span class="fn">omp_get_num_threads</span>();</span><span>  <span class="pc">int</span> BS = N / nt;</span><span>  <span class="pc">int</span> start = id * BS;</span><span>  <span class="pc">int</span> end = start + BS;</span><span class="ara">  <span class="pc">if</span> (id == nt - <span class="num">1</span>) end = N;</span><span>  <span class="pc">for</span> (<span class="pc">int</span> i = start; i &lt; end; i++)</span><span>    ...</span><span>}</span></div>
+<svg data-torro='{"escala": 0.74, "trams": [[0, 2, "P0"], [2, 4, "P1"], [4, 6, "P2"], [6, 8, "P3"], [8, 14, "P4", true]], "extres": [10, 11, 12, 13]}'></svg>
+		</div></div></div>
+	</div>
+</section>
+
+<!-- 9. Repartint (de costat amb la 9): el codi sencer -->
+<section class="diapo">
+	<h2>Repartint <span class="marca">d’un en un</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi dens"><span><span class="dir">#pragma omp parallel</span> {</span><span>  <span class="pc">int</span> id = <span class="fn">omp_get_thread_num</span>();</span><span>  <span class="pc">int</span> nt = <span class="fn">omp_get_num_threads</span>();</span><span>  <span class="pc">int</span> BS  = N / nt;</span><span class="ara">  <span class="pc">int</span> res = N % nt;</span><span class="ara">  <span class="pc">int</span> start, end;</span><span class="ara">  <span class="pc">if</span> (id &lt; res) {</span><span class="ara">    start = (BS + <span class="num">1</span>) * id;</span><span class="ara">    end   = start + BS + <span class="num">1</span>;</span><span class="ara">  } <span class="pc">else</span> {</span><span class="ara">    start = BS * id + res;</span><span class="ara">    end   = start + BS;</span><span class="ara">  }</span><span>  <span class="pc">for</span> (<span class="pc">int</span> i = start; i &lt; end; i++)</span><span>    ...</span><span>}</span></div>
+<svg data-torro='{"escala": 0.74, "trams": [[0, 3, "P0"], [3, 6, "P1"], [6, 9, "P2"], [9, 12, "P3"], [12, 14, "P4"]], "extres": [2, 5, 8, 11]}'></svg>
+		</div></div></div>
+	</div>
+</section>
+
+<!-- 10. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn a repartir bé els torrons de Nadal amb el <span class="bloc-corall">T5</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<style>
+	/* el codi sencer, amb les línies més juntes perquè hi càpiga el torró */
+	.codi.dens { line-height: 1.22; padding: 12px 0; }
+</style>
+<script>
+	const NS = 'http://www.w3.org/2000/svg', TINTA = '#2E2A6B', CORALL = '#FF6C4A', CARTA = '#FBF7F2', SORRA = '#EADBC0', CLAR = '#FFD3C8', CADIRA = '#9C98C9', TAULA = '#D9D4EA';
+	const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+	// Un tros de torró: sorra amb tres ametlles; extra (corall) o sobra (discontinu)
+	const tros = (svg, x, y, w, h, tipus) => {
+		const extra = tipus === 'extra', sobra = tipus === 'sobra', c = extra || sobra ? CORALL : TINTA;
+		svg.append(el('rect', { x, y, width: w, height: h, rx: 5, fill: extra ? CORALL : sobra ? CARTA : SORRA, stroke: sobra ? CORALL : TINTA, 'stroke-width': sobra ? 4 : 3, ...(sobra ? { 'stroke-dasharray': '8 6' } : {}) }));
+		for (const [fx, fy] of [[0.27, 0.35], [0.6, 0.62], [0.78, 0.3]]) svg.append(el('ellipse', { cx: x + fx * w, cy: y + fy * h, rx: w * 0.1, ry: h * 0.11, fill: CARTA, stroke: sobra ? CORALL : TINTA, 'stroke-width': 2 }));
+	};
+
+	// Els torrons de cada persona: [nom, els que li toquen, els de més (en corall)]; sobrenDreta: n → els que sobren, en un plat a la dreta.
+	for (const svg of document.querySelectorAll('svg[data-torrons]')) {
+		const d = JSON.parse(svg.dataset.torrons);
+		const TW = 76, TH = 46, G = 14, FILA = 66, X0 = 96;
+		const max = Math.max(...d.files.map(([, n, e = 0]) => n + e));
+		const sob = d.sobrenDreta ?? 0, XS = X0 + max * (TW + G) + 50;
+		const ample = sob ? XS + TW + 44 : X0 + max * (TW + G), alt = d.files.length * FILA;
+		svg.setAttribute('viewBox', `0 0 ${ample} ${alt}`);
+		svg.setAttribute('width', ample * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		d.files.forEach(([nom, n, e = 0], f) => {
+			const y = f * FILA + (FILA - TH) / 2;
+			svg.append(el('text', { x: 0, y: y + TH / 2 + 11, 'font-family': 'JetBrains Mono', 'font-size': 32, 'font-weight': 700, fill: TINTA }, nom));
+			for (let i = 0; i < n + e; i++) tros(svg, X0 + i * (TW + G), y, TW, TH, i >= n ? 'extra' : '');
+		});
+		if (sob) {
+			const h = sob * FILA, y0 = (alt - h) / 2;
+			svg.append(el('rect', { x: XS - 22, y: y0 - 6, width: TW + 44, height: h + 12, rx: 30, fill: 'none', stroke: CORALL, 'stroke-width': 4, 'stroke-dasharray': '10 7' }));
+			for (let k = 0; k < sob; k++) tros(svg, XS, y0 + k * FILA + (FILA - TH) / 2, TW, TH, 'extra');
+		}
+	}
+
+	// La taula de Nadal, vista des de dalt: cinc cadires amb el seu plat (dues a dalt, dues a baix i una a la punta).
+	//   plats: [[els que té, els de més (corall), dos plats]]: amb dos plats, els de més van a un segon plat, a sota; passa: fletxes del plat que passa
+	for (const svg of document.querySelectorAll('svg[data-taula]')) {
+		const d = JSON.parse(svg.dataset.taula);
+		const TX = 50, TY = 90, TWd = 780, THt = 370, R = d.passa ? 62 : 84, PW = d.passa ? 38 : 48, PH = d.passa ? 24 : 30;
+		svg.setAttribute('viewBox', '0 0 960 550');
+		svg.setAttribute('width', 960 * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		// cadires (fora) i taula
+		// en l'ordre en què passa el plat: baix a la dreta, baix a l'esquerra, dalt a l'esquerra, dalt a la dreta i la punta (l'últim)
+		const llocs = [[TX + 400, 'baix'], [TX + 160, 'baix'], [TX + 160, 'dalt'], [TX + 400, 'dalt'], [TX + TWd, 'punta']];
+		for (const [x, on] of llocs) {
+			if (on === 'punta') svg.append(el('rect', { x: x + 22, y: TY + THt / 2 - 70, width: 56, height: 140, rx: 16, fill: CADIRA, stroke: TINTA, 'stroke-width': 4 }));
+			else svg.append(el('rect', { x: x - 70, y: on === 'dalt' ? TY - 78 : TY + THt + 22, width: 140, height: 56, rx: 16, fill: CADIRA, stroke: TINTA, 'stroke-width': 4 }));
+		}
+		svg.append(el('rect', { x: TX, y: TY, width: TWd, height: THt, rx: 46, fill: TAULA, stroke: TINTA, 'stroke-width': 5 }));
+		const plat = (cx, cy, n, tipus, vora = TINTA) => {
+			svg.append(el('circle', { cx, cy, r: R, fill: CARTA, stroke: vora, 'stroke-width': 4 }));
+			svg.append(el('circle', { cx, cy, r: R - 14, fill: 'none', stroke: vora, 'stroke-width': 2, opacity: 0.5 }));
+			const cols = n > 4 ? 2 : Math.min(n, 2), files = Math.ceil(n / cols);
+			for (let k = 0; k < n; k++) {
+				const c = k % cols, f = Math.floor(k / cols);
+				tros(svg, cx - (cols * (PW + 6) - 6) / 2 + c * (PW + 6), cy - (files * (PH + 6) - 6) / 2 + f * (PH + 6), PW, PH, typeof tipus === 'function' ? tipus(k) : tipus);
+			}
+		};
+		const centres = llocs.map(([x, on]) => [on === 'punta' ? x - R - 14 : x, on === 'dalt' ? TY + R + 14 : on === 'baix' ? TY + THt - R - 14 : TY + THt / 2]);
+		if (d.passa) {
+			// el plat que passa de mà en mà: una fletxa corall entre cada plat i el següent
+			const defs = el('defs'), m = el('marker', { id: 'passa', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto' });
+			m.append(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: CORALL })); defs.append(m); svg.append(defs);
+			for (let i = 0; i + 1 < centres.length; i++) {
+				// l'últim plat (la punta) té dos plats apilats: la fletxa va al de dalt
+				const [x1, y1] = centres[i], [x2, y2b] = centres[i + 1], y2 = i + 2 === centres.length && d.plats[i + 1][2] ? y2b - R - 6 : y2b;
+				const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+				svg.append(el('line', { x1: x1 + ux * (R + 10), y1: y1 + uy * (R + 10), x2: x2 - ux * (R + 14), y2: y2 - uy * (R + 14), stroke: CORALL, 'stroke-width': 9, 'stroke-linecap': 'round', 'marker-end': 'url(#passa)' }));
+			}
+		}
+		d.plats.forEach(([n, e = 0, dos], i) => {
+			const [cx, cy] = centres[i];
+			if (dos && d.extraDalt) { plat(cx, cy - R - 6, e, 'extra', CORALL); plat(cx, cy + R + 6, n, ''); }
+			else if (dos) { plat(cx, cy - R - 6, n, ''); plat(cx, cy + R + 6, e, 'extra', CORALL); }
+			else plat(cx, cy, n + e, (k) => (k >= n ? 'extra' : ''));
+		});
+	}
+
+	// El torró tallat a trossets, amb la forquilla de cada thread (a sobre i a sota, alternades).
+	//   n: trossos (14); trams: [[de, fins, nom, corall]]; extres: els trossos de més (corall clar); sobren: [de, fins] discontinus, sense amo
+	for (const svg of document.querySelectorAll('svg[data-torro]')) {
+		const d = JSON.parse(svg.dataset.torro), n = d.n ?? 14;
+		const W = 54, G = 7, H = 56, F = 78, X0 = 6, ample = X0 * 2 + n * (W + G) - G, alt = F + H + F;
+		svg.setAttribute('viewBox', `0 0 ${ample} ${alt}`);
+		svg.setAttribute('width', ample * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+		const [sd, sf] = d.sobren ?? [n, n], extres = d.extres ?? [];
+		for (let i = 0; i < n; i++) tros(svg, X0 + i * (W + G), F, W, H, i >= sd && i < sf ? 'sobra' : extres.includes(i) ? 'extra' : '');
+		(d.trams ?? []).forEach(([de, fins, nom, corall], k) => {
+			const dalt = k % 2 === 0, x1 = X0 + de * (W + G) + 3, x2 = X0 + fins * (W + G) - G - 3;
+			const yb = dalt ? F - 12 : F + H + 12, ya = dalt ? F - 30 : F + H + 30, c = corall ? CORALL : TINTA;
+			svg.append(el('path', { d: `M${x1},${yb} V${ya} H${x2} V${yb} M${(x1 + x2) / 2},${ya} V${dalt ? ya - 10 : ya + 10}`, fill: 'none', stroke: c, 'stroke-width': corall ? 6 : 4 }));
+			svg.append(el('text', { x: (x1 + x2) / 2, y: dalt ? ya - 18 : ya + 40, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 30, 'font-weight': 700, fill: TINTA }, nom));
+		});
+	}
+</script>
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

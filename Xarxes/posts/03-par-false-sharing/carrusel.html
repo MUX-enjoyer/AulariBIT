@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PAR, què és el false sharing</title>
+<!--
+	Carrusel de PAR (tema 4: 4.2, 4.3 i els estats del 4.5; el padding, del 5.7): què és el false sharing, explicat des de zero.
+	El fil: el ganxo (et frena sense error) → més threads, més lent → la cache i per què cal la coherència → el cas (Write-Invalidate) → la coherència va per
+	línies, amb estats → s'invalida encara que no comparteixin dades → el flush, que fa perdre el temps → la solució → el padding en codi.
+	Un sol exemple a tot el post: int v[4], una línia de cache de 4 ints (com a la web), el core A escriu v[0] i el B, v[1].
+	Els dibuixos els fa ../../plantilles/dibuixos.js (data-caches, data-pingpong, data-iteracions).
+	Les seccions amb data-fitxer són portades alternatives (a propostes/).
+	Genera-ho amb: node Xarxes/plantilles/genera.mjs Xarxes/posts/03-par-false-sharing --fletxa
+-->
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada: el ganxo. L'eficiència mesurada (T1 / (threads × T), amb els temps de la 2). -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1><span class="bloc-corall">AIXÒ</span> et frena el <span class="marca">codi</span><br />sense que te n’adonis</h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 740 520" width="740" data-efi="1">
+				<defs><marker id="fl-efi" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker></defs>
+				<path d="M40 460 V34" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-efi)" />
+				<path d="M40 460 H700" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-efi)" />
+				<g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="40">eficiència</text><text x="740" y="505" text-anchor="end">threads</text></g>
+				<g font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle"><text x="120" y="505">1</text><text x="270" y="505">2</text><text x="420" y="505">4</text><text x="570" y="505">8</text></g>
+				<line x1="120" y1="100" x2="600" y2="100" stroke="#5C5891" stroke-width="6" stroke-dasharray="18 12" />
+				<polyline points="120,100 270,397 420,406 570,425" fill="none" stroke="#FF6C4A" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" />
+				<g fill="#2E2A6B"><circle cx="120" cy="100" r="13" /><circle cx="270" cy="397" r="13" /><circle cx="420" cy="406" r="13" /><circle cx="570" cy="425" r="13" /></g>
+				<g font-family="Chakra Petch" font-size="38" font-weight="700" fill="#2E2A6B"><text x="140" y="80">100%</text><text x="286" y="378">14%</text><text x="436" y="388">10%</text><text x="586" y="408">4%</text></g>
+			</svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. La perspectiva: més threads, més lent (temps mesurats, un thread per nucli: vegeu el README) -->
+<section class="diapo">
+	<h2>Afegeixes threads…<br />i va <span class="marca">més lent</span>?</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 740 470" width="740">
+				<defs><marker id="fl-t" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker></defs>
+				<g stroke="#2E2A6B" stroke-width="4">
+					<rect x="100" y="316" width="80" height="84" fill="#2E2A6B" />
+					<rect x="240" y="100" width="80" height="300" fill="#FF6C4A" />
+					<rect x="380" y="189" width="80" height="211" fill="#FF6C4A" />
+					<rect x="520" y="114" width="80" height="286" fill="#FF6C4A" />
+				</g>
+				<path d="M40 400 V24" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-t)" />
+				<path d="M40 400 H700" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-t)" />
+				<g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="34">temps</text><text x="740" y="445" text-anchor="end">threads</text></g>
+				<g font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle"><text x="140" y="300">0,18s</text><text x="280" y="84">0,64s</text><text x="420" y="173">0,45s</text><text x="560" y="98">0,61s</text></g>
+				<g font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle"><text x="140" y="445">1</text><text x="280" y="445">2</text><text x="420" y="445">4</text><text x="560" y="445">8</text></g>
+			</svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El programa no et dona cap error<br />i funciona correctament…</p><p class="bloc">Però utilitzant més recursos, <span class="marca">tarda més</span>!</p><p class="bloc">Per entendre-ho, cal mirar com funciona<br />la memòria cache.</p></div>
+	</div>
+</section>
+
+<!-- 3. Cada core té la seva memòria cache: còpies, i el problema -->
+<section class="diapo">
+	<h2>Cada core té la seva memòria <span class="marca">cache</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg data-caches='{"cores":[{"nom":"Core A","cache":"cache A","linia":["0","0","0","0"]},{"nom":"Core B","cache":"cache B","linia":["0","0","0","0"]}],"memoria":["0","0","0","0"],"nomMemoria":"memòria: int v[4]"}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">La cache guarda còpies de la memòria.<br />Així el core hi pot accedir més ràpid.</p><p class="bloc">El problema? Si un core escriu a la seva cache,<br />la còpia de l’altre queda obsoleta.<br />Cal mantenir la <span class="marca">coherència</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. El cas: quan A escriu, la còpia de B s'invalida (Write-Invalidate). Encara sense estats. -->
+<section class="diapo">
+	<h2>Quan A escriu, la còpia de B <span class="marca">s’invalida</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="codi"><span class="ara">v[0]++;  <span class="com">// thread A</span></span></div>
+			<svg data-caches='{"cores":[{"nom":"Core A","cache":"cache A","linia":["1","0","0","0"],"escrita":0},{"nom":"Core B","cache":"cache B","linia":["0","0","0","0"],"invalida":true}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Quan un core escriu,<br />invalida les còpies dels altres.<br />És la política <span class="marca">Write-Invalidate</span>.</p><p class="bloc">Això fa que quan B vulgui llegir o escriure<br />alguna dada, l’hagi de tornar a demanar<br />per llegir el valor correcte.</p></div>
+	</div>
+</section>
+
+<!-- 5. Per simplificar-ho, la coherència es manté per línies: cada línia porta un estat (M, S, I) -->
+<section class="diapo">
+	<h2>Per simplificar-ho, la coherència es manté per l’amplada de <span class="marca">línia de cache</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 740 470" width="740">
+				<defs><marker id="fl-estat" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF6C4A" /></marker></defs>
+				<g font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle" stroke="#2E2A6B" stroke-width="3">
+					<rect x="2" y="10" width="130" height="66" fill="#FBF7F2" /><rect x="132" y="10" width="130" height="66" fill="#FBF7F2" /><rect x="262" y="10" width="130" height="66" fill="#FBF7F2" /><rect x="392" y="10" width="130" height="66" fill="#FBF7F2" />
+				</g>
+				<g font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle"><text x="67" y="54">v[0]</text><text x="197" y="54">v[1]</text><text x="327" y="54">v[2]</text><text x="457" y="54">v[3]</text></g>
+				<path d="M6 88 V100 H518 V88" fill="none" stroke="#2E2A6B" stroke-width="3" />
+				<text x="262" y="140" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">línia</text>
+				<rect x="572" y="10" width="76" height="66" fill="#FBF7F2" stroke="#2E2A6B" stroke-width="4" stroke-dasharray="12 8" />
+				<text x="610" y="56" font-family="JetBrains Mono" font-size="38" font-weight="700" fill="#2E2A6B" text-anchor="middle">?</text>
+				<line x1="610" y1="146" x2="610" y2="96" stroke="#FF6C4A" stroke-width="8" marker-end="url(#fl-estat)" />
+				<text x="610" y="186" font-family="IBM Plex Sans" font-size="38" font-weight="700" fill="#2E2A6B" text-anchor="middle">estat</text>
+				<g font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B">
+					<rect x="2" y="240" width="56" height="56" fill="#FBF7F2" stroke="#2E2A6B" stroke-width="5" /><text x="30" y="282" font-family="JetBrains Mono" font-weight="700" text-anchor="middle">S</text>
+					<text x="80" y="281"><tspan font-weight="700">Shared</tspan>: igual que la memòria</text>
+					<rect x="2" y="320" width="56" height="56" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="3" /><text x="30" y="362" font-family="JetBrains Mono" font-weight="700" text-anchor="middle" fill="#F6F1FF">M</text>
+					<text x="80" y="361"><tspan font-weight="700">Modified</tspan>: l’única còpia vàlida</text>
+					<rect x="2" y="400" width="56" height="56" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="3" /><text x="30" y="442" font-family="JetBrains Mono" font-weight="700" text-anchor="middle">I</text>
+					<text x="80" y="441"><tspan font-weight="700">Invalid</tspan>: ja no val</text>
+				</g>
+			</svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">La cache no copia variables,<br />sinó línies senceres.</p><p class="bloc">Per cada línia hi guarda el seu <span class="marca">estat</span>.</p></div>
+	</div>
+</section>
+
+<!-- 6. Encara que no comparteixin cap dada, la invalidació no es pot evitar: va per línies -->
+<section class="diapo">
+	<h2>Això fa que s’invalidin <span class="marca" style="white-space: nowrap">encara que</span> facin servir dades diferents</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="codi"><span class="ara">v[id]++;  <span class="com">// A: v[0], B: v[1]</span></span></div>
+			<svg data-caches='{"cores":[{"nom":"Core A","cache":"cache A","linia":["1","0","0","0"],"escrita":0,"estat":"M"},{"nom":"Core B","cache":"cache B","linia":["0","0","0","0"],"estat":"I"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><div class="bloc"><p>Tot i treballar amb dues variables diferents:</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>A treballa amb <code>v[0]</code></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg>B treballa amb <code>v[1]</code></p></div><p class="bloc">Com que estan a la mateixa línia,<br />la cache de B s’invalida <span class="marca">igual</span>.</p></div>
+	</div>
+</section>
+
+<!-- 7. S'invalida encara que treballin amb dades diferents (cada instrucció, del color del seu thread) -->
+<section class="diapo">
+	<h2>I això passa <span class="marca">constantment</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg data-pingpong='{"passos":[{"accio":"A: v[0]++","a":["1","0","0","0"],"sa":"M","ea":0,"b":null},{"accio":"B: v[1]++","a":["1","0","0","0"],"sa":"I","b":["1","1","0","0"],"sb":"M","eb":1},{"accio":"A: v[0]++","a":["2","1","0","0"],"sa":"M","ea":0,"b":["1","1","0","0"],"sb":"I"},{"accio":"B: v[1]++","a":["2","1","0","0"],"sa":"I","b":["2","2","0","0"],"sb":"M","eb":1}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Com que la coherència va per línies, cada<br />vegada que un escriu, l’altre passa a <span class="marca">I</span>.</p><p class="bloc">És el <span class="marca">false sharing</span>.</p></div>
+	</div>
+</section>
+
+<!-- 8. A cada instrucció perdem temps mantenint la coherència pel bus: el flush -->
+<section class="diapo">
+	<h2>A cada instrucció, perdem <span class="marca">temps</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="codi"><span class="ara">v[1]++;  <span class="com">// thread B</span></span></div>
+			<svg data-caches='{"cores":[{"nom":"Core A","cache":"cache A","linia":["1","0","0","0"],"estat":"I"},{"nom":"Core B","cache":"cache B","linia":["1","1","0","0"],"escrita":1,"estat":"M"}],"flush":[0,1],"bus":false,"textFlush":"flush: la línia, de A a B"}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Mantenir la coherència vol dir passar<br />la línia de A a B a través del bus.</p><p class="bloc">D’aquesta acció en diem <span class="marca">flush</span>,<br />i es repeteix a cada instrucció.</p></div>
+	</div>
+</section>
+
+<!-- 9. La solució: cada thread a la seva pròpia línia. Ho aconseguim amb padding. -->
+<section class="diapo">
+	<h2>Que cada thread treballi a la seva pròpia <span class="marca">línia</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg data-iteracions='{"propietaris":[1,null,null,null],"textos":["v[0]","","",""],"sobre":["A","","",""],"ample":170,"linia":4,"falsSharing":true,"guio":true}'></svg>
+			<svg data-iteracions='{"propietaris":[3,null,null,null],"textos":["v[4]","","",""],"sobre":["B","","",""],"ample":170,"linia":4,"falsSharing":true,"guio":true,"primeraLinia":1}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Ho aconseguim deixant espai buit entre elles.</p><p class="bloc">Així ningú invalida la línia de ningú.</p><p class="bloc">Aquesta tècnica s’anomena <span class="marca">padding</span>.</p></div>
+	</div>
+</section>
+
+<!-- 10. Sense padding: el codi complet i la seva estructura (tot v en una línia) -->
+<section class="diapo">
+	<h2>Sense <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="pc">int</span> v[nt];</span><span><span class="dir">#pragma omp parallel</span> {</span><span>  <span class="pc">int</span> id = <span class="fn">omp_get_thread_num</span>();</span><span>  <span class="pc">for</span> (<span class="pc">int</span> i = <span class="num">0</span>; i &lt; N/nt; i++)</span><span class="ara">    v[id]++;</span><span>}</span></div>
+			<svg class="memoria" viewBox="0 0 712 50" width="712"><text x="0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B">línia 0</text><rect x="150" y="2" width="140" height="46" fill="#E7E3E5" stroke="#2E2A6B" stroke-width="3"/><text x="220.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">v[0]</text><rect x="290" y="2" width="140" height="46" fill="#B9B5C7" stroke="#2E2A6B" stroke-width="3"/><text x="360.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">v[1]</text><rect x="430" y="2" width="140" height="46" fill="#807CA1" stroke="#2E2A6B" stroke-width="3"/><text x="500.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#FBF7F2" text-anchor="middle">v[2]</text><rect x="570" y="2" width="140" height="46" fill="#47437B" stroke="#2E2A6B" stroke-width="3"/><text x="640.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#FBF7F2" text-anchor="middle">v[3]</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Els quatre elements comparteixen<br />la mateixa línia de cache.</p></div>
+	</div>
+</section>
+
+<!-- 11. Amb padding: el codi comentat i la seva estructura (una línia per element; 4 int per línia) -->
+<section class="diapo">
+	<h2>Amb <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos" style="gap: 28px">
+<div class="codi"><span><span class="com">// Elements que caben en una línia</span></span><span><span class="dir">#define</span> PER_LINIA (<span class="num">16</span> / <span class="pc">sizeof</span>(<span class="pc">int</span>))</span><span><span class="com">// Un element per línia</span></span><span><span class="pc">int</span> v[nt * PER_LINIA];</span><span><span class="dir">#pragma omp parallel</span> {</span><span>  <span class="pc">int</span> id = <span class="fn">omp_get_thread_num</span>();</span><span>  <span class="pc">for</span> (<span class="pc">int</span> i = <span class="num">0</span>; i &lt; N/nt; i++)</span><span class="ara">    v[id * PER_LINIA]++;</span><span>}</span></div>
+			<svg class="memoria" viewBox="0 0 712 224" width="712"><text x="0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B">línia 0</text><rect x="150" y="2" width="140" height="46" fill="#E7E3E5" stroke="#2E2A6B" stroke-width="3"/><text x="220.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">v[0]</text><rect x="290" y="2" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="360.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="430" y="2" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="500.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="570" y="2" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="640.0" y="25.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><text x="0" y="80.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B">línia 1</text><rect x="150" y="57" width="140" height="46" fill="#B9B5C7" stroke="#2E2A6B" stroke-width="3"/><text x="220.0" y="80.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">v[4]</text><rect x="290" y="57" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="360.0" y="80.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="430" y="57" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="500.0" y="80.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="570" y="57" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="640.0" y="80.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><text x="0" y="135.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B">línia 2</text><rect x="150" y="112" width="140" height="46" fill="#807CA1" stroke="#2E2A6B" stroke-width="3"/><text x="220.0" y="135.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#FBF7F2" text-anchor="middle">v[8]</text><rect x="290" y="112" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="360.0" y="135.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="430" y="112" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="500.0" y="135.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="570" y="112" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="640.0" y="135.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><text x="0" y="190.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B">línia 3</text><rect x="150" y="167" width="140" height="46" fill="#47437B" stroke="#2E2A6B" stroke-width="3"/><text x="220.0" y="190.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#FBF7F2" text-anchor="middle">v[12]</text><rect x="290" y="167" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="360.0" y="190.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="430" y="167" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="500.0" y="190.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text><rect x="570" y="167" width="140" height="46" fill="#FBF7F2" stroke="#5C5891" stroke-width="3" stroke-dasharray="10 7"/><text x="640.0" y="190.0" dominant-baseline="central" font-family="JetBrains Mono" font-size="32" fill="#5C5891" text-anchor="middle">-</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">En aquest exemple, a una línia de cache<br />hi caben <span class="marca">4</span> <code>int</code> (16 bytes).</p></div>
+	</div>
+</section>
+
+<!-- 12. Abans i després: els temps mesurats sense i amb padding (vegeu el README), i les invalidacions -->
+<section class="diapo">
+	<h2>Abans i després del <span class="marca">padding</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 740 520" width="740" style="max-width: 82%"><defs><marker id="fl-c" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker></defs><rect x="80" y="315.625" width="62" height="84.375" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="142" y="358.75" width="62" height="41.25" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="111" y="301.625" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">0,18s</text><text x="142" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">1</text><rect x="215" y="100.0" width="62" height="300.0" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="277" y="378.90625" width="62" height="21.09375" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="246" y="86.0" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">0,64s</text><text x="277" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">2</text><rect x="350" y="189.0625" width="62" height="210.9375" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="412" y="387.8125" width="62" height="12.1875" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="381" y="175.0625" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">0,45s</text><text x="412" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">4</text><rect x="485" y="114.0625" width="62" height="285.9375" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><rect x="547" y="392.03125" width="62" height="7.968750000000001" fill="#2E2A6B" stroke="#2E2A6B" stroke-width="4"/><text x="516" y="100.0625" font-family="JetBrains Mono" font-size="32" font-weight="700" fill="#2E2A6B" text-anchor="middle">0,61s</text><text x="547" y="445" font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle">8</text><path d="M40 400 V24" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-c)" /><path d="M40 400 H700" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-c)" /><g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="34">temps</text><text x="740" y="445" text-anchor="end">threads</text></g><rect x="40" y="480" width="34" height="34" fill="#FF6C4A" stroke="#2E2A6B" stroke-width="4"/><text x="88" y="510" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B">sense padding</text><rect x="390" y="480" width="34" height="34" fill="#2E2A6B"/><text x="438" y="510" font-family="IBM Plex Sans" font-size="38" fill="#2E2A6B">amb padding</text></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc"><strong>Sense padding:</strong> N invalidacions<br />Cada instrucció invalida les línies<br />de les altres caches.</p><p class="bloc"><strong>Amb padding:</strong> <span class="marca">cap</span> invalidació<br />En estar tots en línies separades,<br />no hi ha false sharing.</p></div>
+	</div>
+</section>
+
+<!-- 13. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn molt més sobre el false sharing al <span class="bloc-corall">T4</span> de <span class="bloc-corall">PAR</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<svg class="memoria" viewBox="0 0 640 330" width="640">
+				<defs><marker id="fl-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker><marker id="fl-f2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF6C4A" /></marker></defs>
+				<path d="M40 280 V24" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-f)" />
+				<path d="M40 280 H610" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-f)" />
+				<path d="M70 250 C 220 245, 380 200, 560 70" fill="none" stroke="#FF6C4A" stroke-width="14" stroke-linecap="round" marker-end="url(#fl-f2)" />
+				<g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="34">el que saps</text><text x="620" y="325" text-anchor="end">dies a aularibit.cat</text></g>
+			</svg>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<!-- Portada B: no dona cap error -->
+<section class="diapo portada inclinat" data-fitxer="propostes/portada-b.png">
+	<div class="cap"><div class="etiqueta tall">Paral·lelisme</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>No dona cap error,<br />però et <span class="bloc-corall">FRENA</span><br />el codi <span class="marca">paral·lel</span></h1>
+	<div class="escena">
+		<div class="plafo" style="--entra: 200px"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg class="memoria" viewBox="0 0 740 520" width="740" data-efi="1">
+				<defs><marker id="fl-efi-b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E2A6B" /></marker></defs>
+				<path d="M40 460 V34" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-efi-b)" />
+				<path d="M40 460 H700" fill="none" stroke="#2E2A6B" stroke-width="6" marker-end="url(#fl-efi-b)" />
+				<g font-family="IBM Plex Sans" font-size="38" fill="#5C5891"><text x="64" y="40">eficiència</text><text x="740" y="505" text-anchor="end">threads</text></g>
+				<g font-family="JetBrains Mono" font-size="32" fill="#2E2A6B" text-anchor="middle"><text x="120" y="505">1</text><text x="270" y="505">2</text><text x="420" y="505">4</text><text x="570" y="505">8</text></g>
+				<line x1="120" y1="100" x2="600" y2="100" stroke="#5C5891" stroke-width="6" stroke-dasharray="18 12" />
+				<polyline points="120,100 270,397 420,406 570,425" fill="none" stroke="#FF6C4A" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" />
+				<g fill="#2E2A6B"><circle cx="120" cy="100" r="13" /><circle cx="270" cy="397" r="13" /><circle cx="420" cy="406" r="13" /><circle cx="570" cy="425" r="13" /></g>
+				<g font-family="Chakra Petch" font-size="38" font-weight="700" fill="#2E2A6B"><text x="140" y="80">100%</text><text x="286" y="378">14%</text><text x="436" y="388">10%</text><text x="586" y="408">4%</text></g>
+			</svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

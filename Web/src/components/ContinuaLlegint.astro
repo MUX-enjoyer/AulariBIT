@@ -12,7 +12,7 @@ const totals = Object.fromEntries(
 ---
 
 <div class="contenidor">
-	<a class="continua-llegint tallat" href="#" data-continua-llegint data-totals={JSON.stringify(totals)} hidden>
+	<div class="continua-llegint tallat" data-continua-llegint data-totals={JSON.stringify(totals)} hidden>
 		<span class="text">
 			<span class="on">Continua on ho vas deixar</span>
 			<span class="tema" data-tema></span>
@@ -22,14 +22,14 @@ const totals = Object.fromEntries(
 			<span class="barra"><span data-barra></span></span>
 			<span class="xifra suau" data-xifra></span>
 		</span>
-		<span class="boto tallat">Continua <Icona nom="fletxaDreta" /></span>
-	</a>
+		<a class="boto tallat" href="#" data-enllac>Continua <Icona nom="fletxaDreta" /></a>
+	</div>
 </div>
 
 <script>
 	import { escolta } from '../lib/jo';
 
-	const franja = document.querySelector<HTMLAnchorElement>('[data-continua-llegint]');
+	const franja = document.querySelector<HTMLElement>('[data-continua-llegint]');
 	if (franja) {
 		const totals = JSON.parse(franja.dataset.totals!) as Record<string, number>;
 		const tros = (nom: string) => franja.querySelector<HTMLElement>(`[data-${nom}]`)!;
@@ -37,7 +37,8 @@ const totals = Object.fromEntries(
 			const c = jo.usuari ? jo.continua : null;
 			franja.hidden = !c;
 			if (!c) return;
-			franja.href = c.ruta;
+			const enllac = tros('enllac') as HTMLAnchorElement;
+			enllac.href = c.ruta;
 			// Si /api/jo encara no porta el tema i el número a part, tot en una línia com abans
 			tros('tema').textContent = c.tema ?? c.on;
 			tros('num').textContent = c.num ?? '';
@@ -48,13 +49,13 @@ const totals = Object.fromEntries(
 			const fets = jo.llegits.filter((id) => id.startsWith(`${slug}/`)).length;
 			tros('barra').style.width = total ? `${Math.round((100 * fets) / total)}%` : '0';
 			tros('xifra').textContent = total ? `${fets}/${total}` : '';
-			franja.setAttribute('aria-label', `Continua on ho vas deixar: ${c.titol} (${c.on})`);
+			enllac.setAttribute('aria-label', `Continua on ho vas deixar: ${c.titol} (${c.on})`);
 		});
 	}
 </script>
 
 <style>
-	/* Tota la franja és l'enllaç: el «Continua» de la dreta només ho fa evident */
+	/* La franja no és un enllaç: només ho és el botó «Continua» de la dreta */
 	.continua-llegint {
 		--tall: 0.75rem;
 		display: flex;
@@ -68,7 +69,6 @@ const totals = Object.fromEntries(
 		background: var(--fons-targeta);
 		border-left: 4px solid var(--corall);
 		color: var(--tinta);
-		text-decoration: none;
 	}
 	.continua-llegint[hidden] {
 		display: none;
@@ -119,10 +119,6 @@ const totals = Object.fromEntries(
 	}
 	.boto {
 		margin-left: auto;
-	}
-	/* Per sobre de la franja, només canvia la franja (el fons s'enfosqueix); el botó, quieto */
-	.continua-llegint:hover {
-		background: var(--fons-sobre);
 	}
 	/* Al mòbil: el text a dalt, i la barra i el botó a sota */
 	@media (max-width: 40rem) {

@@ -107,7 +107,7 @@ const LLETRES: [string, number][] = [
 					))
 				}
 			</div>
-			<a class="convida tallat" href="/#col-labora">
+			<div class="convida tallat">
 				<span class="insignia tallat" aria-hidden="true">
 					<svg viewBox="0 0 24 24">
 						<circle class="ombra" cx="9" cy="7" r="4" />
@@ -118,8 +118,8 @@ const LLETRES: [string, number][] = [
 					<strong>Trobes a faltar alguna assignatura?</strong>
 					<span>AulariBIT creix amb la gent que hi escriu. Col·labora i ajuda'ns a millorar el projecte.</span>
 				</span>
-				<span class="boto boto-secundari"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></span>
-			</a>
+				<a class="boto boto-secundari" href="/#col-labora"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></a>
+			</div>
 		</section>
 
 		<section class="text" id="seccio-que-es" aria-labelledby="que-es">
@@ -276,10 +276,10 @@ const LLETRES: [string, number][] = [
 				<div class="cos-participa">
 					<p>AulariBIT està pensat perquè tothom hi pugui participar i puguem fer-lo créixer entre tots.</p>
 					<p>
-						Has trobat algun error, una explicació que no s'entén o tens uns apunts que et van salvar el quadrimestre?<br />
-						Comparteix-ho al <a href="/forum?tipus=collaborar">Fòrum</a>: el que a tu et va costar d'entendre pot estalviar
-						hores a qui ve darrere, i així podrà servir d'ajut a tothom.
+						Has trobat algun error, una explicació que no s'entén o tens uns apunts que et van salvar el quadrimestre? Ajuda'ns
+						a expandir el projecte.
 					</p>
+					<p>Allò que et va servir a tu, i et va costar d'entendre, pot estalviar hores a qui ve darrere.</p>
 				</div>
 				{/* Secundari, a la dreta del text (a sota al mòbil) */}
 				<a class="boto boto-secundari" href="/#col-labora"><Icona nom="collaborar" /> Col·labora <Icona nom="fletxaDreta" class="fletxa" /></a>
@@ -289,9 +289,8 @@ const LLETRES: [string, number][] = [
 				<div class="text-impulsor">
 					<h3>Impulsor del projecte</h3>
 					<p>
-						<a href="/RogeR_Bitlloch"><strong>RogeR Bitlloch</strong></a>, <em class="alies"
-							>també conegut com a <a href="https://github.com/MUX-enjoyer">Mux-Enjoyer</a></em
-						>.
+						<a href="/RogeR_Bitlloch"><strong>RogeR Bitlloch</strong></a>, també conegut per la FIB com a <em
+							class="alies"><a href="https://github.com/MUX-enjoyer">Mux-Enjoyer</a></em>.
 					</p>
 					<p>
 						Estudiant de la carrera d'Enginyeria Informàtica a la FIB, amb molta vocació per donar classes i experiència
@@ -861,9 +860,8 @@ const LLETRES: [string, number][] = [
 	.text li::marker {
 		color: var(--accent-text);
 	}
-	/* L'àlies, tot en cursiva i el nom destacat (--accent-text: el corall no es llegeix sobre crema) */
+	/* L'àlies, en cursiva i en negreta; com tots els enllaços, es fa corall per sobre */
 	.alies a {
-		color: var(--accent-text);
 		font-weight: 600;
 	}
 	/* «Qui ho fa possible?»: per participar, una targeta a tota l'amplada amb la insígnia del Fòrum */
@@ -899,7 +897,7 @@ const LLETRES: [string, number][] = [
 		background: var(--fons);
 	}
 	.participa .boto-secundari:hover,
-	.convida:hover .boto-secundari {
+	.convida .boto-secundari:hover {
 		background: var(--fons-sobre);
 	}
 	.participa .boto svg,
@@ -1165,7 +1163,6 @@ const LLETRES: [string, number][] = [
 		padding: 1.25rem 1.5rem;
 		background: var(--fons-targeta);
 		color: var(--tinta);
-		text-decoration: none;
 	}
 	.convida .insignia {
 		flex-shrink: 0;

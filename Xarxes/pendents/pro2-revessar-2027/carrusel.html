@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, revessar una llista</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Gira la <span class="marca">llista</span>…<br />i arriba el <span class="bloc-corall">2027</span></h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">l.<span class="fn">revessar</span>();</span></div>
+<svg data-nodes='{"separacio": 70, "compacte": true, "nodes": [{"id": "a", "valor": 2, "nuls": ["ant"]}, {"id": "b", "valor": 0}, {"id": "c", "valor": 2}, {"id": "d", "valor": 7, "nuls": ["seg"], "estat": "ressalta"}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "c.seg", "a": "d"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}, {"de": "d.ant", "a": "c"}], "variables": [{"nom": "primer_node", "a": "a"}, {"nom": "ultim_node", "a": "d"}]}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. La llista -->
+<section class="diapo">
+	<h2>Tenim la llista 7, 2, 0, 2, i la volem <span class="marca">girar</span>…</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"separacio": 70, "compacte": true, "etiquetes": true, "nodes": [{"id": "a", "valor": 7, "nuls": ["ant"]}, {"id": "b", "valor": 2}, {"id": "c", "valor": 0}, {"id": "d", "valor": 2, "nuls": ["seg"]}], "fletxes": [{"de": "a.seg", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "c.seg", "a": "d"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}, {"de": "d.ant", "a": "c"}], "variables": [{"nom": "primer_node", "a": "a"}, {"nom": "ultim_node", "a": "d"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Des de fora, hauríem de treure els elements<br />i tornar-los a afegir: un <code>new</code> i un <code>delete</code> per element.</p><p class="bloc">Des de dins, n’hi ha prou de <span class="marca">girar les fletxes</span>,<br />sense crear ni esborrar cap node.</p></div>
+	</div>
+</section>
+
+<!-- 3. Cada node intercanvia ant i seg -->
+<section class="diapo">
+	<h2>Cada node intercanvia <code>ant</code> i <code>seg</code></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="fn">swap</span>(n-&gt;seg, n-&gt;ant);</span></div>
+<svg data-nodes='{"separacio": 70, "compacte": true, "etiquetes": true, "nodes": [{"id": "a", "valor": 7, "camps": ["seg", "ant"], "nuls": ["seg"], "estat": "ressalta"}, {"id": "b", "valor": 2}, {"id": "c", "valor": 0}, {"id": "d", "valor": 2, "nuls": ["seg"]}], "fletxes": [{"de": "a.ant", "a": "b", "tipus": "nova"}, {"de": "b.seg", "a": "c"}, {"de": "c.seg", "a": "d"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}, {"de": "d.ant", "a": "c"}], "variables": [{"nom": "n", "a": "a", "costat": "baix"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Les fletxes del 7 no es mouen:<br />només canvia quina és <code>seg</code> i quina és <code>ant</code>.</p><p class="bloc">Ara el seu <code>seg</code> és <code>nullptr</code>: serà l’<span class="marca">últim</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. I passem al següent, que ara és a ant -->
+<section class="diapo">
+	<h2>I passem al següent, que ara és a <span class="marca"><code>ant</code></span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="fn">swap</span>(n-&gt;seg, n-&gt;ant);</span><span class="ara">n = n-&gt;ant;</span></div>
+<svg data-nodes='{"separacio": 70, "compacte": true, "etiquetes": true, "nodes": [{"id": "a", "valor": 7, "camps": ["seg", "ant"], "nuls": ["seg"]}, {"id": "b", "valor": 2, "estat": "ressalta"}, {"id": "c", "valor": 0}, {"id": "d", "valor": 2, "nuls": ["seg"]}], "fletxes": [{"de": "a.ant", "a": "b"}, {"de": "b.seg", "a": "c"}, {"de": "c.seg", "a": "d"}, {"de": "b.ant", "a": "a"}, {"de": "c.ant", "a": "b"}, {"de": "d.ant", "a": "c"}], "variables": [{"nom": "n", "a": "b", "costat": "baix", "tipus": "nova"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Després del <code>swap</code>, el node que venia després<br />és a <code>ant</code>. Per això avancem amb <code>n = n-&gt;ant</code>.</p><p class="bloc">I fem el mateix amb el 2, el 0 i l’últim 2.</p></div>
+	</div>
+</section>
+
+<!-- 5. Tots girats -->
+<section class="diapo">
+	<h2>Quan <code>n</code> arriba a <code>nullptr</code>, tots estan <span class="marca">girats</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-nodes='{"separacio": 70, "compacte": true, "etiquetes": true, "nodes": [{"id": "a", "valor": 7, "camps": ["seg", "ant"], "nuls": ["seg"]}, {"id": "b", "valor": 2, "camps": ["seg", "ant"]}, {"id": "c", "valor": 0, "camps": ["seg", "ant"]}, {"id": "d", "valor": 2, "camps": ["seg", "ant"], "nuls": ["ant"]}], "fletxes": [{"de": "a.ant", "a": "b"}, {"de": "b.ant", "a": "c"}, {"de": "c.ant", "a": "d"}, {"de": "b.seg", "a": "a"}, {"de": "c.seg", "a": "b"}, {"de": "d.seg", "a": "c"}], "variables": [{"nom": "primer_node", "a": "a"}, {"nom": "ultim_node", "a": "d"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada <code>seg</code> apunta a l’esquerra,<br />i cada <code>ant</code>, a la dreta.</p><p class="bloc">Però <code>primer_node</code> encara apunta al 7,<br />que ara és l’<span class="marca">últim</span>.</p></div>
+	</div>
+</section>
+
+<!-- 6. primer i últim s'intercanvien -->
+<section class="diapo">
+	<h2>Per acabar, <code>primer_node</code> i <code>ultim_node</code> s’<span class="marca">intercanvien</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara"><span class="fn">swap</span>(primer_node, ultim_node);</span></div>
+<svg data-nodes='{"separacio": 70, "compacte": true, "etiquetes": true, "nodes": [{"id": "a", "valor": 7, "camps": ["seg", "ant"], "nuls": ["seg"]}, {"id": "b", "valor": 2, "camps": ["seg", "ant"]}, {"id": "c", "valor": 0, "camps": ["seg", "ant"]}, {"id": "d", "valor": 2, "camps": ["seg", "ant"], "nuls": ["ant"]}], "fletxes": [{"de": "a.ant", "a": "b"}, {"de": "b.ant", "a": "c"}, {"de": "c.ant", "a": "d"}, {"de": "b.seg", "a": "a"}, {"de": "c.seg", "a": "b"}, {"de": "d.seg", "a": "c"}], "variables": [{"nom": "ultim_node", "a": "a", "tipus": "nova"}, {"nom": "primer_node", "a": "d", "tipus": "nova"}]}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Seguint els <code>seg</code> des de <code>primer_node</code>: <span class="marca">2, 0, 2, 7</span>.</p><p class="bloc">Cap node s’ha creat, ni esborrat, ni mogut.</p></div>
+	</div>
+</section>
+
+<!-- 7. El codi sencer -->
+<section class="diapo">
+	<h2>Tot junt</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">void</span> <span class="fn">revessar</span>() {</span><span>    node_llista* n = primer_node;</span><span>    <span class="pc">while</span> (n != <span class="pc">nullptr</span>) {</span><span class="ara">        <span class="fn">swap</span>(n-&gt;seg, n-&gt;ant);</span><span class="ara">        n = n-&gt;ant;  <span class="com">// l’antic seg</span></span><span>    }</span><span class="ara">    <span class="fn">swap</span>(primer_node, ultim_node);</span><span>}</span></div>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Una volta per node: cost <span class="marca">lineal</span>,<br />i sense gens de memòria extra.</p></div>
+	</div>
+</section>
+
+<!-- 8. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Comença el 2027 amb el <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>

@@ -129,28 +129,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 
 		{/* Comunitat: la safata dels fils (els editors hi veuen també els privats i els gestionen) */}
 		<section id="comunitat">
-			{/* Sense sessió es pot llegir tot, però per respondre cal entrar: es recorda aquí dalt */}
-			{
-				!usuari && (
-					<p class="entra-forum">
-						<Icona nom="persona" />
-						<span>Per respondre i participar, entra al teu compte.</span>
-						<span class="botons-entra">
-							<a class="boto boto-secundari petit-boto" href={`/login?torna=${encodeURIComponent('/forum')}`}>Inicia sessió <Icona nom="fletxaDreta" /></a>
-							<a class="boto boto-secundari petit-boto" href={`/login?compte=nou&torna=${encodeURIComponent('/forum')}`}>Crea un compte <Icona nom="fletxaDreta" /></a>
-						</span>
-					</p>
-				)
-			}
-			{/* Sense sessió no hi ha el formulari del Fòrum, però el correu lliure sí que va */}
-			{
-				!usuari && (
-					<button type="button" class="altra-cosa fora-quadre" data-obre-correu>
-						<span>Per a qualsevol altra cosa, escriu-nos a <strong>{BUSTIA_CONTACTE}</strong>.</span>
-						<span class="icona-correu" aria-hidden="true"><Icona nom="sobre" /></span>
-					</button>
-				)
-			}
 			<SafataForum fils={fils} editor={editor} usuari={usuari?.id ?? null} obert={obert} sigles={sigles} capitols={capitols} />
 		</section>
 
@@ -958,37 +936,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 		border-top: 1.5px solid var(--vora);
 	}
 
-	.entra-forum {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem 0.75rem;
-		margin: 0 0 1.25rem;
-		padding: 0.7rem 1rem;
-		background: var(--fons-targeta);
-		border-left: 0.3rem solid var(--tinta);
-		font-size: var(--mida-m);
-	}
-	.entra-forum > :global(.icona) {
-		width: 1.2rem;
-		height: 1.2rem;
-		color: var(--tinta);
-	}
-	.entra-forum > span:not(.botons-entra) {
-		flex: 1 1 14rem;
-	}
-	.botons-entra {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-	/* El fons del recordatori ja és el de targeta: el secundari, sense fons */
-	.entra-forum .boto-secundari {
-		background: transparent;
-	}
-	.entra-forum .boto-secundari:hover {
-		background: var(--fons-sobre);
-	}
 	/* Escriu-nos: l'avís que es publicarà */
 	.avis-public {
 		display: flex;
@@ -1279,10 +1226,6 @@ const obreFormulari = ['tipus', 'capitol', 'assignatura', 'envia'].some((p) => p
 	.quadre-camps {
 		display: grid;
 		gap: 1rem;
-	}
-	/* Sense sessió, fora del pop-up: a la dreta, sota el recordatori */
-	.altra-cosa.fora-quadre {
-		margin: -0.5rem 0 1rem auto;
 	}
 	/* A sota: el correu lliure, que obre el pop-up */
 	.altra-cosa {

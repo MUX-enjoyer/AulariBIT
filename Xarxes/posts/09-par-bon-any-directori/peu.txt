@@ -1,0 +1,10 @@
+Per què 8 cores no van 8 vegades més ràpid? Spoiler: s'estan felicitant l'any pel bus 🥂👇
+
+Quan un core escriu, les còpies de les altres caches s'han d'invalidar: és la coherència de cache. Amb snooping, l'avís va a tothom, i això no escala. Amb un directori, cada línia sap qui en té còpia, i només s'avisa qui toca.
+Llisca i mira la diferència 👉
+
+UMA, NUMA i coherència de cache: tot el T4 de PAR, explicat pas a pas, a aularibit.cat (enllaç a la bio).
+
+Projecte independent de la FIB i la UPC.
+
+#FIB #UPC #informàtica #enginyeria #estudiants #apunts #programació

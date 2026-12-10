@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>AulariBIT: PRO2, les fulles de l’arbre</title>
+<link rel="stylesheet" href="../../plantilles/estil.css" />
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="diapo portada inclinat">
+	<div class="cap"><div class="etiqueta tall">PRO2</div><img class="isotip" src="../../../Docus/marca/isotip/aularibit-isotip-clar.svg" alt="" /></div>
+	<h1>Quantes <span class="bloc-corall">BOLES</span><br />necessita el teu<br /><span class="marca">arbre de Nadal</span>?</h1>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-arbre='{"avet": true, "escala": 0.92}'></svg>
+		</div></div></div>
+	</div>
+	<div class="llisca">Llisca <svg viewBox="0 0 80 34"><path d="M4 17H72M58 4L72 17L58 30" /></svg></div>
+</section>
+
+<!-- 2. Un node per dins -->
+<section class="diapo">
+	<h2>Com funciona un arbre <span class="marca">per dins</span>?</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-node></svg>
+		</div></div></div>
+		<div class="explicacio"><div class="bloc"><p>Cada node conté:</p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>el seu valor (<code>info</code>)</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>un punter al fill <span class="marca">esquerre</span> (<code>segE</code>)</span></p><p class="opcio"><svg viewBox="0 0 56 26"><path d="M3 13H50M38 3L50 13L38 23" /></svg><span>un punter al fill <span class="marca">dret</span> (<code>segD</code>)</span></p></div></div>
+	</div>
+</section>
+
+<!-- 3. nullptr: a sota no hi ha res -->
+<section class="diapo">
+	<h2>Si un punter val <code>nullptr</code>, vol dir que a sota <span class="marca">no hi ha res</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-arbre='{"nuls": true, "escala": 0.85}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Per això un node pot tenir els dos fills,<br />només un, o <span class="marca">cap</span>.</p></div>
+	</div>
+</section>
+
+<!-- 4. El problema: només veiem l’arrel -->
+<section class="diapo">
+	<h2>Però el programa només veu l’<span class="marca">arrel</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-arbre='{"arrel": true, "escala": 0.8}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Volem penjar una bola a cada <code>nullptr</code>.</p><p class="bloc">Però des de l’arrel no veiem la resta:<br />no sabem <span class="marca">quantes</span> en calen.</p></div>
+	</div>
+</section>
+
+<!-- 5. La idea: cada branca és un arbre -->
+<section class="diapo">
+	<h2>La idea: cada branca és un arbre <span class="marca">més petit</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-arbre='{"branques": "sub", "escala": 0.8}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Cada branca de l’arrel també és un arbre.</p><p class="bloc">I a dins hi ha <span class="marca">sub-branques</span>,<br />que també ho són.</p></div>
+	</div>
+</section>
+
+<!-- 6. Baixem: les crides als fills -->
+<section class="diapo">
+	<h2>Des de l’arrel<br /><span class="bloc-corall">NO</span> ho puc saber,<br />he de baixar</h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">  <span class="pc">int</span> esq  = <span class="fn">boles</span>(p-&gt;segE);</span><span class="ara">  <span class="pc">int</span> dret = <span class="fn">boles</span>(p-&gt;segD);</span><span>  <span class="pc">return</span> esq + dret;</span></div>
+<svg data-arbre='{"crides": true, "main": true, "escala": 0.56}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">L’arrel crida <code>boles</code> amb cada fill. Cada fill<br />fa el mateix, i així fins a baix de tot.</p></div>
+	</div>
+</section>
+
+<!-- 7. El cas base -->
+<section class="diapo">
+	<h2>Quan arribem a baix, és fàcil <span class="marca">calcular-ho</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">  <span class="pc">if</span> (p == <span class="pc">nullptr</span>) <span class="pc">return</span> <span class="num">1</span>;</span></div>
+<svg data-arbre='{"zoom": {"nul": true, "mini": {"lupaNul": ["14", 1], "boles": true}, "escala": 0.44}, "escala": 0.85}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">Quan <code>p</code> és <code>nullptr</code>, vol dir que hem arribat<br />a sota de tot. Per tant, allà hi ha d’haver<br />una bola i retornem 1.</p><p class="bloc">És el <span class="marca">cas base</span>.</p></div>
+	</div>
+</section>
+
+<!-- 8. Tornem: la branca del 4 -->
+<section class="diapo">
+	<h2>Després tornem: cada node retorna la <span class="marca">suma</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span class="ara">  <span class="pc">int</span> esq  = <span class="fn">boles</span>(p-&gt;segE);</span><span class="ara">  <span class="pc">int</span> dret = <span class="fn">boles</span>(p-&gt;segD);</span><span class="ara">  <span class="pc">return</span> esq + dret;</span></div>
+<svg data-arbre='{"nodes": ["12", "14"], "crides": "apagades", "torna": [["14", "E", 1], ["14", "D", 1], ["12", "14", 2]], "zoom": {"mini": {"lupa": ["12", "14"]}, "escala": 0.4}, "escala": 0.9}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El 14 rep el resultat de l’esquerra (1)<br />i el de la dreta (1), i en retorna<br />la suma (<span class="marca">2</span>) al 12.</p></div>
+	</div>
+</section>
+
+<!-- 9. Tot l’arbre i la crida inicial -->
+<section class="diapo">
+	<h2>Al final, l’arrel retorna el <span class="marca">total</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<svg data-arbre='{"crides": "apagades", "torna": [["2", "E", 1], ["2", "D", 1], ["4", "2", 2], ["4", "D", 1], ["12", "E", 1], ["14", "E", 1], ["14", "D", 1], ["12", "14", 2], ["8", "4", 3], ["8", "12", 3]], "main": 6, "escala": 0.84}'></svg>
+		</div></div></div>
+		<div class="explicacio"><p class="bloc">El nostre arbre necessita <span class="marca">6 boles</span>.</p></div>
+	</div>
+</section>
+
+<!-- 10. La regla -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Cas base: si <code>p</code> és <code>nullptr</code>…</p>
+				<p class="norma">Retorna 1: aquí hi va una bola</p>
+<div class="codi"><span>  <span class="pc">if</span> (p == <span class="pc">nullptr</span>) <span class="pc">return</span> <span class="num">1</span>;</span></div>
+<svg data-nul='{"escala": 0.8}'></svg>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+
+<!-- 10b. La regla (cas recursiu) -->
+<section class="diapo">
+	<div class="etiqueta corall gran tall">La regla</div>
+	<div class="escena">
+		<div class="plafo" data-des=".etiqueta"></div>
+		<div class="parell">
+			<div class="targeta"><div class="dins"><div class="cos passa">
+				<p>Si no…</p>
+				<p class="norma">Suma les boles de l’esquerra i de la dreta</p>
+<div class="codi"><span>  <span class="pc">int</span> esq  = <span class="fn">boles</span>(p-&gt;segE);</span><span>  <span class="pc">int</span> dret = <span class="fn">boles</span>(p-&gt;segD);</span><span>  <span class="pc">return</span> esq + dret;</span></div>
+<svg data-arbre='{"nodes": ["8", "4", "12"], "senseRestes": true, "torna": [["8", "4", 3], ["8", "12", 3]], "puja": 6, "escala": 0.8}'></svg>
+			</div></div></div>
+		</div>
+	</div>
+</section>
+
+<!-- 11. El codi sencer -->
+<section class="diapo">
+	<h2>Tot plegat, en <span class="marca">codi</span></h2>
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+<div class="codi"><span><span class="pc">int</span> <span class="fn">boles</span>(node_arbre* p) {</span><span>  <span class="pc">if</span> (p == <span class="pc">nullptr</span>) <span class="pc">return</span> <span class="num">1</span>;</span><span>  <span class="pc">int</span> esq  = <span class="fn">boles</span>(p-&gt;segE);</span><span>  <span class="pc">int</span> dret = <span class="fn">boles</span>(p-&gt;segD);</span><span>  <span class="pc">return</span> esq + dret;</span><span>}</span></div>
+<svg data-arbre='{"crides": "apagades", "torna": [["2", "E", 1], ["2", "D", 1], ["4", "2", 2], ["4", "D", 1], ["12", "E", 1], ["14", "E", 1], ["14", "D", 1], ["12", "14", 2], ["8", "4", 3], ["8", "12", 3]], "main": 6, "escala": 0.56}'></svg>
+		</div></div></div>
+	</div>
+</section>
+
+<!-- 12. On trobar-ne més -->
+<section class="diapo final">
+	<h2>Aprèn a vestir l’arbre de Nadal amb el <span class="bloc-corall">T7</span> de <span class="bloc-corall">PRO2</span> a</h2>
+	<img class="imagotip" src="../../../Docus/marca/imagotip/aularibit-imagotip-clar.svg" alt="AulariBIT.cat" />
+	<div class="escena">
+		<div class="plafo"></div>
+		<div class="targeta"><div class="dins"><div class="cos">
+			<div class="terminal"><div class="barra-t"><b>&gt;_</b>Terminal</div><div class="sortida">Aprèn a aularibit.cat<span class="cursor"></span></div></div>
+		</div></div></div>
+		<p class="independent">Projecte independent de la FIB i la UPC.</p>
+	</div>
+</section>
+
+<script>
+	const NS = 'http://www.w3.org/2000/svg', TINTA = '#2E2A6B', SUAU = '#7A76AD', CORALL = '#FF6C4A', CARTA = '#FBF7F2', AVET = '#D9D4EA', CLAR = '#FFD3C8';
+	const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+	const puntes = (svg, id) => {
+		const defs = el('defs');
+		for (const [nom, c] of [['t', TINTA], ['c', CORALL]]) {
+			const m = el('marker', { id: id + nom, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' });
+			m.append(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c })); defs.append(m);
+		}
+		svg.append(defs);
+	};
+	const insignia = (svg, x, y, t, r = 24) => {
+		svg.append(el('circle', { cx: x, cy: y, r, fill: CORALL, stroke: TINTA, 'stroke-width': 3 }));
+		svg.append(el('text', { x, y: y + r * 0.42, 'text-anchor': 'middle', 'font-family': 'Chakra Petch', 'font-weight': 700, 'font-size': r * 1.3, fill: TINTA }, t));
+	};
+
+	// L'arbre del post: 8 (4 (2, ·), 12 (·, 14)). Té forma d'avet: les branques de fora són més llargues.
+	// Cada node és com als apunts: [segE | info | segD]; un fill buit és nullptr (la ratlla), i a cada nullptr hi penja una bola.
+	//   nodes: els que es dibuixen (tots, si no es diu); avet: triangle, estrella, tronc i les boles
+	//   nuls: els nullptr en corall; boles: true (plenes) o "buides" (discontínues, amb «?»)
+	//   arrel: el punter «arrel» a dalt i la resta apagada (el programa només veu l'arrel)
+	//   branques: les dues branques de l'arrel, encerclades
+	//   crides: true (corall) o "apagades": fletxes discontínues cap avall, per fora (les crides als fills)
+	//   torna: [[pare, fill o "E"/"D" (un nullptr), n]] fletxes corall cap amunt amb el que retorna cada crida
+	//   main: la crida inicial, en una caixa a dalt, amb el que li retorna l'arrel; lupa: [nodes] l'arbre petit amb el tros encerclat
+	const ARBRE = {
+		8: { x: 0, n: 0, fills: ['4', '12'] },
+		4: { x: -220, n: 1, fills: ['2', null] }, 12: { x: 220, n: 1, fills: [null, '14'] },
+		2: { x: -360, n: 2, fills: [null, null] }, 14: { x: 360, n: 2, fills: [null, null] },
+	};
+	//   dins: true quan es dibuixa dins d'un altre dibuix (no toca el viewBox); retorna la mida i on és la lupa
+	const arbre = (svg, d) => {
+		const id = 'a' + Math.random().toString(36).slice(2, 7);
+		const CW = 46, VW = 78, NW = 2 * CW + VW, NH = 72, PIS = 150, BD = d.avet ? 70 : 100, BR = 24;
+		const hi = d.nodes ?? Object.keys(ARBRE), te = (v) => v != null && hi.includes(v);
+		const nMin = Math.min(...hi.map((v) => ARBRE[v].n)), nMax = Math.max(...hi.map((v) => ARBRE[v].n));
+		const marge = d.avet ? 120 : d.main != null ? 250 : d.arrel ? 130 : d.puja != null ? 110 : 30;
+		const Y = (v) => marge + (ARBRE[v].n - nMin) * PIS;
+		const xs = hi.map((v) => ARBRE[v].x), xa = Math.min(...xs) - NW / 2 - 60, xb = Math.max(...xs) + NW / 2 + 60;
+		const ambBoles = !d.senseRestes && (d.avet || d.boles || d.torna || d.crides);
+		const yBaix = marge + (nMax - nMin) * PIS + NH, alt = yBaix + (d.avet ? 210 : ambBoles ? BD + BR + 16 : d.nuls ? 40 : 30);
+		if (!d.dins) {
+			svg.setAttribute('viewBox', `${xa} 0 ${xb - xa} ${alt}`);
+			svg.setAttribute('width', (xb - xa) * (d.escala ?? 1));
+			svg.setAttribute('class', 'memoria');
+		}
+		puntes(svg, id);
+		let lupa = null;
+		const camp = (v, k) => { const n = ARBRE[v]; return [n.x - NW / 2 + (k === 0 ? CW / 2 : NW - CW / 2), Y(v)]; };
+		const apagat = (v) => d.arrel && v !== '8';
+		// els nullptr dels nodes dibuixats: [node, costat]
+		const nuls = [];
+		for (const v of hi) ARBRE[v].fills.forEach((f, k) => { if (f == null) nuls.push([v, k]); });
+		if (d.avet) {
+			svg.append(el('rect', { x: -44, y: yBaix + 120, width: 88, height: 90, fill: SUAU }));
+			svg.append(el('polygon', { points: `0,${marge - 80} ${xa + 4},${yBaix + 130} ${xb - 4},${yBaix + 130}`, fill: AVET }));
+			const pts = [];
+			for (let k = 0; k < 10; k++) { const r = k % 2 ? 24 : 56, a = -Math.PI / 2 + k * Math.PI / 5; pts.push(`${r * Math.cos(a)},${marge - 66 + r * Math.sin(a)}`); }
+			svg.append(el('polygon', { points: pts.join(' '), fill: CORALL, stroke: TINTA, 'stroke-width': 4, 'stroke-linejoin': 'round' }));
+		}
+		// les branques de l'arrel, encerclades (i, a dins, les subbranques)
+		if (d.branques) for (const [arrel, fulla] of [['4', '2'], ['12', '14']]) {
+			const xs2 = [ARBRE[arrel].x, ARBRE[fulla].x], x1 = Math.min(...xs2) - NW / 2 - 26, x2 = Math.max(...xs2) + NW / 2 + 26;
+			svg.append(el('rect', { x: x1, y: Y(arrel) - 26, width: x2 - x1, height: Y(fulla) + NH + 26 - Y(arrel) + 26, rx: 26, fill: 'none', stroke: CORALL, 'stroke-width': 5, 'stroke-dasharray': '14 9' }));
+			if (d.branques === 'sub') svg.append(el('rect', { x: ARBRE[fulla].x - NW / 2 - 12, y: Y(fulla) - 12, width: NW + 24, height: NH + 24, rx: 16, fill: 'none', stroke: CORALL, 'stroke-width': 4, 'stroke-dasharray': '8 7' }));
+		}
+		// les fletxes dels punters (si el fill no es dibuixa, un tros de fletxa apagada: la branca continua)
+		for (const v of hi) ARBRE[v].fills.forEach((f, k) => {
+			if (f == null) return;
+			const [x1, y0] = camp(v, k), y1 = y0 + NH / 2, c = apagat(f) || d.torna ? SUAU : TINTA;
+			if (te(f)) svg.append(el('line', { x1, y1, x2: ARBRE[f].x, y2: Y(f) - 4, stroke: c, 'stroke-width': 4, 'marker-end': `url(#${id}t)`, ...(apagat(f) ? { 'stroke-dasharray': '10 8' } : {}) }));
+			else if (!d.senseRestes) svg.append(el('line', { x1, y1, x2: x1 + (k ? 1 : -1) * 60, y2: y0 + NH + 60, stroke: SUAU, 'stroke-width': 4, 'stroke-dasharray': '10 8' }));
+			svg.append(el('circle', { cx: x1, cy: y1, r: 6, fill: d.torna ? SUAU : TINTA }));
+		});
+		// les boles, penjades dels nullptr
+		// a la recursivitat, cada nullptr és un quadrat ratllat (la crida arriba a «un node nullptr»)
+		const quadrat = (x, yb) => {
+			const q = 44;
+			svg.append(el('rect', { x: x - q / 2, y: yb - q / 2, width: q, height: q, fill: CARTA, stroke: TINTA, 'stroke-width': 3 }));
+			svg.append(el('line', { x1: x - q / 2 + 6, y1: yb + q / 2 - 6, x2: x + q / 2 - 6, y2: yb - q / 2 + 6, stroke: TINTA, 'stroke-width': 3 }));
+		};
+		const ambQuadrats = (d.crides || d.torna) && d.boles !== true;
+		const bola = (x, yb, buida) => {
+			if (ambQuadrats) return quadrat(x, yb);
+			if (buida) {
+				svg.append(el('circle', { cx: x, cy: yb, r: BR, fill: CARTA, stroke: SUAU, 'stroke-width': 3, 'stroke-dasharray': '7 5' }));
+				svg.append(el('text', { x, y: yb + 10, 'text-anchor': 'middle', 'font-family': 'Chakra Petch', 'font-weight': 700, 'font-size': 30, fill: SUAU }, '?'));
+				return;
+			}
+			svg.append(el('circle', { cx: x, cy: yb, r: BR + 2, fill: CORALL, stroke: TINTA, 'stroke-width': 3 }));
+			svg.append(el('circle', { cx: x - 9, cy: yb - 9, r: 6, fill: CARTA }));
+		};
+		if (d.avet || d.boles || d.torna || d.crides) for (const [v, k] of nuls) {
+			if (d.senseRestes) break;
+			const [x, y0] = camp(v, k), yb = y0 + NH + BD;
+			if (d.avet) svg.append(el('line', { x1: x, y1: y0 + NH, x2: x, y2: yb - BR, stroke: TINTA, 'stroke-width': 3 }));
+			bola(x, yb, d.boles === 'buides' || (d.boles !== true && !d.avet && !(d.torna ?? []).some(([p, f]) => p === v && f === (k ? 'D' : 'E'))));
+		}
+		for (const v of hi) {
+			const n = ARBRE[v], x = n.x - NW / 2, y = Y(v), vora = apagat(v) ? SUAU : TINTA;
+			svg.append(el('rect', { x, y, width: NW, height: NH, fill: CARTA, stroke: vora, 'stroke-width': 4, ...(apagat(v) ? { 'stroke-dasharray': '10 8' } : {}) }));
+			for (const cx of [x + CW, x + NW - CW]) svg.append(el('line', { x1: cx, y1: y, x2: cx, y2: y + NH, stroke: vora, 'stroke-width': 4 }));
+			svg.append(el('text', { x: n.x, y: y + NH / 2 + 14, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 42, fill: vora }, v));
+			[0, 1].forEach((k) => {
+				// amb els quadrats nullptr, el camp es queda en blanc: la crida ja va al quadrat
+				if (n.fills[k] != null || (ambQuadrats && !d.senseRestes)) return;
+				const cx = x + (k === 0 ? 0 : NW - CW), nul = d.nuls;
+				if (nul) svg.append(el('rect', { x: cx + 3, y: y + 3, width: CW - 6, height: NH - 6, fill: CLAR }));
+				svg.append(el('line', { x1: cx + 8, y1: y + NH - 8, x2: cx + CW - 8, y2: y + 8, stroke: nul ? CORALL : vora, 'stroke-width': nul ? 6 : 3 }));
+			});
+		}
+		if (d.arrel) {
+			svg.append(el('text', { x: 0, y: 46, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 40, 'font-weight': 700, fill: CORALL }, 'arrel'));
+			svg.append(el('line', { x1: 0, y1: 62, x2: 0, y2: marge - 6, stroke: CORALL, 'stroke-width': 6, 'marker-end': `url(#${id}c)` }));
+		}
+		// cap avall, per fora: les crides als fills (també als nullptr)
+		if (d.crides) {
+			const est = d.crides === 'apagades' ? { stroke: SUAU, 'stroke-width': 4, 'stroke-dasharray': '10 8', 'marker-end': `url(#${id}t)`, opacity: 0.75 } : { stroke: CORALL, 'stroke-width': 5, 'stroke-dasharray': '12 8', 'marker-end': `url(#${id}c)` };
+			for (const v of hi) ARBRE[v].fills.forEach((f, k) => {
+				const [fx, fy] = camp(v, k), sgn = k ? 1 : -1;
+				if (f == null) {
+					const dx = (d.torna ?? []).some(([p, c]) => p === v && c === (k ? 'D' : 'E')) ? -12 : 0;
+					svg.append(el('line', { x1: fx + dx, y1: fy + NH + 6, x2: fx + dx, y2: fy + NH + BD - BR - 8, fill: 'none', ...est }));
+				} else if (te(f)) {
+					// surt de la cantonada de dalt del pare, per fora, i baixa fins al fill
+					const tx = ARBRE[f].x, ty = Y(f), cx0 = ARBRE[v].x + sgn * (NW / 2 + 4);
+					svg.append(el('path', { d: `M${cx0},${fy + 6} C${cx0 + sgn * 70},${fy + 6} ${tx + sgn * 40},${ty - 70} ${tx + sgn * 40},${ty - 10}`, fill: 'none', ...est }));
+				}
+			});
+			if (d.main != null) svg.append(el('line', { x1: -40, y1: 112, x2: -40, y2: marge - 10, ...est }));
+		}
+		// cap amunt: el que retorna cada crida, amb el número a la fletxa
+		for (const [pare, fill, val] of d.torna ?? []) {
+			if (fill === 'E' || fill === 'D') {
+				const k = fill === 'E' ? 0 : 1, [fx, fy] = camp(pare, k);
+				svg.append(el('line', { x1: fx + 12, y1: fy + NH + BD - BR - 6, x2: fx + 12, y2: fy + NH + 8, stroke: CORALL, 'stroke-width': 5, 'marker-end': `url(#${id}c)` }));
+				insignia(svg, fx + 46, fy + NH + (BD - BR) / 2 + 2, val, 22);
+			} else {
+				const k = ARBRE[pare].fills.indexOf(fill), [fx, fy] = camp(pare, k), tx = ARBRE[fill].x, ty = Y(fill), sgn = tx < fx ? -1 : 1;
+				const x1 = tx - sgn * (NW / 2 - 4), y1 = ty - 6, x2 = fx - sgn * 30, y2 = fy + NH + 8;
+				svg.append(el('line', { x1, y1, x2, y2, stroke: CORALL, 'stroke-width': 6, 'marker-end': `url(#${id}c)` }));
+				insignia(svg, (fx + tx) / 2, (fy + NH / 2 + ty) / 2, val);
+			}
+		}
+		if (d.puja != null) {
+			svg.append(el('line', { x1: 0, y1: Y('8') - 8, x2: 0, y2: 8, stroke: CORALL, 'stroke-width': 6, 'marker-end': `url(#${id}c)` }));
+			insignia(svg, 44, (Y('8') + 8) / 2, d.puja, 28);
+		}
+		// la crida inicial: una caixa a dalt, i l'arrel li retorna el total
+		if (d.main != null) {
+			svg.append(el('rect', { x: -230, y: 20, width: 460, height: 90, rx: 10, fill: CARTA, stroke: TINTA, 'stroke-width': 4 }));
+			svg.append(el('text', { x: 0, y: 78, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 40, fill: TINTA }, 'boles(arrel)'));
+			if (d.main !== true) {
+				svg.append(el('line', { x1: 40, y1: marge - 10, x2: 40, y2: 118, stroke: CORALL, 'stroke-width': 6, 'marker-end': `url(#${id}c)` }));
+				insignia(svg, 92, (marge + 110) / 2, d.main, 32);
+				svg.append(el('text', { x: 136, y: (marge + 110) / 2 + 12, 'font-family': 'JetBrains Mono', 'font-size': 34, 'font-weight': 700, fill: CORALL }, 'return'));
+			}
+		}
+		if (d.lupaNul) {
+			const [x, y0] = camp(d.lupaNul[0], d.lupaNul[1]);
+			lupa = [x - 44, y0 + NH + BD - 44, x + 44, y0 + NH + BD + 44];
+			svg.append(el('rect', { x: x - 44, y: y0 + NH + BD - 44, width: 88, height: 88, rx: 20, fill: 'none', stroke: CORALL, 'stroke-width': 10 }));
+		}
+		if (d.lupa) {
+			const ns = d.lupa.map((v) => ARBRE[v]);
+			const x1 = Math.min(...ns.map((n) => n.x)) - NW / 2 - 24, x2 = Math.max(...ns.map((n) => n.x)) + NW / 2 + 24;
+			const y1 = Math.min(...d.lupa.map(Y)) - 24, y2 = Math.max(...d.lupa.map(Y)) + NH + 24;
+			lupa = [x1, y1, x2, y2];
+			svg.append(el('rect', { x: x1, y: y1, width: x2 - x1, height: y2 - y1, rx: 20, fill: 'none', stroke: CORALL, 'stroke-width': 10 }));
+		}
+		return { xa, xb, alt, lupa };
+	};
+
+	// El cas base: la crida arriba a un nullptr (quadrat ratllat) i torna 1 cap amunt
+	const nulGran = (svg, d) => {
+		const id = 'z' + Math.random().toString(36).slice(2, 7);
+		if (!d.dins) {
+			svg.setAttribute('viewBox', '-260 0 520 350');
+			svg.setAttribute('width', 520 * (d.escala ?? 1));
+			svg.setAttribute('class', 'memoria');
+		}
+		puntes(svg, id);
+		const q = 130, yq = 150;
+		svg.append(el('rect', { x: -q / 2, y: yq, width: q, height: q, fill: CARTA, stroke: TINTA, 'stroke-width': 5 }));
+		svg.append(el('line', { x1: -q / 2 + 10, y1: yq + q - 10, x2: q / 2 - 10, y2: yq + 10, stroke: TINTA, 'stroke-width': 5 }));
+		svg.append(el('text', { x: 0, y: yq + q + 44, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 34, 'font-weight': 700, fill: TINTA }, 'nullptr'));
+		svg.append(el('line', { x1: -36, y1: 10, x2: -36, y2: yq - 10, stroke: CORALL, 'stroke-width': 6, 'stroke-dasharray': '14 9', 'marker-end': `url(#${id}c)` }));
+		svg.append(el('line', { x1: 36, y1: yq - 10, x2: 36, y2: 10, stroke: CORALL, 'stroke-width': 7, 'marker-end': `url(#${id}c)` }));
+		svg.append(el('text', { x: -60, y: 86, 'text-anchor': 'end', 'font-family': 'JetBrains Mono', 'font-size': 30, 'font-weight': 700, fill: SUAU }, 'crida'));
+		insignia(svg, 84, 80, '1', 26);
+		svg.append(el('text', { x: 120, y: 91, 'font-family': 'JetBrains Mono', 'font-size': 30, 'font-weight': 700, fill: CORALL }, 'return'));
+		return { xa: -260, xb: 260, alt: 352, marc: [-104, 128, 104, 346] };
+	};
+	for (const svg of document.querySelectorAll('svg[data-nul]')) nulGran(svg, JSON.parse(svg.dataset.nul || '{}'));
+
+	// Els arbres. Amb zoom: {mini: {…}, nul: true}, l'arbre petit a l'esquerra amb la lupa, i unes línies
+	// que van de la lupa al tros ampliat (un tros de l'arbre o, amb nul, el nullptr gran)
+	for (const svg of document.querySelectorAll('svg[data-arbre]')) {
+		const d = JSON.parse(svg.dataset.arbre);
+		if (!d.zoom) { arbre(svg, d); continue; }
+		const gM = el('g'), gm = el('g');
+		svg.append(gM, gm);
+		const geo = d.zoom.nul ? nulGran(gM, { dins: true }) : arbre(gM, { ...d, zoom: undefined, dins: true });
+		const marc = geo.marc ?? [geo.xa + 30, 6, geo.xb - 30, geo.alt - 6];
+		const geoM = arbre(gm, { ...d.zoom.mini, dins: true }), m = d.zoom.escala ?? 0.32;
+		const ampleM = (geoM.xb - geoM.xa) * m, altM = geoM.alt * m;
+		const tx = marc[0] - 70 - ampleM - geoM.xa * m, ty = Math.max(0, (marc[1] + marc[3]) / 2 - altM / 2);
+		gm.setAttribute('transform', `translate(${tx},${ty}) scale(${m})`);
+		const [l1, l2, l3, l4] = geoM.lupa.map((v, k) => (k % 2 ? ty + v * m : tx + v * m));
+		svg.append(el('rect', { x: marc[0], y: marc[1], width: marc[2] - marc[0], height: marc[3] - marc[1], rx: 20, fill: 'none', stroke: CORALL, 'stroke-width': 4 }));
+		for (const [ya, yb] of [[l2, marc[1]], [l4, marc[3]]]) svg.append(el('line', { x1: l3, y1: ya, x2: marc[0], y2: yb, stroke: CORALL, 'stroke-width': 3, 'stroke-dasharray': '10 8' }));
+		const x0 = tx + geoM.xa * m - 10, alt = Math.max(geo.alt, ty + altM);
+		svg.setAttribute('viewBox', `${x0} 0 ${geo.xb - x0} ${alt}`);
+		svg.setAttribute('width', (geo.xb - x0) * (d.escala ?? 1));
+		svg.setAttribute('class', 'memoria');
+	}
+
+	// Un sol node, gran, amb el nom de cada camp a dins, i els seus dos fills
+	for (const svg of document.querySelectorAll('svg[data-node]')) {
+		const id = 'n' + Math.random().toString(36).slice(2, 7);
+		const CW = 120, VW = 140, NW = 2 * CW + VW, NH = 130;
+		svg.setAttribute('viewBox', '-430 0 860 360');
+		svg.setAttribute('width', 860 * 0.9);
+		svg.setAttribute('class', 'memoria');
+		puntes(svg, id);
+		const x = -NW / 2, y = 10;
+		svg.append(el('rect', { x, y, width: NW, height: NH, fill: CARTA, stroke: TINTA, 'stroke-width': 5 }));
+		for (const cx of [x + CW, x + NW - CW]) svg.append(el('line', { x1: cx, y1: y, x2: cx, y2: y + NH, stroke: TINTA, 'stroke-width': 5 }));
+		const et = { 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 30, fill: SUAU };
+		svg.append(el('text', { ...et, x: x + CW / 2, y: y + 40 }, 'segE'));
+		svg.append(el('text', { ...et, x: 0, y: y + 40 }, 'info'));
+		svg.append(el('text', { ...et, x: x + NW - CW / 2, y: y + 40 }, 'segD'));
+		svg.append(el('text', { x: 0, y: y + 104, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 50, fill: TINTA }, '8'));
+		[[-280, '4'], [280, '12']].forEach(([fx, v], k) => {
+			const x1 = k === 0 ? x + CW / 2 : x + NW - CW / 2, y1 = y + 90;
+			svg.append(el('circle', { cx: x1, cy: y1, r: 9, fill: TINTA }));
+			svg.append(el('line', { x1, y1, x2: fx, y2: 262, stroke: TINTA, 'stroke-width': 5, 'marker-end': `url(#${id}t)` }));
+			svg.append(el('rect', { x: fx - 82, y: 270, width: 164, height: 70, fill: CARTA, stroke: TINTA, 'stroke-width': 4 }));
+			for (const cx of [fx - 38, fx + 38]) svg.append(el('line', { x1: cx, y1: 270, x2: cx, y2: 340, stroke: TINTA, 'stroke-width': 4 }));
+			svg.append(el('text', { x: fx, y: 318, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono', 'font-size': 40, fill: TINTA }, v));
+		});
+	}
+</script>
+<script src="../../plantilles/dibuixos.js"></script>
+</body>
+</html>
