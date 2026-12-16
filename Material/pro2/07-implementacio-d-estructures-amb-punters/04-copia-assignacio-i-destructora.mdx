@@ -2,7 +2,7 @@
 titol: "Còpia, assignació i destructora"
 numero: 4
 resum: "Quan una classe crea dades amb `new`, la còpia, l'assignació i la destrucció que C++ fa per defecte ja no serveixen. Les hem d'escriure nosaltres totes tres: és la regla dels tres."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -107,7 +107,7 @@ cout << b.consulta() << endl;`}
 		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
 	</Pas>
 	<Pas linia="2" text="La constructora de còpia per defecte copia `a.dada` a `b.dada`: copia l'adreça, no l'enter. Les dues caixes apunten al **mateix** 3: són àlies.">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixMemoria miniatura variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
 	</Pas>
 	<Pas linia="3" text="`b.posa(8)` fa `*dada = 8` amb el punter de `b`, i escriu el 8 a l'única dada que hi ha.">
 		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'b.dada', a: 'x' }]} heap={[{ id: 'x', valor: 8 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
@@ -136,17 +136,26 @@ int main() {
     prova();
 }`}
 >
-	<Pas linia="2" text="`main` crida `prova`. La constructora crea un 5 a la memòria dinàmica, i `c.dada` hi apunta.">
-		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	<Pas linia="6" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="7" text="`main` crida `prova`. Anem cap amunt, al codi de la funció.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="1" text="`prova` té el seu espai a la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="2" text="La constructora de `c` crea un 5 a la memòria dinàmica, i `c.dada` hi apunta.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 5 }]} ressalta={['x']} reserva={[0, 1]} />
 	</Pas>
 	<Pas linia="3" text="`c.consulta()` segueix el punter fins al 5." surt="5">
-		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 5 }]} ressalta={['x']} reserva={[0, 1]} />
 	</Pas>
 	<Pas linia="4" text="`prova` s'acaba i `c` deixa d'existir. La destructora per defecte no fa res: desapareix el punter `c.dada`, però el 5 es queda a la memòria dinàmica sense ningú que hi arribi.">
-		<DibuixMemoria heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'x', valor: 5 }]} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="8" text="El programa s'acaba amb el 5 encara ocupant memòria.">
-		<DibuixMemoria heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="8" text="Tornem a `main`, que s'acaba amb el 5 encara ocupant memòria.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'x', valor: 5 }]} reserva={[0, 1]} />
 	</Pas>
 </PasAPas>
 
@@ -205,20 +214,29 @@ int main() {
     prova();
 }`}
 >
-	<Pas linia="2" text="`main` crida `prova`. La constructora crea un 5, i `c.dada` hi apunta.">
-		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	<Pas linia="6" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="7" text="`main` crida `prova`. Anem cap amunt, al codi de la funció.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="1" text="`prova` té el seu espai a la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="2" text="La constructora de `c` crea un 5, i `c.dada` hi apunta.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 5 }]} ressalta={['x']} reserva={[0, 1]} />
 	</Pas>
 	<Pas linia="3" text="`c.consulta()` hi arriba." surt="5">
-		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 5 }]} ressalta={['x']} reserva={[0, 1]} />
 	</Pas>
 	<Pas linia="4" text="`prova` s'acaba: abans que `c` desaparegui, C++ crida `~Caixa()`, que fa `delete dada` i allibera el 5.">
-		<DibuixMemoria variables={[{ nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} reserva={[0, 1]} />
 	</Pas>
 	<Pas linia="4" text="Ara sí, `c` desapareix. Ni la caixa ni el seu 5 no són a la memòria.">
-		<DibuixMemoria heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="8" text="El programa s'acaba sense cap dada perduda.">
-		<DibuixMemoria heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="8" text="Tornem a `main`, que s'acaba sense cap dada perduda.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
 	</Pas>
 </PasAPas>
 
@@ -238,23 +256,32 @@ int main() {
     cout << a.consulta() << endl;
 }`}
 >
-	<Pas linia="6" text="`a.dada` apunta a un 3.">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+	<Pas linia="5" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[1, 1]} />
 	</Pas>
-	<Pas linia="7" text="`mostra` rep la caixa per valor: `c` es crea amb la constructora de còpia per defecte, i `c.dada` apunta al mateix 3.">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="6" text="Es crea `a`, i `a.dada` apunta a un 3.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 3 }]} ressalta={['x']} reserva={[1, 1]} />
+	</Pas>
+	<Pas linia="7" text="`main` crida `mostra` i li passa `a` per valor: cal fer-ne una còpia.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 3 }]} reserva={[1, 1]} />
+	</Pas>
+	<Pas linia="1" text="`c` es crea amb la constructora de còpia per defecte, que només copia l'adreça: `c.dada` apunta al mateix 3.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }, { nom: 'mostra', variables: [{ nom: 'c.dada', a: 'x', ressalta: true }] }]} heap={[{ id: 'x', valor: 3 }]} reserva={[1, 1]} />
 	</Pas>
 	<Pas linia="2" text="`c.consulta()` arriba al 3." surt="3">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }, { nom: 'c.dada', a: 'x' }]} heap={[{ id: 'x', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['x']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }, { nom: 'mostra', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: 3 }]} ressalta={['x']} reserva={[1, 1]} />
 	</Pas>
 	<Pas linia="3" text="`mostra` s'acaba, i la destructora de `c` fa `delete dada`: allibera el 3, que també era el de `a`.">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }, { nom: 'mostra', variables: [{ nom: 'c.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} reserva={[1, 1]} />
+	</Pas>
+	<Pas linia="3" text="`c` desapareix. Tornem a `main`, i `a.dada` apunta a una dada que ja no hi és.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x' }] }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} reserva={[1, 1]} />
 	</Pas>
 	<Pas linia="8" text="`a.dada` és un **punter penjant**: `a.consulta()` llegeix memòria que ja no és nostra, i pot escriure 3, un número qualsevol o petar." surt="?">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} ressalta={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x', ressalta: true }] }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} reserva={[1, 1]} />
 	</Pas>
 	<Pas linia="9" text="`main` s'acaba, i la destructora de `a` fa `delete` de la mateixa dada **per segona vegada**: un altre comportament indefinit.">
-		<DibuixMemoria variables={[{ nom: 'a.dada', a: 'x' }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} ressalta={['x']} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'a.dada', a: 'x', ressalta: true }] }]} heap={[{ id: 'x', valor: '?' }]} alliberades={['x']} reserva={[1, 1]} />
 	</Pas>
 </PasAPas>
 
@@ -398,7 +425,7 @@ Amb l'`if (this != &c)`, `a = a` no fa res, que és just el que ha de fer.
 
 ## Tot junt
 
-La `Caixa` sencera, amb la regla dels tres:
+<Plegat titol="Mostra la Caixa sencera, amb la regla dels tres">
 
 ```cpp
 class Caixa {
@@ -444,6 +471,8 @@ public:
     }
 };
 ```
+
+</Plegat>
 
 Als capítols següents, el que crea la classe no és un sol enter sinó una cadena o un arbre de nodes, però les tres operacions fan el mateix: la constructora de còpia ho copia tot, l'assignació allibera el que tenia i ho copia tot, i la destructora ho allibera tot.
 

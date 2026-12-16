@@ -1,8 +1,9 @@
 ---
 // Memòria i punters (PRO2 7.3, «Prova-ho»): escrius C++ i el veus executar pas a pas.
 // L'intèrpret i el dibuix són a src/lib/algorismes/memoria.ts; el dibuix és el mateix que <DibuixMemoria> dels apunts.
-// A fora del marc, a dalt, els exemples (en dos grups: punters i memòria dinàmica), el botó «Lliure» (el teu codi, que es
-// desa al navegador) i la pregunta de l'exemple triat. Si canvies un exemple, passa a ser el teu codi (Lliure).
+// A fora del marc, a dalt, tres pestanyes: «Punters», «Memòria dinàmica» i «El teu codi» (Lliure, que es desa al
+// navegador). A sota, només els exemples de la pestanya oberta i la pregunta del que has triat. Si canvies un exemple,
+// passa a ser el teu codi (Lliure).
 // Fa servir el marc comú dels pas a pas («Prova-ho»): codi i terminal a l'esquerra, dibuix a la dreta, botons a sota.
 // No hi ha explicació de cada pas: només surt un quadre, sota el dibuix, quan hi ha un error.
 // El terminal mostra el que sortiria de debò: la sortida del programa, l'error de g++ si no compila
@@ -52,29 +53,28 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 	<MarcPasAPas tipus="prova-ho" titol="Lliure" interval={1.2}>
 		<Fragment slot="opcions">
 			<div class="tria">
-				<div class="grups">
+				<div class="modes">
 					{
-						GRUPS.map(([titol, exemples]) => (
-							<div class="grup" role="group" aria-label={titol}>
-								<span class="nom-grup">{titol}</span>
-								<div class="botons-grup">
-									{exemples.map((e) => (
-										<button type="button" class="exemple" data-exemple={k++} aria-pressed="false" set:html={formata(e.nom)} />
-									))}
-								</div>
-							</div>
+						GRUPS.map(([titol], g) => (
+							<button type="button" class="mode" data-mode-prova={g} aria-pressed="false">
+								{titol}
+							</button>
 						))
 					}
-					<div class="grup" role="group" aria-label="El teu codi">
-						<span class="nom-grup">El teu codi</span>
-						<div class="botons-grup">
-							<button type="button" class="exemple lliure" data-lliure aria-pressed="false">
-								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-								Lliure: escriu el que vulguis
-							</button>
-						</div>
-					</div>
+					<button type="button" class="mode" data-lliure aria-pressed="false">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+						El teu codi
+					</button>
 				</div>
+				{
+					GRUPS.map(([titol, exemples], g) => (
+						<div class="exemples" role="group" aria-label={titol} data-grup={g} hidden={g > 0}>
+							{exemples.map((e) => (
+								<button type="button" class="exemple" data-exemple={k++} aria-pressed="false" set:html={formata(e.nom)} />
+							))}
+						</div>
+					))
+				}
 			</div>
 			<p class="pregunta" data-pregunta aria-live="polite"></p>
 		</Fragment>
@@ -140,12 +140,17 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 		const codi = arrel.querySelector<HTMLTextAreaElement>('[data-codi]')!;
 		const fons = arrel.querySelector<HTMLElement>('[data-fons]')!;
 		const mapa = arrel.querySelector<SVGSVGElement>('[data-mapa]')!;
+		const lloc = arrel.querySelector<HTMLElement>('.lloc-dibuix')!;
 		const missatge = arrel.querySelector<HTMLElement>('[data-missatge]')!;
 		const terminal = arrel.querySelector<HTMLElement>('[data-terminal]')!;
 		const pregunta = arrel.querySelector<HTMLElement>('[data-pregunta]')!;
 		const titol = arrel.querySelector<HTMLElement>('[data-titol]')!;
 		const botonsEx = [...arrel.querySelectorAll<HTMLButtonElement>('[data-exemple]')];
 		const lliure = arrel.querySelector<HTMLButtonElement>('[data-lliure]')!;
+		const modes = [...arrel.querySelectorAll<HTMLButtonElement>('[data-mode-prova]')];
+		const grups = [...arrel.querySelectorAll<HTMLElement>('[data-grup]')];
+		// A quin grup (pestanya) és cada exemple
+		const grupDe = (i: number) => grups.findIndex((g) => g.contains(botonsEx[i] ?? null));
 		const que = arrel.querySelector<HTMLDetailsElement>('[data-que]')!;
 
 		let prog: Stmt[] | null = null;
@@ -176,6 +181,7 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 				total = 0;
 			}
 			n = Math.min(n, total);
+			reservaDibuix();
 			// El marc: un pas per a cada estat (el 0 és abans de començar). Pinta l'estat n (mostra)
 			pasAPas.canviaTotal(total + 1, n);
 		}
@@ -201,9 +207,20 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 			mapa.setAttribute('width', String(Math.round(d.amplada * ESCALA)));
 		}
 
+		/** El lloc del dibuix fa l'alçada del pas que més n'ocupa: en avançar, res no salta */
+		function reservaDibuix() {
+			let alt = 0;
+			const ambNew = /\bnew\b/.test(codi.value);
+			if (prog) for (let k = 0; k <= Math.min(total, 60); k++) alt = Math.max(alt, dibuixaApunts(executaFins(prog, k).maquina, [], uid, ambNew).alcada);
+			lloc.style.minHeight = alt ? `${Math.round(alt * ESCALA)}px` : '';
+		}
+
 		function mostra() {
 			botonsEx.forEach((b, i) => b.setAttribute('aria-pressed', String(i === triat)));
 			lliure.setAttribute('aria-pressed', String(triat < 0));
+			const grup = grupDe(triat);
+			modes.forEach((m, i) => m.setAttribute('aria-pressed', String(i === grup)));
+			grups.forEach((g, i) => (g.hidden = i !== grup));
 			const ex = exemples[triat];
 			pregunta.innerHTML = ex ? formata(ex.pregunta) : 'Escriu el codi que vulguis i executa’l pas a pas.';
 			titol.innerHTML = ex ? formata(ex.nom) : 'Lliure';
@@ -298,6 +315,7 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 			carrega();
 		}
 		botonsEx.forEach((b, i) => b.addEventListener('click', () => tria(i)));
+		modes.forEach((m, g) => m.addEventListener('click', () => tria(botonsEx.findIndex((_, i) => grupDe(i) === g))));
 		lliure.addEventListener('click', () => {
 			tria(-1);
 			codi.focus();
@@ -333,42 +351,59 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 	:global(.eina.eina:has(> .prova-memoria)) {
 		margin-top: 0;
 	}
-	/* A les opcions del marc, a fora a dalt: els exemples (en files: nom del grup i botons) i la pregunta, a tota l'amplada */
+	/* A les opcions del marc, a fora a dalt: les pestanyes, els exemples de l'oberta i la pregunta, a tota l'amplada */
 	.tria,
 	.pregunta {
 		flex-basis: 100%;
+		min-width: 0;
 	}
-	.grups {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
+	.modes {
+		display: flex;
+		gap: 0.25rem;
+		border-bottom: 1.5px solid var(--vora);
+	}
+	.prova-memoria .modes .mode {
+		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem 1rem;
-	}
-	.grup {
-		display: contents;
-	}
-	.nom-grup {
-		font-size: var(--mida-xs);
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		gap: 0.45rem;
+		margin-bottom: -1.5px;
+		padding: 0.55rem 1rem;
+		border: 0;
+		border-bottom: 3px solid transparent;
+		background: none;
 		color: var(--tinta-suau);
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
 	}
-	.botons-grup {
+	.prova-memoria .modes .mode:hover {
+		background: var(--fons-sobre);
+		color: var(--tinta);
+	}
+	/* On ets: la línia corall */
+	.prova-memoria .modes .mode[aria-pressed='true'] {
+		border-bottom-color: var(--corall);
+		background: none;
+		color: var(--tinta);
+	}
+	.prova-memoria .tria .exemples {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
+		padding-top: 1rem;
+	}
+	.prova-memoria .tria .exemples[hidden] {
+		display: none;
 	}
 	.prova-memoria {
 		container: prova / inline-size;
 	}
 	@container prova (max-width: 34rem) {
-		.grups {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0.3rem;
-		}
-		.botons-grup {
-			margin-bottom: 0.4rem;
+		.prova-memoria .modes .mode {
+			flex: 1;
+			justify-content: center;
+			padding-inline: 0.3rem;
+			font-size: var(--mida-s);
 		}
 	}
 	.tria .exemple :global(code) {
@@ -378,15 +413,7 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 		font-size: inherit;
 		color: inherit;
 	}
-	/* «Lliure»: amb el llapis i la vora corall, perquè es vegi que hi pots escriure el que vulguis */
-	.lliure {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		border-style: dashed;
-		border-color: var(--corall);
-	}
-	.lliure svg,
+	.mode svg,
 	.cap-editor svg {
 		width: 1.1em;
 		height: 1.1em;
@@ -397,22 +424,9 @@ const PLACEHOLDER = '// Escriu aquí el teu codi. Per exemple:\nint x = 5;\nint*
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	.lliure svg {
-		color: var(--corall);
-	}
-	.lliure[aria-pressed='true'],
-	:global(:root[data-mode='fosc']) .lliure[aria-pressed='true'] {
-		border-style: solid;
-		border-color: var(--corall);
-		background: var(--corall);
-		color: var(--sobre-corall);
-	}
-	.lliure[aria-pressed='true'] svg {
-		color: var(--sobre-corall);
-	}
 	/* La pregunta: el titular del que proves, separat dels botons */
 	.pregunta {
-		margin: 1.75rem 0 0.75rem;
+		margin: 1.5rem 0 0.75rem;
 		font-family: var(--font-titol);
 		font-size: var(--mida-h3);
 		font-weight: 700;

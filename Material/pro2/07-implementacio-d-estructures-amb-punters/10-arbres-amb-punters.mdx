@@ -2,82 +2,50 @@
 titol: "Arbres amb punters"
 numero: 10
 resum: "Un arbre binari es fa amb nodes que tenen un valor i dos punters, un a cada fill. Les operacions es programen com a funcions recursives sobre els nodes, i com que l'arbre és modificable, es pot canviar sense reconstruir-lo."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
 
 ## Per què?
 
-Al tema 3 vas fer servir `BinTree`, que no es pot modificar: per «sumar 10 a tots els nodes» calia construir un arbre nou. I et vam dir que copiar-lo costava $\Theta(1)$ perquè les còpies **comparteixen** els nodes. En aquest capítol i el següent veuràs com es fa un arbre per dins amb punters, i per què aquestes dues coses (immutable i còpia barata) van juntes.
+Al tema 3 vam fer servir `BinTree`, que no es pot modificar: per sumar 10 a tots els nodes calia construir un arbre nou.
+I vam dir que copiar-lo costava $\Theta(1)$ perquè les còpies **comparteixen** els nodes.
 
-## La idea: un node, dos fills
+En aquest capítol i el següent fem un arbre per dins, amb punters, que sí que es pot modificar.
+Així veurem per què aquestes dues coses (no poder-se modificar i copiar-se en $\Theta(1)$) van juntes.
 
-La [definició recursiva](/pro2/arbres/arbres-binaris) d'arbre binari (buit, o un node amb dos fills que són arbres) es tradueix directament:
+## El node: un valor i dos fills
+
+Un arbre binari és buit, o és un node amb dos fills que també són arbres: és la [definició recursiva](/pro2/arbres/arbres-binaris) del tema 3.
+Amb punters es tradueix directament: un node com els de les cadenes, però amb **dos punters** en lloc d'un.
 
 ```cpp
 struct node_arbre {
     T info;
-    node_arbre* segE;   // l'arrel del fill esquerre, o nullptr si és buit
-    node_arbre* segD;   // l'arrel del fill dret, o nullptr si és buit
+    node_arbre* segE;  // l'arrel del fill esquerre, o nullptr si és buit
+    node_arbre* segD;  // l'arrel del fill dret, o nullptr si és buit
 };
 ```
 
-Un arbre buit és `nullptr`. Un arbre no buit és un punter al node de l'arrel.
+Un arbre no buit és un punter al node de l'arrel, i un arbre buit és `nullptr`.
+Per exemple, aquest arbre de sis nodes:
 
-<Figura miniatura peu="L'arbre (5 (3 1 4) (8 . 9)) amb nodes i punters. Cada node té el valor al mig i un punter a cada fill; un fill buit és nullptr (la ratlla).">
-	<svg viewBox="0 0 330 200" width="330" role="img" aria-label="Sis nodes. L'arrel 5 apunta al 3 i al 8. El 3 apunta a l'1 i al 4. El 8 té el fill esquerre nul i apunta al 9. L'1, el 4 i el 9 tenen els dos fills nuls.">
-		<defs>
-			<marker id="ap-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-				<path class="f-punta" d="M0,0 L10,5 L0,10 z" />
-			</marker>
-		</defs>
-		<g>
-			<rect class="f-caixa" x="135" y="8" width="66" height="28" /><line class="f-linia" x1="153" y1="8" x2="153" y2="36" /><line class="f-linia" x1="183" y1="8" x2="183" y2="36" />
-			<text class="f-text" x="168" y="22">5</text>
-			<circle class="f-punt" cx="144" cy="22" r="2.5" /><circle class="f-punt" cx="192" cy="22" r="2.5" />
-			<line class="f-linia" x1="144" y1="22" x2="84" y2="76" marker-end="url(#ap-punta)" />
-			<line class="f-linia" x1="192" y1="22" x2="252" y2="76" marker-end="url(#ap-punta)" />
-		</g>
-		<g>
-			<rect class="f-caixa" x="45" y="78" width="66" height="28" /><line class="f-linia" x1="63" y1="78" x2="63" y2="106" /><line class="f-linia" x1="93" y1="78" x2="93" y2="106" />
-			<text class="f-text" x="78" y="92">3</text>
-			<circle class="f-punt" cx="54" cy="92" r="2.5" /><circle class="f-punt" cx="102" cy="92" r="2.5" />
-			<line class="f-linia" x1="54" y1="92" x2="38" y2="146" marker-end="url(#ap-punta)" />
-			<line class="f-linia" x1="102" y1="92" x2="118" y2="146" marker-end="url(#ap-punta)" />
-		</g>
-		<g>
-			<rect class="f-caixa" x="219" y="78" width="66" height="28" /><line class="f-linia" x1="237" y1="78" x2="237" y2="106" /><line class="f-linia" x1="267" y1="78" x2="267" y2="106" />
-			<text class="f-text" x="252" y="92">8</text>
-			<line class="f-linia" x1="221" y1="104" x2="235" y2="80" />
-			<circle class="f-punt" cx="276" cy="92" r="2.5" />
-			<line class="f-linia" x1="276" y1="92" x2="290" y2="146" marker-end="url(#ap-punta)" />
-		</g>
-		<g>
-			<rect class="f-caixa" x="5" y="148" width="66" height="28" /><line class="f-linia" x1="23" y1="148" x2="23" y2="176" /><line class="f-linia" x1="53" y1="148" x2="53" y2="176" />
-			<text class="f-text" x="38" y="162">1</text>
-			<line class="f-linia" x1="7" y1="174" x2="21" y2="150" /><line class="f-linia" x1="55" y1="174" x2="69" y2="150" />
-		</g>
-		<g>
-			<rect class="f-caixa" x="85" y="148" width="66" height="28" /><line class="f-linia" x1="103" y1="148" x2="103" y2="176" /><line class="f-linia" x1="133" y1="148" x2="133" y2="176" />
-			<text class="f-text" x="118" y="162">4</text>
-			<line class="f-linia" x1="87" y1="174" x2="101" y2="150" /><line class="f-linia" x1="135" y1="174" x2="149" y2="150" />
-		</g>
-		<g>
-			<rect class="f-caixa" x="257" y="148" width="66" height="28" /><line class="f-linia" x1="275" y1="148" x2="275" y2="176" /><line class="f-linia" x1="305" y1="148" x2="305" y2="176" />
-			<text class="f-text" x="290" y="162">9</text>
-			<line class="f-linia" x1="259" y1="174" x2="273" y2="150" /><line class="f-linia" x1="307" y1="174" x2="321" y2="150" />
-		</g>
-	</svg>
-</Figura>
+<DibuixArbre arbre="(5 (3 1 4) (8 . 9))" peu="L'arbre, com el dibuixàvem al tema 3." />
+
+<DibuixNodes nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.15, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }]} miniatura peu="El mateix arbre amb nodes. Cada node té el valor al mig i un punter a cada fill; un fill buit apunta a `nullptr`. `primer_node` apunta a l'arrel." />
+
+El 8 només té fill dret, i per això el seu `segE` és `nullptr`.
+L'1, el 4 i el 9 són fulles: tenen tots dos punters a `nullptr`.
 
 <Nota titol="Al chuletari">
 Al chuletari, els nodes de l'arbre tenen el valor (`info`) i dos punters `segE` i `segD`, que valen `NULL` si no hi ha fill. Exactament aquesta estructura, amb els mateixos noms.
 </Nota>
 
-## La classe
+## La classe: un punter a l'arrel
 
-La classe guarda un punter a l'arrel i, com que és un tipus recursiu, les operacions es fan amb **funcions recursives privades sobre `node_arbre*`**, que les públiques criden amb l'arrel.
+La classe guarda un sol atribut, `primer_node`: un punter a l'arrel.
+Des de l'arrel s'arriba a tots els altres nodes.
 
 ```cpp
 template <class T>
@@ -85,25 +53,328 @@ class Arbre {
 private:
     struct node_arbre {
         T info;
-        node_arbre* segE;
-        node_arbre* segD;
+        node_arbre* segE;  // l'arrel del fill esquerre, o nullptr si és buit
+        node_arbre* segD;  // l'arrel del fill dret, o nullptr si és buit
     };
-    node_arbre* primer_node;  // nullptr si l'arbre és buit
-    // Invariant: primer_node és nullptr o apunta a l'arrel d'un arbre de nodes: cada node, tret
-    //            de l'arrel, és fill d'un sol pare, i l'arrel no és fill de ningú; cap node
-    //            no és compartit amb cap altre Arbre.
+    node_arbre* primer_node;  // l'arrel, o nullptr si l'arbre és buit
+    // Invariant:
+    //   - primer_node és nullptr o apunta a l'arrel d'un arbre de nodes.
+    //   - Cada node, tret de l'arrel, és fill d'un sol pare.
+    //   - L'arrel no és fill de ningú.
+    //   - Cap node no és compartit amb cap altre Arbre.
+    ...
+};
+```
 
+La constructora deixa `primer_node = nullptr`: un arbre buit.
+
+```cpp
+// Pre: cert. Post: un arbre buit.
+Arbre() {
+    primer_node = nullptr;
+}
+```
+
+## Consultar: `es_buit`, `arrel` i `mida`
+
+### `es_buit`
+
+Un arbre és buit quan no té cap node, és a dir, quan `primer_node` apunta a `nullptr`.
+
+<DibuixNodes marc={[1.6, 1]} nodes={[]} variables={[{ nom: 'primer_node', x: 0, y: 0, nul: true }]} fletxes={[]} alt="Un arbre buit: primer_node val nullptr." peu="L'arbre buit: `primer_node` apunta a `nullptr`." />
+
+```cpp
+// Pre: cert. Post: retorna si el p.i. és buit.
+bool es_buit() const {
+    return primer_node == nullptr;
+}
+```
+
+### `arrel`
+
+`arrel` segueix la fletxa de `primer_node` i llegeix el camp `info` d'aquell node.
+Per això l'arbre no pot ser buit: no hi hauria cap node on anar.
+
+```cpp
+// Pre: el p.i. no és buit. Post: retorna el valor de l'arrel.
+T arrel() const {
+    return primer_node->info;
+}
+```
+
+<DibuixNodes nodes={[{ id: 'n5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 0.6, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }]} peu="arrel() segueix la fletxa de primer_node i llegeix el 5. Els fills no els mira." />
+
+Totes dues només miren l'arrel: $\Theta(1)$.
+
+### `mida`
+
+Per comptar els nodes cal passar per tots, i ho fem amb la recursió de sempre: l'arbre buit en té 0, i un de no buit, l'arrel més els de cada fill.
+
+Com a la [cerca recursiva en una pila](/pro2/implementacio-d-estructures-amb-punters/operacions-avancades), la recursió va **de node a node**: una **immersió**, amb una privada `static` que rep un `node_arbre*` i una pública que la crida amb l'arrel.
+
+```cpp
+// Pre: cert. Post: retorna el nombre de nodes de l'arbre que penja de p.
+static int mida(node_arbre* p) {
+    if (p == nullptr) return 0;
+    return 1 + mida(p->segE)
+             + mida(p->segD);
+}
+
+// Pre: cert. Post: retorna el nombre de nodes del p.i.
+int mida() const {
+    return mida(primer_node);
+}
+```
+
+Vegem-ho amb un arbre de tres nodes:
+
+<PasAPas
+	apilat
+	titol="mida()"
+	codi={`static int mida(node_arbre* p) {
+    if (p == nullptr) return 0;
+    return 1 + mida(p->segE)
+             + mida(p->segD);
+}`}
+>
+	<Pas linia="1" text="La pública crida la privada amb `primer_node`: `p` apunta a l'arrel, el 5.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="Hi ha node, i en comptem 1. Per saber quants n'hi ha a l'esquerra, cridem `mida(p->segE)`.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="És una crida nova, amb la seva pròpia `p`, que apunta al 3. La del 5 es queda esperant.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n3', tipus: 'nova', costat: 'esquerra' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="2" text="El `segE` del 3 és `nullptr`: aquesta crida rep un arbre buit, i retorna 0.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0.6, y: 3.1, nul: true }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3', 'p = nullptr']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="Amb el `segD` del 3 passa el mateix: un altre 0. La crida del 3 retorna 1 + 0 + 0 = 1.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n3', tipus: 'nova', costat: 'esquerra' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="Tornem a la crida del 5, que ja sap que a l'esquerra hi ha 1 node. Ara crida `mida(p->segD)`.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="2-4" text="`p` apunta al 8, que també és una fulla: els seus dos fills retornen 0, i la crida retorna 1.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }]} variables={[{ nom: 'p', x: 2.4, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n8', tipus: 'nova', costat: 'dreta' }]} />
+		<DibuixPila elements={['p → 5', 'p → 8']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3-4" text="La crida del 5 ja té les dues parts: 1 + 1 + 1 = 3. És la mida de tot l'arbre.">
+		<DibuixNodes marc={[3.2, 4.1]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+És la mateixa funció que vam escriure amb `BinTree`, canviant `a.empty()` per `p == nullptr`, `a.left()` per `p->segE` i `a.right()` per `p->segD`.
+
+Passa una vegada per cada node: $\Theta(n)$.
+
+## Modificar sense reconstruir
+
+Com que tenim accés als nodes, els podem **canviar** allà on són, sense crear-ne cap.
+
+### Canviar els valors: `suma`
+
+Per sumar `k` a tots els valors, a cada node canviem el seu `info` i després baixem als dos fills.
+Els punters no es toquen.
+
+```cpp
+// Pre: cert. Post: s'ha sumat k a tots els nodes de l'arbre que penja de p.
+static void suma(node_arbre* p, const T& k) {
+    if (p != nullptr) {
+        p->info += k;
+        suma(p->segE, k);
+        suma(p->segD, k);
+    }
+}
+
+// Pre: cert. Post: s'ha sumat k a tots els valors del p.i.
+void suma(const T& k) {
+    suma(primer_node, k);
+}
+```
+
+<PasAPas
+	apilat
+	titol="suma(10)"
+	codi={`static void suma(node_arbre* p, const T& k) {
+    if (p != nullptr) {
+        p->info += k;
+        suma(p->segE, k);
+        suma(p->segD, k);
+    }
+}`}
+>
+	<Pas linia="1" text="La pública crida la privada amb `primer_node` i `k = 10`: `p` apunta a l'arrel, el 5.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="2" text="`p` no és `nullptr`: hi ha node.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`p->info += k`: el 5 passa a valer 15.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+		<DibuixPila elements={['p → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="`suma(p->segE, k)`: una crida nova, amb la seva `p` al 3. La del 15 es queda esperant.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="El 3 passa a valer 13.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 13, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="4-5" text="Els dos fills del 13 apunten a `nullptr`: aquelles crides no passen l'`if` i tornen de seguida.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 13, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['p → 5', 'p → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="Tornem a la crida del 15, que ara fa `suma(p->segD, k)`: `p` apunta al 8.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 13, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 2.4, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n8', costat: 'dreta' }]} />
+		<DibuixPila elements={['p → 5', 'p → 8']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="El 8 passa a valer 18. Els seus fills també són `nullptr`, i la crida acaba.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 13, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 18, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }]} variables={[{ nom: 'p', x: 2.4, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'p', a: 'n8', costat: 'dreta' }]} />
+		<DibuixPila elements={['p → 5', 'p → 8']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="7" text="La crida del 15 també acaba. Tots els valors tenen 10 més, i cap punter no ha canviat.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 15, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 13, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 18, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }]} />
+		<DibuixPila elements={[]} nom="crides" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+### Canviar els punters: `mirall`
+
+El mirall d'un arbre té l'esquerra i la dreta canviades a tots els nodes.
+Aquí els valors no es toquen: a cada node n'hi ha prou d'**intercanviar els dos punters**.
+
+```cpp
+// Pre: cert. Post: l'arbre que penja de p és el mirall del que hi havia.
+static void mirall(node_arbre* p) {
+    if (p != nullptr) {
+        node_arbre* aux = p->segE;
+        p->segE = p->segD;
+        p->segD = aux;
+        mirall(p->segE);
+        mirall(p->segD);
+    }
+}
+
+// Pre: cert. Post: el p.i. és el mirall del que era.
+void mirall() {
+    mirall(primer_node);
+}
+```
+
+<PasAPas
+	titol="mirall()"
+	codi={`static void mirall(node_arbre* p) {
+    if (p != nullptr) {
+        node_arbre* aux = p->segE;
+        p->segE = p->segD;
+        p->segD = aux;
+        mirall(p->segE);
+        mirall(p->segD);
+    }
+}`}
+>
+	<Pas linia="1" text="`p` apunta a l'arrel, el 5. Volem que el fill esquerre passi a ser el dret, i al revés.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.15, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`p` no és `nullptr`: hi ha node, i entrem a l'`if`.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.15, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="3" text="`aux` es queda amb el fill esquerre, el 3. Si no el guardéssim, el perdríem a la línia següent.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.15, y: 0 }, { nom: 'aux', x: -0.15, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n3', tipus: 'nova', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="4" text="`p->segE = p->segD`: el fill esquerre passa a ser el 8. Ara tots dos punters del 5 apunten al 8, i al 3 només hi arribem amb `aux`.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.15, y: 0 }, { nom: 'aux', x: -0.15, y: 1 }]} fletxes={[{ de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n3', costat: 'esquerra' }, { de: 'n5.segE', a: 'n3', tipus: 'vella', costat: 'dalt' }, { de: 'n5.segE', a: 'n8', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="5" text="`p->segD = aux`: el fill dret passa a ser el 3. Els dos punters del 5 ja estan intercanviats.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.15, y: 0 }, { nom: 'aux', x: -0.15, y: 1 }]} fletxes={[{ de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n3', costat: 'esquerra' }, { de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', tipus: 'vella', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="5" text="És el mateix arbre, dibuixat amb cada fill al seu costat. El 8 i el 3 s'han mogut amb tot el que en penja, però per dins encara no estan girats.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'n8', x: 0.3, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0.45, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n1', x: 1.28, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 2.1, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'p', a: 'n5', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6,3-5" text="`mirall(p->segE)`: una altra crida, amb la seva `p` al 8. Intercanvia els punters: el 9 passa a l'esquerra, i el `nullptr`, a la dreta.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 0.3, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segD'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0.45, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n1', x: 1.28, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 2.1, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 0.1, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segE', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'p', a: 'n8', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6-7" text="Després baixa al 9 i al fill buit. El 9 és una fulla: intercanvia dos `nullptr`, i no canvia res. El fill buit no passa l'`if`.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 0.3, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segD'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0.45, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n1', x: 1.28, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 2.1, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: -0.2, y: 2.8 }]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segE', a: 'n9', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'p', a: 'n9', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="7,3-5" text="`mirall(p->segD)`, des de l'arrel: ara `p` apunta al 3, i s'intercanvien l'1 i el 4.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 0.3, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segD'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0.45, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n1', x: 1.28, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 2.1, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'p', x: 1.8, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segE', a: 'n9', costat: 'dalt' }, { de: 'n3.segE', a: 'n4', tipus: 'nova', costat: 'dalt' }, { de: 'n3.segD', a: 'n1', tipus: 'nova', costat: 'dalt' }, { de: 'p', a: 'n3', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6-7" text="L'1 i el 4 són fulles: tampoc no canvien.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 0.3, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segD'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0.45, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n1', x: 1.28, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'n4', x: 2.1, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }]} variables={[]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segE', a: 'n9', costat: 'dalt' }, { de: 'n3.segE', a: 'n4', costat: 'dalt' }, { de: 'n3.segD', a: 'n1', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="9" text="S'han acabat totes les crides. Dibuixat amb cada fill al seu costat, és el mirall de l'arbre del principi, amb els mateixos sis nodes.">
+		<DibuixNodes marc={[3, 4.4]} nodes={[{ id: 'n5', x: 1, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 0.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segD'] }, { id: 'n3', x: 1.675, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n9', x: 0, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n1', x: 2.1, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 1.25, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[]} fletxes={[{ de: 'n5.segE', a: 'n8', costat: 'dalt' }, { de: 'n5.segD', a: 'n3', costat: 'dalt' }, { de: 'n8.segE', a: 'n9', costat: 'dalt' }, { de: 'n3.segE', a: 'n4', costat: 'dalt' }, { de: 'n3.segD', a: 'n1', costat: 'dalt' }]} />
+	</Pas>
+</PasAPas>
+
+Totes dues passen una vegada per cada node: $\Theta(n)$, sense cap `new`.
+Amb `BinTree`, el [mirall](/pro2/arbres/arbres-binaris) també era $\Theta(n)$, però havia de construir un arbre nou sencer.
+
+## Tot junt
+
+Com que l'arbre crea nodes amb `new`, encara li falta la [regla dels tres](/pro2/implementacio-d-estructures-amb-punters/copia-assignacio-i-destructora): la fem al [capítol següent](/pro2/implementacio-d-estructures-amb-punters/copiar-construir-i-desmuntar-arbres), amb les operacions per construir arbres.
+
+<Plegat titol="Mostra la classe sencera">
+
+```cpp
+template <class T>
+class Arbre {
+private:
+    struct node_arbre {
+        T info;
+        node_arbre* segE;  // l'arrel del fill esquerre, o nullptr si és buit
+        node_arbre* segD;  // l'arrel del fill dret, o nullptr si és buit
+    };
+    node_arbre* primer_node;  // l'arrel, o nullptr si l'arbre és buit
+    // Invariant:
+    //   - primer_node és nullptr o apunta a l'arrel d'un arbre de nodes.
+    //   - Cada node, tret de l'arrel, és fill d'un sol pare.
+    //   - L'arrel no és fill de ningú.
+    //   - Cap node no és compartit amb cap altre Arbre.
+
+    // Pre: cert. Post: retorna el nombre de nodes de l'arbre que penja de p.
     static int mida(node_arbre* p) {
         if (p == nullptr) return 0;
-        return 1 + mida(p->segE) + mida(p->segD);
+        return 1 + mida(p->segE)
+                 + mida(p->segD);
+    }
+
+    // Pre: cert. Post: s'ha sumat k a tots els nodes de l'arbre que penja de p.
+    static void suma(node_arbre* p, const T& k) {
+        if (p != nullptr) {
+            p->info += k;
+            suma(p->segE, k);
+            suma(p->segD, k);
+        }
+    }
+
+    // Pre: cert. Post: l'arbre que penja de p és el mirall del que hi havia.
+    static void mirall(node_arbre* p) {
+        if (p != nullptr) {
+            node_arbre* aux = p->segE;
+            p->segE = p->segD;
+            p->segD = aux;
+            mirall(p->segE);
+            mirall(p->segD);
+        }
     }
 
 public:
+    // Pre: cert. Post: un arbre buit.
     Arbre() {
         primer_node = nullptr;
-    }
-    int mida() const {
-        return mida(primer_node);
     }
 
     // Pre: cert. Post: retorna si el p.i. és buit.
@@ -115,44 +386,39 @@ public:
     T arrel() const {
         return primer_node->info;
     }
-    ...
+
+    // Pre: cert. Post: retorna el nombre de nodes del p.i.
+    int mida() const {
+        return mida(primer_node);
+    }
+
+    // Pre: cert. Post: s'ha sumat k a tots els valors del p.i.
+    void suma(const T& k) {
+        suma(primer_node, k);
+    }
+
+    // Pre: cert. Post: el p.i. és el mirall del que era.
+    void mirall() {
+        mirall(primer_node);
+    }
 };
 ```
 
-Fixa't que `mida(node_arbre* p)` és la mateixa funció que vas escriure amb `BinTree`, canviant `a.empty()` per `p == nullptr`, `a.left()` per `p->segE` i `a.value()` per `p->info`. El patró recursiu dels arbres no canvia: el que canvia és la representació.
-
-### Modificar sense reconstruir
-
-Com que tenim accés als nodes, podem **canviar-los**. Sumar $k$ a tots els valors ja no crea cap node:
-
-```cpp
-static void suma(node_arbre* p, const T& k) {
-    if (p != nullptr) {
-        p->info += k;
-        suma(p->segE, k);
-        suma(p->segD, k);
-    }
-}
-```
-
-I fer el mirall és intercanviar els dos punters de cada node:
-
-```cpp
-static void mirall(node_arbre* p) {
-    if (p != nullptr) {
-        node_arbre* aux = p->segE;
-        p->segE = p->segD;
-        p->segD = aux;
-        mirall(p->segE);
-        mirall(p->segD);
-    }
-}
-```
-
-Compara-ho amb la versió de `BinTree` del [tema d'arbres](/pro2/arbres/arbres-binaris), que havia de construir un arbre nou sencer.
+</Plegat>
 
 ## Errors habituals
 
 <Compte titol="Confondre l'arbre buit amb una fulla">
-L'arbre buit és `primer_node == nullptr`; una fulla és un node amb `segE` i `segD` a `nullptr`. Comprova sempre `p != nullptr` abans de mirar `p->segE`.
+L'arbre buit no té cap node: `primer_node` és `nullptr`.
+Una fulla sí que és un node, amb `segE` i `segD` a `nullptr`.
+
+<Costat>
+
+<DibuixNodes marc={[1.6, 1]} nodes={[]} variables={[{ nom: 'primer_node', x: 0, y: 0, nul: true }]} fletxes={[]} alt="Un arbre buit: primer_node val nullptr." peu="L'arbre buit: `primer_node` apunta a `nullptr`." />
+
+<DibuixNodes marc={[1.2, 2.4]} nodes={[{ id: 'n5', x: 0, y: 1, valor: 5, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 0, y: 0 }]} fletxes={[{ de: 'primer_node', a: 'n5', costat: 'dalt' }]} peu="Una fulla: hi ha un node, i els seus dos fills apunten a `nullptr`." />
+
+</Costat>
+
+Per això cal comprovar sempre `p != nullptr` abans de mirar `p->segE`.
 </Compte>

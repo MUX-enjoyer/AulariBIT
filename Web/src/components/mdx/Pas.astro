@@ -45,6 +45,12 @@ const { text, linia, surt } = Astro.props;
 		margin: var(--pap-escena-marge-dibuix);
 		zoom: var(--escala, 1);
 	}
+	/* Al mòbil, el dibuix a mida natural: ampliat, se sortiria del marc */
+	@container (max-width: 24rem) {
+		.dibuix-pas > :global(.figura) {
+			zoom: 1;
+		}
+	}
 	.text-pas {
 		align-self: stretch;
 	}

@@ -8,12 +8,18 @@ import Definicio from './Definicio.astro';
 import Exemple from './Exemple.astro';
 import Exercici from './Exercici.astro';
 import Solucio from './Solucio.astro';
+import Plegat from './Plegat.astro';
 import FiguraDossier from './FiguraDossier.astro';
 import Costat from './Costat.astro';
 import Figura from './Figura.astro';
 import Boto from './Boto.astro';
 import DibuixPila from './DibuixPila.astro';
 import DibuixCua from './DibuixCua.astro';
+import DibuixCrides from './DibuixCrides.astro';
+import DibuixCridesNiades from './DibuixCridesNiades.astro';
+import DibuixPilaNodes from './DibuixPilaNodes.astro';
+import DibuixCuaNodes from './DibuixCuaNodes.astro';
+import DibuixLlistaNodes from './DibuixLlistaNodes.astro';
 import DibuixLlista from './DibuixLlista.astro';
 import DibuixArbre from './DibuixArbre.astro';
 import DibuixEnllac from './DibuixEnllac.astro';
@@ -62,12 +68,18 @@ export const componentsMdx = {
 	Exemple,
 	Exercici,
 	Solucio,
+	Plegat,
 	FiguraDossier,
 	Costat,
 	Figura,
 	Boto,
 	DibuixPila,
 	DibuixCua,
+	DibuixCrides,
+	DibuixCridesNiades,
+	DibuixPilaNodes,
+	DibuixCuaNodes,
+	DibuixLlistaNodes,
 	DibuixLlista,
 	DibuixArbre,
 	DibuixEnllac,

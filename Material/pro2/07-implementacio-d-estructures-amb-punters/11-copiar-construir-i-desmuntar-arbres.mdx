@@ -2,7 +2,7 @@
 titol: "Arbres: copiar, construir i desmuntar"
 numero: 11
 resum: "Un arbre es copia i s'allibera amb dues funcions recursives, i sempre s'allibera en postordre. Amb `plantar` i `fills` es construeix i es desmunta sense copiar cap node. I veuràs per què un arbre o és modificable o comparteix nodes."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -23,7 +23,11 @@ static node_arbre* copia_node_arbre(node_arbre* m) {
     n->segD = copia_node_arbre(m->segD);
     return n;
 }
+```
 
+<DibuixNodes nodes={[{ id: 'a5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'a3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'a8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'b5', x: 2.8, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }, { id: 'b3', x: 2.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }, { id: 'b8', x: 3.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], ressalta: true }]} variables={[{ nom: 'm', x: 0.6, y: 0 }, { nom: 'el resultat', x: 2.8, y: 0 }]} fletxes={[{ de: 'm', a: 'a5', costat: 'dalt' }, { de: 'a5.segE', a: 'a3', costat: 'dalt' }, { de: 'a5.segD', a: 'a8', costat: 'dalt' }, { de: 'el resultat', a: 'b5', costat: 'dalt' }, { de: 'b5.segE', a: 'b3', costat: 'dalt' }, { de: 'b5.segD', a: 'b8', costat: 'dalt' }]} peu="A l'esquerra, l'arbre que penja de m; a la dreta, la còpia: els mateixos valors en nodes nous (corall). Cap punter de la còpia no va a l'original." />
+
+```cpp
 // Pre: cert. Post: s'han alliberat tots els nodes de l'arbre que penja de m.
 static void esborra_node_arbre(node_arbre* m) {
     if (m != nullptr) {
@@ -32,7 +36,52 @@ static void esborra_node_arbre(node_arbre* m) {
         delete m;                     // …després el node
     }
 }
+```
 
+<PasAPas
+	apilat
+	titol="esborra_node_arbre(m)"
+	codi={`static void esborra_node_arbre(node_arbre* m) {
+    if (m != nullptr) {
+        esborra_node_arbre(m->segE);
+        esborra_node_arbre(m->segD);
+        delete m;
+    }
+}`}
+>
+	<Pas linia="1" text="`m` apunta a l'arrel, el 5. Abans d'alliberar-lo, cal alliberar els seus fills.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 1.2, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n5', costat: 'dalt' }]} />
+		<DibuixPila elements={['m → 5']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3" text="`esborra_node_arbre(m->segE)`: una crida nova, amb la seva `m` al 3.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['m → 5', 'm → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="3-4" text="El 3 és una fulla: els seus dos fills apunten a `nullptr`, i aquelles crides no fan res.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['m → 5', 'm → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="`delete m` allibera el 3. Ja no el necessitem: n'hem llegit els dos punters.">
+		<DibuixNodes miniatura marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.6, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0, y: 2 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n3', costat: 'esquerra' }]} />
+		<DibuixPila elements={['m → 5', 'm → 3']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="4" text="Tornem a la crida del 5, que ara fa `esborra_node_arbre(m->segD)`: `m` apunta al 8.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 2.4, y: 2 }]} fletxes={[{ de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n8', costat: 'dreta' }]} />
+		<DibuixPila elements={['m → 5', 'm → 8']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="El 8 també és una fulla: `delete m` l'allibera.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.8, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }]} variables={[{ nom: 'm', x: 2.4, y: 2 }]} fletxes={[{ de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'm', a: 'n8', costat: 'dreta' }]} />
+		<DibuixPila elements={['m → 5', 'm → 8']} nom="crides" capacitat={3} />
+	</Pas>
+	<Pas linia="5" text="Ara sí: la crida del 5 ja ha alliberat els dos fills, i allibera el 5. Per això és un postordre: el node, l'últim.">
+		<DibuixNodes marc={[3.2, 3.4]} nodes={[{ id: 'n5', x: 1.2, y: 1, valor: 5, camps: ['segE', 'segD'], esborrat: true }]} variables={[{ nom: 'm', x: 1.2, y: 0 }]} fletxes={[{ de: 'm', a: 'n5', costat: 'dalt' }]} />
+		<DibuixPila elements={['m → 5']} nom="crides" capacitat={3} />
+	</Pas>
+</PasAPas>
+
+Amb aquestes dues, la regla dels tres i `a_buit`:
+
+```cpp
 // Pre: cert. Post: una còpia d'original (amb nodes nous).
 Arbre(const Arbre& original) {
     primer_node = copia_node_arbre(original.primer_node);
@@ -81,6 +130,47 @@ void plantar(const T& x, Arbre& e, Arbre& d) {
 }
 ```
 
+<PasAPas
+	titol="plantar(5, e, d)"
+	codi={`void plantar(const T& x, Arbre& e, Arbre& d) {
+    node_arbre* aux = new node_arbre;
+    aux->info = x;
+    aux->segE = e.primer_node;
+    aux->segD = d.primer_node;
+    primer_node = aux;
+    e.primer_node = nullptr;
+    d.primer_node = nullptr;
+}`}
+>
+	<Pas linia="1" text="El p.i. és buit, `e` té un 3 i `d` té un 8. Hi plantem un 5 al damunt.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }]} fletxes={[{ de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="2" text="`new node_arbre` crea l'arrel nova, encara sense omplir, i `aux` hi apunta.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: '?', camps: ['segE', 'segD'], ressalta: true }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`aux->info = x`: l'arrel guarda el 5.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'], ressalta: true }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="4" text="`aux->segE = e.primer_node`: el fill esquerre és l'arbre d'`e`, sense copiar-lo.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt', tipus: 'nova' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="5" text="`aux->segD = d.primer_node`: i el dret, el de `d`.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt', tipus: 'nova' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="6" text="`primer_node = aux`: el p.i. ja és l'arbre sencer. Però ara el 3 és d'`e` i del p.i. alhora.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt', tipus: 'nova' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="7" text="`e.primer_node = nullptr`: `e` queda buit, i el 3 ja només és del p.i.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2, nul: true, nulCap: 'baix', nulNou: true }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="8" text="`d.primer_node = nullptr`: `d` també queda buit.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2, nul: true, nulCap: 'baix' }, { nom: 'd.primer_node', x: 3.4, y: 2, nul: true, nulCap: 'baix', nulNou: true }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="9" text="Fet en Θ(1): un `new` i sis punters, sigui quina sigui la mida dels fills.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2, nul: true, nulCap: 'baix' }, { nom: 'd.primer_node', x: 3.4, y: 2, nul: true, nulCap: 'baix' }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }]} />
+	</Pas>
+</PasAPas>
+
 Deixar `e` i `d` buits és imprescindible: si no, `e` i el p.i. compartirien nodes (trencant l'invariant), i quan es destruís `e`, el p.i. es quedaria amb punters penjants.
 
 L'operació inversa, `fills`, desmunta l'arbre: dona els dos fills i allibera l'arrel.
@@ -96,6 +186,39 @@ void fills(Arbre& e, Arbre& d) {
     delete aux;
 }
 ```
+
+<PasAPas
+	titol="fills(e, d)"
+	codi={`void fills(Arbre& e, Arbre& d) {
+    node_arbre* aux = primer_node;
+    e.primer_node = aux->segE;
+    d.primer_node = aux->segD;
+    primer_node = nullptr;
+    delete aux;
+}`}
+>
+	<Pas linia="1" text="El p.i. és l'arbre del 5, i `e` i `d` són buits.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2, nul: true, nulCap: 'baix' }, { nom: 'd.primer_node', x: 3.4, y: 2, nul: true, nulCap: 'baix' }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` guarda l'arrel, per poder-la alliberar al final.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2, nul: true, nulCap: 'baix' }, { nom: 'd.primer_node', x: 3.4, y: 2, nul: true, nulCap: 'baix' }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5', costat: 'dreta', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="3" text="`e.primer_node = aux->segE`: `e` es queda el fill esquerre, el 3.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2, nul: true, nulCap: 'baix' }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra', tipus: 'nova' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="4" text="`d.primer_node = aux->segD`: i `d`, el dret.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0 }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta', tipus: 'nova' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="5" text="`primer_node = nullptr`: el p.i. queda buit.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true, nulNou: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="6" text="`delete aux` allibera l'arrel. Els fills no es toquen: ara són d'`e` i de `d`.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n5', x: 1.8, y: 1, valor: 5, camps: ['segE', 'segD'], esborrat: true }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }, { nom: 'aux', x: 3, y: 1 }]} fletxes={[{ de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }, { de: 'aux', a: 'n5', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="7" text="Fet en Θ(1): cap node copiat.">
+		<DibuixNodes marc={[4.6, 3.4]} nodes={[{ id: 'n3', x: 1.2, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 2.4, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.8, y: 0, nul: true }, { nom: 'e.primer_node', x: 0.2, y: 2 }, { nom: 'd.primer_node', x: 3.4, y: 2 }]} fletxes={[{ de: 'e.primer_node', a: 'n3', costat: 'esquerra' }, { de: 'd.primer_node', a: 'n8', costat: 'dreta' }]} />
+	</Pas>
+</PasAPas>
 
 Amb aquestes dues, des de fora de la classe es pot recórrer un arbre (desmuntant-lo i tornant-lo a muntar) sense copiar cap node:
 

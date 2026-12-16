@@ -1,0 +1,117 @@
+---
+// <DibuixPilaNodes elements={[1, 7, 3]} mida={3} />: una pila feta amb nodes, del cim (el primer element) al fons.
+// Els nodes van dins d'un recipient obert per dalt, com a <DibuixPila>, i el nom de cada pila, a dalt de tot.
+// Cada node apunta al mig del de sota, i el del fons, a nullptr. Si la pila és buida, cim apunta directament a nullptr.
+// Per dibuixar-ne unes quantes de costat: piles={[{ nom: 'push(9)', elements: [9, 1, 7, 3], ressalta: [0] }]}.
+// ressalta: posicions (des del cim, començant per 0) que es pinten de corall. mida: dibuixa també l'atribut.
+import Embolcall from './Embolcall.astro';
+import CaixaNul from './CaixaNul.astro';
+import Puntes from './Puntes.astro';
+import { NUL, ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Pila {
+	elements: Valor[];
+	nom?: string;
+	ressalta?: number[];
+	mida?: number;
+}
+interface Props extends Partial<Pila> {
+	piles?: Pila[];
+	peu?: string;
+	alt?: string;
+	nu?: boolean;
+	miniatura?: boolean;
+}
+const { piles: llista, elements = [], nom, ressalta, mida, peu, alt, nu, miniatura } = Astro.props;
+const piles: Pila[] = llista ?? [{ elements, nom, ressalta, mida }];
+
+const H = 30;
+const G = 20; // l'espai de la fletxa
+const WP = 20;
+const HV = 22; // la caixa del punter cim i la de nullptr
+const WV = ampladaCaixa(piles.flatMap((p) => p.elements.map(text)), 34);
+const ESQ = 32; // el nom «cim», a l'esquerra de la caixa
+const ambMida = piles.some((p) => p.mida !== undefined);
+const M = 12; // del node a la paret del recipient
+const W = Math.max(WV + WP + 2 * M, NUL.w + 2 * M, 2 * (ESQ + 18)); // el recipient (hi cap el nom «cim»)
+// Les fletxes surten de la casella del punter i van al mig del node de sota: apunten al node, no al seu punter
+const xEix = Math.max(W / 2, ESQ + 12);
+const ampladaPila = Math.max(xEix + W / 2, ambMida ? xEix + 90 : 0, ...piles.map((p) => xEix + ampladaText(p.nom ?? '', 13) / 2 + 2));
+const SEP = 30;
+const NOM = piles.some((p) => p.nom) ? 26 : 0; // l'operació, a dalt
+const maxN = Math.max(...piles.map((p) => p.elements.length));
+const yNul = NOM + 2 + HV + G + 8 + maxN * (H + G);
+const ampla = piles.length * ampladaPila + (piles.length - 1) * SEP;
+const alcada = yNul + HV + M + 2;
+const id = nouId('pila-nodes');
+const descripcio =
+	alt ??
+	piles
+		.map(
+			(p) =>
+				`${p.nom ? `${p.nom}: ` : ''}${p.elements.length ? `cim apunta a ${text(p.elements[0])}; de dalt a baix, ${enumera(p.elements.map(text))}, i el del fons apunta a nullptr` : 'pila buida, cim apunta a nullptr'}${p.mida !== undefined ? `; mida val ${p.mida}` : ''}`,
+		)
+		.join('. ') + '.';
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`-1 0 ${ampla + 2} ${alcada}`} width={ampla + 2} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			piles.map((p, k) => {
+				const x0 = k * (ampladaPila + SEP);
+				const xe = x0 + xEix;
+				const yNode = (i: number) => yNul - (p.elements.length - i) * (H + G);
+				const yCim = yNode(0) - G - 8 - HV;
+				const esq = xe - W / 2;
+				const xp = xe + WV / 2; // la casella del punter
+				return (
+					<g>
+						{/* El recipient, obert per dalt: s'hi entra i se'n surt pel cim */}
+						<path class="f-linia" d={`M${esq},${NOM + 2 + HV + 8} V${yNul + HV + M} H${esq + W} V${NOM + 2 + HV + 8}`} />
+						<text class="f-etiqueta-forta f-final" x={xe - 18} y={yCim + HV / 2}>
+							cim
+						</text>
+						<rect class="f-caixa" x={xe - 12} y={yCim} width="24" height={HV} />
+						<circle class="f-punt" cx={xe} cy={yCim + HV / 2} r="2.5" />
+						<line class="f-linia" x1={xe} y1={yCim + HV / 2} x2={xe} y2={yNode(0) - 1} marker-end={`url(#${id})`} />
+						{p.mida !== undefined && (
+							<g>
+								<text class="f-etiqueta-forta f-inici" x={xe + 24} y={yCim + HV / 2}>
+									mida
+								</text>
+								<rect class="f-caixa" x={xe + 60} y={yCim} width="28" height={HV} />
+								<text class="f-text" x={xe + 74} y={yCim + HV / 2}>
+									{p.mida}
+								</text>
+							</g>
+						)}
+						{p.elements.map((e, i) => {
+							const y = yNode(i);
+							const r = p.ressalta?.includes(i);
+							const x = xe - (WV + WP) / 2;
+							return (
+								<g>
+									<rect class={r ? 'f-ressalt' : 'f-caixa'} x={x} y={y} width={WV + WP} height={H} />
+									<line class="f-linia" x1={x + WV} y1={y} x2={x + WV} y2={y + H} />
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={x + WV / 2} y={y + H / 2}>
+										{text(e)}
+									</text>
+									<circle class="f-punt" cx={xp} cy={y + H / 2} r="2.5" />
+									<path class="f-linia" d={`M${xp},${y + H / 2} V${y + H + 7} H${xe} V${y + H + G - 1}`} marker-end={`url(#${id})`} />
+								</g>
+							);
+						})}
+						{/* nullptr: el final de la cadena */}
+						<CaixaNul cx={xe} cy={yNul + NUL.h / 2} />
+						{p.nom && (
+							<text class="f-etiqueta-forta" x={xe} y="8">
+								{p.nom}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

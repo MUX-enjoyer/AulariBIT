@@ -1,0 +1,138 @@
+---
+// <DibuixCuaNodes elements={[3, 7, 1]} mida={3} />: una cua feta amb nodes, del davant (esquerra) al final (dreta).
+// Cada node apunta al de darrere, i l'últim, a nullptr. Dos punters, un al davant i un al final (noms: per defecte,
+// primer i ultim). Si la cua és buida, tots dos apunten a nullptr.
+// Per dibuixar-ne unes quantes, una a sota de l'altra: cues={[{ nom: 'push(9)', elements: [3, 7, 1, 9], ressalta: [3] }]}.
+// Els nodes van entre els dos carrils de <DibuixCua>.
+// ressalta: posicions (des del davant, començant per 0) que es pinten de corall. mida: dibuixa també l'atribut.
+import Embolcall from './Embolcall.astro';
+import CaixaNul from './CaixaNul.astro';
+import Puntes from './Puntes.astro';
+import { NUL, ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Cua {
+	elements: Valor[];
+	nom?: string;
+	ressalta?: number[];
+	mida?: number;
+}
+interface Props extends Partial<Cua> {
+	cues?: Cua[];
+	noms?: [string, string];
+	peu?: string;
+	alt?: string;
+	nu?: boolean;
+	miniatura?: boolean;
+}
+const { cues: llista, elements = [], nom, ressalta, mida, noms = ['primer', 'ultim'], peu, alt, nu, miniatura } = Astro.props;
+const cues: Cua[] = llista ?? [{ elements, nom, ressalta, mida }];
+
+const H = 30;
+const HV = 22;
+const M = 12; // del node als carrils
+const G = 32; // l'alçada de la fletxa dels dos punters
+const WP = 20;
+const WV = ampladaCaixa(cues.flatMap((c) => c.elements.map(text)), 34);
+const PAS = WV + WP + 30; // d'un node al següent
+const WNOM = Math.max(...cues.map((c) => (c.nom ? ampladaText(c.nom, 13) + 22 : 0)));
+const wNoms = noms.map((t) => ampladaText(t, 13));
+// El primer punter porta el nom a l'esquerra de la caixa, i ha de cabre
+const X0 = WNOM + Math.max(0, wNoms[0] + 18 - WV / 2);
+const maxN = Math.max(...cues.map((c) => c.elements.length));
+const FILA = HV + G + H + M + 34;
+// Amb la cua buida, els dos punters es reparteixen a banda i banda de nullptr
+const xNulBuida = X0 + 40;
+const SEP_BUIDA = wNoms[1] + 48; // d'un punter a l'altre
+const xNul = (c: Cua) => (c.elements.length ? X0 + c.elements.length * PAS + 12 : xNulBuida);
+const ambMida = cues.some((c) => c.mida !== undefined);
+const dreta = Math.max(...cues.map((c) => (c.elements.length ? xNul(c) + 66 : xNul(c) - 34 + SEP_BUIDA + 20)));
+const ampla = dreta + (ambMida ? 76 : 0);
+const alcada = cues.length * FILA - 30;
+const id = nouId('cua-nodes');
+const descripcio =
+	alt ??
+	cues
+		.map(
+			(c) =>
+				`${c.nom ? `${c.nom}: ` : ''}${c.elements.length ? `${enumera(c.elements.map(text))}, del davant al final; ${noms[0]} apunta a ${text(c.elements[0])}, ${noms[1]} apunta a ${text(c.elements[c.elements.length - 1])}, i l'últim node, a nullptr` : `cua buida, ${noms[0]} i ${noms[1]} apunten a nullptr`}${c.mida !== undefined ? `; mida val ${c.mida}` : ''}`,
+		)
+		.join('. ') + '.';
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`-1 0 ${ampla + 2} ${alcada}`} width={ampla + 2} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			cues.map((c, k) => {
+				const y0 = k * FILA + 2;
+				const y = y0 + HV + G; // els nodes
+				const yc = y + H / 2;
+				const n = c.elements.length;
+				const buida = n === 0;
+				const xn = xNul(c);
+				const xCaixa = buida ? xn - 34 + SEP_BUIDA / 2 : xn - 12 + NUL.w / 2;
+				// Cada punter: on és la seva caixa (centre) i on arriba. Amb un sol element, tots dos al mateix node.
+				const centre = (i: number) => X0 + i * PAS + WV / 2;
+				const junts = n === 1;
+				const punters = buida
+					? [
+							{ x: xn - 34, a: xCaixa - 3 },
+							{ x: xn - 34 + SEP_BUIDA, a: xCaixa + 3 },
+						]
+					: [
+							{ x: centre(0), a: centre(0) },
+							{ x: centre(n - 1) + (junts ? wNoms[1] + 40 : 0), a: centre(n - 1) + (junts ? 10 : 0) },
+						];
+				return (
+					<g>
+						{c.nom && (
+							<text class="f-etiqueta-forta f-inici" x="0" y={yc}>
+								{c.nom}
+							</text>
+						)}
+						{/* Els dos carrils de la cua: oberta pel davant i pel final, com a <DibuixCua> */}
+						{!buida && <path class="f-linia" d={`M${X0 - 14},${y - M} H${X0 + (n - 1) * PAS + WV + WP + 8} M${X0 - 14},${y + H + M} H${X0 + (n - 1) * PAS + WV + WP + 8}`} />}
+						{punters.map((p, i) => (
+							<g>
+								<text class="f-etiqueta-forta f-final" x={p.x - 18} y={y0 + HV / 2}>
+									{noms[i]}
+								</text>
+								<rect class="f-caixa" x={p.x - 12} y={y0} width="24" height={HV} />
+								<circle class="f-punt" cx={p.x} cy={y0 + HV / 2} r="2.5" />
+								<line class="f-linia" x1={p.x} y1={y0 + HV / 2} x2={p.a} y2={(buida ? yc - NUL.h / 2 : y) - 1} marker-end={`url(#${id})`} />
+							</g>
+						))}
+						{c.elements.map((e, i) => {
+							const x = X0 + i * PAS;
+							const r = c.ressalta?.includes(i);
+							return (
+								<g>
+									<rect class={r ? 'f-ressalt' : 'f-caixa'} x={x} y={y} width={WV + WP} height={H} />
+									<line class="f-linia" x1={x + WV} y1={y} x2={x + WV} y2={y + H} />
+									<text class={r ? 'f-text-ressalt' : 'f-text'} x={x + WV / 2} y={yc}>
+										{text(e)}
+									</text>
+									<circle class="f-punt" cx={x + WV + WP / 2} cy={yc} r="2.5" />
+									<line class="f-linia" x1={x + WV + WP / 2} y1={yc} x2={i === n - 1 ? xn - 13 : x + PAS - 1} y2={yc} marker-end={`url(#${id})`} />
+								</g>
+							);
+						})}
+						{/* nullptr: el final de la cadena */}
+						<CaixaNul cx={xCaixa} cy={yc} />
+						{c.mida !== undefined && (
+							<g>
+								<text class="f-etiqueta-forta f-inici" x={dreta + 6} y={y0 + HV / 2}>
+									mida
+								</text>
+								<rect class="f-caixa" x={dreta + 44} y={y0} width="28" height={HV} />
+								<text class="f-text" x={dreta + 58} y={y0 + HV / 2}>
+									{c.mida}
+								</text>
+							</g>
+						)}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

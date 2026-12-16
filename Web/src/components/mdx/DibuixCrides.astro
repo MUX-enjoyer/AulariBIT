@@ -1,0 +1,182 @@
+---
+// <DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', a: 'n' }] }, { nom: 'crea', variables: [{ nom: 'x', valor: 5 }] }]} heap={[{ id: 'n', valor: 7 }]} />
+// La pila de crides, amb un marc per a cada funció que s'està executant, i la memòria dinàmica al costat.
+// És per als passos que comencen al main: cridar una funció hi posa un marc a sobre, i acabar-la el treu.
+// La pila és un recipient obert per dalt; la funció que s'executa porta la capçalera plena, i les que s'esperen, clara.
+// - marcs: de baix (main, el primer) a dalt (la funció que s'executa ara, amb la vora més marcada). Cada marc té
+//   les seves variables: amb valor surten com a «x = 5»; un punter porta a (l'id d'una casella o null). Amb
+//   ressalta: true, la variable (o la fletxa) surt en corall.
+// - heap: les caselles creades amb new, { id, valor }. ressalta: ids que es pinten de corall.
+// - alliberades: ids que ja s'han alliberat amb delete. Les caselles on no arriba cap punter surten com a
+//   «fuita» (fuites={false} per no marcar-les).
+// - reserva: quantes variables té com a molt cada marc, p. ex. [1, 2]; i files: quantes caselles té com a molt el
+//   heap. Amb això, tots els passos d'un <PasAPas> fan la mateixa mida i res no salta.
+import Embolcall from './Embolcall.astro';
+import CaixaNul from './CaixaNul.astro';
+import Puntes from './Puntes.astro';
+import { NUL, ampladaCaixa, ampladaText, nouId, text, type Valor } from './dibuix';
+
+interface Variable {
+	nom: string;
+	valor?: Valor;
+	a?: string | null;
+	ressalta?: boolean;
+}
+interface Marc {
+	nom: string;
+	variables?: Variable[];
+}
+interface Props {
+	marcs: Marc[];
+	heap?: { id: string; valor: Valor }[];
+	ressalta?: string[];
+	alliberades?: string[];
+	fuites?: boolean;
+	reserva?: number[];
+	files?: number;
+	peu?: string;
+	alt?: string;
+	nu?: boolean;
+	miniatura?: boolean;
+}
+const { marcs, heap = [], ressalta = [], alliberades = [], fuites = true, reserva = [], files = 1, peu, alt, nu, miniatura } = Astro.props;
+
+const esPunter = (v: Variable) => v.a !== undefined;
+const etiqueta = (v: Variable) => `${v.nom} = ${text(v.valor ?? '?')}`;
+const totes = marcs.flatMap((m) => m.variables ?? []);
+const apuntades = new Set(totes.map((v) => v.a));
+const esFuita = (id: string) => fuites && !alliberades.includes(id) && !apuntades.has(id);
+
+const H = 28; // una variable
+const FILA = 36;
+const CAP = 32; // el nom de la funció, a dalt del marc
+const SEP = 8; // entre marc i marc
+const DALT = 22; // els títols de les dues zones
+const alcadaMarc = (i: number) => CAP + Math.max(1, reserva[i] ?? 0, marcs[i]?.variables?.length ?? 0) * FILA + 2;
+const n = Math.max(marcs.length, reserva.length);
+const alcadaPila = Array.from({ length: n }, (_, i) => alcadaMarc(i) + SEP).reduce((a, b) => a + b, 0) - SEP;
+const alcadaHeap = Math.max(files, heap.length) * 44 + 14;
+const alcada = Math.max(alcadaPila, alcadaHeap, 90);
+const baix = DALT + alcada;
+/** On comença (a dalt) el marc i: el primer és a baix de tot */
+const yMarc = (i: number) => baix - Array.from({ length: i + 1 }, (_, k) => alcadaMarc(k) + SEP).reduce((a, b) => a + b, 0) + SEP;
+
+const WNOM = Math.max(0, ...totes.filter(esPunter).map((v) => ampladaText(v.nom, 13)));
+const WM = Math.max(132, WNOM + 60, ...totes.filter((v) => !esPunter(v)).map((v) => ampladaCaixa([etiqueta(v)], 30) + 24));
+const PARET = 8; // del marc a la paret de la pila
+const xHeap = WM + 96;
+const WC = ampladaCaixa(heap.map((c) => text(c.valor)), 40);
+const WH = Math.max(170, WC + 128);
+const ampla = xHeap + WH;
+const yCasella = (i: number) => DALT + 14 + i * 44;
+const id = nouId('crides');
+
+const descripcio =
+	alt ??
+	[
+		...marcs.map(
+			(m) =>
+				`${m.nom}${m.variables?.length ? `: ${m.variables.map((v) => (esPunter(v) ? (v.a ? `${v.nom} apunta al ${text(heap.find((c) => c.id === v.a)?.valor ?? '?')}` : `${v.nom} és nullptr`) : etiqueta(v))).join(', ')}` : ', sense variables'}`,
+		),
+		heap.length
+			? `a la memòria dinàmica hi ha ${heap.map((c) => `${text(c.valor)}${alliberades.includes(c.id) ? ' (alliberat)' : esFuita(c.id) ? ' (fuita)' : ''}`).join(', ')}`
+			: 'la memòria dinàmica és buida',
+	].join('; ') + '.';
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`${-PARET - 1} 0 ${ampla + PARET + 2} ${baix + PARET + 2}`} width={ampla + PARET + 2} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		<text class="f-etiqueta f-inici" x="0" y="9">pila de crides</text>
+		<text class="f-etiqueta f-inici" x={xHeap} y="9">memòria dinàmica</text>
+		<path class="f-linia" d={`M${-PARET},${DALT} V${baix + PARET} H${WM + PARET} V${DALT}`} />
+		<rect class="f-suau" x={xHeap} y={DALT} width={WH} height={alcada + PARET} rx="16" />
+		{
+			marcs.map((m, i) => {
+				const y = yMarc(i);
+				return (
+					<g>
+						<rect class="f-caixa" x="0" y={y} width={WM} height={alcadaMarc(i)} />
+						<rect class={i === marcs.length - 1 ? 'f-t3' : 'f-t0'} x="0" y={y} width={WM} height="24" />
+						<text class={`${i === marcs.length - 1 ? 'f-tt3' : 'f-tt0'} f-inici`} x="10" y={y + 12}>
+							{m.nom}
+						</text>
+						{(m.variables ?? [])
+							.filter((v) => !esPunter(v))
+							.map((v) => {
+								const yv = y + CAP + m.variables!.indexOf(v) * FILA;
+								const w = ampladaCaixa([etiqueta(v)], 30);
+								return (
+									<g>
+										<rect class={v.ressalta ? 'f-ressalt' : 'f-caixa'} x={WM - 12 - w} y={yv} width={w} height={H} />
+										<text class={v.ressalta ? 'f-text-ressalt' : 'f-text'} x={WM - 12 - w / 2} y={yv + H / 2}>
+											{etiqueta(v)}
+										</text>
+									</g>
+								);
+							})}
+					</g>
+				);
+			})
+		}
+		{
+			heap.map((c, i) => {
+				const y = yCasella(i);
+				const alliberada = alliberades.includes(c.id);
+				const fuita = esFuita(c.id);
+				const r = ressalta.includes(c.id) && !alliberada && !fuita;
+				return (
+					<g>
+						<rect class={alliberada || fuita ? 'f-fuita' : r ? 'f-ressalt' : 'f-caixa'} x={xHeap + 22} y={y} width={WC} height={30} />
+						<text class={r ? 'f-text-ressalt' : 'f-text'} x={xHeap + 22 + WC / 2} y={y + 15}>
+							{text(c.valor)}
+						</text>
+						{(alliberada || fuita) && (
+							<text class="f-etiqueta f-inici" x={xHeap + 22 + WC + 10} y={y + 15}>
+								{alliberada ? 'alliberada' : 'fuita'}
+							</text>
+						)}
+					</g>
+				);
+			})
+		}
+		{/* Els punters, al final: les fletxes passen per sobre de les zones */}
+		{
+			marcs.map((m, i) =>
+				(m.variables ?? []).map((v, j) => {
+					if (!esPunter(v)) return null;
+					const y = yMarc(i) + CAP + j * FILA;
+					const xc = WM - 12 - 24;
+					const desti = heap.findIndex((c) => c.id === v.a);
+					// La fletxa surt recta i gira un sol cop, entre la pila i el heap; cada punter, per la seva columna
+					const xGir = WM + PARET + 20 + (totes.filter(esPunter).indexOf(v) % 4) * 14;
+					return (
+						<g>
+							<text class="f-etiqueta-forta f-final" x={xc - 7} y={y + H / 2}>
+								{v.nom}
+							</text>
+							<rect class="f-caixa" x={xc} y={y} width="24" height={H} />
+							{v.a === null && (
+								<g>
+									<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc + 12} cy={y + H / 2} r="2.5" />
+									<line class={v.ressalta ? 'f-linia-corall' : 'f-linia'} x1={xc + 12} y1={y + H / 2} x2={WM + PARET + 17} y2={y + H / 2} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
+									<CaixaNul cx={WM + PARET + 18 + NUL.w / 2} cy={y + H / 2} />
+								</g>
+							)}
+							{desti >= 0 && (
+								<g>
+									<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc + 12} cy={y + H / 2} r="2.5" />
+									<path
+										class={v.ressalta ? 'f-linia-corall' : 'f-linia'}
+										d={`M${xc + 12},${y + H / 2} H${xGir} V${yCasella(desti) + 15} H${xHeap + 20}`}
+										marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`}
+									/>
+								</g>
+							)}
+						</g>
+					);
+				}),
+			)
+		}
+	</svg>
+</Embolcall>

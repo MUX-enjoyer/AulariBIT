@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import TargetaAssignatura from '../components/TargetaAssignatura.astro';
 import Pestanyes from '../components/Pestanyes.astro';
 import ContinuaLlegint from '../components/ContinuaLlegint.astro';
+import DiagramesPortada from '../components/DiagramesPortada.astro';
 import Icona from '../components/Icona.astro';
 import DonaDiners from '../components/DonaDiners.astro';
 import { ICONES } from '../lib/icones';
@@ -37,15 +38,6 @@ const totes = (await totesLesAssignatures()).sort(
 const assignatures = totes.filter((a) => PUBLICADES.includes(a.sigla));
 const properes = totes.filter((a) => !PUBLICADES.includes(a.sigla));
 
-// Les quatre xifres de sobre el logo, comptades de tot el contingut
-const capitols = totes.flatMap((a) => a.temes.flatMap((t) => t.capitols));
-const DADES = [
-	{ n: totes.length, text: 'assignatures' },
-	{ n: totes.reduce((s, a) => s + a.temes.length, 0), text: 'temes' },
-	{ n: capitols.length, text: 'capítols' },
-	{ n: Math.round(capitols.reduce((s, c) => s + c.minuts, 0) / 60), text: 'hores de lectura' },
-];
-
 // Capa de text invisible sobre l'imagotip, perquè se'n puguin seleccionar trossos com si fos text.
 // Cada lletra ocupa la seva franja del logo (amplades en unitats del viewBox de l'SVG, 718.137 en total).
 const LLETRES: [string, number][] = [
@@ -60,15 +52,6 @@ const LLETRES: [string, number][] = [
 		    l'alçada, perquè no empenyi les pestanyes fora de la pantalla. */}
 		<ContinuaLlegint />
 		<div class="contenidor">
-			<ul class="dades">
-				{
-					DADES.map((d) => (
-						<li>
-							<strong>{d.n}</strong> <span>{d.text}</span>
-						</li>
-					))
-				}
-			</ul>
 			<h1 class="logo-gran">
 				<span class="logo-caixa">
 					<img class="nomes-clar" src="/marca/aularibit-imagotip-clar.svg" alt="AulariBIT" width="718" height="130" />
@@ -83,6 +66,7 @@ const LLETRES: [string, number][] = [
 					class="subratllat">accessible a tothom</span
 				>.
 			</p>
+			<DiagramesPortada />
 		</div>
 	</section>
 
@@ -394,7 +378,7 @@ const LLETRES: [string, number][] = [
 </Base>
 
 <style>
-	/* El logo omple la pantalla i només deixa veure la part de dalt de les targetes:
+	/* Al mòbil, el logo omple la pantalla i només deixa veure la part de dalt de les targetes:
 	   els temes apareixen en fer scroll. 4rem = capçalera; 8.75rem = cap de la targeta. */
 	.heroi {
 		display: flex;
@@ -418,43 +402,42 @@ const LLETRES: [string, number][] = [
 	.heroi:has(:global([data-continua-llegint]:not([hidden]))) > .contenidor:last-child {
 		margin-block: auto;
 	}
-	/* Quatre xifres sobre el logo: columnes de la mateixa amplada (dues i dues al mòbil), separades per línies */
-	.dades {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 9.5rem));
-		justify-content: center;
-		row-gap: 1rem;
-		margin: 0 0 2rem;
-		padding: 0;
-		list-style: none;
+	/* A l'ordinador, a dues columnes: el logo i el lema a l'esquerra, i els diagrames dels posts a la
+	   dreta. L'heroi fa l'alçada del que hi ha, i els temes de les targetes ja surten a la primera pantalla.
+	   Al mòbil, tot centrat i sense diagrames. */
+	.heroi :global(.diagrames) {
+		display: none;
 	}
-	.dades li {
-		display: flex;
-		flex-direction: column;
-		padding: 0 0.5rem;
-	}
-	.dades li + li {
-		border-left: 1px solid var(--vora);
-	}
-	/* Les xifres de la portada: el graó --mida-xifra */
-	.dades strong {
-		font-family: var(--font-titol);
-		font-size: var(--mida-xifra);
-		line-height: 1.1;
-		color: var(--accent-text);
-	}
-	.dades span {
-		font-size: var(--mida-xs);
-		color: var(--tinta-suau);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-	@media (max-width: 40rem) {
-		.dades {
-			grid-template-columns: repeat(2, minmax(0, 9.5rem));
+	@media (min-width: 56rem) {
+		.heroi {
+			min-height: 0;
+			padding: 4rem 0 3rem;
+			text-align: left;
 		}
-		.dades li:nth-child(3) {
-			border-left: none;
+		.heroi > .contenidor:last-child {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			min-height: 21rem;
+		}
+		/* El logo i el lema, a la columna esquerra (els diagrames van a sobre, a la dreta) */
+		.heroi > .contenidor:last-child > :global(:not(.diagrames)) {
+			max-width: 54%;
+		}
+		.heroi :global(.diagrames) {
+			display: block;
+			position: absolute;
+			top: 50%;
+			right: 0;
+			width: 44%;
+			transform: translateY(-50%);
+		}
+		.heroi .logo-caixa {
+			width: min(100%, 30rem);
+		}
+		.heroi .subtitol {
+			margin-left: 0;
 		}
 	}
 	.logo-gran {
@@ -462,12 +445,12 @@ const LLETRES: [string, number][] = [
 		line-height: 0;
 	}
 	/* El logo s'encongeix si la pantalla és baixa, perquè el bloc hi càpiga sencer
-	   (31rem ≈ capçalera, xifres, subtítol, marges, pestanyes i cap de la targeta; 5.5 = amplada/alçada) */
+	   (25rem ≈ capçalera, subtítol, marges, pestanyes i cap de la targeta; 5.5 = amplada/alçada) */
 	.logo-caixa {
 		--u: calc(100cqw / 718.137); /* una unitat del viewBox de l'SVG */
 		position: relative;
 		display: inline-block;
-		width: min(100%, 44rem, max(14rem, (100svh - 31rem - var(--franja, 0rem)) * 5.5));
+		width: min(100%, 44rem, max(14rem, (100svh - 25rem - var(--franja, 0rem)) * 5.5));
 		container-type: inline-size;
 	}
 	.logo-gran img {
@@ -1118,6 +1101,8 @@ const LLETRES: [string, number][] = [
 	.graella {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		/* Cada targeta fa l'alçada dels seus temes */
+		align-items: start;
 		gap: 1.25rem;
 	}
 	/* Properament: les assignatures que encara no són a punt, en targetes petites i apagades */

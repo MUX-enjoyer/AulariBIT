@@ -13,6 +13,18 @@ Font de veritat del projecte: [Docus/privat/bases-del-projecte.pdf](Docus/privat
 
 - **Canvis quirúrgics.** Toca només el que demana la tasca. Als apunts, no reescriguis ni reordenis la prosa del costat; si hi veus res a millorar, proposa-ho.
 - **Si es pot llegir de dues maneres, pregunta.** No triïs una interpretació en silenci.
+- **Cap text nou sense permís.** En un redisseny (web, pop-ups, xarxes), el text es pot retocar una mica, però no s'hi afegeixen frases, blocs ni afirmacions noves sense preguntar. Si en delegues la feina a un subagent, digues-li-ho. AulariBIT és per a tothom: no restringeixis el públic a una escola.
+- **Publicar és cosa de qui porta el projecte.** Un `git push` a `main` publica aularibit.cat sol: fes commit i push només amb el seu sí. No facis servir `npm run desplega`. Tampoc publiquis al repo públic (`npm run public`) ni a les xarxes sense el seu sí.
+- **Abans d'un commit**, mira `git status` i afegeix els fitxers per camí (res de `git add -A`): només els de la teva feina. Mira també si hi ha worktrees a `.claude/worktrees/` sense fusionar.
+
+## Manuals
+
+Els manuals (marca, disseny, temari) segueixen l'estil i la portada del manual de marca:
+
+- Mínim text: res d'obvi ni redundant, ni pàgines que expliquin com es llegeix el manual.
+- Molts exemples visuals, en blocs Sí/No, en lloc de paràgrafs. Les peces d'exemple (botons, estats) es dibuixen expressament amb TikZ i les macros de `normes-comu.tex`; captures reals, només per a pàgines senceres.
+- Res específic d'una assignatura: els manuals són per a tota la web.
+- El manual de disseny ha de ser estable: no s'ha de tocar a cada canvi de la web. El mòbil no s'hi documenta.
 
 ## Marca
 

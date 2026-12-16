@@ -164,43 +164,55 @@ async function carrega(): Promise<AssignaturaAmbTemes[]> {
 }
 
 /**
- * Segons de més per a cada cosa que no és text corrent: un dibuix s'ha de mirar, un pas a pas
- * s'ha de seguir, una eina interactiva s'ha de provar i un exercici s'ha de pensar abans de mirar
- * la solució.
+ * Segons de més per a cada cosa que no és text corrent: un dibuix s'ha de mirar, una eina interactiva
+ * s'ha de provar i un exercici s'ha de pensar abans de mirar la solució.
  */
 const SEGONS_PER_PECA: [RegExp, number][] = [
-	[/<(Dibuix[A-Z]\w*|Figura|FiguraDossier)\b/g, 20],
-	[/<PasAPas\b/g, 45],
+	[/<(Dibuix[A-Z]\w*|Figura|FiguraDossier)\b/g, 8],
 	[/<(Eina|ProvaEstructura)\b/g, 90],
 	[/<Exercici\b/g, 60],
-	[/\$\$[\s\S]*?\$\$/g, 10],
+	[/\$\$[\s\S]*?\$\$/g, 8],
 ];
-/** Paraules per minut: text tècnic, que es llegeix a poc a poc */
-const PARAULES_PER_MINUT = 180;
-/** Cada línia d'un bloc de codi */
-const SEGONS_PER_LINIA_DE_CODI = 4;
+/** Paraules per minut: text tècnic, que es llegeix una mica més a poc a poc que el corrent */
+const PARAULES_PER_MINUT = 200;
+/** Cada línia d'un bloc de codi (moltes són claus o es repeteixen) */
+const SEGONS_PER_LINIA_DE_CODI = 1.5;
+/** Cada pas d'un pas a pas, a més de llegir-ne l'explicació: prémer ▶ i veure què ha canviat al dibuix */
+const SEGONS_PER_PAS = 2;
+
+const comptaParaules = (text: string) => text.split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length;
 
 /**
- * Minuts de lectura d'un capítol MDX, tirant a l'alça: el text a 180 paraules per minut, més el
- * codi (per línies) i les peces que s'han de mirar o provar (SEGONS_PER_PECA). S'arrodoneix cap amunt.
+ * Minuts de lectura d'un capítol MDX: el text a 200 paraules per minut, més el codi (per línies), els
+ * passos dels pas a pas i les peces que s'han de mirar o provar (SEGONS_PER_PECA). S'arrodoneix.
  */
 export function minutsDeLectura(mdx: string | undefined): number {
-	const tot = mdx ?? '';
 	let segons = 0;
+	let paraules = 0;
+	// Els pas a pas, a part: cada pas compta el seu text i prou. El dibuix és el mateix d'un pas a l'altre i
+	// el codi sol ser el del bloc de sobre: comptar-los a cada pas inflava molt el temps.
+	const sensePassos = (mdx ?? '').replace(/<PasAPas\b[\s\S]*?<\/PasAPas>/g, (bloc) => {
+		for (const [, dobles, cometes] of bloc.matchAll(/<Pas\s[^"{]*?(?:linia=(?:"[^"]*"|\{[^}]*\})\s*)?text=(?:"([^"]*)"|\{`([^`]*(?:\\`[^`]*)*)`\})/g)) {
+			segons += SEGONS_PER_PAS;
+			paraules += comptaParaules(dobles ?? cometes ?? '');
+		}
+		return ' ';
+	});
 	// Els blocs de codi, per línies; i fora del text
-	const senseCodi = tot.replace(/^(```|~~~)[^\n]*\n([\s\S]*?)^\1[^\n]*$/gm, (_, _tanca, cos: string) => {
+	const senseCodi = sensePassos.replace(/^(```|~~~)[^\n]*\n([\s\S]*?)^\1[^\n]*$/gm, (_, _tanca, cos: string) => {
 		segons += cos.split('\n').filter((l) => l.trim()).length * SEGONS_PER_LINIA_DE_CODI;
 		return ' ';
 	});
 	for (const [patro, s] of SEGONS_PER_PECA) segons += (senseCodi.match(patro)?.length ?? 0) * s;
 	const text = senseCodi
 		.replace(/^(import|export) .*$/gm, '') // imports de components
-		.replace(/<[^>]+>/g, ' ') // etiquetes de components i HTML
+		.replace(/<[A-Z](?:"[^"]*"|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^>"{])*>/g, ' ') // components, amb els seus atributs
+		.replace(/<[^>]+>/g, ' ') // etiquetes HTML
 		.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, ' x ') // una fórmula compta com una paraula
 		.replace(/[#*_`>|-]/g, ' ');
-	const paraules = text.split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length;
+	paraules += comptaParaules(text);
 	segons += (paraules / PARAULES_PER_MINUT) * 60;
-	return segons === 0 ? 0 : Math.max(1, Math.ceil(segons / 60));
+	return segons === 0 ? 0 : Math.max(1, Math.round(segons / 60));
 }
 
 /** Els números han d'anar seguits des de l'1 (o des del 0, si es permet): si no, el build peta. */

@@ -126,6 +126,8 @@ Es poden fer servir a qualsevol capítol sense importar res:
 
 <Exemple titol="Un bucle de 100 iteracions">Un exemple resolt.</Exemple>
 
+<Plegat titol="Mostra la pila sencera">Un tros llarg que no cal llegir seguit, com el codi sencer de «Tot junt». Surt plegat.</Plegat>
+
 <Exercici titol="Overhead de creació">
 L'enunciat, amb fórmules si cal: $n \cdot t_c$.
 
@@ -156,6 +158,10 @@ Per a les estructures que es repeteixen hi ha dibuixos que es generen a partir d
 <DibuixArbre arbre="(1 2 (3 5 6) 4)" binari={false} />
 <DibuixEnllac elements={[3, 7, 1]} variables={[{ nom: 'primer', a: 0 }, { nom: 'n', valor: 3 }]} />
 <DibuixEnllac elements={[null, 4, 6]} doble circular />
+<DibuixPilaNodes elements={[1, 7, 3]} mida={3} peu="…" />     // una pila amb nodes: cim a dalt i nullptr a sota (del cim al fons)
+<DibuixCuaNodes elements={[3, 7, 1]} mida={3} peu="…" />      // una cua amb nodes: primer i ultim, i nullptr al final
+<DibuixLlistaNodes inici={{ nom: 'la llista', elements: [5, null, 8], act: 2 }} operacions={[{ nom: 'afegir(6)', elements: [5, 6, 8], act: 2, nous: [1] }]} />   // una llista doble i una branca per operació
+<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'crea', variables: [{ nom: 'p', a: 'n' }] }]} heap={[{ id: 'n', valor: 7 }]} reserva={[0, 1]} />   // la pila de crides i el heap
 <DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: null }]} heap={[{ id: 'x', valor: 7 }, { id: 'y', valor: 2 }]} />
 <DibuixVector elements={[4, 1, 7, 3]} marques={{ i: 2 }} trams={[{ de: 0, fins: 2, text: 'ja tractats' }]} />
 <DibuixCompilacio pas="compilar" peu="…" />   // compilar | enllacar | executable | resultat
@@ -189,8 +195,16 @@ Per a PAR (paral·lelisme), també:
 - A `DibuixArbre`, cada `( … )` és un node (valor i fills), un número sol és una fulla i `.` és un arbre buit: `(8 . 9)` és un 8 amb només fill dret.
 - `DibuixMap` ordena les claus sol, com un `map` de debò. `ressalta` i `esborrades` reben claus; un iterador a `'end'` dibuixa la fila d'`end()`.
 - `DibuixArbre`: `contorn` (`pre`, `in` o `post`) dibuixa el passeig al voltant de l'arbre i un punt on es visita cada node; `actual` posa una anella al node on és el recorregut.
-- `DibuixNodes` és el dibuix lliure de punters, per als passos d'una operació (un node que encara no és a la cadena, un enllaç que canvia). Les posicions van en caselles (`x` columna, `y` fila). `camps` diu els punters del node (`['seg']` per defecte, `['ant', 'seg']`, `['esq', 'dre']`); `esborrat: true` el pinta alliberat. Una fletxa `tipus: 'nova'` surt en corall i `'vella'`, discontínua; `corba` la corba (útil per a dues fletxes entre els mateixos nodes, una per dalt i l'altra per baix).
-- Qualsevol dibuix accepta `miniatura`: és la figura que surt al quadre del capítol (`npm run miniatures`).
+- `DibuixNodes` és el dibuix lliure de punters, per als passos d'una operació (un node que encara no és a la cadena, un enllaç que canvia). Les posicions van en caselles (`x` columna, `y` fila). `camps` diu els punters del node (`['seg']` per defecte, `['ant', 'seg']`, `['esq', 'dre']`); `esborrat: true` el pinta alliberat, amb una creu (al pas següent, treu-lo). Una fletxa `tipus: 'nova'` surt en corall i `'vella'`, discontínua; `corba` la corba (útil per a dues fletxes entre els mateixos nodes, una per dalt i l'altra per baix).
+- A `DibuixPilaNodes` i `DibuixCuaNodes`, sense elements surt l'estructura buida, amb els punters a `nullptr`. Amb `piles` o `cues` (`{ nom, elements, ressalta }`) en surten unes quantes de costat, i `noms` canvia els noms dels punters de la cua.
+- A `DibuixLlistaNodes`, cada element es queda sempre a la mateixa columna (`null` hi deixa un forat). `nous` pinta els nodes creats, `trets` posa una creu als alliberats i `abans` diu d'on ve `act`.
+- Un punter que val `nullptr` sempre és una fletxa, tan recta com es pugui, cap a un quadrat amb una ratlla (`CaixaNul`): el 7.1 de PRO2 ho explica. Mai la paraula ni la ratlla sola dins la casella. Els dibuixos el posen sols. A `DibuixNodes`, `nuls` diu quins punters del node hi van, `nul: true` és el mateix per a una variable, `nulsNous` i `nulNou` pinten la fletxa de corall i `nulCap` canvia el costat. Amb `{ id, x, y, nullptr: true }` el quadrat és un node més, i hi poden anar unes quantes variables.
+- `noms` (a `DibuixNodes` i `DibuixEnllac`) escriu el nom de cada punter, `seg` o `ant`.
+- A `DibuixLlistaNodes`, `separades` posa cada cas en una fila a part, amb el nom a sobre. Va bé dins d'un `<Costat codi>`: el codi a l'esquerra i els dibuixos a la dreta.
+- `DibuixCridesNiades` és per a la recursivitat: cada crida és un quadre amb el seu codi, dins de la que l'ha cridat. `torna` hi dibuixa el que retorna, `reserva` fixa la mida i `detall` diu quant codi s'hi veu (`tot`, `linia` o `nom`).
+- El `<PasAPas>` amb `apilat` posa el dibuix a dalt i el codi a sota, per als dibuixos amples.
+- `DibuixCrides` és per veure entrar i sortir d'una funció: `marcs` va de `main` (a baix) a la crida d'ara (a dalt). `reserva` diu quantes variables ha de tenir lloc cada marc i `files`, quantes dades el heap, perquè el dibuix no salti entre passos.
+- Qualsevol dibuix accepta `miniatura`: és la figura que surt al quadre del capítol, sota el número i el títol (`npm run miniatures`). Si cap no en porta, hi surt la primera.
 - Tots generen sols el text alternatiu. Si vols un altre text, posa `alt="…"`. El peu (`peu`) accepta `` `codi` `` i `**negreta**`, però no fórmules (`$…$` sortiria tal qual): escriu-les amb caràcters normals (·, −, ≤…).
 
 ### Pas a pas

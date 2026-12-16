@@ -15,12 +15,12 @@ Hi ha una peça que no va enlloc.
 `l.inici();`
 </Grup>
 
-<Grup nom="avanca">
-`l.avanca();`
+<Grup nom="endavant">
+`l.endavant();`
 </Grup>
 
-<Grup nom="retrocedeix">
-`l.retrocedeix();`
+<Grup nom="enrere">
+`l.enrere();`
 </Grup>
 
 <Grup nom="actual">
@@ -39,10 +39,10 @@ Hi ha una peça que no va enlloc.
 </Explicacio>
 </Peca>
 
-<Peca va="avanca">
+<Peca va="endavant">
 `++it;`
 
-<Explicacio si="retrocedeix">
+<Explicacio si="enrere">
 `++it` va cap a l'últim: «cap a la dreta». Quina operació mou el punt d'interès en aquest sentit?
 </Explicacio>
 
@@ -51,10 +51,10 @@ Hi ha una peça que no va enlloc.
 </Explicacio>
 </Peca>
 
-<Peca va="retrocedeix">
+<Peca va="enrere">
 `--it;`
 
-<Explicacio si="avanca">
+<Explicacio si="endavant">
 `--it` va cap al primer: «cap a l'esquerra». Quina operació mou el punt d'interès en aquest sentit?
 </Explicacio>
 
@@ -99,8 +99,8 @@ Amb un sol `=`, això no compara res: **porta** l'iterador a `end()`. Mira si a 
 | `Llista` | Amb un iterador `it` |
 |---|---|
 | `l.inici();` | `it = l.begin();` |
-| `l.avanca();` | `++it;` |
-| `l.retrocedeix();` | `--it;` |
+| `l.endavant();` | `++it;` |
+| `l.enrere();` | `--it;` |
 | `l.actual()` | `*it` |
 | `l.dreta_de_tot()` | `it == l.end()` |
 
@@ -113,8 +113,8 @@ La llista `l` és $[5, 8, 2]$. On queda el punt d'interès després d'aquestes t
 
 ```cpp
 l.fi();
-l.retrocedeix();
-l.retrocedeix();
+l.enrere();
+l.enrere();
 ```
 
 <Opcio bona>
@@ -125,7 +125,7 @@ Sobre el 8.
 Sobre el 5.
 
 <Explicacio>
-Seria així si `fi()` deixés el punt d'interès sobre l'últim element. Però `fi()` el deixa a la dreta de tot. Des d'allà, on el porta el primer `retrocedeix`?
+Seria així si `fi()` deixés el punt d'interès sobre l'últim element. Però `fi()` el deixa a la dreta de tot. Des d'allà, on el porta el primer `enrere`?
 </Explicacio>
 </Opcio>
 
@@ -133,36 +133,36 @@ Seria així si `fi()` deixés el punt d'interès sobre l'últim element. Però `
 Sobre el 2.
 
 <Explicacio>
-Seria així si el primer `retrocedeix` no fes res. Des de la dreta de tot, `retrocedeix` sí que mou el punt d'interès: on?
+Seria així si el primer `enrere` no fes res. Des de la dreta de tot, `enrere` sí que mou el punt d'interès: on?
 </Explicacio>
 </Opcio>
 
 <Opcio>
-Peta al primer `retrocedeix`, perquè `act` val `nullptr`.
+Peta al primer `enrere`, perquè `act` val `nullptr`.
 
 <Explicacio>
-És cert que `act` val `nullptr` després de `fi()`, i que `act->ant` petaria. Mira el codi de `retrocedeix`: aquest cas va a part.
+És cert que `act` val `nullptr` després de `fi()`, i que `act->ant` petaria. Mira el codi d'`enrere`: aquest cas va a part.
 </Explicacio>
 </Opcio>
 
 <Justificacio>
 - `fi()` posa `act = nullptr`: a la dreta de tot.
-- El primer `retrocedeix` veu que `act` val `nullptr` i el porta a `ultim_node`: el 2.
+- El primer `enrere` veu que `act` val `nullptr` i el porta a `ultim_node`: el 2.
 - El segon segueix `act->ant`: el 8.
 
-<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'act', a: 1 }, { nom: 'ultim_node', a: 2 }]} peu="Després de fi() i dos retrocedeix: act és sobre el 8." />
+<DibuixEnllac elements={[5, 8, 2]} doble variables={[{ nom: 'primer_node', a: 0 }, { nom: 'act', a: 1 }, { nom: 'ultim_node', a: 2 }]} peu="Després de fi() i dos enrere: act és sobre el 8." />
 </Justificacio>
 </Tria>
 
 <Omple
-	titol="Completa el retrocedeix"
+	titol="Completa l'enrere"
 	codi={`// Pre: el punt d'interès no és sobre el primer element.
-void retrocedeix() {
+void enrere() {
     if (___) act = ___;
     else act = ___;
 }`}
 >
-Completa `retrocedeix`.
+Completa `enrere`.
 Hi ha peces que no van enlloc.
 
 <Peca va="1">
@@ -201,7 +201,7 @@ Si el punt d'interès és a la dreta de tot, `act` val `nullptr`: `act->ant` pet
 `act->seg`
 
 <Explicacio si="3">
-`act->seg` és el node de la dreta. Cap a on es mou el punt d'interès, a `retrocedeix`?
+`act->seg` és el node de la dreta. Cap a on es mou el punt d'interès, a `enrere`?
 </Explicacio>
 
 <Explicacio si="2">
@@ -243,7 +243,7 @@ Aquesta condició és una pregunta: va en un `if`.
 
 <Justificacio>
 ```cpp
-void retrocedeix() {
+void enrere() {
     if (act == nullptr) act = ultim_node;
     else act = act->ant;
 }

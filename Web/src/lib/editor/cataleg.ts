@@ -48,6 +48,13 @@ export const CATALEG: Component[] = [
 		bloc: true,
 	},
 	caixa('Definicio', 'La definició formal d’un concepte.', 'terme'),
+	{
+		nom: 'Plegat',
+		grup: 'caixes',
+		descripcio: 'Un tros llarg que surt plegat (p. ex. el codi sencer d’una classe) i s’obre amb un clic.',
+		plantilla: '<Plegat titol="⟨Mostra la classe sencera⟩">\nEl contingut.\n</Plegat>',
+		bloc: true,
+	},
 	caixa('Exemple', 'Un exemple resolt que acompanya l’explicació.'),
 	{
 		nom: 'Exercici',
@@ -224,6 +231,11 @@ export const CATALEG: Component[] = [
 		[
 			['DibuixPila', 'Una pila (stack).', '<DibuixPila elements={[⟨3, 7⟩]} nom="p" />'],
 			['DibuixCua', 'Una cua (queue).', '<DibuixCua elements={[⟨3, 7⟩]} />'],
+			['DibuixPilaNodes', 'Una pila feta amb nodes, amb el punter cim i nullptr al fons.', '<DibuixPilaNodes elements={[⟨1, 7, 3⟩]} />'],
+			['DibuixCuaNodes', 'Una cua feta amb nodes, amb un punter a cada extrem.', '<DibuixCuaNodes elements={[⟨3, 7, 1⟩]} />'],
+			['DibuixLlistaNodes', 'Una llista doblement encadenada i què en queda després de cada operació.', "<DibuixLlistaNodes inici={{ nom: 'la llista', elements: [⟨5, 8, 2⟩], act: 1 }} />"],
+			['DibuixCridesNiades', 'Les crides d’una funció recursiva, una dins de l’altra, amb el seu codi.', "<DibuixCridesNiades codi={['if (n == 0) return 1;', 'return n * f(n - 1);']} marcs={[{ nom: 'n = 2', linia: 2 }, { nom: 'n = 1', linia: 1 }]} />"],
+			['DibuixCrides', 'La pila de crides, funció a funció, i la memòria dinàmica.', "<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', a: 'n' }] }]} heap={[{ id: 'n', valor: ⟨7⟩ }]} />"],
 			['DibuixLlista', 'Una llista amb iteradors.', '<DibuixLlista elements={[⟨5, 8, 2⟩]} />'],
 			['DibuixArbre', 'Un arbre, escrit entre parèntesis: (arrel fill fill); «.» és un buit.', '<DibuixArbre arbre="⟨(5 (3 1 4) (8 . 9))⟩" />'],
 			['DibuixEnllac', 'Una llista enllaçada amb punters.', "<DibuixEnllac elements={[⟨3, 7, 1⟩]} variables={[{ nom: 'p', a: 0 }]} />"],

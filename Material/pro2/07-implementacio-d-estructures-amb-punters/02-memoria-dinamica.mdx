@@ -2,7 +2,7 @@
 titol: "Memòria dinàmica"
 numero: 2
 resum: "Amb `new` creem dades mentre el programa s'executa, i amb `delete` les destruïm. Si perdem l'últim punter que arriba a una dada, o la fem servir després del `delete`, tenim els dos grans errors: les fuites de memòria i els punters penjants."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -23,12 +23,37 @@ Per a això hi ha la **memòria dinàmica** (o *heap*): una zona de la memòria 
 Totes dues són espai reservat a la mateixa memòria, la fila de bytes del 7.1.
 La diferència és què passa amb aquest espai quan la funció s'acaba:
 
-<PasAPas titol="Què queda en sortir de la funció">
-	<Pas text="Mentre la funció s'executa, `x` té 4 bytes reservats a la pila de crides, i un `new int(7)` n'ha reservat 4 més a la memòria dinàmica.">
-		<DibuixFilaMemoria caselles={['x = 5', '', '', '', null, null, 7, '', '', '', null]} blocs={[{ de: 0, fins: 4 }, { de: 6, fins: 10 }]} trams={[{ de: 0, fins: 4, text: 'pila de crides' }, { de: 6, fins: 10, text: 'memòria dinàmica' }]} alt="x ocupa 4 bytes a la pila de crides; un 7 creat amb new n'ocupa 4 a la memòria dinàmica." />
+<PasAPas
+	titol="Què queda en sortir de la funció"
+	codi={`void exemple() {
+    int x = 5;
+    int* p = new int(7);
+}
+
+int main() {
+    exemple();
+}`}
+>
+	<Pas linia="6" text="El programa comença a `main`. Com cada funció que s'executa, té el seu espai a la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} fuites={false} reserva={[0, 2]} />
 	</Pas>
-	<Pas text="La funció s'acaba: l'espai de `x` es **retorna sol** i queda lliure. El 7 **es manté**: continua ocupant els seus 4 bytes fins que en fem `delete`.">
-		<DibuixFilaMemoria caselles={[null, null, null, null, null, null, 7, '', '', '', null]} blocs={[{ de: 6, fins: 10 }]} trams={[{ de: 0, fins: 4, text: 'pila de crides' }, { de: 6, fins: 10, text: 'memòria dinàmica' }]} ressalta={[6]} alt="L'espai de x a la pila de crides ha quedat lliure; el 7 continua ocupant 4 bytes a la memòria dinàmica." />
+	<Pas linia="7" text="`main` crida `exemple`, i anem cap amunt, al codi de la funció.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} fuites={false} reserva={[0, 2]} />
+	</Pas>
+	<Pas linia="1" text="`exemple` té el seu propi espai a la pila de crides, a sobre del de `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'exemple' }]} fuites={false} reserva={[0, 2]} />
+	</Pas>
+	<Pas linia="2" text="`x` és una variable de `exemple`: va al seu espai de la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'exemple', variables: [{ nom: 'x', valor: 5, ressalta: true }] }]} fuites={false} reserva={[0, 2]} />
+	</Pas>
+	<Pas linia="3" text="`new int(7)` crea un 7 a l'altra zona, la memòria dinàmica. `p`, que en guarda l'adreça, és a la pila de crides, com `x`.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'exemple', variables: [{ nom: 'x', valor: 5 }, { nom: 'p', a: 'n' }] }]} heap={[{ id: 'n', valor: 7 }]} ressalta={['n']} fuites={false} reserva={[0, 2]} />
+	</Pas>
+	<Pas linia="4" text="`exemple` s'acaba: el seu espai es **retorna sol**, amb `x` i `p` a dins. El 7 **es manté** a la memòria dinàmica.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'n', valor: 7 }]} ressalta={['n']} fuites={false} reserva={[0, 2]} />
+	</Pas>
+	<Pas linia="8" text="Tornem a `main`, que també s'acaba. El 7 hauria continuat ocupant els seus 4 bytes fins que n'haguéssim fet `delete`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'n', valor: 7 }]} fuites={false} reserva={[0, 2]} />
 	</Pas>
 </PasAPas>
 
@@ -57,7 +82,7 @@ cout << *q << endl;
 cout << *q << endl;`}
 >
 	<Pas linia="1" text="`new int(3)` crea un enter **sense nom** a la memòria dinàmica i en retorna l'adreça. `q` la guarda: és l'única manera d'arribar-hi.">
-		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+		<DibuixMemoria miniatura variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
 	</Pas>
 	<Pas linia="2" text="`*q` segueix la fletxa fins a la memòria dinàmica i en llegeix el valor." surt="3">
 		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
@@ -104,20 +129,35 @@ int main() {
     cout << *q << endl;
 }`}
 >
-	<Pas linia="2" text="`main` crida `crea`. Dins, `x` és una variable normal, a la pila de crides.">
-		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }]} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="7" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} fuites={false} reserva={[1, 2]} />
+	</Pas>
+	<Pas linia="8" text="Per donar un valor a `q`, cal cridar `crea`. Anem cap amunt, al codi de la funció.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }]} fuites={false} reserva={[1, 2]} />
+	</Pas>
+	<Pas linia="1" text="`crea` té el seu espai a la pila de crides, a sobre del de `main`.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }, { nom: 'crea' }]} fuites={false} reserva={[1, 2]} />
+	</Pas>
+	<Pas linia="2" text="`x` és una variable normal de `crea`.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }, { nom: 'crea', variables: [{ nom: 'x', valor: 5, ressalta: true }] }]} fuites={false} reserva={[1, 2]} />
 	</Pas>
 	<Pas linia="3" text="`new int(7)` crea un enter a la memòria dinàmica, i `p` hi apunta. `p` també és una variable de `crea`.">
-		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }, { nom: 'p', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }, { nom: 'crea', variables: [{ nom: 'x', valor: 5 }, { nom: 'p', a: 'n' }] }]} heap={[{ id: 'n', valor: 7 }]} ressalta={['n']} fuites={false} reserva={[1, 2]} />
 	</Pas>
 	<Pas linia="4" text="`return p` retorna l'adreça del 7 a qui ha cridat.">
-		<DibuixMemoria variables={[{ nom: '', valor: 'x = 5' }, { nom: 'p', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }, { nom: 'crea', variables: [{ nom: 'x', valor: 5 }, { nom: 'p', a: 'n', ressalta: true }] }]} heap={[{ id: 'n', valor: 7 }]} fuites={false} reserva={[1, 2]} />
 	</Pas>
-	<Pas linia="8" text="`crea` s'acaba: `x` i `p` desapareixen soles. El 7 de la memòria dinàmica, **no**: `q` en guarda l'adreça.">
-		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="5" text="`crea` s'acaba: `x` i `p` desapareixen soles. El 7 de la memòria dinàmica, **no**.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', valor: '?' }] }]} heap={[{ id: 'n', valor: 7 }]} ressalta={['n']} fuites={false} reserva={[1, 2]} />
+	</Pas>
+	<Pas linia="8" text="Tornem a `main`: `q` guarda l'adreça que ha retornat `crea`, i apunta al 7.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', a: 'n', ressalta: true }] }]} heap={[{ id: 'n', valor: 7 }]} fuites={false} reserva={[1, 2]} />
 	</Pas>
 	<Pas linia="11" text="Aquí `x` ja no existeix, però `*q` encara arriba al 7: continua a la memòria dinàmica." surt="7">
-		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['n']} />
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', a: 'n' }] }]} heap={[{ id: 'n', valor: 7 }]} ressalta={['n']} fuites={false} reserva={[1, 2]} />
+	</Pas>
+	<Pas linia="12" text="`main` s'acaba, i el programa també. El 7 no l'hem destruït: amb `delete`, més avall, veurem com es fa.">
+		<DibuixCrides marcs={[{ nom: 'main', variables: [{ nom: 'q', a: 'n' }] }]} heap={[{ id: 'n', valor: 7 }]} fuites={false} reserva={[1, 2]} />
 	</Pas>
 </PasAPas>
 
@@ -157,23 +197,41 @@ int main() {
     prova();
 }`}
 >
-	<Pas linia="2" text="`main` crida `prova`. `new int(7)` crea un 7 a la memòria dinàmica, i `p` hi apunta.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	<Pas linia="6" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="7" text="`main` crida `prova` per primera vegada. Anem cap amunt, al codi de la funció.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="1" text="`prova` té el seu espai a la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova' }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="2" text="`new int(7)` crea un 7 a la memòria dinàmica, i `p` hi apunta.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'a' }] }]} heap={[{ id: 'a', valor: 7 }]} ressalta={['a']} reserva={[0, 1]} files={2} />
 	</Pas>
 	<Pas linia="3" text="`*p` hi arriba." surt="7">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'a' }] }]} heap={[{ id: 'a', valor: 7 }]} ressalta={['a']} reserva={[0, 1]} files={2} />
 	</Pas>
 	<Pas linia="4" text="`prova` s'acaba i `p` desapareix, com qualsevol variable. El 7, no: continua **ocupant memòria**, però ja no hi arriba cap punter. No el podrem fer servir ni alliberar mai més.">
-		<DibuixMemoria heap={[{ id: 'a', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'a', valor: 7 }]} reserva={[0, 1]} files={2} />
 	</Pas>
-	<Pas linia="2" text="La segona crida fa un altre `new`: un 7 nou, en un altre lloc. El primer continua perdut.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	<Pas linia="8" text="Tornem a `main`, que crida `prova` per segona vegada.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'a', valor: 7 }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="1" text="`prova` torna a tenir un espai a la pila de crides, nou i buit: no sap res de la primera crida.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova' }]} heap={[{ id: 'a', valor: 7 }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="2" text="Un altre `new`: un 7 nou, en un altre lloc. El primer continua perdut.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'b' }] }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} ressalta={['b']} reserva={[0, 1]} files={2} />
 	</Pas>
 	<Pas linia="3" text="`*p` arriba al 7 nou." surt="7">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'b' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'b' }] }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} ressalta={['b']} reserva={[0, 1]} files={2} />
 	</Pas>
 	<Pas linia="4" text="En sortir, el segon 7 també queda orfe. Cada crida a `prova` deixa 4 bytes ocupats que ja no són de ningú.">
-		<DibuixMemoria heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} titols={['pila de crides', 'memòria dinàmica']} />
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} reserva={[0, 1]} files={2} />
+	</Pas>
+	<Pas linia="9" text="Tornem a `main`, que s'acaba amb els dos 7 encara ocupant memòria.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} heap={[{ id: 'a', valor: 7 }, { id: 'b', valor: 7 }]} reserva={[0, 1]} files={2} />
 	</Pas>
 </PasAPas>
 
@@ -197,7 +255,7 @@ Si després del `delete` fem `*p`, el programa va igualment a aquella adreça.
 Hi pot trobar el valor d'abans, un valor qualsevol (si aquell espai ja és d'una altra dada) o petar: és un **comportament indefinit**.
 I no ho podem comprovar: `p` no val `nullptr` i sembla un punter bo.
 
-Per això, **just després de cada `delete`, posem el punter a `nullptr`**: així queda clar que ja no apunta enlloc, i un `if` ens en protegeix.
+Per això, **just després de cada `delete`, posem el punter a `nullptr`**: així queda clar que ja no apunta a cap dada, i un `if` ens en protegeix.
 
 <PasAPas
 	titol="delete q"
@@ -211,7 +269,7 @@ q = nullptr;`}
 	<Pas linia="2" text="`delete q` destrueix el 3 (la caixa discontínua). Però `q` encara guarda la mateixa adreça: la fletxa apunta a memòria que ja no és nostra.">
 		<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} />
 	</Pas>
-	<Pas linia="3" text="`q = nullptr` (la ratlla): ara queda clar que ja no apunta enlloc.">
+	<Pas linia="3" text="`q` passa a apuntar a `nullptr`: ara queda clar que ja no té cap dada.">
 		<DibuixMemoria variables={[{ nom: 'q', a: null }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} />
 	</Pas>
 </PasAPas>
@@ -221,23 +279,35 @@ Amb el mateix `if`, la diferència és aquesta:
 <Costat>
 
 ```cpp
-// ✗ Malament: q encara guarda l'adreça
+// ✗ Malament:
+// q encara guarda l'adreça
 delete q;
 // ...
 if (q != nullptr) {
-    cout << *q << endl;   // hi entra!
+    // hi entra!
+    cout << *q << endl;
 }
 ```
 
 ```cpp
-// ✓ Bé: q = nullptr just després
+// ✓ Bé:
+// q = nullptr just després
 delete q;
 q = nullptr;
 // ...
 if (q != nullptr) {
-    cout << *q << endl;   // no hi entra
+    // no hi entra
+    cout << *q << endl;
 }
 ```
+
+</Costat>
+
+<Costat>
+
+<DibuixMemoria variables={[{ nom: 'q', a: 'n' }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} alt="q encara apunta a la dada alliberada." peu="`q` encara guarda l'adreça: `q != nullptr` és cert, i `*q` va a memòria que ja no és nostra." />
+
+<DibuixMemoria variables={[{ nom: 'q', a: null }]} heap={[{ id: 'n', valor: '?' }]} alliberades={['n']} titols={['pila de crides', 'memòria dinàmica']} alt="q val nullptr: no apunta a la dada alliberada." peu="`q` val `nullptr`: `q != nullptr` és fals, i no arribem a fer `*q`." />
 
 </Costat>
 
@@ -247,39 +317,47 @@ Tot el que creem amb `new` es queda a la memòria dinàmica fins que en fem `del
 Si fem `new` sense el seu `delete`, anem acumulant dades que ningú no allibera, com les de `prova`, fins que s'acaba la memòria.
 Per això, `new` i `delete` van junts: cada `new` ha de tenir **exactament un** `delete`.
 
-Un exemple amb tot el cicle: creem dues dades, les fem servir i les destruïm.
+La mateixa `prova` d'abans, ara amb el seu `delete`: creem la dada, la fem servir i la destruïm abans de perdre el punter.
 
 <PasAPas
 	titol="Crear, fer servir i destruir"
-	codi={`int* p = new int(3);
-int* q = new int(5);
-*p = *p + *q;
-cout << *p << endl;
-delete p;
-delete q;
-p = nullptr;
-q = nullptr;`}
+	codi={`void prova() {
+    int* p = new int(7);
+    cout << *p << endl;
+    delete p;
+    p = nullptr;
+}
+
+int main() {
+    prova();
+}`}
 >
-	<Pas linia="1" text="Un `new`: un 3 a la memòria dinàmica, i `p` hi apunta.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }]} heap={[{ id: 'a', valor: 3 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	<Pas linia="8" text="El programa comença a `main`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="2" text="Un altre `new`: un 5, i `q` hi apunta.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 3 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['b']} />
+	<Pas linia="9" text="`main` crida `prova`.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="3" text="`*p + *q` llegeix les dues dades (3 + 5 = 8), i `*p =` escriu el resultat on apunta `p`.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 8 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} ressalta={['a']} />
+	<Pas linia="1" text="`prova` té el seu espai a la pila de crides.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova' }]} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="4" text="`*p` llegeix el resultat." surt="8">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 8 }, { id: 'b', valor: 5 }]} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="2" text="**Creem**: `new int(7)` crea un 7 a la memòria dinàmica, i `p` hi apunta.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'a' }] }]} heap={[{ id: 'a', valor: 7 }]} ressalta={['a']} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="5" text="Ja no necessitem el 8: `delete p` el destrueix.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: 5 }]} alliberades={['a']} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="3" text="**Fem servir**: `*p` arriba al 7." surt="7">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'a' }] }]} heap={[{ id: 'a', valor: 7 }]} ressalta={['a']} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="6" text="I `delete q`, el 5. Dos `new`, dos `delete`: no queda res a la memòria dinàmica.">
-		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: '?' }]} alliberades={['a', 'b']} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="4" text="**Destruïm**: ja no necessitem el 7, i `delete p` l'allibera mentre encara hi arribem.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: 'a' }] }]} heap={[{ id: 'a', valor: '?' }]} alliberades={['a']} reserva={[0, 1]} />
 	</Pas>
-	<Pas linia="7-8" text="Els dos punters, a `nullptr`: ja no apunten a memòria que no és nostra.">
-		<DibuixMemoria variables={[{ nom: 'p', a: null }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: '?' }, { id: 'b', valor: '?' }]} alliberades={['a', 'b']} titols={['pila de crides', 'memòria dinàmica']} />
+	<Pas linia="5" text="`p = nullptr`: ja no apunta a memòria que no és nostra.">
+		<DibuixCrides marcs={[{ nom: 'main' }, { nom: 'prova', variables: [{ nom: 'p', a: null, ressalta: true }] }]} heap={[{ id: 'a', valor: '?' }]} alliberades={['a']} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="6" text="`prova` s'acaba i `p` desapareix. Aquesta vegada no queda res a la memòria dinàmica.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
+	</Pas>
+	<Pas linia="10" text="`main` s'acaba. Un `new`, un `delete`: cap fuita.">
+		<DibuixCrides marcs={[{ nom: 'main' }]} reserva={[0, 1]} />
 	</Pas>
 </PasAPas>
 

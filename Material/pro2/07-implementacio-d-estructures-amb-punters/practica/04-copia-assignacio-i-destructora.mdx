@@ -245,3 +245,66 @@ Caixa& operator=(const Caixa& c) {
 - `return *this`: la funció retorna el paràmetre implícit (l'objecte, no el punter `this`).
 </Justificacio>
 </Omple>
+
+<Escriu titol="Quantes caixes es destrueixen?" resposta="3">
+La classe `Caixa` ja té les tres operacions de la regla dels tres.
+Quantes vegades s'executa la destructora `~Caixa()` en tot el programa?
+
+```cpp
+void mostra(Caixa c) {
+    cout << c.consulta() << endl;
+}
+
+void buida(Caixa& c) {
+    c.posa(0);
+}
+
+int main() {
+    Caixa a(3);
+    Caixa b = a;
+    mostra(a);
+    buida(b);
+    b = a;
+}
+```
+
+<Explicacio valor="2">
+`a` i `b` es destrueixen quan s'acaba `main`, sí.
+Però mira com rep la caixa cada una de les dues funcions: es crea alguna caixa més?
+</Explicacio>
+
+<Explicacio valor="4">
+N'has comptat una de més.
+Mira quines línies creen una caixa **nova** i quines treballen amb una que ja existia.
+</Explicacio>
+
+<Explicacio valor="5">
+Ni `buida(b)` ni `b = a` creen cap caixa.
+La primera rep la caixa per referència. I a la segona, `b` ja existia?
+</Explicacio>
+
+<Explicacio valor="1">
+Cada caixa que es crea s'acaba destruint, i cada una crida la seva destructora.
+Quantes caixes es creen?
+</Explicacio>
+
+<Explicacio>
+Cada caixa que es crea es destrueix una vegada. Compta, línia a línia, quantes caixes noves es creen.
+</Explicacio>
+
+<Justificacio>
+Cada caixa que es crea es destrueix una sola vegada, i per tant n'hi ha prou de comptar quantes se'n creen:
+
+| Línia | Què s'executa | Caixa nova? |
+|---|---|---|
+| `Caixa a(3);` | La constructora | Sí, `a` |
+| `Caixa b = a;` | La constructora de còpia | Sí, `b` |
+| `mostra(a);` | La constructora de còpia, per fer el paràmetre `c` | Sí, `c` |
+| `buida(b);` | Cap de les tres: `c` és una referència a `b` | No |
+| `b = a;` | L'assignació: `b` ja existia | No |
+
+La de `c` es destrueix quan s'acaba `mostra`, i les de `a` i `b`, quan s'acaba `main`: **3** vegades.
+
+A `b = a` també hi ha un `delete`, però és el de dins de l'assignació, que allibera l'enter vell de `b`. La caixa `b` no es destrueix.
+</Justificacio>
+</Escriu>

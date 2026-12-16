@@ -236,3 +236,48 @@ mirall(p->segD);
 ```
 </Justificacio>
 </Tria>
+
+<Escriu titol="Quantes crides?" resposta="13">
+Amb l'arbre de sis nodes del capítol, quantes vegades s'executa la `mida` privada quan cridem `a.mida()`?
+
+```cpp
+static int mida(node_arbre* p) {
+    if (p == nullptr) return 0;
+    return 1 + mida(p->segE)
+             + mida(p->segD);
+}
+```
+
+<DibuixNodes nodes={[{ id: 'n5', x: 1.15, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0.425, y: 2, valor: 3, camps: ['segE', 'segD'] }, { id: 'n8', x: 1.75, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE'] }, { id: 'n1', x: 0, y: 3, valor: 1, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n4', x: 0.85, y: 3, valor: 4, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n9', x: 2, y: 3, valor: 9, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'primer_node', x: 1.15, y: 0 }]} fletxes={[{ de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }, { de: 'n3.segE', a: 'n1', costat: 'dalt' }, { de: 'n3.segD', a: 'n4', costat: 'dalt' }, { de: 'n8.segD', a: 'n9', costat: 'dalt' }, { de: 'primer_node', a: 'n5', costat: 'dalt' }]} peu="L'arbre del capítol." />
+
+<Explicacio valor="6">
+Hi ha una crida per cada node, sí.
+Però a les fulles, la funció també crida `mida(p->segE)` i `mida(p->segD)`. Què reben, aquestes crides?
+</Explicacio>
+
+<Explicacio valor="7">
+Aquestes són les crides que reben `nullptr`. I les que reben un node?
+</Explicacio>
+
+<Explicacio valor="12">
+Cada node fa dues crides: 12. Però la de l'arrel, quin node la fa?
+</Explicacio>
+
+<Explicacio valor="14">
+La `mida` pública també s'executa, però aquí només comptem la privada.
+</Explicacio>
+
+<Explicacio>
+Hi ha crides que reben un node i crides que reben `nullptr`. Compta-les per separat.
+</Explicacio>
+
+<Justificacio>
+- **6 crides reben un node**, una per a cada un.
+- **7 crides reben `nullptr`**, una per cada fill buit (les ratlles del dibuix): dues de l'1, dues del 4, dues del 9 i una del 8. Retornen 0 de seguida.
+
+En total, $6 + 7 = 13$.
+
+També es pot comptar d'una altra manera: cada node fa dues crides, $2 \cdot 6 = 12$, i la primera, la de l'arrel, la fa la `mida` pública.
+Amb $n$ nodes són $2n + 1$ crides, i per això el cost és $\Theta(n)$.
+</Justificacio>
+</Escriu>

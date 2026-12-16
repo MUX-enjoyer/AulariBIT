@@ -1,5 +1,5 @@
 ---
-// Targeta d'una assignatura per a la portada: capçalera i la llista de temes,
+// Targeta d'una assignatura per a la portada: capçalera, amb el botó «Entra» a dalt a la dreta, i la llista de temes,
 // perquè puguis anar directament al tema que vols. Amb sessió, cada tema porta el seu estat (ho omple
 // Progres.astro): fet, el ✓ dins del cercle ple; començat, un anell que s'omple i el comptador (2/12). Si l'has
 // començada i no l'has acabada, surt un «Continua» a la cantonada de baix a la dreta de la capçalera
@@ -7,6 +7,7 @@
 import type { AssignaturaAmbTemes } from '../lib/contingut';
 import { nomQuadrimestre, plural } from '../lib/contingut';
 import { ICONES } from '../lib/icones';
+import Icona from './Icona.astro';
 
 interface Props {
 	assignatura: AssignaturaAmbTemes;
@@ -24,11 +25,11 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 	<div class="capcalera">
 		<header class="cap">
 			<a class="sigla travesser" href={a.ruta}>{d.sigla}</a>
-			<span class="etiqueta">{nomQuadrimestre(d.quadrimestre)}</span>
+			<a class="boto petit entra" href={a.ruta}>Entra <Icona nom="fletxaDreta" /></a>
 		</header>
 		<h3><a href={a.ruta}>{d.nom}</a></h3>
 		<p class="xifres suau">
-			{plural(a.temes.length, 'tema', 'temes')} · {plural(a.nCapitols, 'capítol', 'capítols')}
+			{nomQuadrimestre(d.quadrimestre)} · {plural(a.temes.length, 'tema', 'temes')} · {plural(a.nCapitols, 'capítol', 'capítols')}
 		</p>
 		<a class="continua tallat" href={a.ruta} data-continua={a.slug} data-ordre={JSON.stringify(ordre)} hidden>
 			Continua <span class="on"></span>
@@ -40,8 +41,7 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 			a.temes.map((t) => (
 				<li>
 					<a href={t.ruta}>
-						<span class="num">T{t.numero}</span>
-						<span class="titol">{t.titol}</span>
+						<span class="titol"><b>T{t.numero}</b> – {t.titol}</span>
 						<span
 							class="estat-tema"
 							data-progres-tema={`${a.slug}/${t.slug}`}
@@ -92,7 +92,6 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-		height: 100%;
 		padding: var(--marge);
 		background: var(--fons-targeta);
 	}
@@ -117,9 +116,9 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		color: var(--accent-text);
 		text-decoration: none;
 	}
-	.cap .etiqueta {
-		padding: 0.15rem 0.6rem;
-		font-size: var(--mida-s);
+	/* «Entra», l'acció principal de la targeta: porta a la pàgina de l'assignatura */
+	.entra {
+		flex-shrink: 0;
 	}
 	h3 {
 		margin: 0.25rem 0 0;
@@ -148,15 +147,13 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 		gap: 0.75rem;
 		padding: 0.55rem var(--marge);
 		border-bottom: 1px solid var(--vora);
-		font-weight: 600;
 		text-decoration: none;
 	}
-	/* Per sobre, el fons s'enfosqueix (la fila porta al tema) i el número i el títol es fan com un
+	/* Per sobre, el fons s'enfosqueix (la fila porta al tema) i el títol es fa com un
 	   enllaç: corall, i el títol amb el subratllat corall */
 	.temes a:hover {
 		background: var(--fons-sobre);
 	}
-	.temes a:hover .num,
 	.temes a:hover .titol {
 		color: var(--corall);
 	}
@@ -223,13 +220,6 @@ const ordre = a.temes.flatMap((t) => t.capitols.map((c) => [c.id, c.ruta, `${t.n
 	}
 	.complet .text-progres {
 		display: none;
-	}
-	.num {
-		flex-shrink: 0;
-		width: 1.9rem;
-		font-family: var(--font-titol);
-		font-weight: 700;
-		color: var(--accent-text);
 	}
 	/* «Continua», a la cantonada de baix a la dreta de la capçalera. Flota: no ocupa alçada, perquè
 	   les targetes quedin alineades tant si hi és com si no; el nom i les xifres li deixen lloc. */

@@ -2,7 +2,7 @@
 titol: "Piles enllaçades"
 numero: 6
 resum: "Una pila és una cadena de nodes amb un punter al cim. `push`, `pop` i `top` només toquen el primer node, i per això són $\\Theta(1)$. Com que la classe crea nodes, també els ha de saber copiar i alliberar."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -15,7 +15,7 @@ Ara veurem per què, implementant-la nosaltres amb els [nodes enllaçats](/pro2/
 D'una pila només en fem servir un element: el **cim**, el de dalt de tot.
 `push` hi posa un element a sobre, `pop` el treu i `top` el consulta: totes tres treballen al cim, i cap no toca la resta.
 
-<DibuixPila piles={[{ nom: 'la pila', elements: [3, 7, 1] }, { nom: 'push(9)', elements: [3, 7, 1, 9], ressalta: [3] }, { nom: 'pop()', elements: [3, 7] }, { nom: 'top() → 1', elements: [3, 7, 1], ressalta: [2] }]} peu="A partir de la mateixa pila: push(9) posa el 9 a sobre, pop() treu l'1 i top() retorna l'1 sense treure'l. Totes tres només toquen el cim." />
+<DibuixPilaNodes piles={[{ nom: 'la pila', elements: [1, 7, 3] }, { nom: 'push(9)', elements: [9, 1, 7, 3], ressalta: [0] }, { nom: 'pop()', elements: [7, 3] }, { nom: 'top() → 1', elements: [1, 7, 3], ressalta: [0] }]} peu="A partir de la mateixa pila: push(9) posa el 9 a sobre, pop() treu l'1 i top() retorna l'1 sense treure'l. Totes tres només toquen el cim." />
 Per tant, el que importa és arribar al cim de seguida.
 
 D'una cadena, l'únic node on arribem de seguida és el primer: és on apunta el punter que en guardem.
@@ -46,26 +46,24 @@ private:
     int mida;          // quants elements hi ha
     node_pila* cim;      // el node de dalt de tot, o nullptr si la pila és buida
     // Invariant: cim apunta a una cadena de mida nodes acabada en nullptr,
-    //            del cim al fons; cap node no és compartit amb cap altra pila.
+    //            del cim al fons; cap node no és compartit amb cap altra pila
+    //            (si no, fer pop d'una destruiria nodes de l'altra).
     ...
 };
 ```
 
-`mida` no és imprescindible: els elements es podrien comptar recorrent la cadena, com fa `llargada` al [capítol anterior](/pro2/implementacio-d-estructures-amb-punters/nodes-enllacats).
-Però llavors `size()` seria $\Theta(n)$: per saber quants elements té una pila d'un milió, caldria passar per un milió de nodes.
-Si la guardem, `size()` només l'ha de retornar: $\Theta(1)$.
-El preu és que les operacions que afegeixen o treuen nodes l'han de mantenir al dia: `push` hi suma 1 i `pop` en resta 1.
+La variable `mida` no és imprescindible: els elements es podrien comptar recorrent la cadena, com fa `llargada` al [capítol anterior](/pro2/implementacio-d-estructures-amb-punters/nodes-enllacats).
+Però llavors `size()` costaria $\Theta(n)$, ja que per saber quants elements té una pila caldria passar per tots els seus nodes.
 
-L'**invariant de la representació** (com a la [Fraccio](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes)) diu com han de ser sempre els atributs.
-Amb punters hi ha una part que és nova i molt important: **cap node no és compartit** amb cap altra pila.
-Si dues piles compartissin nodes, fer `pop` d'una destruiria nodes de l'altra.
+En canvi, si tenim la variable `mida`, només l'hem de retornar quan es crida `size()`.
+La seva implementació és molt senzilla: només cal que les operacions que afegeixen o treuen nodes la mantinguin al dia. `push` hi suma 1 i `pop` en resta 1.
 
 <Nota titol="Al chuletari">
 Al chuletari, la pila amb punters té un punter `ptopitem` al primer element i la mida; la cua, punters `first` i `last`. Són els mateixos atributs que aquí, amb un altre nom.
 </Nota>
 
 La constructora deixa `cim = nullptr` i `mida = 0`: una cadena de 0 nodes.
-Així l'invariant es compleix des del primer moment.
+Així l'[invariant](/pro2/especificacio-i-programacio-orientada-a-objectes/implementacio-de-classes) es compleix des del primer moment.
 
 ```cpp
 // Pre: cert. Post: una pila buida.
@@ -75,7 +73,7 @@ stack() {
 }
 ```
 
-<DibuixNodes marc={[2, 1]} nodes={[]} variables={[{ nom: 'cim', x: 0, y: 0, nul: true }, { nom: 'mida', x: 1, y: 0, valor: 0 }]} fletxes={[]} alt="Una pila buida: cim val nullptr i mida val 0." peu="La pila buida: cim val nullptr (la ratlla) i mida, 0." />
+<DibuixPilaNodes elements={[]} mida={0} peu="La pila buida: `cim` val `nullptr`, i `mida`, 0." />
 
 ## Empilar: `push`
 
@@ -105,25 +103,25 @@ void push(const T& x) {
 }`}
 >
 	<Pas linia="1" text="La pila té 1, 7 i 3, amb l'1 al cim. Hi empilem un 9.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
 	</Pas>
 	<Pas linia="2" text="`new node_pila` crea un node a la memòria dinàmica, encara sense omplir, i `aux` hi apunta.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: '?', ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: '?', ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="3" text="`aux->info = x`: el node nou guarda el 9.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="4" text="`aux->seg = cim`: el `seg` del node nou rep una còpia de `cim`, i apunta a l'antic cim, l'1. El node ja va al davant de la cadena, però `cim` encara no el veu.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1', tipus: 'nova' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="5" text="`cim = aux`: ara `cim` apunta al node nou. L'antiga fletxa (discontínua) desapareix.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
 	</Pas>
 	<Pas linia="6" text="`++mida`: ara n'hi ha 4.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 4 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9, ressalta: true }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'x', x: 2, y: 0, valor: 9 }, { nom: 'mida', x: 3, y: 0, valor: 4 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n9' }, { de: 'n9.seg', a: 'n1' }]} />
 	</Pas>
 	<Pas linia="7" text="`push` s'acaba i `aux` desapareix, però el node no: és a la memòria dinàmica, i hi arribem des de `cim`. Cap altre node no s'ha mogut.">
-		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9 }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 4 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'n9.seg', a: 'n1' }]} />
+		<DibuixNodes marc={[4.7, 3]} nodes={[{ id: 'n9', x: 0, y: 1, valor: 9 }, { id: 'n1', x: 1, y: 1, valor: 1 }, { id: 'n7', x: 2, y: 1, valor: 7 }, { id: 'n3', x: 3, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 4 }]} fletxes={[{ de: 'cim', a: 'n9', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'n9.seg', a: 'n1' }]} />
 	</Pas>
 </PasAPas>
 
@@ -155,22 +153,22 @@ void pop() {
 }`}
 >
 	<Pas linia="1" text="La pila té 1, 7 i 3, amb l'1 al cim. En traiem el cim.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }]} />
 	</Pas>
 	<Pas linia="2" text="`aux` es queda amb el node del cim, per poder-lo alliberar més tard.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n1', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="3" text="`cim = cim->seg`: `cim` avança al node de sota, el 7. L'1 ja no és a la pila, però `aux` encara hi arriba.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', tipus: 'nova', costat: 'dalt' }, { de: 'cim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n1.seg', a: 'n7' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
 	</Pas>
 	<Pas linia="4" text="`delete aux` allibera el node vell (discontinu). `aux` encara té la seva adreça, però ja no s'hi pot anar.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n1.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="5" text="`--mida`: en queden 2.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n1', x: 0, y: 1, valor: 1, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }, { de: 'aux', a: 'n1' }]} />
 	</Pas>
 	<Pas linia="6" text="`pop` s'acaba i `aux` desapareix. La pila té el 7 i el 3, i el 7 és el cim nou. Tampoc no s'ha recorregut res.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }]} />
+		<DibuixNodes marc={[3.7, 3]} nodes={[{ id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n3', x: 2, y: 1, valor: 3, nuls: ['seg'] }]} variables={[{ nom: 'cim', x: 0, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 2 }]} fletxes={[{ de: 'cim', a: 'n7', costat: 'dalt' }, { de: 'n7.seg', a: 'n3' }]} />
 	</Pas>
 </PasAPas>
 
@@ -220,9 +218,13 @@ Una pila és buida quan no té cap node, i això ja ens ho diu `cim`: si val `nu
 `cim` val `nullptr` en dos moments: quan la constructora crea la pila, i quan un `pop` treu l'últim node.
 En aquest segon cas, `cim = cim->seg` copia el `seg` del node del fons, que és `nullptr`:
 
-<DibuixEnllac elements={[5]} variables={[{ nom: 'cim', a: 0 }, { nom: 'mida', valor: 1 }]} peu="Abans del pop(): queda un sol node, el del fons, i el seu seg val nullptr (la ratlla)." />
+<Costat>
 
-<DibuixNodes marc={[2, 1]} nodes={[]} variables={[{ nom: 'cim', x: 0, y: 0, nul: true }, { nom: 'mida', x: 1, y: 0, valor: 0 }]} fletxes={[]} alt="Després del pop: cim val nullptr i mida val 0." peu="Després del pop(): cim ha copiat aquell nullptr, i la pila torna a ser buida." />
+<DibuixPilaNodes elements={[5]} mida={1} peu="Abans del pop(): queda un sol node, el del fons, i el seu seg val nullptr." />
+
+<DibuixPilaNodes elements={[]} mida={0} peu="Després del pop(): cim ha copiat aquell nullptr, i la pila torna a ser buida." />
+
+</Costat>
 
 ```cpp
 // Pre: cert. Post: retorna si la pila és buida.
@@ -268,7 +270,82 @@ static node_pila* copia_node_pila(node_pila* m) {
     n->seg = copia_node_pila(m->seg);
     return n;
 }
+```
 
+<PasAPas
+	apilat
+	titol="copia_node_pila(m)"
+	codi={`static node_pila* copia_node_pila(node_pila* m) {
+    if (m == nullptr) return nullptr;
+    node_pila* n = new node_pila;
+    n->info = m->info;
+    n->seg = copia_node_pila(m->seg);
+    return n;
+}`}
+>
+	<Pas linia="1" text="A dalt hi ha la cadena original, i `m` apunta al primer node, l'1. La còpia la farem a sota.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` no és `nullptr`: hi ha un node per copiar.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 1 }]} />
+	</Pas>
+	<Pas linia="3" text="`new` crea un node nou, encara sense omplir, i `n` hi apunta.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: '?', ressalta: true }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', tipus: 'nova', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 2 }]} />
+	</Pas>
+	<Pas linia="4" text="`n->info = m->info`: hi copiem el valor, l'1.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1, ressalta: true }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 3 }]} />
+	</Pas>
+	<Pas linia="5" text="Falta el `seg`: ha d'apuntar a la còpia de la resta de la cadena. La fa una altra crida, amb `m->seg`. Aquesta s'espera.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }]} />
+	</Pas>
+	<Pas linia="1" text="La segona crida: ara `m` apunta al 7. Té la seva pròpia `n`, que encara no apunta enlloc.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` tampoc no és `nullptr`.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 1 }]} />
+	</Pas>
+	<Pas linia="3" text="Un altre node nou.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: '?', ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', tipus: 'nova', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 2 }]} />
+	</Pas>
+	<Pas linia="4" text="Hi copiem el 7.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7, ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 3 }]} />
+	</Pas>
+	<Pas linia="5" text="I tornem a cridar amb `m->seg`, que aquesta vegada és `nullptr`.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 4 }]} />
+	</Pas>
+	<Pas linia="2" text="La tercera crida: `m` és `nullptr`, no hi ha res per copiar. Retorna `nullptr`.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 1.55, y: 0, nul: true }]} fletxes={[{ de: 'a.seg', a: 'b' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 4 }, { nom: 'copia_node_pila(m → nullptr)', linia: 1 }]} torna="nullptr" />
+	</Pas>
+	<Pas linia="5" text="Tornem a la segona crida: el `seg` del 7 nou rep el `nullptr`. És l'últim de la còpia.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 4 }]} />
+	</Pas>
+	<Pas linia="6" text="Retorna l'adreça del 7 nou a qui l'ha cridat.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', tipus: 'nova', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }, { nom: 'copia_node_pila(m → 7)', linia: 5 }]} torna="n (el 7 nou)" />
+	</Pas>
+	<Pas linia="5" text="Tornem a la primera crida: el `seg` de l'1 nou apunta al 7 nou. La còpia ja està enllaçada.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'c.seg', a: 'd', tipus: 'nova' }, { de: 'n', a: 'c', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 4 }]} />
+	</Pas>
+	<Pas linia="6" text="Retorna el primer node de la còpia: una cadena igual que l'original, amb **tots els nodes nous**.">
+		<DibuixNodes marc={[3, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 1 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'c.seg', a: 'd' }, { de: 'n', a: 'c', tipus: 'nova', costat: 'baix' }]} />
+		<DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', 'node_pila* n = new node_pila;', 'n->info = m->info;', 'n->seg = copia_node_pila(m->seg);', 'return n;']} reserva={3} detall="nom" marcs={[{ nom: 'copia_node_pila(m → 1)', linia: 5 }]} torna="n (l'1 nou)" />
+	</Pas>
+</PasAPas>
+
+```cpp
 // Pre: cert.
 // Post: si m no és nullptr, s'han alliberat tots els nodes de la cadena que comença a m.
 static void esborra_node_pila(node_pila* m) {
@@ -279,18 +356,95 @@ static void esborra_node_pila(node_pila* m) {
 }
 ```
 
+<PasAPas
+	titol="esborra_node_pila(m)"
+	codi={`static void esborra_node_pila(node_pila* m) {
+    if (m != nullptr) {
+        esborra_node_pila(m->seg);
+        delete m;
+    }
+}`}
+>
+	<Pas linia="1" text="`m` apunta al primer node de la cadena, l'1.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` no és `nullptr`: hi ha nodes per alliberar.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="3" text="Abans de destruir l'1, cridem la mateixa funció amb la resta de la cadena: si el destruíssim ara, ja no podríem llegir el seu `seg`.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="1" text="La segona crida: `m` apunta al 7.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` tampoc no és `nullptr`.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="3" text="Cridem amb el `seg` del 7, que és `nullptr`.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="La tercera crida: `m` és `nullptr`, i no fa res.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 2, y: 0, nul: true }]} fletxes={[{ de: 'a.seg', a: 'b' }]} />
+	</Pas>
+	<Pas linia="4" text="Tornem a la segona crida: ara sí, `delete m` allibera el 7.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'm', x: 1, y: 0 }]} fletxes={[{ de: 'a.seg', a: 'b', tipus: 'vella' }, { de: 'm', a: 'b', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="4" text="Tornem a la primera: `delete m` allibera l'1.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[{ id: 'a', x: 0, y: 1, valor: 1, esborrat: true }]} variables={[{ nom: 'm', x: 0, y: 0 }]} fletxes={[{ de: 'm', a: 'a', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6" text="No queda cap node: s'han alliberat del fons al cim.">
+		<DibuixNodes marc={[3.6, 2]} nodes={[]} variables={[{ nom: 'm', x: 0, y: 0, valor: '?' }]} fletxes={[]} />
+	</Pas>
+</PasAPas>
+
 Són `static` perquè no treballen amb el paràmetre implícit, sinó amb la cadena que reben.
 Amb elles, cada operació de la regla dels tres és d'una o dues línies (les tens al codi sencer, a sota).
 
 A l'assignació, primer es fa la còpia en un auxiliar i després s'alliberen els nodes vells.
 Així, si la còpia no es pogués fer (per exemple, perquè s'ha acabat la memòria), la pila es quedaria com era, i no a mig destruir.
 
+<PasAPas
+	apilat
+	titol="b = a"
+	codi={`stack& operator=(const stack& original) {
+    if (this != &original) {
+        node_pila* aux = copia_node_pila(original.cim);
+        esborra_node_pila(cim);
+        mida = original.mida;
+        cim = aux;
+    }
+    return *this;
+}`}
+>
+	<Pas linia="1" text="`original` és la pila `a`, amb l'1 i el 7 (a dalt). El paràmetre implícit és `b`, que tenia un 5 (a sota).">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'v', x: 1.3, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 1 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'cim', a: 'v', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="2" text="Són piles diferents: continuem.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'v', x: 1.3, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 1 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'cim', a: 'v', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="3" text="Primer la còpia: `aux` apunta a una cadena nova, igual que la de `a`. `b` encara és com era.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'v', x: 1.3, y: 1, valor: 5, nuls: ['seg'] }, { id: 'c', x: 1.3, y: 2, valor: 1, ressalta: true }, { id: 'd', x: 2.3, y: 2, valor: 7, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'aux', x: 0.2, y: 2 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 1 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'c.seg', a: 'd' }, { de: 'aux', a: 'c', costat: 'esquerra', tipus: 'nova' }, { de: 'cim', a: 'v', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="4" text="Ara que tenim la còpia, alliberem els nodes que tenia `b`.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'v', x: 1.3, y: 1, valor: 5, nuls: ['seg'], esborrat: true }, { id: 'c', x: 1.3, y: 2, valor: 1 }, { id: 'd', x: 2.3, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'aux', x: 0.2, y: 2 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 1 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'c.seg', a: 'd' }, { de: 'aux', a: 'c', costat: 'esquerra' }, { de: 'cim', a: 'v', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="5" text="`mida` passa a ser la de l'original, 2.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'c', x: 1.3, y: 2, valor: 1 }, { id: 'd', x: 2.3, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'aux', x: 0.2, y: 2 }, { nom: 'cim', x: 0.2, y: 1, valor: '?' }, { nom: 'mida', x: 3.8, y: 1, valor: 2 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'c.seg', a: 'd' }, { de: 'aux', a: 'c', costat: 'esquerra' }]} />
+	</Pas>
+	<Pas linia="6" text="`cim = aux`: `b` ja té la seva còpia.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'c', x: 1.3, y: 2, valor: 1 }, { id: 'd', x: 2.3, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'aux', x: 0.2, y: 2 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 2 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'c.seg', a: 'd' }, { de: 'aux', a: 'c', costat: 'esquerra' }, { de: 'cim', a: 'c', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="8" text="`aux` desapareix i retorna `b`. Les dues piles tenen els mateixos valors, però cap node en comú.">
+		<DibuixNodes marc={[4.7, 3.1]} nodes={[{ id: 'a', x: 1.3, y: 0, valor: 1 }, { id: 'b', x: 2.3, y: 0, valor: 7, nuls: ['seg'] }, { id: 'c', x: 1.3, y: 1, valor: 1 }, { id: 'd', x: 2.3, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'original.cim', x: 0.2, y: 0 }, { nom: 'cim', x: 0.2, y: 1 }, { nom: 'mida', x: 3.8, y: 1, valor: 2 }]} fletxes={[{ de: 'original.cim', a: 'a', costat: 'esquerra' }, { de: 'a.seg', a: 'b' }, { de: 'c.seg', a: 'd' }, { de: 'cim', a: 'c', costat: 'esquerra' }]} />
+	</Pas>
+</PasAPas>
+
 La còpia i l'assignació costen $\Theta(n)$ (cal copiar tots els nodes), igual que amb `stack` de la biblioteca.
 Per això, sempre que es pugui, les piles es passen per referència.
 
 ## Tot junt
 
-La pila sencera:
+<Plegat titol="Mostra la pila sencera">
 
 ```cpp
 template <class T>
@@ -387,3 +541,5 @@ public:
     }
 };
 ```
+
+</Plegat>

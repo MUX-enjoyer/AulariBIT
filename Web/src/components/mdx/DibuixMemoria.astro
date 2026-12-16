@@ -14,8 +14,9 @@
 // escala: la mida del dibuix (1 = la normal).
 // El títol d'una columna només surt si la columna té alguna cosa.
 import Figura from './Figura.astro';
+import CaixaNul from './CaixaNul.astro';
 import Puntes from './Puntes.astro';
-import { ampladaCaixa, ampladaText, nouId, text, type Valor } from './dibuix';
+import { NUL, ampladaCaixa, ampladaText, nouId, text, type Valor } from './dibuix';
 
 interface Variable {
 	nom: string;
@@ -66,7 +67,10 @@ const WV = ampladaCaixa(heap.filter((c) => !c.camps).map((c) => text(c.valor ?? 
 const textCamp = ([k, v]: [string, Valor]) => `${k} = ${text(v)}`;
 const ampladesCamps = (c: Casella) => (c.camps ?? []).map((camp) => ampladaCaixa([textCamp(camp)], 36));
 const WP = 20;
-const WNOTA = Math.max(0, ...variables.map((v) => (v.nota ? ampladaText(v.nota, 13) + 14 : 0)));
+// Un punter que val nullptr apunta a un quadrat amb una ratlla, a la dreta de la seva casella
+const XNUL = NUL.w + 14;
+const varNul = (v: Variable) => esPunter(v) && !v.a;
+const WNOTA = Math.max(0, ...variables.map((v) => (v.nota ? ampladaText(v.nota, 13) + 14 : 0) + (varNul(v) ? XNUL : 0)));
 const xHeap = xVar + WVAR + 90;
 // Un struct en columna porta una clau a l'esquerra: els punters hi arriben a la punta.
 const CLAU = 14;
@@ -88,7 +92,10 @@ const yVar = (v: Variable, i: number) => {
 	return d >= 0 && heap[d].columna ? migHeap(d) - H / 2 : yFila(i);
 };
 const filaDe = (id: string) => heap.findIndex((c) => c.id === id);
-const maxHeapW = Math.max(WV, ...heap.map(ampladaCasella));
+const maxHeapW0 = Math.max(WV, ...heap.map(ampladaCasella));
+// Les caselles de la memòria dinàmica que valen nullptr: la caixa va en una columna pròpia, abans de les rutes
+const ambNulHeap = heap.some((c) => esPunter(c) && !c.a && !alliberades.includes(c.id));
+const maxHeapW = maxHeapW0 + (ambNulHeap ? XNUL : 0);
 const punterHeap = heap.filter((c) => esPunter(c) && c.a);
 const etiquetaDe = (c: Casella) => (alliberades.includes(c.id) ? 'alliberada' : fuites && !c.nom && !assolibles.has(c.id) ? 'fuita' : (c.nom ?? ''));
 const WETIQ = Math.max(0, ...heap.map((c) => (etiquetaDe(c) ? ampladaText(etiquetaDe(c), 13) + 8 : 0)));
@@ -132,7 +139,13 @@ const descripcio =
 								{text(v.valor ?? '')}
 							</text>
 						)}
-						{esPunter(v) && !v.a && <line class="f-linia" x1={xVar + 3} y1={y + H - 3} x2={xVar + w - 3} y2={y + 3} />}
+						{varNul(v) && (
+							<g>
+								<circle class="f-punt" cx={xVar + w / 2} cy={y + H / 2} r="2.5" />
+								<line class="f-linia" x1={xVar + w / 2} y1={y + H / 2} x2={xVar + w + 13} y2={y + H / 2} marker-end={`url(#${id})`} />
+								<CaixaNul cx={xVar + w + 14 + NUL.w / 2} cy={y + H / 2} />
+							</g>
+						)}
 						{esPunter(v) && desti >= 0 && (
 							<g>
 								<circle class="f-punt" cx={xVar + w / 2} cy={y + H / 2} r="2.5" />
@@ -140,7 +153,7 @@ const descripcio =
 							</g>
 						)}
 						{v.nota && (
-							<text class="f-etiqueta f-inici" x={xVar + w + 12} y={y + H / 2}>
+							<text class="f-etiqueta f-inici" x={xVar + w + 12 + (varNul(v) ? XNUL : 0)} y={y + H / 2}>
 								{v.nota}
 							</text>
 						)}
@@ -185,7 +198,13 @@ const descripcio =
 							</text>
 						)}
 						{esPunter(c) && !nomesPunter(c) && <line class="f-linia" x1={xHeap + WV} y1={y} x2={xHeap + WV} y2={y + H} />}
-						{esPunter(c) && !c.a && <line class="f-linia" x1={xHeap + xPunter(c) + 3} y1={y + H - 3} x2={xHeap + xPunter(c) + WP - 3} y2={y + 3} />}
+						{esPunter(c) && !c.a && !alliberades.includes(c.id) && (
+							<g>
+								<circle class="f-punt" cx={xHeap + xPunter(c) + WP / 2} cy={y + H / 2} r="2.5" />
+								<line class="f-linia" x1={xHeap + xPunter(c) + WP / 2} y1={y + H / 2} x2={xHeap + maxHeapW0 + 13} y2={y + H / 2} marker-end={`url(#${id})`} />
+								<CaixaNul cx={xHeap + maxHeapW0 + 14 + NUL.w / 2} cy={y + H / 2} />
+							</g>
+						)}
 						{esPunter(c) && desti >= 0 && (
 							<g>
 								<circle class="f-punt" cx={xHeap + xPunter(c) + WP / 2} cy={y + H / 2} r="2.5" />

@@ -1,0 +1,207 @@
+---
+// Una llista doblement encadenada amb punt d'interès, i què en queda després de cada operació. A dalt, la llista de
+// partida; a sota, una branca per operació:
+//   <DibuixLlistaNodes inici={{ nom: 'la llista', elements: [5, null, 8, 2], act: 2 }}
+//     operacions={[{ nom: 'afegir(6)', elements: [5, 6, 8, 2], act: 2, nous: [1] }, { nom: 'eliminar()', elements: [5, null, 8, 2], act: 3, abans: 2, trets: [2] }]} />
+// Cada posició és una columna, i un mateix element no en canvia mai: així es veu què ha canviat. null: columna buida.
+// act: la columna on apunta el punt d'interès (elements.length: nullptr); abans: la d'on ve, si l'operació l'ha mogut.
+// nous: nodes que l'operació ha creat (corall); trets: nodes que ha alliberat (discontinus, amb una creu).
+// L'ant del primer i el seg de l'últim apunten a caixes nullptr (CaixaNul); la de la dreta és a la columna
+// elements.length, i act hi apunta quan és a la dreta de tot.
+// separades: cada fila va a part, amb el nom a sobre (sense la llista de partida ni les branques). Per posar uns
+// quants casos l'un sota l'altre (p. ex. els casos d'afegir al costat del codi); inici és el primer.
+import CaixaNul from './CaixaNul.astro';
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { NUL, ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+
+interface Fila {
+	nom: string;
+	elements: (Valor | null)[];
+	act?: number;
+	abans?: number;
+	nous?: number[];
+	trets?: number[];
+}
+interface Props {
+	inici: Fila;
+	operacions?: Fila[];
+	peu?: string;
+	alt?: string;
+	nu?: boolean;
+	miniatura?: boolean;
+	separades?: boolean;
+}
+const { inici, operacions = [], peu, alt, nu, miniatura, separades = false } = Astro.props;
+const files = [inici, ...operacions];
+
+const H = 34;
+const HV = 22; // la caixa d'act
+const G = 20; // la seva fletxa
+const WP = 18; // cada punter del node
+const WV = ampladaCaixa(files.flatMap((f) => f.elements.filter((e) => e !== null).map(text)), 34);
+const W = WV + 2 * WP;
+const PAS = W + 36;
+const WNOM = Math.max(...files.map((f) => ampladaText(f.nom, 13))) + 24;
+const TRONC = 14; // la línia que baixa de la llista de partida a les operacions
+// A l'esquerra de la columna 0, el quadrat nul on apunta l'ant del primer
+const NULE = NUL.w + 26;
+const X0 = (separades ? 0 : TRONC + 18 + WNOM + 28) + NULE;
+const NOM = separades ? 22 : 0; // amb separades, el nom va a sobre de cada fila
+const FILA = NOM + HV + G + H + 26;
+const n = Math.max(...files.map((f) => f.elements.length));
+const ampla = X0 + n * PAS + W / 2 + Math.max(NUL.w / 2 + 2, files.some((f) => f.act === n) ? 48 : 0);
+const alcada = files.length * FILA - 14;
+const id = nouId('llista-nodes');
+const vius = (f: Fila) => f.elements.map((e, i) => ({ e, i })).filter(({ e, i }) => e !== null && !f.trets?.includes(i));
+const centre = (i: number) => X0 + i * PAS + W / 2;
+const descripcio =
+	alt ??
+	files
+		.map((f) => `${f.nom}: ${enumera(vius(f).map(({ e }) => text(e!)))}${f.act === undefined ? '' : f.act < f.elements.length ? `, amb act al ${text(f.elements[f.act]!)}` : ', amb act a nullptr'}`)
+		.join('. ') + '.';
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`-1 -1 ${ampla + 2} ${alcada + 2}`} width={ampla + 2} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{/* De la llista de partida surt una branca per operació */}
+		{!separades && operacions.length > 0 && <path class="f-linia" d={`M${TRONC},${HV + G + H} V${operacions.length * FILA + HV + G + H / 2}`} />}
+		{
+			files.map((f, k) => {
+				const y = k * FILA + NOM + HV + G;
+				const yc = y + H / 2;
+				const xNom = k ? TRONC + 18 : 0;
+				const cadena = vius(f);
+				const len = f.elements.length;
+				// Les caixes nullptr i les fletxes dels extrems. Si hi ha un node tret entremig, la fletxa en fa la volta.
+				const xNulE = X0 - NULE + NUL.w / 2;
+				const xNulD = centre(len);
+				const primer = cadena[0]?.i;
+				const ultim = cadena[cadena.length - 1]?.i;
+				const tretAbans = primer !== undefined && !!f.trets?.some((t) => t < primer);
+				const tretDespres = ultim !== undefined && !!f.trets?.some((t) => t > ultim);
+				const extremNou = (i: number | undefined, tret: boolean) => tret || (i !== undefined && !!f.nous?.includes(i));
+				return (
+					<g>
+						{separades ? (
+							<text class="f-etiqueta-forta f-inici" x="0" y={k * FILA + 8}>
+								{f.nom}
+							</text>
+						) : (
+							<g>
+								{k > 0 && <line class="f-linia" x1={TRONC} y1={yc} x2={xNom - 1} y2={yc} marker-end={`url(#${id})`} />}
+								<rect class={k ? 'f-caixa' : 'f-t3'} x={xNom} y={y} width={WNOM} height={H} />
+								<text class={k ? 'f-etiqueta-forta' : 'f-tt3'} x={xNom + WNOM / 2} y={yc}>
+									{f.nom}
+								</text>
+							</g>
+						)}
+						<CaixaNul cx={xNulD} cy={yc} />
+						{primer !== undefined && <CaixaNul cx={xNulE} cy={yc} />}
+						{primer !== undefined && (
+							<g>
+								<circle class="f-punt" cx={X0 + primer * PAS + WP / 2} cy={yc + 7} r="2.5" />
+								<path
+									class={extremNou(primer, tretAbans) ? 'f-linia-corall' : 'f-linia'}
+									d={tretAbans ? `M${X0 + primer * PAS + WP / 2},${yc + 7} H${X0 + primer * PAS - 13} V${y + H + 9} H${xNulE + NUL.w / 2 + 14} V${yc + 7} H${xNulE + NUL.w / 2 + 1}` : `M${X0 + primer * PAS + WP / 2},${yc + 7} H${xNulE + NUL.w / 2 + 1}`}
+									marker-end={`url(#${id}${extremNou(primer, tretAbans) ? '-corall' : ''})`}
+								/>
+							</g>
+						)}
+						{ultim !== undefined && (
+							<g>
+								<circle class="f-punt" cx={X0 + ultim * PAS + W - WP / 2} cy={yc - 7} r="2.5" />
+								<path
+									class={extremNou(ultim, tretDespres) ? 'f-linia-corall' : 'f-linia'}
+									d={tretDespres ? `M${X0 + ultim * PAS + W - WP / 2},${yc - 7} H${X0 + ultim * PAS + W + 13} V${y - 9} H${xNulD - NUL.w / 2 - 14} V${yc - 7} H${xNulD - NUL.w / 2 - 1}` : `M${X0 + ultim * PAS + W - WP / 2},${yc - 7} H${xNulD - NUL.w / 2 - 1}`}
+									marker-end={`url(#${id}${extremNou(ultim, tretDespres) ? '-corall' : ''})`}
+								/>
+							</g>
+						)}
+						{f.act !== undefined && (
+							<g>
+								{f.abans !== undefined && <line class="f-linia-suau" x1={centre(f.abans)} y1={y - G - HV / 2} x2={centre(f.act) + (f.abans > f.act ? 13 : -13)} y2={y - G - HV / 2} />}
+								{f.abans !== undefined && <rect class="f-buit" x={centre(f.abans) - 12} y={y - G - HV} width="24" height={HV} />}
+								<text class={`f-etiqueta-forta ${(f.abans ?? -1) > f.act ? 'f-final' : 'f-inici'}`} x={centre(f.act) + ((f.abans ?? -1) > f.act ? -18 : 18)} y={y - G - HV / 2}>
+									act
+								</text>
+								<rect class="f-caixa" x={centre(f.act) - 12} y={y - G - HV} width="24" height={HV} />
+								{f.act < f.elements.length ? (
+									<g>
+										<circle class="f-punt" cx={centre(f.act)} cy={y - G - HV / 2} r="2.5" />
+										<line
+											class={f.abans === undefined ? 'f-linia' : 'f-linia-corall'}
+											x1={centre(f.act)}
+											y1={y - G - HV / 2}
+											x2={centre(f.act)}
+											y2={y - 1}
+											marker-end={`url(#${id}${f.abans === undefined ? '' : '-corall'})`}
+										/>
+									</g>
+								) : (
+									<g>
+										<circle class="f-punt" cx={centre(f.act)} cy={y - G - HV / 2} r="2.5" />
+										<line
+											class={f.abans === undefined ? 'f-linia' : 'f-linia-corall'}
+											x1={centre(f.act)}
+											y1={y - G - HV / 2}
+											x2={centre(f.act)}
+											y2={yc - NUL.h / 2 - 1}
+											marker-end={`url(#${id}${f.abans === undefined ? '' : '-corall'})`}
+										/>
+									</g>
+								)}
+							</g>
+						)}
+						{f.elements.map((e, i) => {
+							if (e === null) return null;
+							const x = X0 + i * PAS;
+							const tret = f.trets?.includes(i);
+							const nou = f.nous?.includes(i);
+							return (
+								<g>
+									<rect class={tret ? 'f-buit' : nou ? 'f-ressalt' : 'f-caixa'} x={x} y={y} width={W} height={H} />
+									{!tret && <path class="f-linia" d={`M${x + WP},${y} v${H} M${x + WP + WV},${y} v${H}`} />}
+									<text class={nou ? 'f-text-ressalt' : 'f-text'} x={x + W / 2} y={yc}>
+										{text(e)}
+									</text>
+									{tret && <path class="f-linia-corall" d={`M${x + 8},${y - 3} L${x + W - 8},${y + H + 3} M${x + W - 8},${y - 3} L${x + 8},${y + H + 3}`} />}
+								</g>
+							);
+						})}
+						{/* Els enllaços entre veïns: seg per dalt i ant per baix. Per sobre d'un node tret, fan la volta. */}
+						{cadena.slice(1).map(({ i: b }, j) => {
+							const a = cadena[j].i;
+							const salta = f.trets?.some((t) => t > a && t < b);
+							const nou = salta || f.nous?.includes(a) || f.nous?.includes(b);
+							const xa = X0 + a * PAS + W; // on s'acaba el de l'esquerra
+							const xb = X0 + b * PAS; // on comença el de la dreta
+							const x1 = xa - WP / 2;
+							const x2 = xb + WP / 2;
+							const classe = nou ? 'f-linia-corall' : 'f-linia';
+							const punta = `url(#${id}${nou ? '-corall' : ''})`;
+							return (
+								<g>
+									<circle class="f-punt" cx={x1} cy={yc - 7} r="2.5" />
+									<circle class="f-punt" cx={x2} cy={yc + 7} r="2.5" />
+									{salta ? (
+										<g>
+											<path class={classe} d={`M${x1},${yc - 7} H${xa + 13} V${y - 9} H${xb - 15} V${yc - 7} H${xb - 1}`} marker-end={punta} />
+											<path class={classe} d={`M${x2},${yc + 7} H${xb - 13} V${y + H + 9} H${xa + 15} V${yc + 7} H${xa + 1}`} marker-end={punta} />
+										</g>
+									) : (
+										<g>
+											<line class={classe} x1={x1} y1={yc - 7} x2={xb - 1} y2={yc - 7} marker-end={punta} />
+											<line class={classe} x1={x2} y1={yc + 7} x2={xa + 1} y2={yc + 7} marker-end={punta} />
+										</g>
+									)}
+								</g>
+							);
+						})}
+					</g>
+				);
+			})
+		}
+	</svg>
+</Embolcall>

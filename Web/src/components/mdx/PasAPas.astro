@@ -11,7 +11,8 @@
 //   només surt si el programa escriu res. Sense terminal, el codi ocupa tota l'alçada (o, apilat, tota l'amplada).
 // Cada cosa té el seu lloc fix: el dibuix a dalt i l'explicació a sota, amb l'alçada del pas que en té més.
 // Si el dibuix d'algun pas no cap al costat del codi (src/lib/pas-a-pas/disposicio.ts), tot va a tota l'amplada: el
-//   dibuix a dalt, l'explicació a sota i, a baix, el codi amb el terminal al costat.
+//   dibuix a dalt, l'explicació a sota i, a baix, el codi amb el terminal al costat. Amb `apilat`, sempre així (per
+//   als dibuixos amples, que al costat del codi quedarien petits).
 // Bucles (COMPORTAMENT.voltaBucle): en avançar un pas, si la línia nova és més amunt que l'anterior (o la mateixa) i
 // totes dues són dins d'un while o un for, la franja baixa fins al final del bucle, puja a la capçalera i, si cal,
 // va a la línia nova: es veu que ha passat una volta.
@@ -31,11 +32,13 @@ interface Props {
 	escala?: number;
 	/** La insígnia; per defecte, «pas-a-pas» amb codi i «mira-ho» sense */
 	tipus?: Tipus;
+	/** El dibuix sempre a dalt i el codi a baix, encara que el dibuix hi càpiga al costat */
+	apilat?: boolean;
 }
-const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, escala = COMPORTAMENT.escala, tipus = codi ? 'pas-a-pas' : 'mira-ho' } = Astro.props;
+const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, escala = COMPORTAMENT.escala, tipus = codi ? 'pas-a-pas' : 'mira-ho', apilat = false } = Astro.props;
 ---
 
-<MarcPasAPas tipus={tipus} titol={titol} peu={peu} interval={interval} data-pas-a-pas style={`--escala: ${escala}`}>
+<MarcPasAPas tipus={tipus} titol={titol} peu={peu} interval={interval} data-pas-a-pas data-apilat={apilat ? '' : undefined} style={`--escala: ${escala}`}>
 	{
 		codi && (
 			<Fragment slot="esquerra">
@@ -104,8 +107,11 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 			arrel.classList.add('amb-terminal');
 		}
 
-		function marcaLinies(nums: number[]) {
+		// Les línies marcades ara, per tornar a col·locar la franja si el codi es desplaça
+		let marcades: number[] = [];
+		function marcaLinies(nums: number[], desplaca = true) {
 			if (!codi || !marca) return;
+			marcades = nums;
 			linies.forEach((l, i) => l.classList.toggle('marcada', nums.includes(i + 1)));
 			const sel = nums.map((n) => linies[n - 1]).filter(Boolean);
 			// Una franja per a cada tros de línies seguides
@@ -127,7 +133,7 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 				el.style.transform = `translateY(${dalt - 1}px)`;
 				el.style.height = `${baix - dalt + 2}px`;
 			});
-			if (!sel.length) return;
+			if (!sel.length || !desplaca) return;
 			// Que la línia marcada es vegi si el codi té barra de desplaçament
 			const pre = codi.querySelector('pre')!;
 			const l = sel[0];
@@ -201,6 +207,18 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 				});
 			},
 		});
+		// Si el codi té barra de desplaçament i el fas córrer, la franja el segueix (sense animació, i sense tornar a
+		// moure el codi cap a la línia marcada)
+		const pre = codi?.querySelector('pre');
+		pre?.addEventListener(
+			'scroll',
+			() => {
+				marca?.classList.add('sense-animacio');
+				marcaLinies(marcades, false);
+				requestAnimationFrame(() => marca?.classList.remove('sense-animacio'));
+			},
+			{ passive: true },
+		);
 		// L'alçada del terminal, la de tot el que hi sortirà (es torna a mirar si canvia l'amplada)
 		let amplada = 0;
 		let ampladaMarc = arrel.clientWidth;
@@ -283,6 +301,9 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 			opacity 0.2s;
 		pointer-events: none;
 	}
+	.marca-linia:global(.sense-animacio) > :global(div) {
+		transition: none;
+	}
 	.terminal-sense-codi {
 		margin-top: var(--pap-marc-separacio);
 	}
@@ -302,6 +323,7 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 	   l'explicació a l'altura del terminal */
 	:global(.viu) .escena {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr); /* un dibuix ample no estira el marc */
 		grid-row: 1 / span 2;
 		grid-template-rows: subgrid;
 	}
@@ -309,6 +331,7 @@ const { titol, codi, llenguatge = 'cpp', peu, interval = COMPORTAMENT.interval, 
 		grid-column: 1;
 		grid-row: 1 / span 2;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: subgrid;
 		opacity: 0;
 		visibility: hidden;

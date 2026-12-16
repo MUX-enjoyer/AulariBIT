@@ -1,9 +1,15 @@
 ---
 // <Costat> amb dos (o més) blocs de codi a dins: es posen l'un al costat de l'altre
 // (un a sota de l'altre al mòbil). Per als exemples «CPU 1 / CPU 2» dels dossiers.
+// Amb `codi`: el primer (un bloc de codi) fa l'amplada que necessita i el segon (p. ex. uns dibuixos, un per cas)
+// ocupa la resta. A les pantalles estretes, un sota l'altre.
+interface Props {
+	codi?: boolean;
+}
+const { codi = false } = Astro.props;
 ---
 
-<div class="costat"><slot /></div>
+<div class:list={['costat', { 'amb-codi': codi }]}><slot /></div>
 
 <style>
 	.costat {
@@ -13,6 +19,21 @@
 		margin: 1.25rem 0;
 	}
 	.costat :global(pre) {
+		margin: 0;
+	}
+	.costat.amb-codi {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem 1.5rem;
+	}
+	/* El text deixa espai lliure a la dreta: els dibuixos l'aprofiten */
+	@media (min-width: 88rem) {
+		.costat.amb-codi {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			margin-right: -11rem;
+		}
+	}
+	.costat.amb-codi > :global(.figura) {
 		margin: 0;
 	}
 </style>

@@ -6,6 +6,11 @@ descripcio: >-
   Programes grans fets amb mòduls i tipus abstractes de dades. Piles, cues,
   llistes i arbres, disseny iteratiu i recursiu justificat, i com s'implementen
   les estructures amb punters.
+enllacos:
+  - titol: Solucions del Jutge de PRO2
+    href: https://github.com/MUX-enjoyer/PRO2-FIB-UPC-Jutge
+    descripcio: Exercicis del Jutge resolts i comentats, exàmens i les pràctiques, amb la d'encriptació explicada pas a pas
+    autor: Roger Bitlloch
 autors:
   - roger-bitlloch
 pdfs:

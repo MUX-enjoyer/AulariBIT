@@ -2,7 +2,7 @@
 titol: "Punters"
 numero: 1
 resum: "Un punter és una variable que guarda l'adreça d'una dada. Amb `&x` obtens l'adreça d'una variable, i amb `*p` arribes a la dada a la qual apunta el punter, per llegir-la o per canviar-la."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -60,8 +60,12 @@ cout << &x << endl;`}
 Quan una funció rep un paràmetre per valor (`int n`), rep una **còpia** del valor, en un espai nou de la memòria.
 Si la funció la canvia, la variable de qui la crida no se n'assabenta.
 
+<DibuixFilaMemoria pas={4} caselles={[null, 'x = 5', null, 'n = 7', null]} trams={[{ de: 1, fins: 2, text: 'main' }, { de: 3, fins: 4, text: 'funció' }]} ressalta={[3]} alt="La variable x del main és a l'adreça 0x104 i val 5. El paràmetre n de la funció és una altra casella, a l'adreça 0x10c, i ara val 7." peu="Per valor: la funció fa `n = 7` a la seva còpia, i `x` continua valent 5." />
+
 Quan el rep per referència (`int& n`), no es fa cap còpia: per dins, la funció rep l'**adreça** de la variable de qui la crida.
 Quan la funció canvia `n`, escriu al mateix lloc de la memòria que la variable del `main`, i per això el `main` veu el canvi.
+
+<DibuixFilaMemoria pas={4} caselles={[null, 'x = 7', null, 'n = 0x104', '', null]} blocs={[{ de: 3, fins: 5 }]} enllacos={[[3, 1]]} dalt trams={[{ de: 1, fins: 2, text: 'main' }, { de: 3, fins: 5, text: 'funció' }]} ressalta={[1]} alt="La variable x del main és a l'adreça 0x104. El paràmetre n de la funció guarda l'adreça 0x104, i una fletxa va de n a x, que ara val 7." peu="Per referència: `n` porta fins a `x`, i `n = 7` escriu directament a `x`." />
 
 El `&` de `int& n` (una referència) i el de `&x` (l'adreça de `x`) s'escriuen igual però no són el mateix: els distingeix el lloc on són.
 </Nota>
@@ -302,10 +306,10 @@ cout << *p << endl;`}
 Els àlies són molt útils: és com un node d'una estructura sabrà on és el següent sense copiar-lo.
 Però també són la font de molts errors: al [7.2](/pro2/implementacio-d-estructures-amb-punters/memoria-dinamica) veurem què passa quan destruïm una dada que encara té àlies.
 
-### 6. Un punter que no apunta enlloc: `nullptr`
+### 6. Un punter que no apunta a cap dada: `nullptr`
 
-`nullptr` és el valor d'un punter que **no apunta enlloc**.
-El dibuixarem amb una ratlla en lloc de la fletxa.
+`nullptr` és el valor d'un punter que **no apunta a cap dada**: apunta a un lloc que es diu `nullptr`.
+Sempre el dibuixarem igual: una fletxa cap a un quadrat amb una ratlla.
 
 No és el mateix que un punter sense inicialitzar:
 
@@ -317,7 +321,7 @@ No és el mateix que un punter sense inicialitzar:
 
 </div>
 
-<DibuixMemoria variables={[{ nom: 'n', a: null, nota: 'nullptr' }, { nom: 'u', valor: '?', nota: 'sense inicialitzar' }]} titols={['punters', 'dada']} escala={1.4} alt="El punter n val nullptr (una ratlla); el punter u no està inicialitzat i val ?." peu="n val nullptr: sabem que no apunta enlloc. u no està inicialitzat: no sabem on apunta." />
+<DibuixMemoria variables={[{ nom: 'n', a: null }, { nom: 'u', valor: '?', nota: 'sense inicialitzar' }]} titols={['punters', 'dada']} escala={1.4} alt="El punter n apunta a nullptr; el punter u no està inicialitzat i val ?." peu="n apunta a nullptr, el quadrat amb la ratlla: sabem que no té cap dada. u no està inicialitzat: no sabem on apunta." />
 </Costat>
 
 Si els fem servir, passa això:
@@ -335,7 +339,7 @@ En el cas d'un punter sense inicialitzar, el compilador ja avisa (*is used unini
 És el cas pitjor: de vegades no peta, i l'error pot passar desapercebut.
 </Compte>
 
-Per això, si un punter encara no ha d'apuntar enlloc, el declarem amb `nullptr`, i abans d'utilitzar-lo, si pot valer `nullptr`, ho comprovem:
+Per això, si un punter encara no ha d'apuntar a cap dada, el declarem amb `nullptr`, i abans d'utilitzar-lo, si pot valer `nullptr`, ho comprovem:
 
 <Costat>
 
@@ -481,7 +485,7 @@ A partir d'ara, farem servir sempre `->`.
 
 ## Tot junt
 
-Un exemple que fa servir tot el que hem vist: dos punters que van apuntant a llocs diferents, i a vegades enlloc.
+Un exemple que fa servir tot el que hem vist: dos punters que van apuntant a llocs diferents, i a vegades a `nullptr`.
 
 <PasAPas
 	titol="Dos punters, dues variables"
@@ -501,7 +505,7 @@ cout << " " << a << " " << b << endl;`}
 	<Pas linia="1-2" text="Dues variables normals: `a` val 3 i `b` val 8.">
 		<DibuixMemoria heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
 	</Pas>
-	<Pas linia="3" text="`p` es declara amb `nullptr`: de moment, no apunta enlloc (la ratlla).">
+	<Pas linia="3" text="`p` es declara amb `nullptr`: de moment, apunta a `nullptr`.">
 		<DibuixMemoria variables={[{ nom: 'p', a: null }]} heap={[{ id: 'a', valor: 'a = 3' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
 	</Pas>
 	<Pas linia="4" text="`q` es declara amb l'adreça de `b`: apunta a `b`.">
@@ -519,7 +523,7 @@ cout << " " << a << " " << b << endl;`}
 	<Pas linia="8" text="`*p + *q` llegeix les dues dades (3 + 8 = 11), i `*p =` escriu el resultat on apunta `p`: ara `a` val 11.">
 		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} ressalta={['a']} />
 	</Pas>
-	<Pas linia="9" text="`q` passa a valer `nullptr`: ja no apunta enlloc. `b` no canvia: només hem canviat el punter.">
+	<Pas linia="9" text="`q` passa a apuntar a `nullptr`. `b` no canvia: només hem canviat el punter.">
 		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: null }]} heap={[{ id: 'a', valor: 'a = 11' }, { id: 'b', valor: 'b = 8' }]} fuites={false} titols={['punters', 'variables']} />
 	</Pas>
 	<Pas linia="10" text="`p` deixa d'apuntar a `a` i passa a apuntar a `b`. `a` no canvia.">

@@ -578,7 +578,7 @@ export class Maquina {
 	private segueix(v: Valor, e: Expr): Lloc {
 		const p = v.v as Punter | undefined;
 		if (p === undefined) throw new ErrorC(`\`${e.text}\` no està inicialitzat: no se sap on apunta, i seguir-lo és comportament indefinit.`, false, 0, 'Segmentation fault (core dumped)');
-		if (p === null) throw new ErrorC(`\`${e.text}\` val \`nullptr\`: no apunta enlloc. Seguir-lo fa petar el programa (**violació de segment**). Comprova \`${e.text} != nullptr\` abans.`, false, 0, 'Segmentation fault (core dumped)');
+		if (p === null) throw new ErrorC(`\`${e.text}\` val \`nullptr\`: no apunta a cap dada. Seguir-lo fa petar el programa (**violació de segment**). Comprova \`${e.text} != nullptr\` abans.`, false, 0, 'Segmentation fault (core dumped)');
 		const o = this.objs.find((x) => x.id === p.obj);
 		if (!o || !o.viu) throw new ErrorC(`\`${e.text}\` és un **punter penjant**: ${o ? this.descriu(p) : 'la dada'} ja s’ha alliberat. Fer-lo servir és comportament indefinit: pot semblar que funciona, donar valors estranys o petar.`, false, 0, '(comportament indefinit: pot sortir qualsevol cosa, o res)');
 		return p;
@@ -727,7 +727,7 @@ export class Maquina {
 				: t.ptr + 1 === v.t.ptr && t.base === v.t.base
 					? ` Potser volies la dada apuntada: \`*${text}\`.`
 					: t.ptr > 0 && v.t.ptr === 0 && v.t.base === 'int' && v.v === 0
-						? ' Per dir «no apunta enlloc», fes servir `nullptr`.'
+						? ' Per dir «no apunta a cap dada», fes servir `nullptr`.'
 						: '';
 		throw new ErrorC(`\`${text}\` és ${nomTipus(v.t)} i aquí cal ${nomTipus(t)}.${pista}`, true, 0, `${v.t.base === 'int' && t.base === 'int' ? 'invalid conversion from' : 'cannot convert'} '${nomTipus(v.t)}' to '${nomTipus(t)}'`);
 	}
@@ -803,7 +803,7 @@ export class Maquina {
 
 	/** «apunta a …» o «val nullptr», amb els àlies */
 	private textDesti(p: Punter, excepte?: number) {
-		if (p === null) return `val \`nullptr\`: no apunta enlloc.`;
+		if (p === null) return `apunta a \`nullptr\`.`;
 		const altres = this.quiApunta(p, excepte);
 		const dest = this.objs.find((o) => o.id === p.obj);
 		let t = `apunta a ${this.descriu(p)}.`;
@@ -1150,11 +1150,19 @@ export function dibuixaApunts(m: Maquina, tocats: number[], uid: string, ambNew:
 	const punterHeap = heap.filter((c) => c.teA && filaDe(c.a) >= 0);
 	const etiquetaDe = (c: CasD) => (c.alliberada ? 'alliberada' : c.fuita ? 'fuita' : (c.nom ?? ''));
 	const WETIQ = Math.max(0, ...heap.map((c) => (etiquetaDe(c) ? ampladaText(etiquetaDe(c), 13) + 8 : 0)));
+	// Un punter nullptr apunta a un quadrat amb una ratlla (com CaixaNul.astro), a la dreta de la seva casella
+	const NW = 18;
+	const NH = 18;
+	const XNUL = NW + 14;
+	const caixaNul = (x: number, ym: number) =>
+		`<g data-nul><rect class="f-caixa" x="${x}" y="${ym - NH / 2}" width="${NW}" height="${NH}"/><line class="f-linia" x1="${x + 3}" y1="${ym + NH / 2 - 3}" x2="${x + NW - 3}" y2="${ym - NH / 2 + 3}"/></g>`;
+	const ambNulVar = variables.some((v) => esPunterV(v) && v.a === null);
+	const ambNulHeap = heap.some((c) => c.teA && c.a === null);
 	const amplada = !variables.length && !heap.length
 		? ampladaText('encara no hi ha cap variable', 13) + 4
 		: !heap.length
-		? Math.max(xVar + Math.max(24, variables.some((v) => !esPunterV(v)) ? WVAR : 0) + 8, ampladaText(titols[0], 13) + 4)
-		: Math.max(xHeap + maxHeapW + 16 + punterHeap.length * 10 + WETIQ, xHeap + ampladaText(titols[1], 13) + 4);
+		? Math.max(xVar + Math.max(24, variables.some((v) => !esPunterV(v)) ? WVAR : 0) + 8 + (ambNulVar ? XNUL : 0), ampladaText(titols[0], 13) + 4)
+		: Math.max(xHeap + maxHeapW + (ambNulHeap ? XNUL : 0) + 16 + punterHeap.length * 10 + WETIQ, xHeap + ampladaText(titols[1], 13) + 4);
 	const alcada = Math.max(DALT + Math.max(1, variables.length, heap.length) * FILA - 8, DALT + H);
 
 	let s = `<defs>
@@ -1172,7 +1180,11 @@ export function dibuixaApunts(m: Maquina, tocats: number[], uid: string, ambNew:
 		s += `<text class="f-etiqueta-forta f-final" x="${xVar - 6}" y="${y + H / 2}">${esc(v.nom)}</text>`;
 		s += `<rect class="f-caixa" x="${xVar}" y="${y}" width="${w}" height="${H}"/>`;
 		if (!esPunterV(v)) s += `<text class="f-text" x="${xVar + w / 2}" y="${y + H / 2}">${esc(v.valor!)}</text>`;
-		else if (v.a === null) s += `<line class="f-linia" x1="${xVar + 3}" y1="${y + H - 3}" x2="${xVar + w - 3}" y2="${y + 3}"/>`;
+		else if (v.a === null) {
+			s += `<circle class="f-punt" cx="${xVar + w / 2}" cy="${y + H / 2}" r="2.5"/>`;
+			s += `<line class="f-linia" x1="${xVar + w / 2}" y1="${y + H / 2}" x2="${xVar + w + 13}" y2="${y + H / 2}" marker-end="url(#${uid})"/>`;
+			s += caixaNul(xVar + w + 14, y + H / 2);
+		}
 		else if (desti >= 0) {
 			const penja = heap[desti].alliberada;
 			s += `<circle class="f-punt" cx="${xVar + w / 2}" cy="${y + H / 2}" r="2.5"/>`;
@@ -1187,11 +1199,15 @@ export function dibuixaApunts(m: Maquina, tocats: number[], uid: string, ambNew:
 		const r = tocats.includes(c.id) && !perduda;
 		const k = punterHeap.indexOf(c);
 		const desti = filaDe(c.a);
-		const xRuta = xHeap + maxHeapW + 12 + k * 10;
+		const xRuta = xHeap + maxHeapW + (ambNulHeap ? XNUL : 0) + 12 + k * 10;
 		s += `<rect class="${perduda ? 'f-fuita' : r ? 'f-ressalt' : 'f-caixa'}" x="${xHeap}" y="${y}" width="${w}" height="${H}"/>`;
 		if (!nomesPunter(c)) s += `<text class="${r ? 'f-text-ressalt' : 'f-text'}" x="${xHeap + WV / 2}" y="${y + H / 2}">${esc(c.valor!)}</text>`;
 		if (c.teA && !nomesPunter(c)) s += `<line class="f-linia" x1="${xHeap + WV}" y1="${y}" x2="${xHeap + WV}" y2="${y + H}"/>`;
-		if (c.teA && c.a === null) s += `<line class="f-linia" x1="${xHeap + xPunter(c) + 3}" y1="${y + H - 3}" x2="${xHeap + xPunter(c) + WP - 3}" y2="${y + 3}"/>`;
+		if (c.teA && c.a === null) {
+			s += `<circle class="f-punt" cx="${xHeap + xPunter(c) + WP / 2}" cy="${y + H / 2}" r="2.5"/>`;
+			s += `<line class="f-linia" x1="${xHeap + xPunter(c) + WP / 2}" y1="${y + H / 2}" x2="${xHeap + maxHeapW + 13}" y2="${y + H / 2}" marker-end="url(#${uid})"/>`;
+			s += caixaNul(xHeap + maxHeapW + 14, y + H / 2);
+		}
 		if (c.teA && c.a === undefined && !c.alliberada) s += `<text class="${r ? 'f-text-ressalt' : 'f-text'}" x="${xHeap + xPunter(c) + WP / 2}" y="${y + H / 2}">?</text>`;
 		if (c.teA && desti >= 0) {
 			const penja = heap[desti].alliberada;
@@ -1199,7 +1215,7 @@ export function dibuixaApunts(m: Maquina, tocats: number[], uid: string, ambNew:
 			s += `<path class="${penja ? 'f-linia-corall' : 'f-linia'}" d="M${xHeap + xPunter(c) + WP / 2},${y + H / 2} H${xRuta} V${yHeap(desti) + H / 2 - 6} H${xHeap + ampladaCasella(heap[desti]) + 1}" marker-end="url(#${uid}${penja ? '-corall' : ''})"/>`;
 		}
 		const et = etiquetaDe(c);
-		if (et) s += `<text class="${perduda ? 'f-etiqueta f-inici' : 'f-etiqueta-forta f-inici'}" x="${xHeap + maxHeapW + 14 + punterHeap.length * 10}" y="${y + H / 2}">${esc(et)}</text>`;
+		if (et) s += `<text class="${perduda ? 'f-etiqueta f-inici' : 'f-etiqueta-forta f-inici'}" x="${xHeap + maxHeapW + (ambNulHeap ? XNUL : 0) + 14 + punterHeap.length * 10}" y="${y + H / 2}">${esc(et)}</text>`;
 	});
 	return { svg: s, amplada, alcada };
 }

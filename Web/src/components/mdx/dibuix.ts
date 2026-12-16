@@ -52,3 +52,6 @@ export function llegeixArbre(font: string): NodeArbre | null {
 	if (i !== fitxes.length) throw new Error(`Sobra text després de l'arbre a «${font}»`);
 	return arrel;
 }
+
+/** El quadrat amb la ratlla (CaixaNul.astro): on apunta un punter que val nullptr */
+export const NUL = { w: 18, h: 18 };

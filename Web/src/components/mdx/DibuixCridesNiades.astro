@@ -1,0 +1,99 @@
+---
+// <DibuixCridesNiades codi={['if (m == nullptr) return nullptr;', …]} marcs={[{ nom: 'm → 1', linia: 5 }, { nom: 'm → 7', linia: 2 }]} />
+// Les crides d'una funció recursiva, una dins de l'altra: cada crida és un quadre amb el seu codi.
+// La de més endins és la que s'executa (surt el codi sencer, amb la línia d'ara en corall); les de fora s'esperen
+// a la línia on l'han cridat, i hi tornaran.
+// - codi: les línies del cos de la funció. marcs: de fora a dins, { nom, linia } (linia comença per 1).
+// - torna: el que retorna la crida de dins; una fletxa corall el porta a la línia que l'esperava.
+// - detall: 'tot' (per defecte), el codi sencer a la crida de dins; 'linia', només la línia on és cada crida; 'nom', sense codi.
+// - reserva: quantes crides hi ha com a molt, perquè tots els passos d'un <PasAPas> facin la mateixa mida.
+import Embolcall from './Embolcall.astro';
+import Puntes from './Puntes.astro';
+import { ampladaText, nouId } from './dibuix';
+
+interface Props {
+	codi: string[];
+	marcs: { nom: string; linia?: number }[];
+	torna?: string;
+	detall?: 'tot' | 'linia' | 'nom';
+	reserva?: number;
+	peu?: string;
+	alt?: string;
+	nu?: boolean;
+	miniatura?: boolean;
+}
+const { codi, marcs, torna, detall = 'tot', reserva = marcs.length, peu, alt, nu, miniatura } = Astro.props;
+
+const CAP = 24; // la capçalera de cada crida
+const L = 19; // una línia de codi
+const M = 8; // el marge de dins
+const n = Math.max(reserva, marcs.length);
+const FORA = CAP + M + (detall === 'nom' ? 10 : L + M); // el que ocupa una crida que s'espera, abans de la de dins
+const VORA = 12; // quant entra cada crida respecte de la de fora
+const ampla = Math.max(...codi.map((l) => ampladaText(l, 12))) + 20 + (n - 1) * VORA * 2 + 14;
+const alcadaActiva = detall === 'nom' ? CAP + L + M : CAP + (detall === 'tot' ? codi.length : 1) * L + 2 * M;
+const alcada = (n - 1) * (FORA + M) + alcadaActiva;
+const id = nouId('niades');
+const ultim = marcs.length - 1;
+const quadre = (i: number) => ({ x: i * VORA, y: i * FORA, w: ampla - 2 * i * VORA, h: (ultim - i) * (FORA + M) + alcadaActiva });
+const descripcio =
+	alt ??
+	marcs.map((m, i) => (i === ultim ? `${i ? 'a dins, ' : ''}la crida amb ${m.nom}, que s'executa${m.linia ? ` (${codi[m.linia - 1]})` : ''}` : `la crida amb ${m.nom}, que s'espera`)).join('; ') +
+		(torna ? `; retorna ${torna}` : '') +
+		'.';
+---
+
+<Embolcall nu={nu} peu={peu} miniatura={miniatura}>
+	<svg viewBox={`-1 -1 ${ampla + 2} ${alcada + 2}`} width={ampla + 2} role="img" aria-label={descripcio}>
+		<Puntes id={id} />
+		{
+			marcs.map((m, i) => {
+				const q = quadre(i);
+				const activa = i === ultim;
+				const linies = detall === 'nom' ? [] : activa && detall === 'tot' ? codi.map((t, k) => ({ t, k: k + 1 })) : m.linia ? [{ t: codi[m.linia - 1], k: m.linia }] : [];
+				return (
+					<g>
+						<rect class="f-caixa" x={q.x} y={q.y} width={q.w} height={q.h} />
+						<rect class={activa ? 'f-t3' : 'f-t0'} x={q.x} y={q.y} width={q.w} height={CAP} />
+						<text class={`${activa ? 'f-tt3' : 'f-tt0'} f-inici`} x={q.x + 10} y={q.y + CAP / 2}>
+							{m.nom}
+						</text>
+						<text class={`${activa ? 'f-tt3' : 'f-tt0'} f-final`} x={q.x + q.w - 10} y={q.y + CAP / 2}>
+							{activa ? (torna && detall !== 'nom' ? `retorna ${torna}` : '') : "s'espera"}
+						</text>
+						{/* Sense codi, el que retorna va a sota del nom, que és més llarg */}
+						{activa && torna && detall === 'nom' && (
+							<text class="f-tt0 f-final" x={q.x + q.w - 10} y={q.y + CAP + (L + M) / 2}>
+								retorna {torna}
+							</text>
+						)}
+						{linies.map(({ t, k }, j) => {
+							const y = q.y + CAP + M + j * L;
+							return (
+								<g>
+									{k === m.linia && <rect class={activa ? 'f-overhead' : 'f-suau'} x={q.x + 5} y={y} width={q.w - 10} height={L} />}
+									<text class={`${k === m.linia ? 'f-tt0' : 'f-petit'} f-inici`} x={q.x + 10} y={y + L / 2} style="white-space: pre">
+										{t}
+									</text>
+								</g>
+							);
+						})}
+					</g>
+				);
+			})
+		}
+		{
+			torna && ultim > 0 && (
+				<path
+					class="f-linia-corall"
+					d={
+						detall === 'nom'
+							? `M${quadre(ultim).x + quadre(ultim).w - 24},${quadre(ultim).y} V${quadre(ultim - 1).y + CAP + 1}`
+							: `M${quadre(ultim).x + quadre(ultim).w},${quadre(ultim).y + CAP / 2} h6 V${quadre(ultim - 1).y + CAP + M + L / 2} h-13`
+					}
+					marker-end={`url(#${id}-corall)`}
+				/>
+			)
+		}
+	</svg>
+</Embolcall>

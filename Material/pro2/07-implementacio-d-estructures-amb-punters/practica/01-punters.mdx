@@ -75,7 +75,7 @@ Per arribar a la dada cal partir d'un punter i seguir-ne la fletxa.
 </Peca>
 
 <Peca va="nul">
-El valor d'un punter que no apunta enlloc.
+El valor d'un punter que no apunta a cap dada.
 
 <Explicacio>
 Aquesta peça no parla de cap dada ni de cap adreça concreta: parla d'un valor especial que pot tenir un punter.
@@ -116,7 +116,7 @@ Un punter també és una variable, i té la seva adreça. Mira si algun tros de 
 | `int* p;` | Declara `p` com un punter a `int` (el tipus és `int*`) |
 | `&x` | L'adreça de `x` |
 | `*p` | La dada a la qual apunta `p`: segueix la fletxa |
-| `nullptr` | El valor d'un punter que no apunta enlloc |
+| `nullptr` | El valor d'un punter que no apunta a cap dada |
 | `p->camp` | El camp de l'struct a la qual apunta `p`, com `(*p).camp` |
 
 L'adreça del punter `p` seria `&p`, que no surt a l'esquerra.
@@ -326,3 +326,157 @@ duplica(&x);
 Es veu `&` a la crida i `*` a dins.
 </Justificacio>
 </Omple>
+
+<Tria titol="Dos punters i dos alumnes">
+Què escriu aquest fragment, amb l'struct `Alumne` del capítol?
+
+```cpp
+Alumne a = {"Anna", 6};
+Alumne b = {"Biel", 8};
+Alumne* p = &a;
+Alumne* q = &b;
+p->nota = q->nota;
+q = p;
+q->nom = "Carla";
+cout << a.nom << ' ' << a.nota << endl;
+cout << b.nom << ' ' << b.nota << endl;
+```
+
+<Opcio bona>
+`Carla 8`<br />`Biel 8`
+</Opcio>
+
+<Opcio>
+`Anna 8`<br />`Carla 8`
+
+<Explicacio>
+Seria així si `q` encara apuntés a `b` quan es canvia el nom.
+Què fa la línia `q = p`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`Carla 6`<br />`Biel 8`
+
+<Explicacio>
+Aquí la nota de `a` no hauria canviat.
+A quin struct arriba `p->nota`, i què s'hi escriu?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`Anna 8`<br />`Biel 8`
+
+<Explicacio>
+Seria així si `q = p` fes una còpia de l'alumne, i el nom es canviés a la còpia.
+Quants alumnes hi ha a la memòria?
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`p->nota` i `q->nom` segueixen la fletxa i van al camp de l'struct original; `q = p` només canvia on apunta `q`.
+
+<PasAPas
+	titol="Dos punters i dos alumnes"
+	codi={`Alumne a = {"Anna", 6};
+Alumne b = {"Biel", 8};
+Alumne* p = &a;
+Alumne* q = &b;
+p->nota = q->nota;
+q = p;
+q->nom = "Carla";`}
+>
+	<Pas linia="1-4" text="`p` apunta a `a` i `q` apunta a `b`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 6]], columna: true }, { id: 'b', nom: 'b', camps: [['nom', '"Biel"'], ['nota', 8]], columna: true }]} titols={['punters', 'dades']} />
+	</Pas>
+	<Pas linia="5" text="`p->nota = q->nota`: llegeix la nota de `b`, un 8, i l'escriu a la nota de `a`.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'b' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 8]], columna: true }, { id: 'b', nom: 'b', camps: [['nom', '"Biel"'], ['nota', 8]], columna: true }]} titols={['punters', 'dades']} ressalta={['a.nota']} />
+	</Pas>
+	<Pas linia="6" text="`q = p` copia l'adreça: ara `q` també apunta a `a`. Cap alumne no canvia.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Anna"'], ['nota', 8]], columna: true }, { id: 'b', nom: 'b', camps: [['nom', '"Biel"'], ['nota', 8]], columna: true }]} titols={['punters', 'dades']} />
+	</Pas>
+	<Pas linia="7" text="`q->nom` és el nom de `a`, que passa a ser Carla. A `b` ja no hi apunta ningú, i es queda igual.">
+		<DibuixMemoria variables={[{ nom: 'p', a: 'a' }, { nom: 'q', a: 'a' }]} heap={[{ id: 'a', nom: 'a', camps: [['nom', '"Carla"'], ['nota', 8]], columna: true }, { id: 'b', nom: 'b', camps: [['nom', '"Biel"'], ['nota', 8]], columna: true }]} titols={['punters', 'dades']} ressalta={['a.nom']} />
+	</Pas>
+</PasAPas>
+</Justificacio>
+</Tria>
+
+<Assenyala
+	titol="Un punter que no apunta a cap dada"
+	linia="6"
+	codi={`int x = 5;
+int* p = &x;
+int* q = nullptr;
+cout << q << endl;
+*p = 8;
+*q = *p;
+q = p;`}
+>
+Aquest fragment compila, però peta quan s'executa.
+Toca la línia que falla.
+
+<Explicacio linia="3">
+Declarar un punter amb `nullptr` és correcte: és el que fem quan encara no ha d'apuntar a cap dada.
+Mira què es fa amb `q` després.
+</Explicacio>
+
+<Explicacio linia="4">
+Aquí s'escriu el valor de `q`, no la dada de l'altra banda. Es pot fer encara que `q` apunti a `nullptr`.
+</Explicacio>
+
+<Explicacio linia="5">
+Aquesta línia segueix la fletxa de `p`. Apunta a alguna dada, `p`?
+</Explicacio>
+
+<Explicacio linia="7">
+`q = p` només copia una adreça: no segueix cap fletxa.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Busca les línies que segueixen una fletxa i mira on porta cada una.
+</Explicacio>
+
+<Opcio bona>
+`q` val `nullptr`: no hi ha cap dada on escriure.
+</Opcio>
+
+<Opcio>
+`q` no està inicialitzat, i apunta a un lloc qualsevol.
+
+<Explicacio>
+Un punter sense inicialitzar té un valor que no coneixem. El de `q`, el coneixem?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Posa un enter dins d'un punter.
+
+<Explicacio>
+Això seria `q = *p`, i no compilaria. Amb el `*` al davant, on s'escriu l'enter?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+`p` i `q` no poden apuntar a la mateixa dada.
+
+<Explicacio>
+Dos punters poden apuntar a la mateixa dada: són àlies. I aquesta línia no canvia on apunta cap dels dos.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+`*q = …` vol escriure a l'altra banda de la fletxa de `q`, però `q` val `nullptr` i no hi ha cap fletxa per seguir.
+
+<DibuixMemoria variables={[{ nom: 'p', a: 'x' }, { nom: 'q', a: null }]} heap={[{ id: 'x', nom: 'x', valor: 8 }]} titols={['punters', 'dada']} peu="Just abans de *q = *p: p apunta a x, que ja val 8, i q val nullptr." />
+
+Si la línia `q = p` anés abans, `q` apuntaria a `x` i el fragment seria correcte.
+I si no sabem si un punter val `nullptr`, ho comprovem abans de fer-lo servir:
+
+```cpp
+if (q != nullptr) {
+    *q = *p;
+}
+```
+</Justificacio>
+</Assenyala>

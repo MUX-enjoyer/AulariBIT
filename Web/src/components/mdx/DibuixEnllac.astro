@@ -5,13 +5,18 @@
 // - doble: cada node té punter a l'anterior i al següent.
 // - variables: punters de fora que apunten a un node (a = índex) o a nullptr (a = null);
 //   també valors normals ({ nom: 'mida', valor: 3 }). Amb baix: true, la variable va a sota de la cadena
-//   (perquè dos punters que es mouen per separat no s'encavalquin); si val nullptr, va sota la ratlla de l'últim node.
+//   (perquè dos punters que es mouen per separat no s'encavalquin); si val nullptr, va sota el quadrat nul.
+//   ressalta: true pinta de corall la caixa d'un valor o la fletxa d'un punter (el que canvia en aquell pas).
 //   sobre: on va una variable de valor (l'índex del node); per defecte, a la dreta de la cadena.
 // - circular: l'últim apunta al primer (i, si és doble, el primer a l'últim) en lloc de nullptr.
-// Un punter que val nullptr es dibuixa amb una ratlla en diagonal.
+// - noms: posa el nom dels punters (seg, i ant si és doble) a les fletxes.
+// Un punter que val nullptr apunta al quadrat amb una ratlla (CaixaNul): el de la dreta, on acaba la cadena; amb doble, el
+// primer node en té una altra a l'esquerra. Les variables que valen nullptr apunten a la de la dreta. Sense cap
+// element, només hi ha el quadrat. Si és circular, una variable que val nullptr té el seu quadrat a la dreta.
+import CaixaNul from './CaixaNul.astro';
 import Figura from './Figura.astro';
 import Puntes from './Puntes.astro';
-import { ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
+import { NUL, ampladaCaixa, ampladaText, enumera, nouId, text, type Valor } from './dibuix';
 
 interface Variable {
 	nom: string;
@@ -19,6 +24,7 @@ interface Variable {
 	valor?: Valor;
 	baix?: boolean;
 	sobre?: number;
+	ressalta?: boolean;
 }
 interface Props {
 	elements: (Valor | null)[];
@@ -29,15 +35,20 @@ interface Props {
 	peu?: string;
 	miniatura?: boolean;
 	alt?: string;
+	noms?: boolean;
 }
-const { elements, doble = false, circular = false, variables = [], ressalta = [], peu, alt, miniatura } = Astro.props;
+const { elements, doble = false, circular = false, variables = [], ressalta = [], peu, alt, miniatura, noms = false } = Astro.props;
 
 const WV = ampladaCaixa(elements.filter((e) => e !== null).map((e) => text(e!)), 34);
 const WP = 20; // cel·la d'un punter
 const WN = WV + WP * (doble ? 2 : 1);
 const H = 32;
 const G = 36;
-const X0 = 8;
+// Les caixes nullptr: a la dreta, on acaba la cadena; amb doble, també a l'esquerra (l'ant del primer)
+const ambNul = !circular;
+const buida = elements.length === 0;
+const nulEsq = ambNul && doble && !buida;
+const X0 = 8 + (nulEsq ? NUL.w + G : 0);
 const xNode = (i: number) => X0 + i * (WN + G);
 const centreNode = (i: number) => xNode(i) + (doble ? WP : 0) + WV / 2;
 
@@ -48,8 +59,8 @@ const desitjat = (v: Variable) =>
 		? centreNode(v.a)
 		: v.valor !== undefined && v.sobre !== undefined
 			? centreNode(v.sobre)
-			: v.baix && !circular
-				? xNode(elements.length - 1) + WN - WP / 2
+			: ambNul && v.valor === undefined
+				? xNulD
 				: xNode(elements.length) + 20;
 let ocupat = 0;
 const colloca = (llista: Variable[]) => {
@@ -58,7 +69,7 @@ const colloca = (llista: Variable[]) => {
 		.map((v, i) => ({ v, i, x: desitjat(v) }))
 		.sort((a, b) => a.x - b.x || a.i - b.i)
 		.map(({ v, x }) => {
-			const w = Math.max(WVAR(v), ampladaText(v.nom, 13) + 6);
+			const w = Math.max(WVAR(v) + (!ambNul && v.valor === undefined && typeof v.a !== 'number' ? 2 * (14 + NUL.w) : 0), ampladaText(v.nom, 13) + 6);
 			const xc = Math.max(x, fins + w / 2 + 6);
 			fins = xc + w / 2;
 			return { v, xc, w: WVAR(v) };
@@ -66,22 +77,33 @@ const colloca = (llista: Variable[]) => {
 	ocupat = Math.max(ocupat, fins);
 	return r;
 };
+let xNulD = buida ? 8 + NUL.w / 2 : xNode(elements.length) + NUL.w / 2;
+const xNulE = 8 + NUL.w / 2;
 const vars = colloca(variables.filter((v) => !v.baix));
+// Sense cap node, el quadrat nul va sota les variables de dalt que hi apunten
+if (buida) {
+	const nuls = vars.filter(({ v }) => v.valor === undefined);
+	if (nuls.length) xNulD = Math.max(8 + NUL.w / 2, nuls.reduce((a, { xc }) => a + xc, 0) / nuls.length);
+}
 const varsBaix = colloca(variables.filter((v) => v.baix));
 const HV = vars.length ? 70 : 0;
-const yNodes = HV + 6;
+// Amb els noms dels punters, una mica més de lloc a dalt i a baix
+const NOMS = noms ? 14 : 0;
+const yNodes = HV + 6 + NOMS;
 const yc = yNodes + H / 2;
-const ultimX = xNode(elements.length - 1) + WN;
-const ampladaTotal = Math.max(ultimX + (circular ? 14 : 8), ocupat + 8);
+const ultimX = buida ? 8 : xNode(elements.length - 1) + WN;
+const ampladaTotal = Math.max(ambNul ? xNulD + NUL.w / 2 + 8 : ultimX + (circular ? 14 : 8), ocupat + 8);
 // La fila de baix comença sota la tornada del circular (si n'hi ha)
 const yBaix = yNodes + H + (circular ? 30 : 0) + 38;
-const alcadaTotal = varsBaix.length ? yBaix + 24 + 24 : yNodes + H + (circular ? 30 : 8);
+const alcadaTotal = varsBaix.length ? yBaix + 24 + 24 : yNodes + H + (circular ? 30 : 8) + NOMS;
 const id = nouId('enllac');
 
 const nomNode = (i: number) => (elements[i] === null ? 'el sentinella' : `el node ${text(elements[i]!)}`);
 const descripcio =
 	alt ??
-	`${elements.length} nodes ${doble ? 'doblement ' : ''}enllaçats${circular ? ' en cercle' : ''}: ${enumera(elements.map((e) => (e === null ? 'sentinella' : text(e))))}` +
+	(buida
+		? 'Cap node: la cadena és buida'
+		: `${elements.length} nodes ${doble ? 'doblement ' : ''}enllaçats${circular ? ' en cercle' : ''}: ${enumera(elements.map((e) => (e === null ? 'sentinella' : text(e))))}`) +
 		(variables.length
 			? `. ${enumera(
 					variables.map((v) =>
@@ -92,11 +114,39 @@ const descripcio =
 
 const yNext = doble ? yc - 6 : yc;
 const yPrev = yc + 6;
+// On arriba una variable que val nullptr: a dalt o a baix de la caixa de la dreta
+const dNulDalt = yc - NUL.h / 2;
+const dNulBaix = yc + NUL.h / 2;
+// Els noms dels punters, al mig de cada espai entre nodes (i fins a les caixes nullptr)
+const espais = noms
+	? [
+			...elements.map((_, i) => ({ x: xNode(i) + WN + G / 2, seg: ambNul || i < elements.length - 1, ant: doble && i < elements.length - 1 })),
+			...(nulEsq ? [{ x: X0 - G / 2, seg: false, ant: true }] : []),
+		]
+	: [];
 ---
 
 <Figura peu={peu} miniatura={miniatura}>
 	<svg viewBox={`0 0 ${ampladaTotal} ${alcadaTotal}`} width={ampladaTotal} role="img" aria-label={descripcio}>
 		<Puntes id={id} />
+		{ambNul && <CaixaNul cx={xNulD} cy={yc} />}
+		{nulEsq && <CaixaNul cx={xNulE} cy={yc} />}
+		{
+			espais.map((e) => (
+				<g>
+					{e.seg && (
+						<text class="f-petit" x={e.x} y={yNext - 11}>
+							seg
+						</text>
+					)}
+					{e.ant && (
+						<text class="f-petit" x={e.x} y={yPrev + 11}>
+							ant
+						</text>
+					)}
+				</g>
+			))
+		}
 		{
 			elements.map((e, i) => {
 				const x = xNode(i);
@@ -118,7 +168,10 @@ const yPrev = yc + 6;
 							</text>
 						)}
 						{nextNul ? (
-							<line class="f-linia" x1={xv + WV + 3} y1={yNodes + H - 3} x2={xv + WV + WP - 3} y2={yNodes + 3} />
+							<g>
+								<circle class="f-punt" cx={xPuntNext} cy={yNext} r="2.5" />
+								<line class="f-linia" x1={xPuntNext} y1={yNext} x2={xNulD - NUL.w / 2 - 1} y2={yNext} marker-end={`url(#${id})`} />
+							</g>
 						) : (
 							<g>
 								<circle class="f-punt" cx={xPuntNext} cy={yNext} r="2.5" />
@@ -131,7 +184,10 @@ const yPrev = yc + 6;
 						)}
 						{doble &&
 							(prevNul ? (
-								<line class="f-linia" x1={x + 3} y1={yNodes + H - 3} x2={x + WP - 3} y2={yNodes + 3} />
+								<g>
+									<circle class="f-punt" cx={xPuntPrev} cy={yPrev} r="2.5" />
+									<line class="f-linia" x1={xPuntPrev} y1={yPrev} x2={xNulE + NUL.w / 2 + 1} y2={yPrev} marker-end={`url(#${id})`} />
+								</g>
 							) : (
 								<g>
 									<circle class="f-punt" cx={xPuntPrev} cy={yPrev} r="2.5" />
@@ -154,18 +210,27 @@ const yPrev = yc + 6;
 						<text class="f-etiqueta-forta" x={xc} y={10}>
 							{v.nom}
 						</text>
-						<rect class="f-caixa" x={xc - w / 2} y={yb} width={w} height={24} />
+						<rect class={v.ressalta && v.valor !== undefined ? 'f-ressalt' : 'f-caixa'} x={xc - w / 2} y={yb} width={w} height={24} />
 						{v.valor !== undefined ? (
-							<text class="f-text" x={xc} y={yb + 12}>
+							<text class={v.ressalta ? 'f-text-ressalt' : 'f-text'} x={xc} y={yb + 12}>
 								{text(v.valor)}
 							</text>
 						) : typeof v.a === 'number' ? (
 							<g>
-								<circle class="f-punt" cx={xc} cy={yb + 12} r="2.5" />
-								<path class="f-linia" d={`M${xc},${yb + 12} V${yb + 30} L${centreNode(v.a)},${yNodes - 12} V${yNodes - 1}`} marker-end={`url(#${id})`} />
+								<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yb + 12} r="2.5" />
+								<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yb + 12} V${yb + 30} L${centreNode(v.a)},${yNodes - 12} V${yNodes - 1}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
+							</g>
+						) : ambNul ? (
+							<g>
+								<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yb + 12} r="2.5" />
+								<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yb + 12} L${xNulD},${dNulDalt - 1}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
 							</g>
 						) : (
-							<line class="f-linia" x1={xc - w / 2 + 3} y1={yb + 21} x2={xc + w / 2 - 3} y2={yb + 3} />
+							<g>
+								<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yb + 12} r="2.5" />
+								<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yb + 12} H${xc + w / 2 + 13}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
+								<CaixaNul cx={xc + w / 2 + 14 + NUL.w / 2} cy={yb + 12} />
+							</g>
 						)}
 					</g>
 				);
@@ -184,11 +249,20 @@ const yPrev = yc + 6;
 						</text>
 					) : typeof v.a === 'number' ? (
 						<g>
-							<circle class="f-punt" cx={xc} cy={yBaix + 12} r="2.5" />
-							<path class="f-linia" d={`M${xc},${yBaix + 12} V${yBaix - 6} L${centreNode(v.a)},${yNodes + H + 12} V${yNodes + H + 1}`} marker-end={`url(#${id})`} />
+							<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yBaix + 12} r="2.5" />
+							<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yBaix + 12} V${yBaix - 6} L${centreNode(v.a)},${yNodes + H + 12} V${yNodes + H + 1}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
+						</g>
+					) : ambNul ? (
+						<g>
+							<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yBaix + 12} r="2.5" />
+							<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yBaix + 12} L${xNulD},${dNulBaix + 1}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
 						</g>
 					) : (
-						<line class="f-linia" x1={xc - w / 2 + 3} y1={yBaix + 21} x2={xc + w / 2 - 3} y2={yBaix + 3} />
+						<g>
+							<circle class={v.ressalta ? 'f-punta-corall' : 'f-punt'} cx={xc} cy={yBaix + 12} r="2.5" />
+							<path class={v.ressalta ? 'f-linia-corall' : 'f-linia'} d={`M${xc},${yBaix + 12} H${xc + w / 2 + 13}`} marker-end={`url(#${id}${v.ressalta ? '-corall' : ''})`} />
+							<CaixaNul cx={xc + w / 2 + 14 + NUL.w / 2} cy={yBaix + 12} />
+						</g>
 					)}
 				</g>
 			))

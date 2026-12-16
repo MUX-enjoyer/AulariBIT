@@ -3,7 +3,7 @@
 // `apilat` a .cos): el dibuix a dalt, l'explicació a sota, tots dos a tota l'amplada, i a baix el codi amb el
 // terminal al costat.
 // Així no cal fer el dibuix més petit. Amb una sola columna (marc estret), ja va tot un sota l'altre.
-// Cal tornar-ho a mirar quan canvia l'amplada del marc.
+// Amb data-apilat al marc, sempre apilat. Cal tornar-ho a mirar quan canvia l'amplada del marc.
 
 import { COMPORTAMENT } from './definicio';
 
@@ -30,5 +30,6 @@ export function ajustaDisposicio(marc: HTMLElement, dibuixos: HTMLElement[]) {
 	const codi = (esquerra.firstElementChild as HTMLElement | null) ?? esquerra;
 	const lloc = amplada - codi.offsetWidth - (parseFloat(getComputedStyle(cos).columnGap) || 0);
 	const cal = Math.max(0, ...dibuixos.map(ampladaDibuix));
-	cos.classList.toggle('apilat', duesColumnes && cal > lloc + 1);
+	// Amb data-apilat (<PasAPas apilat>), sempre apilat quan hi ha dues columnes
+	cos.classList.toggle('apilat', duesColumnes && (marc.hasAttribute('data-apilat') || cal > lloc + 1));
 }

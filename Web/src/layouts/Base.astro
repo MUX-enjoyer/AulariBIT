@@ -828,9 +828,9 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		font-size: var(--mida-xs);
 	}
 
-	/* Pantalla completa (teoria i pràctica, src/lib/pantalla-completa.ts): fora la capçalera i el peu,
-	   i el temari puja fins a dalt. Cada pàgina hi puja també la seva barra i el seu sumari. */
-	html[data-completa] :is(.capcalera, .peu) {
+	/* Pantalla completa (teoria i pràctica, src/lib/pantalla-completa.ts): fora la capçalera, i
+	   el temari puja fins a dalt. Cada pàgina hi puja també la seva barra i el seu sumari. El peu es queda. */
+	html[data-completa] .capcalera {
 		display: none;
 	}
 	html[data-completa] #temari {

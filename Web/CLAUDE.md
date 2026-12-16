@@ -18,7 +18,7 @@ npm run miniatures   # miniatures dels capítols nous (després del build; --tot
 npm run migra:local  # aplica les migracions a la D1 local (cal per provar els comptes)
 npm run migra        # aplica les migracions a la D1 remota (el desplegament automàtic ja ho fa)
 npm run proves       # check + build + enllaços + versió de proves a https://proves-aularibit.aularibit.workers.dev (producció no canvia)
-npm run desplega     # només per a emergències: publica la carpeta tal com està, encara que no hi hagi commit
+npm run desplega     # NO l'usis: publica la carpeta tal com està, sense commit (només emergències, amb el seu sí)
 npm run public       # passa l'últim commit al repo públic (MUX-enjoyer/AulariBIT); vegeu Docus/repo-public.md
 npm run porta-pr -- N  # porta al privat el PR N del repo públic
 npm run accessibilitat # comprova l'accessibilitat de les pàgines (eines/accessibilitat.mjs)
@@ -37,12 +37,14 @@ python3 eines/compila-apunts.py <sigla>  # compila els PDF d'una assignatura (ve
 - Secret `BREVO_API_KEY` (correus d'accés). Sense clau: en local els correus surten a la consola; a producció els comptes queden desactivats.
 - **Vídeos**: camp `video` del YAML del capítol (enllaç de YouTube). Surt sota el resum, amb `youtube-nocookie.com`.
 - Després de canviar `wrangler.jsonc`: `npx wrangler types`.
+- El secret `GITHUB_EDITOR_TOKEN` (editor web) caduca l'**1-9-2027**. Si l'editor diu «GitHub no accepta el token…», cal fer-ne un de nou (fine-grained, només el repo, Contents: Read and write, Actions: Read-only) i `npx wrangler secret put GITHUB_EDITOR_TOKEN`.
+- **Mòbil**: la web no està pensada per a mòbil, però s'hi ha de poder llegir bé. Prioritza el text del capítol i plega la resta amb patrons coneguts (capçalera que marxa en baixar, seccions plegables, calaix lateral).
 
 ## Servidor local
 
 Per arrencar el servidor de desenvolupament, en segon pla: `astro dev --background`. Es gestiona amb `astro dev stop`, `astro dev status` i `astro dev logs`.
 
-**Els scripts no carreguen amb `npm run dev`** (comprovat el 9-12-2026, Astro 7.3.5): les pàgines surten, però els scripts donen 404 i no funcionen ni la icona d'usuari, ni el progrés, ni els controls. Per provar-ho de debò, compila i entra al Worker: `npm run build` i `npx wrangler dev -c dist/server/wrangler.json --port <PORT> --persist-to .wrangler/state`. Després de cada `build`, atura'l i torna'l a arrencar. Per entrar amb sessió, afegeix `--var BREVO_API_KEY:x` (sense clau els comptes són desactivats) i crea l'accés a mà.
+**Els scripts no carreguen amb `npm run dev`** (comprovat el 9-12-2026, Astro 7.3.5): les pàgines surten, però els scripts donen 404 i no funcionen ni la icona d'usuari, ni el progrés, ni els controls. Per provar-ho de debò, compila i entra al Worker: `npm run build` i `npx wrangler dev -c dist/server/wrangler.json --port <PORT> --persist-to .wrangler/state`. Després de cada `build`, atura'l i torna'l a arrencar: atura també el procés pare (`wrangler`, amb `ps -o ppid`), o el següent peta amb «Address already in use» (port de l'inspector, 9229). No el matis amb `pkill -f`: el patró també troba l'ordre que l'executa. Dos `wrangler dev` alhora necessiten `--inspector-port` diferent. Per entrar amb sessió, afegeix `--var BREVO_API_KEY:x` (sense clau els comptes són desactivats) i crea l'accés a mà.
 
 Documentació d'Astro: https://docs.astro.build. Abans de tocar-ho, mira'n la guia: [rutes](https://docs.astro.build/en/guides/routing/), [components](https://docs.astro.build/en/basics/astro-components/), [components d'altres frameworks](https://docs.astro.build/en/guides/framework-components/), [col·leccions de contingut](https://docs.astro.build/en/guides/content-collections/), [estils](https://docs.astro.build/en/guides/styling/) i [idiomes](https://docs.astro.build/en/guides/internationalization/).
 

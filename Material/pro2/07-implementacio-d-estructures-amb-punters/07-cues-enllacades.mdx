@@ -2,7 +2,7 @@
 titol: "Cues enllaçades"
 numero: 7
 resum: "Una cua és una cadena de nodes amb un punter al primer i un altre a l'últim: es treu pel davant i s'afegeix pel final, tot en $\\Theta(1)$. La part delicada és la cua buida."
-estat: esborrany
+estat: revisat
 autors:
   - roger-bitlloch
 ---
@@ -16,7 +16,7 @@ A una cua, els elements surten en el mateix ordre que han entrat: s'afegeix pel 
 `push` hi posa un element al final, `pop` treu el del davant i `front` el consulta.
 A diferència de la pila, ara treballem a **dos extrems**, i tots dos han de ser ràpids.
 
-<DibuixCua cues={[{ nom: 'la cua', elements: [3, 7, 1] }, { nom: 'push(9)', elements: [3, 7, 1, 9], ressalta: [3] }, { nom: 'pop()', elements: [7, 1] }, { nom: 'front() → 3', elements: [3, 7, 1], ressalta: [0] }]} peu="A partir de la mateixa cua: push(9) posa el 9 al final, pop() treu el 3 del davant i front() retorna el 3 sense treure'l." />
+<DibuixCuaNodes noms={['front', 'back']} cues={[{ nom: 'la cua', elements: [3, 7, 1] }, { nom: 'push(9)', elements: [3, 7, 1, 9], ressalta: [3] }, { nom: 'pop()', elements: [7, 1] }, { nom: 'front() → 3', elements: [3, 7, 1], ressalta: [0] }]} peu="A partir de la mateixa cua: push(9) posa el 9 al final, pop() treu el 3 del davant i front() retorna el 3 sense treure'l." />
 
 Com a la pila, de la cadena només arribem de seguida al primer node.
 Per això posem el **davant** de la cua al primer node: treure'l és com el `pop` de la pila.
@@ -72,7 +72,7 @@ queue() {
 }
 ```
 
-<DibuixNodes marc={[3, 1]} nodes={[]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }]} fletxes={[]} alt="Una cua buida: primer i ultim valen nullptr i mida val 0." peu="La cua buida: primer i ultim valen nullptr (la ratlla), i mida, 0." />
+<DibuixCuaNodes elements={[]} mida={0} peu="La cua buida: `primer` i `ultim` valen `nullptr`, i `mida`, 0." />
 
 ## Afegir al final: `push`
 
@@ -108,35 +108,40 @@ void push(const T& x) {
 }`}
 >
 	<Pas linia="1" text="La cua té 3, 7 i 1: el 3 al davant i l'1 al final. Hi afegim un 9.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }]} />
 	</Pas>
 	<Pas linia="2" text="`new node_cua` crea un node, encara sense omplir, i `aux` hi apunta.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3, y: 1, valor: '?', ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3.5, y: 1, valor: '?', ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="3" text="`aux->info = x`: el node nou guarda el 9.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="4" text="`aux->seg = nullptr`: anirà al final, i darrere seu no hi haurà res.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9' }]} />
 	</Pas>
 	<Pas linia="5" text="`primer` no és `nullptr`: la cua no és buida, i anem a l'`else`.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n9' }]} />
 	</Pas>
 	<Pas linia="6" text="`ultim->seg = aux`: seguim `ultim` fins a l'1, i el seu `seg`, que era `nullptr`, passa a apuntar al 9. Gràcies a `ultim`, no hem recorregut la cadena.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9', tipus: 'nova' }, { de: 'aux', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9', tipus: 'nova' }, { de: 'aux', a: 'n9' }]} />
 	</Pas>
 	<Pas linia="7" text="`ultim = aux`: ara l'últim és el 9. L'antiga fletxa (discontínua) desapareix.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 3 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }, { de: 'aux', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 3 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n1', tipus: 'vella', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }, { de: 'aux', a: 'n9' }]} />
 	</Pas>
 	<Pas linia="8" text="`++mida`: ara n'hi ha 4.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 4 }, { nom: 'x', x: 4, y: 2, valor: 9 }, { nom: 'aux', x: 3, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }, { de: 'aux', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3.5, y: 1, valor: 9, ressalta: true, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 4 }, { nom: 'x', x: 4.4, y: 2, valor: 9 }, { nom: 'aux', x: 3.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }, { de: 'aux', a: 'n9' }]} />
 	</Pas>
 	<Pas linia="9" text="`push` s'acaba i `aux` desapareix. El 9 és a la cua, darrere de l'1, i `primer` ni s'ha mogut.">
-		<DibuixNodes marc={[5, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3, y: 1, valor: 9, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4, y: 0, valor: 4 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }]} />
+		<DibuixNodes marc={[5.2, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3 }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1 }, { id: 'n9', x: 3.5, y: 1, valor: 9, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 4.4, y: 0, valor: 4 }]} fletxes={[{ de: 'primer', a: 'n3', costat: 'dalt' }, { de: 'ultim', a: 'n9', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'n1.seg', a: 'n9' }]} />
 	</Pas>
 </PasAPas>
 
-Amb la cua buida, el camí és l'altre:
+Les dues línies del mig són les que enganxen el node nou, i només se n'executa una:
+
+- `if (primer == nullptr) primer = aux;` és per a la cua buida. Encara no hi ha cap últim on enganxar el node: és l'únic que hi haurà, i per tant també és el primer. Si no ho féssim, `primer` es quedaria a `nullptr` i no podríem arribar mai al node.
+- `else ultim->seg = aux;` és per a la resta de casos, com el que acabem de veure. Si no ho féssim, l'antic últim continuaria amb el `seg` a `nullptr`, i el node nou quedaria fora de la cadena.
+
+El cas de l'`if`, amb la cua buida:
 
 <PasAPas
 	titol="push(5) a una cua buida"
@@ -151,22 +156,22 @@ Amb la cua buida, el camí és l'altre:
 }`}
 >
 	<Pas linia="1" text="La cua és buida: `primer` i `ultim` valen `nullptr`. Hi afegim un 5.">
-		<DibuixNodes marc={[3, 3]} nodes={[]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'x', x: 2, y: 2, valor: 5 }]} fletxes={[]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'nul', x: 0.7, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }]} />
 	</Pas>
 	<Pas linia="2-4" text="Com abans: es crea el node, s'hi posa el 5 i el seu `seg` val `nullptr`.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'x', x: 2, y: 2, valor: 5 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5', tipus: 'nova' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1.4, y: 0, nul: true }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }, { nom: 'x', x: 2.75, y: 2, valor: 5 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5', tipus: 'nova' }]} />
 	</Pas>
 	<Pas linia="5" text="Ara `primer` sí que és `nullptr`: la cua era buida. No hi ha cap últim on enganxar el node, i el node nou passa a ser també el primer: `primer = aux`.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'x', x: 2, y: 2, valor: 5 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0, nul: true }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }, { nom: 'x', x: 2.75, y: 2, valor: 5 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
 	<Pas linia="7" text="`ultim = aux`: el 5 és alhora el primer i l'últim.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'x', x: 2, y: 2, valor: 5 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }, { nom: 'x', x: 2.75, y: 2, valor: 5 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
 	<Pas linia="8" text="`++mida`: 1.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 1 }, { nom: 'x', x: 2, y: 2, valor: 5 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'x', x: 2.75, y: 2, valor: 5 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
 	<Pas linia="9" text="`push` s'acaba. Si haguéssim fet `ultim->seg = aux` amb la cua buida, `ultim` valia `nullptr`: el programa petaria.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 1 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }]} />
 	</Pas>
 </PasAPas>
 
@@ -181,7 +186,10 @@ Si no, es quedaria apuntant al node que acabem d'alliberar.
 // Pre: la cua no és buida. Post: s'ha tret el primer.
 void pop() {
     node_cua* aux = primer;
-    if (primer == ultim) primer = ultim = nullptr;  // només n'hi havia un
+    if (primer == ultim) {   // només n'hi havia un
+        primer = nullptr;
+        ultim = nullptr;
+    }
     else primer = primer->seg;
     delete aux;
     --mida;
@@ -192,7 +200,10 @@ void pop() {
 	titol="pop()"
 	codi={`void pop() {
     node_cua* aux = primer;
-    if (primer == ultim) primer = ultim = nullptr;
+    if (primer == ultim) {
+        primer = nullptr;
+        ultim = nullptr;
+    }
     else primer = primer->seg;
     delete aux;
     --mida;
@@ -207,16 +218,16 @@ void pop() {
 	<Pas linia="3" text="`primer` i `ultim` apunten a nodes diferents: n'hi ha més d'un, i anem a l'`else`.">
 		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'primer', a: 'n3', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n1', tipus: 'nova', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n3' }]} />
 	</Pas>
-	<Pas linia="4" text="`primer = primer->seg`: `primer` avança al 7. El 3 ja no és a la cua, però `aux` encara hi arriba.">
+	<Pas linia="7" text="`primer = primer->seg`: `primer` avança al 7. El 3 ja no és a la cua, però `aux` encara hi arriba.">
 		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3, ressalta: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'primer', a: 'n7', tipus: 'nova', costat: 'dalt' }, { de: 'primer', a: 'n3', tipus: 'vella', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n3' }]} />
 	</Pas>
-	<Pas linia="5" text="`delete aux` allibera el node del 3 (discontinu).">
+	<Pas linia="8" text="`delete aux` allibera el node del 3 (discontinu).">
 		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 3 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'primer', a: 'n7', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n3.seg', a: 'n7', tipus: 'vella' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n3', tipus: 'nova' }]} />
 	</Pas>
-	<Pas linia="6" text="`--mida`: en queden 2.">
+	<Pas linia="9" text="`--mida`: en queden 2.">
 		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n3', x: 0, y: 1, valor: 3, esborrat: true }, { id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 2 }, { nom: 'aux', x: 0, y: 2 }]} fletxes={[{ de: 'primer', a: 'n7', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n7.seg', a: 'n1' }, { de: 'aux', a: 'n3' }]} />
 	</Pas>
-	<Pas linia="7" text="`pop` s'acaba. La cua té el 7 i l'1, i `ultim` ni s'ha mogut.">
+	<Pas linia="10" text="`pop` s'acaba. La cua té el 7 i l'1, i `ultim` ni s'ha mogut.">
 		<DibuixNodes marc={[4, 3]} nodes={[{ id: 'n7', x: 1, y: 1, valor: 7 }, { id: 'n1', x: 2, y: 1, valor: 1, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 2, y: 0 }, { nom: 'mida', x: 3, y: 0, valor: 2 }]} fletxes={[{ de: 'primer', a: 'n7', costat: 'dalt' }, { de: 'ultim', a: 'n1', costat: 'dalt' }, { de: 'n7.seg', a: 'n1' }]} />
 	</Pas>
 </PasAPas>
@@ -227,31 +238,84 @@ I quan només en queda un:
 	titol="pop() de l'únic element"
 	codi={`void pop() {
     node_cua* aux = primer;
-    if (primer == ultim) primer = ultim = nullptr;
+    if (primer == ultim) {
+        primer = nullptr;
+        ultim = nullptr;
+    }
     else primer = primer->seg;
     delete aux;
     --mida;
 }`}
 >
 	<Pas linia="1" text="La cua només té un 5: `primer` i `ultim` apunten al mateix node.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 1 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'] }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }]} />
 	</Pas>
 	<Pas linia="2" text="`aux` es queda amb el node.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 1 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5', tipus: 'nova' }]} />
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5', tipus: 'nova' }]} />
 	</Pas>
-	<Pas linia="3" text="`primer == ultim`: és l'únic node. Tots dos passen a valer `nullptr`, i la cua queda buida.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 1 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', tipus: 'vella', costat: 'dalt' }, { de: 'ultim', a: 'n5', tipus: 'vella', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
+	<Pas linia="3" text="`primer == ultim`: tots dos apunten al mateix node, i per tant és l'únic que hi ha.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'ultim', a: 'n5', tipus: 'nova', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
-	<Pas linia="5" text="`delete aux` allibera el node.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 1 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5', tipus: 'nova' }]} />
+	<Pas linia="4" text="`primer = nullptr`: ja no hi haurà cap primer.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'primer', a: 'n5', tipus: 'vella', costat: 'dalt' }, { de: 'ultim', a: 'n5', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
-	<Pas linia="6" text="`--mida`: 0.">
-		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'n5', x: 0.5, y: 1, valor: 5, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5' }]} />
+	<Pas linia="5" text="`ultim = nullptr`: ni cap últim. Tal com diu l'invariant, la cua queda buida.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1.4, y: 0, nul: true }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'ultim', a: 'n5', tipus: 'vella', costat: 'dalt' }, { de: 'aux', a: 'n5' }]} />
 	</Pas>
-	<Pas linia="7" text="`pop` s'acaba: la cua és buida, i cap punter no apunta al node alliberat.">
-		<DibuixNodes marc={[3, 3]} nodes={[]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1, y: 0, nul: true }, { nom: 'mida', x: 2, y: 0, valor: 0 }]} fletxes={[]} />
+	<Pas linia="8" text="`delete aux` allibera el node.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1.4, y: 0, nul: true }, { nom: 'mida', x: 2.75, y: 0, valor: 1 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5', tipus: 'nova' }]} />
+	</Pas>
+	<Pas linia="9" text="`--mida`: 0.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'n5', x: 0.7, y: 1, valor: 5, nuls: ['seg'], esborrat: true }]} variables={[{ nom: 'primer', x: 0, y: 0, nul: true }, { nom: 'ultim', x: 1.4, y: 0, nul: true }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }, { nom: 'aux', x: 0.7, y: 2 }]} fletxes={[{ de: 'aux', a: 'n5' }]} />
+	</Pas>
+	<Pas linia="10" text="`pop` s'acaba: la cua és buida, i cap punter no apunta al node alliberat.">
+		<DibuixNodes marc={[3.6, 3]} nodes={[{ id: 'nul', x: 0.7, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1.4, y: 0 }, { nom: 'mida', x: 2.75, y: 0, valor: 0 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }]} />
 	</Pas>
 </PasAPas>
+
+I si la cua ja és buida? El codi no ho comprova:
+
+<PasAPas
+	titol="pop() d'una cua buida"
+	codi={`void pop() {
+    node_cua* aux = primer;
+    if (primer == ultim) {
+        primer = nullptr;
+        ultim = nullptr;
+    }
+    else primer = primer->seg;
+    delete aux;
+    --mida;
+}`}
+>
+	<Pas linia="1" text="La cua és buida: `primer` i `ultim` valen `nullptr`.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`aux` copia `primer`: també val `nullptr`.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="3" text="`primer == ultim`: tots dos valen `nullptr`, i entrem a l'`if`. Així no arribem a fer `primer->seg`, que petaria.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="4" text="`primer` passa a valer `nullptr`, que és el que ja valia: no canvia res.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="5" text="I `ultim`, igual.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="8" text="`delete aux` amb `aux` a `nullptr` no fa res: C++ ho permet.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: 0 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="9" text="`--mida`: aquí sí que hi ha un problema. `mida` passa a valer −1, i l'invariant es trenca.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: -1 }, { nom: 'aux', x: 0.5, y: 2 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }, { de: 'aux', a: 'nul', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="10" text="`pop` s'acaba sense petar, però la cua diu que té −1 elements.">
+		<DibuixNodes marc={[3, 3]} nodes={[{ id: 'nul', x: 0.5, y: 1, nullptr: true }]} variables={[{ nom: 'primer', x: 0, y: 0 }, { nom: 'ultim', x: 1, y: 0 }, { nom: 'mida', x: 2, y: 0, valor: -1 }]} fletxes={[{ de: 'primer', a: 'nul', costat: 'dalt' }, { de: 'ultim', a: 'nul', costat: 'dalt' }]} />
+	</Pas>
+</PasAPas>
+
+Tot i això, no hi cal cap cas especial, perquè la precondició ja diu que **la cua no és buida**.
+Qui crida `pop` ho ha de comprovar abans, amb `empty()`: és el mateix que passa amb la `queue` de la biblioteca.
 
 <Compte titol="Oblidar el cas d'un sol element">
 Sense l'`if`, `primer = primer->seg` deixa `primer` a `nullptr`, però `ultim` continua apuntant al node alliberat: l'invariant es trenca.
@@ -333,13 +397,86 @@ static node_cua* copia_node_cua(node_cua* m, node_cua*& u) {
 }
 ```
 
+<PasAPas
+	titol="copia_node_cua(m, u)"
+	codi={`static node_cua* copia_node_cua(node_cua* m, node_cua*& u) {
+    if (m == nullptr) {
+        u = nullptr;
+        return nullptr;
+    }
+    node_cua* n = new node_cua;
+    n->info = m->info;
+    n->seg = copia_node_cua(m->seg, u);
+    if (n->seg == nullptr) u = n;
+    return n;
+}`}
+>
+	<Pas linia="1" text="A dalt hi ha la cadena original, i `m` apunta al primer node, el 3. La còpia la farem a sota. `u` encara no val res.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` no és `nullptr`: hi ha un node per copiar.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6" text="`new` crea un node nou, encara sense omplir, i `n` hi apunta.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: '?', ressalta: true }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', tipus: 'nova', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="7" text="`n->info = m->info`: hi copiem el valor, el 3.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3, ressalta: true }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="8" text="Falta el `seg`: ha d'apuntar a la còpia de la resta de la cadena. La fa una altra crida, amb `m->seg`. Aquesta s'espera.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'n', a: 'c', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="1" text="La segona crida: ara `m` apunta al 7. Té la seva pròpia `n`, que encara no apunta enlloc.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="`m` tampoc no és `nullptr`.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="6" text="Un altre node nou.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: '?', ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', tipus: 'nova', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="7" text="Hi copiem el 7.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="8" text="I tornem a cridar amb `m->seg`, que aquesta vegada és `nullptr`.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="2" text="La tercera crida: `m` és `nullptr`, no hi ha res per copiar.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 2, y: 0, nul: true }, { nom: 'u', x: 2, y: 3, valor: '?' }]} fletxes={[{ de: 'a.seg', a: 'b' }]} />
+	</Pas>
+	<Pas linia="3" text="De moment, `u` val `nullptr`: si la cadena original fos buida, la còpia no tindria cap últim.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 2, y: 0, nul: true }, { nom: 'u', x: 2, y: 3, nul: true }]} fletxes={[{ de: 'a.seg', a: 'b' }]} />
+	</Pas>
+	<Pas linia="4" text="I retorna `nullptr`.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7 }]} variables={[{ nom: 'm', x: 2, y: 0, nul: true }, { nom: 'u', x: 2, y: 3, nul: true }]} fletxes={[{ de: 'a.seg', a: 'b' }]} />
+	</Pas>
+	<Pas linia="8" text="Tornem a la segona crida: el `seg` del 7 nou rep el `nullptr`.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'], ressalta: true }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3, nul: true }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }]} />
+	</Pas>
+	<Pas linia="9" text="`n->seg == nullptr`: darrere del 7 nou no hi ha res. És l'**últim** de la còpia, i `u` hi apunta.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', costat: 'baix' }, { de: 'u', a: 'd', tipus: 'nova', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="10" text="Retorna l'adreça del 7 nou.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 1, y: 0 }, { nom: 'n', x: 1, y: 3 }, { nom: 'u', x: 2, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'b', costat: 'dalt' }, { de: 'n', a: 'd', tipus: 'nova', costat: 'baix' }, { de: 'u', a: 'd', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="8" text="Tornem a la primera crida: el `seg` del 3 nou apunta al 7 nou.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'c.seg', a: 'd', tipus: 'nova' }, { de: 'n', a: 'c', costat: 'baix' }, { de: 'u', a: 'd', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="9" text="`n->seg` no és `nullptr`: el 3 no és l'últim, i `u` no es toca.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'c.seg', a: 'd' }, { de: 'n', a: 'c', costat: 'baix' }, { de: 'u', a: 'd', costat: 'dreta' }]} />
+	</Pas>
+	<Pas linia="10" text="Retorna el primer node de la còpia, i `u` apunta a l'últim: són el `primer` i l'`ultim` de la cua nova.">
+		<DibuixNodes marc={[3.6, 4]} nodes={[{ id: 'a', x: 0, y: 1, valor: 3 }, { id: 'b', x: 1, y: 1, valor: 7, nuls: ['seg'] }, { id: 'c', x: 0, y: 2, valor: 3 }, { id: 'd', x: 1, y: 2, valor: 7, nuls: ['seg'] }]} variables={[{ nom: 'm', x: 0, y: 0 }, { nom: 'n', x: 0, y: 3 }, { nom: 'u', x: 2, y: 3 }]} fletxes={[{ de: 'a.seg', a: 'b' }, { de: 'm', a: 'a', costat: 'dalt' }, { de: 'c.seg', a: 'd' }, { de: 'n', a: 'c', tipus: 'nova', costat: 'baix' }, { de: 'u', a: 'd', costat: 'dreta' }]} />
+	</Pas>
+</PasAPas>
+
 Quan la crida recursiva torna, `u` ja apunta a l'últim node, i només el node que no té res darrere (`n->seg == nullptr`) es posa ell mateix a `u`.
 `esborra_node_cua` és igual que `esborra_node_pila`.
 Les tres operacions de la regla dels tres les tens al codi sencer, a sota.
 
 ## Tot junt
 
-La cua sencera:
+<Plegat titol="Mostra la cua sencera">
 
 ```cpp
 template <class T>
@@ -426,7 +563,10 @@ public:
     // Pre: la cua no és buida. Post: s'ha tret el primer.
     void pop() {
         node_cua* aux = primer;
-        if (primer == ultim) primer = ultim = nullptr;
+        if (primer == ultim) {
+            primer = nullptr;
+            ultim = nullptr;
+        }
         else primer = primer->seg;
         delete aux;
         --mida;
@@ -448,3 +588,5 @@ public:
     }
 };
 ```
+
+</Plegat>

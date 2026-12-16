@@ -1,0 +1,83 @@
+---
+// Tres diagrames dels posts d'Instagram al costat del logo de la portada, en targetes com les dels posts
+// (inclinades, amb la cantonada tallada i l'ombra corall): les caches dels cores (PAR) a l'esquerra, un arbre
+// binari (PRO2) a dalt i el temps segons els threads (PAR) a baix. Són decoració: el lector de pantalla no els llegeix.
+// Els SVG surten dels carrusels de Xarxes/posts (03-par-false-sharing i 06-pro2-boles-arbre, amb dues branques més
+// a l'arbre), amb els colors passats a variables (les del mode clar, fixades a .diagrames). Es dibuixen petits: el text queda per
+// sota de 12 px, però no s'ha de llegir.
+---
+
+<div class="diagrames" aria-hidden="true">
+	<div class="diagrama cores"><div class="dins"><div class="cos"><svg viewBox="-4 -4 728 470"><rect style="fill: var(--tinta)" x="50" y="0" width="240" height="70"></rect><text style="fill: var(--fons)" font-family="IBM Plex Sans" font-size="38" text-anchor="middle" x="170" y="48" font-weight="700">Core A</text><line style="stroke: var(--tinta)" x1="170" y1="70" x2="170" y2="96" stroke-width="5"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="0" y="96" width="340" height="150" stroke-width="4"></rect><text style="fill: var(--tinta-suau)" font-family="IBM Plex Sans" font-size="38" text-anchor="start" x="24" y="140">cache A</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="58" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="86" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="114" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="142" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="170" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="198" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="226" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="254" y="205">0</text><rect style="fill: var(--tinta)" x="430" y="0" width="240" height="70"></rect><text style="fill: var(--fons)" font-family="IBM Plex Sans" font-size="38" text-anchor="middle" x="550" y="48" font-weight="700">Core B</text><line style="stroke: var(--tinta)" x1="550" y1="70" x2="550" y2="96" stroke-width="5"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="380" y="96" width="340" height="150" stroke-width="4"></rect><text style="fill: var(--tinta-suau)" font-family="IBM Plex Sans" font-size="38" text-anchor="start" x="404" y="140">cache B</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="438" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="466" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="494" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="522" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="550" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="578" y="205">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="606" y="164" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="634" y="205">0</text><line style="stroke: var(--tinta)" x1="170" y1="246" x2="170" y2="290" stroke-width="5"></line><line style="stroke: var(--tinta)" x1="550" y1="246" x2="550" y2="290" stroke-width="5"></line><line style="stroke: var(--tinta)" x1="0" y1="290" x2="720" y2="290" stroke-width="12"></line><line style="stroke: var(--tinta)" x1="360" y1="290" x2="360" y2="326" stroke-width="5"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="150" y="326" width="420" height="136" stroke-width="4"></rect><text style="fill: var(--tinta-suau)" font-family="IBM Plex Sans" font-size="38" text-anchor="middle" x="360" y="370">memòria: int v[4]</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="248" y="388" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="276" y="429">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="304" y="388" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="332" y="429">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="360" y="388" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="388" y="429">0</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="416" y="388" width="56" height="60" stroke-width="3"></rect><text style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="400" text-anchor="middle" x="444" y="429">0</text></svg></div></div></div>
+	<div class="diagrama arbre"><div class="dins"><div class="cos"><svg viewBox="-545 0 1090 442" width="926.5"><defs><marker id="dp-arbre-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path style="fill: var(--tinta)" d="M0,0 L10,5 L0,10 z"></path></marker><marker id="dp-arbre-0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path style="fill: var(--corall)" d="M0,0 L10,5 L0,10 z"></path></marker></defs><line style="stroke: var(--tinta)" x1="-312" y1="216" x2="-400" y2="326" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="-312" cy="216" r="6"></circle><line style="stroke: var(--tinta)" x1="-188" y1="216" x2="-100" y2="326" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="-188" cy="216" r="6"></circle><line style="stroke: var(--tinta)" x1="-62" y1="66" x2="-250" y2="176" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="-62" cy="66" r="6"></circle><line style="stroke: var(--tinta)" x1="62" y1="66" x2="250" y2="176" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="62" cy="66" r="6"></circle><line style="stroke: var(--tinta)" x1="188" y1="216" x2="100" y2="326" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="188" cy="216" r="6"></circle><line style="stroke: var(--tinta)" x1="312" y1="216" x2="400" y2="326" stroke-width="4" marker-end="url(#dp-arbre-1)"></line><circle style="fill: var(--tinta)" cx="312" cy="216" r="6"></circle><rect style="fill: var(--fons); stroke: var(--tinta)" x="-485" y="330" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="-439" y1="330" x2="-439" y2="402" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="-361" y1="330" x2="-361" y2="402" stroke-width="4"></line><text style="fill: var(--tinta)" x="-400" y="380" text-anchor="middle" font-family="JetBrains Mono" font-size="42">2</text><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="-482" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="-477" y1="394" x2="-447" y2="338" stroke-width="6"></line><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="-358" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="-353" y1="394" x2="-323" y2="338" stroke-width="6"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="-335" y="180" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="-289" y1="180" x2="-289" y2="252" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="-211" y1="180" x2="-211" y2="252" stroke-width="4"></line><text style="fill: var(--tinta)" x="-250" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="42">4</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="-185" y="330" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="-139" y1="330" x2="-139" y2="402" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="-61" y1="330" x2="-61" y2="402" stroke-width="4"></line><text style="fill: var(--tinta)" x="-100" y="380" text-anchor="middle" font-family="JetBrains Mono" font-size="42">6</text><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="-182" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="-177" y1="394" x2="-147" y2="338" stroke-width="6"></line><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="-58" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="-53" y1="394" x2="-23" y2="338" stroke-width="6"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="-85" y="30" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="-39" y1="30" x2="-39" y2="102" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="39" y1="30" x2="39" y2="102" stroke-width="4"></line><text style="fill: var(--tinta)" x="0" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="42">8</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="15" y="330" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="61" y1="330" x2="61" y2="402" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="139" y1="330" x2="139" y2="402" stroke-width="4"></line><text style="fill: var(--tinta)" x="100" y="380" text-anchor="middle" font-family="JetBrains Mono" font-size="42">10</text><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="18" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="23" y1="394" x2="53" y2="338" stroke-width="6"></line><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="142" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="147" y1="394" x2="177" y2="338" stroke-width="6"></line><rect style="fill: var(--fons); stroke: var(--tinta)" x="165" y="180" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="211" y1="180" x2="211" y2="252" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="289" y1="180" x2="289" y2="252" stroke-width="4"></line><text style="fill: var(--tinta)" x="250" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="42">12</text><rect style="fill: var(--fons); stroke: var(--tinta)" x="315" y="330" width="170" height="72" stroke-width="4"></rect><line style="stroke: var(--tinta)" x1="361" y1="330" x2="361" y2="402" stroke-width="4"></line><line style="stroke: var(--tinta)" x1="439" y1="330" x2="439" y2="402" stroke-width="4"></line><text style="fill: var(--tinta)" x="400" y="380" text-anchor="middle" font-family="JetBrains Mono" font-size="42">14</text><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="318" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="323" y1="394" x2="353" y2="338" stroke-width="6"></line><rect style="fill: color-mix(in srgb, var(--corall) 30%, var(--fons))" x="442" y="333" width="40" height="66"></rect><line style="stroke: var(--corall)" x1="447" y1="394" x2="477" y2="338" stroke-width="6"></line></svg></div></div></div>
+	<div class="diagrama temps"><div class="dins"><div class="cos"><svg viewBox="0 0 740 470"><defs><marker id="dp-temps-0" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path style="fill: var(--tinta)" d="M0,0 L10,5 L0,10 z"></path></marker></defs><g style="stroke: var(--tinta)" stroke-width="4"><rect style="fill: var(--tinta)" x="100" y="316" width="80" height="84"></rect><rect style="fill: var(--corall)" x="240" y="100" width="80" height="300"></rect><rect style="fill: var(--corall)" x="380" y="189" width="80" height="211"></rect><rect style="fill: var(--corall)" x="520" y="114" width="80" height="286"></rect></g><path style="stroke: var(--tinta)" d="M40 400 V24" fill="none" stroke-width="6" marker-end="url(#dp-temps-0)"></path><path style="stroke: var(--tinta)" d="M40 400 H700" fill="none" stroke-width="6" marker-end="url(#dp-temps-0)"></path><g style="fill: var(--tinta-suau)" font-family="IBM Plex Sans" font-size="38"><text x="64" y="34">temps</text><text x="740" y="445" text-anchor="end">threads</text></g><g style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" font-weight="700" text-anchor="middle"><text x="140" y="300">0,18s</text><text x="280" y="84">0,64s</text><text x="420" y="173">0,45s</text><text x="560" y="98">0,61s</text></g><g style="fill: var(--tinta)" font-family="JetBrains Mono" font-size="32" text-anchor="middle"><text x="140" y="445">1</text><text x="280" y="445">2</text><text x="420" y="445">4</text><text x="560" y="445">8</text></g></svg></div></div></div>
+</div>
+
+<style>
+	/* Les targetes van sempre amb els colors del mode clar, com als posts: en mode fosc, destaquen sobre la nit */
+	.diagrames {
+		--tinta: var(--indi);
+		--fons: var(--p-clar-fons);
+		--fons-targeta: var(--p-clar-targeta);
+		--tinta-suau: var(--p-clar-suau);
+		position: relative;
+		/* El grup s'escala amb l'amplada que té: les posicions van en cqw (1 cqw = 1 % de l'amplada) */
+		container-type: inline-size;
+		aspect-ratio: 30 / 21;
+	}
+	/* La targeta dels posts: vora indi i cantonades tallades (a dalt a l'esquerra i a baix a la dreta), i al
+	   darrere, desplaçada, l'ombra plana corall amb la mateixa forma */
+	.diagrama {
+		--t: 0.9rem;
+		position: absolute;
+	}
+	.diagrama::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		transform: translate(0.6rem, 0.6rem);
+		background: var(--corall);
+		clip-path: polygon(var(--t) 0, 100% 0, 100% calc(100% - var(--t)), calc(100% - var(--t)) 100%, 0 100%, 0 var(--t));
+	}
+	.dins {
+		position: relative;
+		padding: 2px;
+		background: var(--tinta);
+		clip-path: polygon(var(--t) 0, 100% 0, 100% calc(100% - var(--t)), calc(100% - var(--t)) 100%, 0 100%, 0 var(--t));
+	}
+	.cos {
+		--ti: calc(var(--t) - 1px);
+		padding: 1rem;
+		background: var(--fons-targeta);
+		clip-path: polygon(var(--ti) 0, 100% 0, 100% calc(100% - var(--ti)), calc(100% - var(--ti)) 100%, 0 100%, 0 var(--ti));
+	}
+	.diagrama :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+	/* On va cada una, apilades i mig tapades: les caches a l'esquerra, l'arbre a dalt a la dreta i les
+	   barres a baix. L'arbre tapa les altres dues, i les barres tapen les caches */
+	.cores {
+		left: 3.3cqw;
+		top: 11.7cqw;
+		width: 51.7cqw;
+		transform: rotate(-5deg);
+		z-index: 1;
+	}
+	.arbre {
+		left: 36.7cqw;
+		top: 0;
+		width: 60cqw;
+		transform: rotate(3deg);
+		z-index: 3;
+	}
+	.temps {
+		left: 44cqw;
+		top: 36cqw;
+		width: 50cqw;
+		transform: rotate(-2deg);
+		z-index: 2;
+	}
+</style>

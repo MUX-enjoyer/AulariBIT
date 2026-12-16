@@ -6,7 +6,6 @@ import Base from './Base.astro';
 import TemesAssignatura from '../components/TemesAssignatura.astro';
 import DescarregaApunts from '../components/DescarregaApunts.astro';
 import EnllacosInteres from '../components/EnllacosInteres.astro';
-import QuadreDubtes from '../components/QuadreDubtes.astro';
 import BotoTorna from '../components/BotoTorna.astro';
 import { persones, nomQuadrimestre, plural, type AssignaturaAmbTemes, type Tema } from '../lib/contingut';
 
@@ -57,7 +56,6 @@ const autors = await persones(d.autors);
 			</div>
 		</header>
 
-		<QuadreDubtes a={a} />
 		<TemesAssignatura a={a} actiu={actiu} />
 	</div>
 </Base>

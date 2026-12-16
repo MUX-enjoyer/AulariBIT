@@ -1,0 +1,31 @@
+---
+// <Plegat titol="…">…</Plegat>: un tros llarg que no cal llegir seguit (p. ex. el codi sencer d'una classe).
+// Surt plegat i s'obre amb un clic.
+interface Props {
+	titol: string;
+}
+const { titol } = Astro.props;
+---
+
+<details class="plegat">
+	<summary>{titol}</summary>
+	<div class="cos-plegat"><slot /></div>
+</details>
+
+<style>
+	.plegat {
+		margin: 1rem 0;
+		border: 1px solid var(--vora);
+		border-radius: 6px;
+		padding: 0.5rem 0.9rem;
+	}
+	summary {
+		cursor: pointer;
+		font-family: var(--font-titol);
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	.cos-plegat {
+		margin-top: 0.5rem;
+	}
+</style>

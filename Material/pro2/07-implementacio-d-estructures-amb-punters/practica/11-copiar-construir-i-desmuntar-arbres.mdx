@@ -207,6 +207,101 @@ void plantar(const T& x, Arbre& e, Arbre& d) {
 </Justificacio>
 </Tria>
 
+<Assenyala
+	titol="Alliberar a mig camí"
+	linia="5"
+	codi={`static void esborra(node_arbre* m) {
+    if (m != nullptr) {
+        esborra(m->segE);
+        delete m;
+        esborra(m->segD);
+    }
+}`}
+>
+Un company ha escrit així la funció que allibera tots els nodes d'un arbre.
+Toca la línia que falla.
+
+<Explicacio linia="2">
+Un arbre buit no té res per alliberar: la condició és correcta.
+</Explicacio>
+
+<Explicacio linia="3">
+Quan s'executa aquesta línia, `m` encara existeix, i es pot llegir el seu `segE`.
+</Explicacio>
+
+<Explicacio linia="4">
+Aquest `delete` hi ha de ser: cada node s'ha d'alliberar una vegada.
+Mira quina línia necessita encara el node, després.
+</Explicacio>
+
+<Explicacio>
+Aquesta línia és correcta. Segueix la funció amb un arbre de tres nodes i mira quins existeixen a cada línia.
+</Explicacio>
+
+<Opcio bona>
+Llegeix el `segD` d'un node que ja s'ha alliberat.
+</Opcio>
+
+<Opcio>
+Desreferencia `nullptr` quan el node és una fulla.
+
+<Explicacio>
+En una fulla, `m->segD` val `nullptr`, i la crida que el rep no passa l'`if`.
+El problema és abans: de quin node es llegeix aquest `segD`?
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Allibera el fill dret dues vegades.
+
+<Explicacio>
+`delete m` allibera només el node `m`, no els seus fills.
+</Explicacio>
+</Opcio>
+
+<Opcio>
+Deixa el fill esquerre sense alliberar.
+
+<Explicacio>
+El fill esquerre s'allibera sencer a la línia 3, abans del `delete`.
+</Explicacio>
+</Opcio>
+
+<Justificacio>
+Després de `delete m`, el node ja no existeix, i `m->segD` llegeix memòria alliberada: **comportament indefinit**.
+
+<PasAPas
+	titol="esborra(m), amb el delete al mig"
+	codi={`if (m != nullptr) {
+    esborra(m->segE);
+    delete m;
+    esborra(m->segD);
+}`}
+>
+	<Pas linia="1" text="`m` apunta a l'arrel, el 5.">
+		<DibuixNodes marc={[2.2, 3]} nodes={[{ id: 'n5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }, { id: 'n8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0.6, y: 0 }]} fletxes={[{ de: 'm', a: 'n5', costat: 'dalt' }, { de: 'n5.segE', a: 'n3', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="2" text="S'allibera el fill esquerre, el 3. Fins aquí, cap problema.">
+		<DibuixNodes marc={[2.2, 3]} nodes={[{ id: 'n5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'] }, { id: 'n3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }, { id: 'n8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0.6, y: 0 }]} fletxes={[{ de: 'm', a: 'n5', costat: 'dalt' }, { de: 'n5.segE', a: 'n3', tipus: 'vella', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="3" text="`delete m` allibera el 5. El 8 encara existeix, però l'únic punter que hi arribava era dins del 5.">
+		<DibuixNodes marc={[2.2, 3]} nodes={[{ id: 'n5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'], esborrat: true }, { id: 'n3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }, { id: 'n8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0.6, y: 0 }]} fletxes={[{ de: 'm', a: 'n5', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', tipus: 'vella', costat: 'dalt' }]} />
+	</Pas>
+	<Pas linia="4" text="`m->segD` vol llegir un camp del 5, que ja no hi és: **comportament indefinit**.">
+		<DibuixNodes marc={[2.2, 3]} nodes={[{ id: 'n5', x: 0.6, y: 1, valor: 5, camps: ['segE', 'segD'], esborrat: true }, { id: 'n3', x: 0, y: 2, valor: 3, camps: ['segE', 'segD'], nuls: ['segE', 'segD'], esborrat: true }, { id: 'n8', x: 1.2, y: 2, valor: 8, camps: ['segE', 'segD'], nuls: ['segE', 'segD'] }]} variables={[{ nom: 'm', x: 0.6, y: 0 }]} fletxes={[{ de: 'm', a: 'n5', costat: 'dalt' }, { de: 'n5.segD', a: 'n8', tipus: 'nova', costat: 'dalt' }]} />
+	</Pas>
+</PasAPas>
+
+El node s'ha d'alliberar l'últim, quan ja no en necessitem cap dels dos punters. És un **postordre**:
+
+```cpp
+esborra(m->segE);
+esborra(m->segD);
+delete m;
+```
+</Justificacio>
+</Assenyala>
+
 <Obert titol="Podar a una profunditat">
 Afegeix a la classe un mètode `poda(int k)` que esborri tots els nodes de profunditat més gran que $k$ (l'arrel és a profunditat 1), alliberant-ne la memòria. Amb $k = 2$, l'arbre del capítol queda $(5\ 3\ 8)$.
 
