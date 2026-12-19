@@ -10,7 +10,8 @@ Com funcionen per dins els comptes, l'editor, el Fòrum i la resta de peces de l
 
 ## Visites
 
-- **Visites**: un comptador per pàgina, dia i tipus (`qui`: sense compte, amb compte o editor; taula `visites`, `src/lib/visites.ts`), sense galetes ni cap dada de qui mira. `Base.astro` avisa `/api/visita` amb `sendBeacon`; només compten les pàgines que existeixen. Es consulten a `/estat`, on es tria quins tipus es compten (`?qui=`; per defecte, tots menys els editors).
+- **Visites**: un comptador per pàgina, dia i tipus (`qui`: sense compte, amb compte o editor; taula `visites`, `src/lib/visites.ts`), sense galetes ni cap dada de qui mira. `Base.astro` avisa `/api/visita` amb `sendBeacon`; només compten les pàgines que existeixen. Es consulten al taulell, a la pestanya Administració de `/compte` (`#admin`; `src/components/admin/Taulell.astro`, i les dades a `Dades.astro`), on es tria quins tipus es compten (`?qui=`; per defecte, tots menys els editors). `/admin` i `/estat` hi redirigeixen.
+- **Mesures**: com es fa servir cada pàgina, també només comptadors per pàgina, dia, `qui`, mena i clau (taula `mesures`, `src/lib/mesures.ts`). `Base.astro` envia a `/api/mesura` d'on ve la visita (una altra pàgina, un lloc de fora o `?utm_source=`/`?ref=`), la pantalla, l'aparença, fins on es llegeix (25/50/75/100 %), l'estona amb la pàgina visible, els clics (enllaços pel camí, botons pel text o `data-mesura`) i les cerques; l'hora la posa el servidor. No es desa res al navegador ni hi ha cap identificador, així que no cal avís de galetes; per això no es poden saber les persones diferents ni el recorregut sencer d'una. Al Fòrum, dels botons només es compta el clic, no el text.
 
 ## Editor web i propostes
 

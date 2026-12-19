@@ -251,7 +251,7 @@ export function htmlAvis(avis: ContingutAvis & { id: string; tancable?: boolean 
 		<div class="avis-text">
 			<img class="avis-logo avis-logo-clar" src="/marca/aularibit-isotip-clar.svg" alt="AulariBIT" width="56" height="56"><img class="avis-logo avis-logo-fosc" src="/marca/aularibit-isotip-fosc.svg" alt="" width="56" height="56">
 			${avis.etiqueta ? `<span class="avis-etiqueta">${textAvis(avis.etiqueta)}</span>` : ''}
-			<h1 class="avis-titol" id="${id}-titol">${textAvis(avis.titol)}${avis.destacat ? `<br><em>${textAvis(avis.destacat)}</em>` : ''}</h1>
+			<h2 class="avis-titol" id="${id}-titol">${textAvis(avis.titol)}${avis.destacat ? `<br><em>${textAvis(avis.destacat)}</em>` : ''}</h2>
 			${avis.paragrafs.map((p) => `<p>${textAvis(p)}</p>`).join('\n\t\t\t')}
 			${avis.frase ? `<div class="avis-frase"><span class="avis-frase-icona" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${avis.frase.icona}"/></svg></span><div><p class="avis-frase-text">${textAvis(avis.frase.text)}</p>${avis.frase.nota ? `<p class="avis-frase-nota">${textAvis(avis.frase.nota)}</p>` : ''}</div></div>` : ''}
 			${avis.lema ? `<p class="avis-lema">${textAvis(avis.lema)}</p>` : ''}

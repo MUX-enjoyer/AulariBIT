@@ -57,7 +57,7 @@
 	display: none;
 }
 /* El nom de l'exercici (7.1c), a la dreta del títol: és el que dius al Fòrum */
-.codi-exint {
+.nom-exint {
 	margin-left: auto;
 	font-family: var(--font-codi);
 	font-size: var(--mida-xs);

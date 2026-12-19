@@ -6,6 +6,9 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/400-italic.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/jetbrains-mono/400.css';
+// La lletra de lectura fàcil (opció d'accessibilitat de /compte): el navegador només la baixa si la tries
+import '@fontsource/atkinson-hyperlegible/400.css';
+import '@fontsource/atkinson-hyperlegible/700.css';
 // CSS de KaTeX (fórmules): també servit per la web. Les fonts de KaTeX només es baixen si hi ha fórmules.
 import 'katex/dist/katex.min.css';
 // Les dues fonts que surten a totes les pàgines es precarreguen (sense canvi de lletra en carregar)
@@ -19,6 +22,9 @@ import { diaABarcelona } from '../lib/avisos';
 import { AVISOS, AVISOS_VISITA } from '../lib/avisos/llista';
 import { CSS_AVIS, htmlAvis } from '../lib/avisos/plantilla';
 import { ICONES } from '../lib/icones';
+import { dadesWeb, type DadesEstructurades } from '../lib/seo';
+import BarraMobil from '../components/BarraMobil.astro';
+import type { PasLectura } from '../lib/contingut';
 
 interface Props {
 	titol?: string;
@@ -29,15 +35,25 @@ interface Props {
 	editor?: boolean;
 	/** Sense pop-ups en tota la visita (p. ex. l'enllaç d'entrada del correu) */
 	senseAvisos?: boolean;
+	/** Dades estructurades (JSON-LD, lib/seo.ts) per als cercadors. La portada porta les de la web. */
+	dades?: DadesEstructurades[];
+	/** «article» als capítols; la resta, «website» */
+	tipus?: 'website' | 'article';
+	/** Capítols i pràctiques: l'anterior i el següent, per a la barra de baix del mòbil */
+	lectura?: { anterior: PasLectura | null; seguent: PasLectura | null };
 }
 
 const lema = 'Coneixement de qualitat, en català i accessible a tothom.';
-const { titol, descripcio = lema } = Astro.props;
-const titolComplet = titol ? `${titol} · AulariBIT` : `AulariBIT · ${lema}`;
+const { titol, descripcio = lema, tipus = 'website' } = Astro.props;
+// La portada diu a la pestanya (i a Google) què hi ha; el lema hi queda com a descripció
+const titolComplet = titol ? `${titol} · AulariBIT` : "AulariBIT · Apunts d'informàtica en català";
 // Sense «.html» ni «/index» (el build fa par.html, però l'adreça bona és /par)
 const camiNet = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
 const canonica = new URL(camiNet, Astro.site);
 const imatge = new URL('/og.png', Astro.site);
+const dades = Astro.props.dades ?? (camiNet === '/' ? dadesWeb(lema) : []);
+// «<» escapat perquè cap text de les dades no pugui tancar l'etiqueta <script>
+const jsonLd = dades.map((d) => JSON.stringify(d).replace(/</g, '\\u003c'));
 // Els avisos amb creu que encara han de sortir: van amagats a la pàgina i el navegador mostra el
 // d'avui (si no l'has tancat). Els que no es poden tancar els serveix el Worker (src/worker.ts).
 const avui = diaABarcelona();
@@ -66,7 +82,7 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
 		<!-- Per quan es comparteix un enllaç -->
-		<meta property="og:type" content="website" />
+		<meta property="og:type" content={tipus} />
 		<meta property="og:site_name" content="AulariBIT" />
 		<meta property="og:locale" content="ca_ES" />
 		<meta property="og:title" content={titol ?? 'AulariBIT'} />
@@ -78,6 +94,7 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="theme-color" content="#FBF7F2" />
 		<meta name="generator" content={Astro.generator} />
+		{jsonLd.map((json) => <script type="application/ld+json" is:inline set:html={json} />)}
 		<script is:inline>
 			// Aparença: automàtic (el del sistema), clar, fosc, confort o paper. La tria es desa al navegador
 			// («aparenca»; abans era «mode», que encara es llegeix) i, amb sessió, al compte (lib/aparenca.ts).
@@ -106,6 +123,20 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 				if (document.documentElement.dataset.aparenca === 'auto') window.aplicaAparenca('auto');
 			});
 
+			// Accessibilitat (lib/accessibilitat.ts): la mida de la lletra, més espai al text i la lletra
+			// de lectura fàcil. També abans de pintar, perquè la pàgina no salti.
+			window.aplicaAccessibilitat = (a) => {
+				const arrel = document.documentElement;
+				const mida = a && (a.mida === 'gran' || a.mida === 'molt-gran') ? a.mida : null;
+				if (mida) arrel.dataset.mida = mida;
+				else delete arrel.dataset.mida;
+				arrel.toggleAttribute('data-espai', !!(a && a.espai === true));
+				arrel.toggleAttribute('data-lectura', !!(a && a.lectura === true));
+			};
+			try {
+				window.aplicaAccessibilitat(JSON.parse(localStorage.getItem('accessibilitat') ?? 'null'));
+			} catch {}
+
 			// El favicon no segueix el botó sinó el mode del navegador, que és el de la pestanya.
 			// L'SVG del favicon ja ho fa sol, però Chrome hi aplica el mode del sistema i no torna a
 			// pintar-lo si canvia: per això es tria aquí la versió de cada mode i es torna a crear l'enllaç.
@@ -130,6 +161,7 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 			<slot />
 		</main>
 		<Peu />
+		<BarraMobil lectura={Astro.props.lectura} usuari={Astro.props.usuari} />
 		{/* El progrés s'omple al navegador a totes les pàgines: així les barres, les marques dels
 		    capítols fets i els botons funcionen sense que cada pàgina se n'hagi de recordar. */}
 		<Progres />
@@ -158,6 +190,17 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 				</>
 			)
 		}
+		<script>
+			// Accessibilitat: si has entrat i n'has desat al compte, mana la del compte (et segueix d'un
+			// dispositiu a l'altre). Es desa al navegador perquè la pàgina següent ja surti bé.
+			import { escolta } from '../lib/jo';
+			import { accessibilitatActual, llegeixAccessibilitat, posaAccessibilitat } from '../lib/accessibilitat';
+			escolta((jo) => {
+				if (!jo.usuari || !jo.accessibilitat) return;
+				const delCompte = llegeixAccessibilitat(jo.accessibilitat);
+				if (JSON.stringify(delCompte) !== JSON.stringify(accessibilitatActual())) posaAccessibilitat(delCompte);
+			});
+		</script>
 		<script>
 			// Els avisos amb creu: surt el d'avui si no l'has tancat. En tancar-lo, no torna en aquest
 			// navegador; o, si és «cada visita», no torna fins que tornis a obrir la web (sessionStorage).
@@ -283,6 +326,131 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 			try {
 				navigator.sendBeacon('/api/visita', location.pathname);
 			} catch {}
+
+			// Mesures (src/lib/mesures.ts): d'on vens, fins on llegeixes, quanta estona, què cliques i
+			// què cerques, sumat per pàgina i dia. No es desa res al navegador i res no diu qui ets.
+			{
+				const cua: { m: string; c: string; s?: number }[] = [];
+				const posa = (m: string, c: string, s?: number) => cua.push(s === undefined ? { m, c } : { m, c, s });
+				const envia = () => {
+					if (!cua.length) return;
+					try {
+						navigator.sendBeacon('/api/mesura', JSON.stringify({ c: location.pathname, e: cua.splice(0, 40) }));
+					} catch {}
+				};
+
+				// En obrir la pàgina: d'on ve, la pantalla i l'aparença
+				let de: URL | null = null;
+				try {
+					de = document.referrer ? new URL(document.referrer) : null;
+				} catch {}
+				if (de && de.origin === location.origin) posa('des-de', de.pathname);
+				else {
+					const p = new URLSearchParams(location.search);
+					const campanya = p.get('utm_source') ?? p.get('ref');
+					posa('origen', campanya ? `campanya:${campanya}` : de ? de.hostname : 'directe');
+				}
+				posa('pantalla', innerWidth < 640 ? 'mobil' : innerWidth < 1100 ? 'tauleta' : 'ordinador');
+				const html = document.documentElement;
+				posa('aparenca', html.dataset.tema ?? html.dataset.mode ?? 'clar');
+				envia();
+
+				// Fins on llegeix: el final del contingut (no del peu) que ha arribat a veure's
+				const main = document.querySelector('main') ?? html;
+				let fita = 0;
+				const mira = () => {
+					const caixa = main.getBoundingClientRect();
+					const vist = caixa.height <= 0 ? 100 : ((innerHeight - caixa.top) / caixa.height) * 100;
+					for (const f of [25, 50, 75, 100]) {
+						if (f > fita && vist >= f - 1) {
+							fita = f;
+							posa('lectura', String(f));
+						}
+					}
+				};
+				let pendent = false;
+				addEventListener(
+					'scroll',
+					() => {
+						if (pendent) return;
+						pendent = true;
+						requestAnimationFrame(() => {
+							pendent = false;
+							mira();
+						});
+					},
+					{ passive: true },
+				);
+				addEventListener('load', mira);
+
+				// Quanta estona: només amb la pàgina visible i algú al davant (5 minuts sense moure res
+				// i deixa de comptar fins que es torna a moure)
+				const INACTIU = 5 * 60_000;
+				let desDe: number | null = document.visibilityState === 'visible' ? performance.now() : null;
+				let moviment = performance.now();
+				let estona = 0;
+				let primer = true;
+				const tanca = () => {
+					if (desDe === null) return;
+					const fi = Math.min(performance.now(), moviment + INACTIU);
+					estona += Math.max(0, fi - desDe);
+					desDe = null;
+				};
+				const obre = () => {
+					desDe = moviment = performance.now();
+				};
+				for (const tipus of ['scroll', 'pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
+					addEventListener(
+						tipus,
+						() => {
+							const ara = performance.now();
+							if (desDe !== null && ara - moviment > INACTIU) {
+								tanca();
+								obre();
+							}
+							moviment = ara;
+						},
+						{ passive: true, capture: true },
+					);
+				}
+				const marxa = () => {
+					tanca();
+					const segons = Math.round(estona / 1000);
+					estona = 0;
+					if (primer) posa('temps', 'primer', segons);
+					else if (segons > 0) posa('temps', 'mes', segons);
+					primer = false;
+					mira();
+					envia();
+				};
+				document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? marxa() : obre()));
+				addEventListener('pagehide', marxa);
+
+				// Què clica: els enllaços per on porten, els botons pel text (o data-mesura, si en porten)
+				addEventListener(
+					'click',
+					(e) => {
+						const el = (e.target as Element | null)?.closest?.('[data-mesura], a[href], button, summary, [role="tab"]');
+						if (!el) return;
+						let c = el.getAttribute('data-mesura');
+						if (!c && el instanceof HTMLAnchorElement) {
+							const u = new URL(el.href, location.href);
+							if (u.origin !== location.origin) c = `x:${u.hostname}`;
+							else c = u.pathname === location.pathname && u.hash ? decodeURIComponent(u.hash) : `a:${u.pathname}`;
+						}
+						if (!c) c = `b:${(el.textContent?.trim() || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\s+/g, ' ').slice(0, 60)}`;
+						posa('clic', c);
+						if (cua.length >= 30) envia();
+					},
+					{ capture: true },
+				);
+
+				// Què cerca (ho avisa el cercador en tancar-lo o en triar un resultat)
+				document.addEventListener('mesura', (e) => {
+					const d = (e as CustomEvent<{ m: string; c: string; s?: number }>).detail;
+					if (d?.m && d.c) posa(d.m, d.c, d.s);
+				});
+			}
 		</script>
 	</body>
 </html>
@@ -340,6 +508,9 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		--amplada-text: 44rem;
 		/* Capçaleres de les barres laterals dels capítols (temari i sumari), perquè les línies quedin alineades */
 		--alt-capcalera-lateral: 5rem;
+		/* El que ocupa la capçalera de la web a dalt (el que enganxat ha de quedar a sota). Al mòbil no
+		   n'hi ha: hi ha la barra de baix (BarraMobil.astro). */
+		--alt-capcalera: calc(4rem + 1.5px);
 		--font-titol: 'Chakra Petch', system-ui, sans-serif;
 		--font-text: 'IBM Plex Sans', system-ui, sans-serif;
 		--font-codi: 'JetBrains Mono', ui-monospace, monospace;
@@ -355,6 +526,11 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		--mida-xifra: clamp(1.75rem, 4vw, 2.5rem); /* 28–40 px: les xifres de la portada i la sigla de les targetes */
 		--mida-aparador: clamp(3rem, 9vw, 5.5rem); /* 48–88 px: la sigla gran de l'assignatura, el 404, les fitxes de persona */
 		color-scheme: light;
+	}
+	@media (max-width: 48rem) {
+		:root {
+			--alt-capcalera: 0px;
+		}
 	}
 	:root[data-mode='fosc'] {
 		--fons: var(--p-fosc-fons);
@@ -431,7 +607,7 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 		/* A les pantalles grans, tot creix una mica (com fer zoom): fins a 1536 px d'amplada, la mida
 		   normal; a partir d'aquí, 1 px de lletra més per cada 96 px, fins a 22 px. Així la web no
 		   queda petita i buida en una pantalla de 1920 px. Tot va en rem, i creix junt */
-		font-size: clamp(100%, calc(100% + (100vw - 1536px) / 96), 137.5%);
+		font-size: calc(var(--escala-lletra, 1) * clamp(100%, calc(100% + (100vw - 1536px) / 96), 137.5%));
 		/* Lloc reservat per a la barra de desplaçament: si una pàgina (o una pestanya) és més curta
 		   que la pantalla i la barra desapareix, la capçalera no es mou de lloc */
 		scrollbar-gutter: stable;
@@ -848,6 +1024,121 @@ const cssIcones = `:root{--icona-avis:url("data:image/svg+xml,${encodeURICompone
 	}
 
 	/* Impressió: només el contingut, en blanc i negre i sense menús ni botons */
+	/* «Amplia» (lib/amplia.ts): al mòbil, figures i pas a pas a tota la pantalla. El botó va fora
+	   del dibuix (al peu de la figura, a la capçalera del pas a pas) i només surt al mòbil. */
+	.boto-amplia {
+		display: none;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 1.5px solid var(--vora);
+		background: var(--fons);
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.boto-amplia svg {
+		width: 1.15rem;
+		height: 1.15rem;
+	}
+	@media (max-width: 48rem) {
+		.boto-amplia {
+			display: grid;
+		}
+		/* Una figura dins d'un pas a pas s'amplia amb el pas a pas */
+		.marc-pas-a-pas .figura > .boto-amplia {
+			display: none;
+		}
+	}
+	[data-ampliat] .boto-amplia {
+		display: none !important;
+	}
+	.dialeg-amplia {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0.75rem 3.5rem 0.75rem 0.75rem;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+	}
+	/* «safe»: si és més alt que la pantalla (un pas a pas girat), comença per dalt i es desplaça */
+	.dialeg-amplia[open] {
+		display: flex;
+		align-items: safe center;
+		justify-content: safe center;
+	}
+	.dialeg-amplia::backdrop {
+		background: var(--fons);
+	}
+	.lloc-amplia {
+		width: 100%;
+		max-height: 100%;
+		overflow: auto;
+	}
+	.lloc-amplia > [data-ampliat] {
+		margin: 0;
+	}
+	/* El dibuix, tan gran com hi càpiga */
+	.lloc-amplia .figura .dibuix svg {
+		width: 100%;
+		min-width: 0 !important;
+		max-height: calc(100dvh - 5rem);
+	}
+	.tanca-amplia {
+		position: fixed;
+		top: 0.5rem;
+		right: 0.5rem;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: var(--fons);
+		color: var(--tinta);
+		cursor: pointer;
+	}
+	.tanca-amplia svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
+	}
+	.boto-amplia svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	/* ---- Accessibilitat (opcions de /compte, lib/accessibilitat.ts) ---- */
+	/* La mida: tota la web va en rem, i creix junta */
+	html[data-mida='gran'] {
+		--escala-lletra: 1.15;
+	}
+	html[data-mida='molt-gran'] {
+		--escala-lletra: 1.3;
+	}
+	/* Més espai: més interlineat i més aire entre lletres i paraules (WCAG 1.4.12). El codi no es toca. */
+	html[data-espai] body {
+		line-height: 1.85;
+		letter-spacing: 0.03em;
+		word-spacing: 0.1em;
+	}
+	html[data-espai] :is(pre, code, kbd, samp) {
+		letter-spacing: normal;
+		word-spacing: normal;
+	}
+	/* Lectura fàcil: el text en Atkinson Hyperlegible; els títols i el codi, com sempre */
+	html[data-lectura] {
+		--font-text: 'Atkinson Hyperlegible', system-ui, sans-serif;
+	}
 	@media print {
 		:root,
 		:root[data-mode='fosc'] {

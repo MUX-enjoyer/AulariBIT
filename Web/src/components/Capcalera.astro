@@ -61,7 +61,7 @@ const enllacos = [
 ];
 ---
 
-<header class="capcalera">
+<header class:list={['capcalera', { 'a-portada': ['/', '', '/index', '/index.html'].includes(cami) }]}>
 	<div class="contenidor fila">
 		<a class="logotip" href="/" aria-label="AulariBIT, a la portada">
 			{/* L'isotip de Docus/marca/isotip, dibuixat aquí mateix (com a les pestanyes): així no es
@@ -864,6 +864,51 @@ const enllacos = [
 		}
 		.menu .mode-menu {
 			display: flex;
+		}
+	}
+	/* Al mòbil no hi ha capçalera: tot és a la barra de baix (BarraMobil.astro). Només en queda el
+	   cercador, que s'obre des de «Més». */
+	@media (max-width: 48rem) {
+		.capcalera {
+			position: static;
+			border-bottom: 0;
+		}
+		.capcalera > .fila {
+			display: none;
+		}
+	}
+	/* A la portada, al mòbil, en queden el mode i el compte (a la dreta de tot), a dalt a la dreta i
+	   alineats amb el «Continua» petit de l'esquerra */
+	@media (max-width: 48rem) {
+		.capcalera.a-portada {
+			position: absolute;
+			top: 0;
+			right: 0;
+			z-index: 15;
+			background: none;
+		}
+		.capcalera.a-portada > .fila {
+			display: flex;
+			gap: 0.5rem;
+			min-height: 0;
+			width: auto;
+			align-items: center;
+			/* El centre, a la mateixa altura que el del «Continua» */
+			height: 5.125rem;
+			padding: 0 1rem 0 0;
+		}
+		.a-portada .logotip,
+		.a-portada .menu,
+		.a-portada .cerca-rodona,
+		.a-portada .col-labora-cap,
+		.a-portada .obre-menu {
+			display: none;
+		}
+		.a-portada .mode-eines {
+			display: flex;
+		}
+		.a-portada .eines {
+			gap: 0.5rem;
 		}
 	}
 	/* Mòbils estrets (360 px): l'isotip una mica més petit perquè tot càpiga en una fila */

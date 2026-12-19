@@ -3,6 +3,7 @@
 // Només canvia el que arriba al cos: el que no hi és, es queda com estava.
 import type { APIRoute } from 'astro';
 import { esAparenca } from '../../../lib/aparenca';
+import { llegeixAccessibilitat } from '../../../lib/accessibilitat';
 import { desaPerfil, FALTA_ALIES, MAL_ALIES, netejaAlies, netejaCollabora, perfil } from '../../../lib/compte';
 import { db, json, usuariActual } from '../../../lib/servidor';
 
@@ -43,6 +44,11 @@ export const PUT: APIRoute = async ({ cookies, request, url }) => {
 	if ('aparenca' in cos) {
 		if (!esAparenca(cos.aparenca)) return json({ error: 'Aquesta aparença no existeix.' }, 400);
 		canvis.aparenca = cos.aparenca;
+	}
+	if ('accessibilitat' in cos) {
+		if (!cos.accessibilitat || typeof cos.accessibilitat !== 'object') return json({ error: 'Petició incorrecta' }, 400);
+		// Només es desa el que s'entén (lib/accessibilitat.ts)
+		canvis.accessibilitat = JSON.stringify(llegeixAccessibilitat(cos.accessibilitat));
 	}
 
 	// Col·laborar: la tria i el text de «Una altra cosa» van junts (si no és cap opció, «de moment no»)

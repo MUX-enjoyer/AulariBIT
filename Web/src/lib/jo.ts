@@ -22,6 +22,8 @@ export interface Jo {
 	alies?: string | null;
 	/** Aparença desada al compte (lib/aparenca.ts) */
 	aparenca?: string | null;
+	/** Opcions d'accessibilitat desades al compte, en JSON (lib/accessibilitat.ts) */
+	accessibilitat?: string | null;
 	/** Identificadors «assignatura/tema/capitol» */
 	llegits: string[];
 	desats: string[];

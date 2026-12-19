@@ -48,9 +48,12 @@ export function controlaPasAPas(arrel: HTMLElement, op: OpcionsPasAPas): Control
 
 	// Un punt per pas o, amb molts passos (o si els punts no hi caben), la barra
 	const avanc = punts.parentElement!;
+	// Al mòbil no hi ha ni punts ni barra (MarcPasAPas.astro els amaga): no cal mirar si hi caben
+	const estret = matchMedia('(max-width: 48rem)');
+	estret.addEventListener('change', () => triaForma());
 	function triaForma() {
 		let ambPunts = total <= COMPORTAMENT.maxPunts;
-		if (ambPunts) {
+		if (ambPunts && !estret.matches) {
 			punts.hidden = false;
 			ambPunts = punts.scrollWidth <= avanc.clientWidth;
 		}

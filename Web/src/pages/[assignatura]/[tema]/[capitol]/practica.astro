@@ -25,6 +25,7 @@ import {
 import { lletraExercici } from '../../../../lib/exercicis/mecaniques';
 import { textEnLinia, textPla } from '../../../../lib/text';
 import { ICONES } from '../../../../lib/icones';
+import { dadesCapitol } from '../../../../lib/seo';
 import '../../../../styles/exercicis.css';
 
 export async function getStaticPaths() {
@@ -50,7 +51,7 @@ const d = p.entrada.data;
 const sigla = a.entrada.data.sigla;
 const etiqueta = numCapitol(t, c, 'pra');
 const numero = `${t.numero}.${c.numero}`;
-const { seguent } = veinsLectura(a, p.id);
+const { anterior, seguent } = veinsLectura(a, p.id);
 const { Content } = await render(p.entrada);
 const autors = await persones(d.autors);
 const camiMdx = `Material/${p.entrada.id}.mdx`;
@@ -58,7 +59,13 @@ const camiMdx = `Material/${p.entrada.id}.mdx`;
 const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capitol=${c.id}`;
 ---
 
-<Base titol={`${etiqueta} · ${d.titol} · ${sigla}`} descripcio={textPla(d.resum)}>
+<Base
+	titol={`Exercicis: ${d.titol} · ${sigla}`}
+	descripcio={textPla(d.resum)}
+	tipus="article"
+	dades={dadesCapitol(a, t, c, { titol: d.titol, resum: textPla(d.resum), autors, ruta: p.ruta, practica: true })}
+	lectura={{ anterior, seguent }}
+>
 	<script is:inline>
 		// Abans de pintar: el sumari d'exercicis obert o plegat, com el deixessis (el mateix que el de la teoria)
 		try {
@@ -77,13 +84,13 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.temari}></path></svg>
 				</button>
 				<div class="costat-barra">
-				<a class="torna-teoria" href={c.ruta} title={`Torna a la teoria: ${numCapitol(t, c)} · ${d.titol}`}>
+				<a class="torna-teoria" href={c.ruta} title={`Torna a la teoria: ${numCapitol(t, c)} · ${d.titol}`} aria-label="Torna a la teoria">
 					<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
 					<span>Torna a la teoria</span>
 				</a>
 				</div>
 				<h1 title={`${etiqueta} · ${d.titol}`}>
-					<span class="num">{etiqueta} –</span>{' '}
+					<span class="num">{etiqueta}<span class="guio"> –</span></span>{' '}
 					<span class="nom" set:html={textEnLinia(d.titol)} />
 				</h1>
 				<div class="eines">
@@ -92,6 +99,10 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 						<svg viewBox="0 0 24 24" aria-hidden="true" class="surt"><path d={ICONES.surtPantalla}></path></svg>
 					</button>
 				</div>
+				{/* Al mòbil, «Més» (BarraMobil.astro) és aquí dalt: a baix hi ha Anterior · Temari · Següent */}
+				<button class="boto-quadre mes-dalt" type="button" data-obre-mes aria-haspopup="dialog" aria-label="Més" title="Més">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.menu}></path></svg>
+				</button>
 			</header>
 
 			{/* Els exercicis. Sense JavaScript, un sota l'altre amb la solució plegada. */}
@@ -193,7 +204,7 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 <style>
 	/* ---- La pantalla: a l'ordinador, tres columnes que fan l'alçada de la finestra ---- */
 	.pantalla-practica {
-		--alt-dalt: calc(4rem + 1.5px); /* la capçalera de la web */
+		--alt-dalt: var(--alt-capcalera); /* la capçalera de la web */
 	}
 	:global(html[data-completa]) .pantalla-practica {
 		--alt-dalt: 0rem;
@@ -370,6 +381,7 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 		display: block;
 	}
 	.obre-temari-barra,
+	.mes-dalt,
 	.ajuda-exercici.ajuda-mobil {
 		display: none;
 	}
@@ -382,8 +394,7 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 			display: grid;
 		}
 		/* Els botons flotants del temari, fora: ja hi ha el de la barra */
-		:global(.obre-temari),
-		:global(.proposa-mobil) {
+		:global(.obre-temari) {
 			display: none !important;
 		}
 		.barra-practica {
@@ -393,6 +404,35 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 		}
 		h1 {
 			text-align: left;
+		}
+	}
+	/* Al mòbil, el temari ja és a la barra de baix (BarraMobil.astro). El títol, en dues línies si cal. */
+	@media (max-width: 48rem) {
+		.obre-temari-barra {
+			display: none;
+		}
+		.barra-practica {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+		/* «Torna a la teoria», només la fletxa; el títol, centrat i només el codi (7.6 Pra) */
+		.torna-teoria {
+			justify-content: center;
+			width: 2.25rem;
+			padding: 0;
+		}
+		.torna-teoria span {
+			display: none;
+		}
+		.barra-practica h1 {
+			text-align: center;
+		}
+		.barra-practica h1 .guio,
+		.barra-practica h1 .nom {
+			display: none;
+		}
+		.mes-dalt {
+			display: grid;
+			color: var(--tinta);
 		}
 	}
 
@@ -629,7 +669,7 @@ const perCollaborar = (tipus: 'error' | 'dubte') => `/forum?tipus=${tipus}&capit
 		.lateral-practica {
 			order: 2;
 			position: sticky;
-			top: calc(4rem + 1.5px);
+			top: var(--alt-capcalera);
 			z-index: 5;
 			margin: 0 -1rem;
 			padding: 0 1rem;

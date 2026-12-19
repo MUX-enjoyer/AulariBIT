@@ -42,6 +42,8 @@ export interface Perfil {
 	avisosExterns: boolean;
 	/** Aparença desada al compte (lib/aparenca.ts); null si no n'ha triat cap */
 	aparenca: string | null;
+	/** Opcions d'accessibilitat desades al compte (lib/accessibilitat.ts, en JSON); null si cap */
+	accessibilitat: string | null;
 	/** Com li agradaria col·laborar (COLLABORA); null si de moment no */
 	collabora: string | null;
 	collaboraAltres: string | null;
@@ -72,6 +74,7 @@ export async function perfil(d1: D1Database, usuari: number): Promise<Perfil | n
 			avisosRelacionats: usuaris.avisosRelacionats,
 			avisosExterns: usuaris.avisosExterns,
 			aparenca: usuaris.aparenca,
+			accessibilitat: usuaris.accessibilitat,
 			collabora: usuaris.collabora,
 			collaboraAltres: usuaris.collaboraAltres,
 		})
@@ -90,6 +93,7 @@ export async function desaPerfil(
 		avisosRelacionats?: boolean;
 		avisosExterns?: boolean;
 		aparenca?: string;
+		accessibilitat?: string;
 		collabora?: Collabora | null;
 		collaboraAltres?: string | null;
 	},
@@ -99,6 +103,7 @@ export async function desaPerfil(
 	if (typeof canvis.avisosRelacionats === 'boolean') set.avisosRelacionats = canvis.avisosRelacionats;
 	if (typeof canvis.avisosExterns === 'boolean') set.avisosExterns = canvis.avisosExterns;
 	if (typeof canvis.aparenca === 'string') set.aparenca = canvis.aparenca;
+	if (typeof canvis.accessibilitat === 'string') set.accessibilitat = canvis.accessibilitat;
 	if ('collabora' in canvis) set.collabora = canvis.collabora;
 	if ('collaboraAltres' in canvis) set.collaboraAltres = canvis.collaboraAltres;
 	if (Object.keys(set).length === 0) return;

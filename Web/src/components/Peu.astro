@@ -58,6 +58,15 @@ const enllacos: { href: string; text: string; icona: NomIcona }[] = [
 		gap: 0.4rem;
 		text-decoration: none;
 	}
+	/* Al mòbil, cada enllaç fa 44 px d'alçada: es toca bé amb el dit */
+	@media (max-width: 48rem) {
+		ul {
+			row-gap: 0;
+		}
+		a {
+			min-height: 2.75rem;
+		}
+	}
 	a :global(.icona-peu) {
 		width: 1.05rem;
 		height: 1.05rem;

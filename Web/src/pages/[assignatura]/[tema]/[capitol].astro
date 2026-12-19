@@ -21,6 +21,7 @@ import { enllacosEdita } from '../../../lib/edita';
 import { embedYoutube, idYoutube } from '../../../lib/video';
 import { lletraExercici } from '../../../lib/exercicis/mecaniques';
 import { ICONES } from '../../../lib/icones';
+import { dadesCapitol } from '../../../lib/seo';
 
 export async function getStaticPaths() {
 	const assignatures = await totesLesAssignatures();
@@ -82,7 +83,13 @@ const video = d.video ? idYoutube(d.video) : null;
 const camiMdx = `Material/${c.entrada.id}.mdx`;
 ---
 
-<Base titol={`${d.titol} · ${sigla}`} descripcio={textPla(d.resum)}>
+<Base
+	titol={`${d.titol} · ${sigla}`}
+	descripcio={textPla(d.resum)}
+	tipus="article"
+	dades={dadesCapitol(a, t, c, { titol: d.titol, resum: textPla(d.resum), autors, ruta: c.ruta })}
+	lectura={{ anterior, seguent }}
+>
 	{teText && <div class="barra-lectura" aria-hidden="true" data-barra-lectura></div>}
 	<div class="amb-temari">
 		<BarraTemari a={a} actual={c} proposa={{ cami: camiMdx, torna: c.ruta }} />
@@ -127,6 +134,10 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 				<span class="fil-eines">
 					<button class="amunt" type="button" data-amunt aria-label="Torna a dalt" title="Torna a dalt">
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.amunt}></path></svg>
+					</button>
+					{/* Al mòbil, «Més» (BarraMobil.astro) és aquí dalt: a baix hi ha Anterior · Temari · Següent */}
+					<button class="amunt mes-dalt" type="button" data-obre-mes aria-haspopup="dialog" aria-label="Més" title="Més">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.menu}></path></svg>
 					</button>
 				</span>
 			</nav>
@@ -323,11 +334,11 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 					<nav class="veins" aria-label="Capítols veïns">
 						{
 							anterior ? (
-								<a class="boto boto-secundari vei" href={anterior.ruta}>
+								<a class="boto boto-secundari vei" href={anterior.ruta} aria-label={`Anterior: ${anterior.etiqueta} · ${anterior.titol}`}>
 									<svg class="fletxa-enrere" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaEsq}></path></svg>
 									<span class="text-vei">
-										<span class="direccio">Anterior · {anterior.etiqueta}</span>
-										{anterior.titol}
+										<span class="direccio"><span class="paraula-vei">Anterior · </span>{anterior.etiqueta}</span>
+										<span class="titol-vei">{anterior.titol}</span>
 									</span>
 								</a>
 							) : (
@@ -336,10 +347,10 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 						}
 						{
 							seguent && (
-								<a class="boto vei seguent" href={seguent.ruta} data-marca-en-sortir={c.id}>
+								<a class="boto vei seguent" href={seguent.ruta} data-marca-en-sortir={c.id} aria-label={`Següent: ${seguent.etiqueta} · ${seguent.titol}`}>
 									<span class="text-vei">
-										<span class="direccio">Següent · {seguent.etiqueta}</span>
-										{seguent.titol}
+										<span class="direccio"><span class="paraula-vei">Següent · </span>{seguent.etiqueta}</span>
+										<span class="titol-vei">{seguent.titol}</span>
 									</span>
 									<svg class="fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.fletxaDreta}></path></svg>
 								</a>
@@ -900,7 +911,7 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 	   l'alçada de les capçaleres del temari i del sumari perquè les ratlles quedin alineades. */
 	.fil {
 		position: sticky;
-		top: calc(4rem + 1.5px);
+		top: var(--alt-capcalera);
 		z-index: 5;
 		display: grid;
 		/* Els dos costats, iguals (com a mínim el que ocupa «← Torna a PRO2»): així el capítol queda just
@@ -1108,7 +1119,7 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 	}
 	.enganxat {
 		position: sticky;
-		top: calc(4rem + 1.5px + var(--marge-boto));
+		top: calc(var(--alt-capcalera) + var(--marge-boto));
 		display: flex;
 		justify-content: center;
 		gap: 0.5rem;
@@ -1236,10 +1247,10 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 			transition: transform 0.2s;
 		}
 		:global(html[data-botons-amagats]) .fil {
-			transform: translateY(calc(-100% - 4rem - 1.5px));
+			transform: translateY(calc(-100% - var(--alt-capcalera)));
 		}
 		:global(html[data-botons-amagats]) .barra-lectura {
-			transform: translateY(-4rem) scaleX(var(--llegit, 0));
+			transform: translateY(calc(-1 * var(--alt-capcalera))) scaleX(var(--llegit, 0));
 		}
 	}
 	@media (max-width: 71.99rem) and (prefers-reduced-motion: reduce) {
@@ -1249,6 +1260,15 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		}
 	}
 	/* Tornar a dalt: sempre a la vista, el mateix quadre que el de pantalla completa */
+	.mes-dalt {
+		display: none !important;
+	}
+	@media (max-width: 48rem) {
+		.mes-dalt {
+			display: grid !important;
+			color: var(--tinta);
+		}
+	}
 	.amunt {
 		--tall: 0.35rem;
 		flex-shrink: 0;
@@ -1771,6 +1791,24 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		flex-shrink: 0;
 		gap: 0.4rem;
 	}
+	/* Al mòbil: el llapis i el text en una fila, i «Comença» a sota, d'una vora a l'altra */
+	@media (max-width: 48rem) {
+		.practica-ho {
+			flex-wrap: wrap;
+			gap: 0.75rem 0.85rem;
+			padding: 1rem;
+		}
+		.text-practica-ho {
+			min-width: 0;
+		}
+		.text-practica-ho strong {
+			white-space: nowrap;
+		}
+		.practica-ho .boto {
+			flex: 1 0 100%;
+			justify-content: center;
+		}
+	}
 	/* La targeta no és un enllaç: només ho és el botó «Comença» */
 	@media print {
 		.practica-ho {
@@ -1780,7 +1818,7 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 	/* Barra de lectura: quant portes del capítol, just sota la capçalera */
 	.barra-lectura {
 		position: fixed;
-		top: 4rem;
+		top: var(--alt-capcalera);
 		left: 0;
 		z-index: 9;
 		height: 3px;
@@ -1832,6 +1870,33 @@ const camiMdx = `Material/${c.entrada.id}.mdx`;
 		}
 		.seguent {
 			margin-left: auto;
+		}
+	}
+	/* Al mòbil, dos botons petits en una fila, com «Error · Dubte · Col·labora»: la fletxa i el
+	   número (‹ 7.5 Pra · 7.7 Teo ›). El nom sencer el diu l'aria-label. */
+	@media (max-width: 48rem) {
+		.veins {
+			flex-direction: row;
+			gap: 0.5rem;
+		}
+		.vei {
+			flex: 1 1 0;
+			max-width: none;
+			justify-content: center;
+			min-height: 3.5rem;
+		}
+		.seguent {
+			margin-left: 0;
+		}
+		.paraula-vei,
+		.titol-vei {
+			display: none;
+		}
+		.direccio {
+			font-family: var(--font-titol);
+			font-size: var(--mida-m);
+			font-weight: 700;
+			opacity: 1;
 		}
 	}
 </style>

@@ -32,7 +32,7 @@ export default defineConfig({
 	integrations: [
 		mdx(),
 		// Mapa del web per als cercadors (només les pàgines estàtiques que tenen sentit)
-		sitemap({ filter: (pagina) => !/\/(404|compte|compte-esborrat|sense-connexio|estat|entra|login|editor|ajuda|roger_bitlloch|roger-bitlloch)(\/.*)?$/.test(pagina) }),
+		sitemap({ filter: (pagina) => !/\/(404|compte|compte-esborrat|sense-connexio|estat|entra|login|editor|ajuda|admin|benvinguda|pas-a-pas-previa|roger_bitlloch|roger-bitlloch)(\/.*)?$/.test(pagina) }),
 	],
 	trailingSlash: 'never',
 	// par.html en lloc de par/index.html: així Cloudflare serveix /par directament,

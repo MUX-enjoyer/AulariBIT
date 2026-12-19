@@ -67,7 +67,7 @@ Les línies d'un mateix text, iguals de llargues: el salt, a una coma o a un pun
 Només els colors de marca i les variables de `Base.astro`. Contrast mínim: 4,5:1 el text normal, 3:1 el text gran (24 px, o 19 px en negreta) i les icones.
 
 - **El corall**: el botó principal, on ets (la línia) i el focus del teclat. També fa de **senyal**, sempre que no sigui l'única pista: la ✓ i la ✗ dels exercicis, la icona d'avís, l'estat fet i l'enllaç per sobre. I «BIT» en fosc, com al logo. Res de corall de decoració: ni icones, ni títols, ni etiquetes, tampoc en fosc.
-- **El corall que es queda** (decidit el 7-12): les icones i «BIT» d'El projecte, les creus de «Per què» de la portada, la sigla de l'assignatura a les files del Fòrum, les barres de progrés, la icona de la pestanya activa, les icones de les barres del «Prova-ho» de punters, el gràfic de visites de `/estat`, la portada i el Llegat.
+- **El corall que es queda** (decidit el 7-12): les icones i «BIT» d'El projecte, les creus de «Per què» de la portada, la sigla de l'assignatura a les files del Fòrum, les barres de progrés, la icona de la pestanya activa, les icones de les barres del «Prova-ho» de punters, els gràfics de dades del taulell (Administració, a `/compte`), la portada i el Llegat.
 - **La icona d'usuari** de la capçalera: corall sense sessió (convida a entrar) i invertida amb sessió.
 - **Text que destaca**: `--accent-text`, que és la tinta (indi en clar, tinta clara en fosc). Destaca amb el pes i la lletra, no amb el color.
 - **Dins del corall**: `--sobre-corall`, mai blanc.

@@ -1,0 +1,353 @@
+---
+// La barra de baix del mòbil (fins a 48rem), a l'abast del polze. Al mòbil substitueix la capçalera.
+// Fora dels capítols: Assignatures · Fòrum · Més. Llegint un capítol o fent una pràctica:
+// Anterior · Temari · Següent (el «Més» hi va a dalt a la dreta, a la fila de «Torna»).
+// «Més» obre un desplegable enganxat al botó (a sobre si el botó és a baix, a sota si és a dalt) amb la
+// resta: cerca, compte, el projecte, el llegat i el mode. Qualsevol botó amb data-obre-mes l'obre.
+// Mentre baixes llegint, la barra marxa per sota (html[data-botons-amagats], que posa BarraTemari) i
+// torna en pujar. A l'ordinador no surt: hi ha la capçalera.
+import Icona from './Icona.astro';
+import CanviMode from './CanviMode.astro';
+import { totesLesAssignatures, type PasLectura } from '../lib/contingut';
+
+interface Props {
+	/** Només als capítols i a les pràctiques: on porten «Anterior» i «Següent» */
+	lectura?: { anterior: PasLectura | null; seguent: PasLectura | null };
+	/** Correu de qui té la sessió (pàgines del servidor): «El teu compte» va directe a /compte */
+	usuari?: string;
+}
+
+const { lectura, usuari } = Astro.props;
+const cami = Astro.url.pathname.replace(/\.html$/, '');
+const slugs = new Set((await totesLesAssignatures()).map((a) => a.slug));
+const dinsAssignatura = slugs.has(cami.split('/')[1] ?? '');
+const aForum = cami.startsWith('/forum');
+
+// La llista de «Més». Assignatures i Fòrum només hi són als capítols (fora, ja són a la barra).
+const mes = [
+	...(lectura
+		? ([
+				{ href: '/#assignatures', text: 'Assignatures', icona: 'llibres', actiu: dinsAssignatura },
+				{ href: '/forum', text: 'Fòrum', icona: 'forum', actiu: aForum },
+			] as const)
+		: []),
+	{ href: '/projecte', text: 'El projecte', icona: 'idea', actiu: cami === '/projecte' },
+	{ href: '/llegat', text: 'Llegat fiber', icona: 'pergami', actiu: cami.startsWith('/llegat') },
+] as const;
+---
+
+<nav class:list={['barra-mobil', { lectura }]} aria-label="Navegació" data-barra-mobil>
+	{
+		lectura ? (
+			<>
+				{lectura.anterior ? (
+					<a class="peca" href={lectura.anterior.ruta} title={`${lectura.anterior.etiqueta} · ${lectura.anterior.titol}`}>
+						<Icona nom="anterior" />
+						<span>Anterior</span>
+					</a>
+				) : (
+					<span class="peca inactiva" aria-disabled="true">
+						<Icona nom="anterior" />
+						<span>Anterior</span>
+					</span>
+				)}
+				<button class="peca" type="button" data-temari-mobil aria-controls="temari" aria-expanded="false">
+					<Icona nom="temari" />
+					<span>Temari</span>
+				</button>
+				{lectura.seguent ? (
+					<a class="peca" href={lectura.seguent.ruta} title={`${lectura.seguent.etiqueta} · ${lectura.seguent.titol}`}>
+						<Icona nom="seguent" />
+						<span>Següent</span>
+					</a>
+				) : (
+					<span class="peca inactiva" aria-disabled="true">
+						<Icona nom="seguent" />
+						<span>Següent</span>
+					</span>
+				)}
+			</>
+		) : (
+			<>
+				<a class="peca" href="/#assignatures" aria-current={dinsAssignatura ? 'page' : undefined}>
+					<Icona nom="llibres" />
+					<span>Assignatures</span>
+				</a>
+				<a class="peca" href="/forum" aria-current={aForum ? 'page' : undefined}>
+					<Icona nom="forum" />
+					<span>Fòrum</span>
+				</a>
+				<button class="peca" type="button" data-obre-mes aria-haspopup="dialog">
+					<span class="amb-punt">
+						<Icona nom="menu" />
+						<span class="punt-nou" data-punt-mes hidden></span>
+					</span>
+					<span>Més</span>
+				</button>
+			</>
+		)
+	}
+</nav>
+
+{/* <dialog> modal: el focus hi queda tancat, Esc el tanca i la pàgina del darrere no respon */}
+<dialog class="desplegable-mes" data-full-mes aria-label="Més">
+	<ul>
+		{
+			mes.map((e) => (
+				<li>
+					<a href={e.href} aria-current={e.actiu ? 'page' : undefined}>
+						<Icona nom={e.icona} />
+						{e.text}
+					</a>
+				</li>
+			))
+		}
+		<li>
+			<button type="button" data-obre-cerca>
+				<Icona nom="cerca" />
+				Cerca
+			</button>
+		</li>
+		<li data-fila-compte>
+			<a href={usuari ? '/compte' : '/login'} data-enllac-compte aria-current={cami.startsWith('/compte') ? 'page' : undefined}>
+				<Icona nom="persona" />
+				<span data-text-compte>{usuari ? 'El teu compte' : 'Inicia sessió'}</span>
+				<span class="punt-nou" data-punt-compte hidden></span>
+			</a>
+		</li>
+		<li class="fila-mode">
+			<span>Mode</span>
+			<CanviMode />
+		</li>
+	</ul>
+</dialog>
+
+<script>
+	import { escolta } from '../lib/jo';
+
+	const barra = document.querySelector<HTMLElement>('[data-barra-mobil]');
+	const full = document.querySelector<HTMLDialogElement>('[data-full-mes]');
+	if (barra && full) {
+		// S'obre enganxat al botó que l'obre: a sobre si és a la meitat de baix, a sota si és a dalt,
+		// i alineat per la dreta amb el botó
+		let obridor: HTMLElement | null = null;
+		const obre = (boto: HTMLElement) => {
+			obridor = boto;
+			const r = boto.getBoundingClientRect();
+			const aBaix = r.top > innerHeight / 2;
+			full.style.right = `${Math.max(8, document.documentElement.clientWidth - r.right)}px`;
+			full.style.top = aBaix ? 'auto' : `${r.bottom + 6}px`;
+			full.style.bottom = aBaix ? `${innerHeight - r.top + 6}px` : 'auto';
+			full.showModal();
+			boto.setAttribute('aria-expanded', 'true');
+		};
+		document.querySelectorAll<HTMLElement>('[data-obre-mes]').forEach((b) =>
+			b.addEventListener('click', () => {
+				if (full.open) full.close();
+				else obre(b);
+			}),
+		);
+		full.addEventListener('close', () => {
+			obridor?.setAttribute('aria-expanded', 'false');
+			obridor?.focus();
+		});
+		// Tocar fora (el vel) el tanca
+		full.addEventListener('click', (e) => {
+			if (e.target === full) full.close();
+		});
+		// La cerca s'obre en un altre diàleg: primer es tanca aquest
+		full.querySelector('[data-obre-cerca]')!.addEventListener('click', () => full.close(), { capture: true });
+
+		// Temari: el mateix botó l'obre i el tanca (BarraTemari). Primer es posa el focus aquí: en tancar,
+		// hi torna.
+		const temari = barra.querySelector<HTMLButtonElement>('[data-temari-mobil]');
+		if (temari) {
+			const arrel = document.documentElement;
+			temari.addEventListener('click', () => {
+				temari.focus();
+				if (arrel.dataset.calaix === 'obert') document.querySelector<HTMLButtonElement>('#temari [data-plega]')?.click();
+				else document.querySelector<HTMLButtonElement>('[data-obre-temari]')?.click();
+			});
+			new MutationObserver(() => temari.setAttribute('aria-expanded', String(arrel.dataset.calaix === 'obert'))).observe(arrel, {
+				attributes: true,
+				attributeFilter: ['data-calaix'],
+			});
+		}
+
+		// El compte: com la icona de la capçalera (sense comptes actius, la fila no surt)
+		const fila = full.querySelector<HTMLElement>('[data-fila-compte]')!;
+		const enllac = full.querySelector<HTMLAnchorElement>('[data-enllac-compte]')!;
+		const text = full.querySelector<HTMLElement>('[data-text-compte]')!;
+		const delServidor = enllac.getAttribute('href') === '/compte';
+		escolta((jo) => {
+			const dins = jo.usuari || delServidor;
+			fila.hidden = !dins && !jo.comptes;
+			enllac.href = dins ? '/compte' : '/login';
+			text.textContent = dins ? 'El teu compte' : 'Inicia sessió';
+			const noves = jo.usuari ? (jo.respostesNoves ?? 0) : 0;
+			full.querySelector<HTMLElement>('[data-punt-compte]')!.hidden = noves === 0;
+			const punt = barra.querySelector<HTMLElement>('[data-punt-mes]');
+			if (punt) punt.hidden = noves === 0;
+		});
+	}
+</script>
+
+<style>
+	.barra-mobil,
+	.desplegable-mes {
+		display: none;
+	}
+	@media (max-width: 48rem) {
+		/* Lloc al final de la pàgina perquè la barra no tapi el peu */
+		:global(body) {
+			padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+		}
+		.barra-mobil {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 20;
+			display: grid;
+			grid-auto-columns: 1fr;
+			grid-auto-flow: column;
+			padding-bottom: env(safe-area-inset-bottom, 0px);
+			background: var(--fons);
+			border-top: 1.5px solid var(--vora);
+			transition: transform 0.2s;
+		}
+		/* Llegint: mentre baixes, marxa per sota */
+		:global(html[data-botons-amagats]) .barra-mobil {
+			transform: translateY(100%);
+		}
+		/* Amb el temari obert, la barra hi és (s'hi torna a tocar «Temari» per tancar-lo) i no marxa */
+		:global(html[data-calaix='obert']) .barra-mobil {
+			z-index: 31;
+			transform: none;
+		}
+		:global(html[data-completa]) .barra-mobil {
+			display: none;
+		}
+		.desplegable-mes[open] {
+			display: block;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.barra-mobil {
+			transition: none;
+		}
+	}
+	.peca {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.15rem;
+		min-height: 3.5rem;
+		padding: 0.35rem 0.25rem;
+		border: 0;
+		background: none;
+		color: var(--tinta);
+		font: inherit;
+		font-family: var(--font-titol);
+		font-size: var(--mida-xs);
+		font-weight: 700;
+		line-height: 1.2;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.peca :global(svg) {
+		width: 1.4rem;
+		height: 1.4rem;
+	}
+	/* On ets (o el temari obert): en corall */
+	.peca[aria-current='page'],
+	.peca[aria-expanded='true'] {
+		color: var(--accent-text);
+	}
+	.peca.inactiva {
+		color: var(--tinta-suau);
+		opacity: 0.45;
+		cursor: default;
+	}
+	.amb-punt {
+		position: relative;
+		display: grid;
+	}
+	.punt-nou {
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 50%;
+		background: var(--corall);
+	}
+	.amb-punt .punt-nou {
+		position: absolute;
+		top: -0.1rem;
+		right: -0.25rem;
+	}
+	.punt-nou[hidden] {
+		display: none;
+	}
+
+	/* ---- «Més»: un desplegable enganxat al botó, com el del compte de la capçalera ---- */
+	.desplegable-mes {
+		position: fixed;
+		left: auto;
+		width: min(16rem, calc(100vw - 1rem));
+		max-height: 70dvh;
+		margin: 0;
+		padding: 0.35rem 0.75rem;
+		overflow-y: auto;
+		border: 1.5px solid var(--vora);
+		background: var(--fons-targeta);
+		color: var(--tinta);
+	}
+	.desplegable-mes::backdrop {
+		background: color-mix(in srgb, var(--vel) 35%, transparent);
+	}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li > a,
+	li > button,
+	.fila-mode {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: 100%;
+		min-height: 2.9rem;
+		padding: 0 0.25rem;
+		border: 0;
+		border-bottom: 1.5px solid var(--vora);
+		background: none;
+		color: var(--tinta);
+		font: inherit;
+		font-family: var(--font-titol);
+		font-size: var(--mida-m);
+		font-weight: 700;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	li > a :global(svg),
+	li > button :global(svg) {
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	li > a[aria-current='page'] {
+		color: var(--accent-text);
+	}
+	li[hidden] {
+		display: none;
+	}
+	.fila-mode {
+		justify-content: space-between;
+		border-bottom: 0;
+	}
+	li > a .punt-nou {
+		margin-left: auto;
+	}
+</style>

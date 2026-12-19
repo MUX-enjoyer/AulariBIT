@@ -26,6 +26,11 @@ export const usuaris = sqliteTable('usuaris', {
 	 */
 	aparenca: text('aparenca'),
 	/**
+	 * Opcions d'accessibilitat de /compte (lib/accessibilitat.ts), en JSON: {mida, espai, lectura}.
+	 * Si és buida, mana la del navegador.
+	 */
+	accessibilitat: text('accessibilitat'),
+	/**
 	 * Si li agradaria col·laborar i com (pregunta 3 de /benvinguda): null (de moment no), «apunts»,
 	 * «web» o «altres», amb el text que hagi escrit a collaboraAltres. Des d'/admin es busca qui s'hi apunta.
 	 */
@@ -349,6 +354,31 @@ export const visites = sqliteTable(
 		vistes: integer('vistes').notNull().default(0),
 	},
 	(t) => [primaryKey({ columns: [t.dia, t.cami, t.qui] })],
+);
+
+/**
+ * Com es fa servir cada pàgina (src/lib/mesures.ts), sumat per dia, sense galetes ni cap dada de
+ * qui mira: com a «visites», només comptadors. Cada fila és «aquesta pàgina, avui, aquesta mena,
+ * aquesta clau, aquest tipus de visita: n vegades (i suma, si la mena en porta)».
+ */
+export const mesures = sqliteTable(
+	'mesures',
+	{
+		/** «AAAA-MM-DD», en hora de Barcelona */
+		dia: text('dia').notNull(),
+		/** La pàgina on ha passat */
+		cami: text('cami').notNull(),
+		/** temps, lectura, origen, des-de, clic, cerca, pantalla, aparenca, hora (vegeu mesures.ts) */
+		mena: text('mena').notNull(),
+		/** El valor: la franja de temps, el % llegit, el lloc d'on ve, què s'ha clicat… */
+		clau: text('clau').notNull(),
+		qui: text('qui', { enum: ['anonim', 'usuari', 'editor'] }).notNull().default('anonim'),
+		/** Quantes vegades */
+		n: integer('n').notNull().default(0),
+		/** Una suma que acompanya el comptador: els segons, a «temps»; els resultats, a «cerca» */
+		suma: integer('suma').notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.dia, t.cami, t.mena, t.clau, t.qui] }), index('mesures_mena').on(t.mena, t.dia)],
 );
 
 /**

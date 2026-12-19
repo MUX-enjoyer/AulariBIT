@@ -120,10 +120,39 @@ const totals = Object.fromEntries(
 	.boto {
 		margin-left: auto;
 	}
-	/* Al mòbil: el text a dalt, i la barra i el botó a sota */
-	@media (max-width: 40rem) {
-		.text {
-			flex-basis: 100%;
+	/* Al mòbil, una targeta petita a dalt a l'esquerra (a la dreta hi ha el compte i el mode): només el
+	   número del capítol, la barra i «Continua». El nom sencer el diu l'aria-label del botó. */
+	@media (max-width: 48rem) {
+		.contenidor {
+			padding-right: 7.5rem;
+		}
+		.continua-llegint {
+			--tall: 0.4rem;
+			flex-wrap: nowrap;
+			gap: 0.6rem;
+			width: fit-content;
+			max-width: 100%;
+			margin: 0;
+			padding: 0.3rem 0.3rem 0.3rem 0.6rem;
+			border-left-width: 3px;
+		}
+		.on,
+		.tema,
+		[data-titol],
+		.xifra {
+			display: none;
+		}
+		.num {
+			color: var(--tinta);
+			font-weight: 700;
+		}
+		.progres {
+			flex: 0 0 2.5rem;
+		}
+		.boto {
+			height: 2rem;
+			padding-inline: 0.7rem;
+			font-size: var(--mida-s);
 		}
 	}
 </style>

@@ -23,17 +23,24 @@ interface Props {
 	quadricula?: boolean;
 }
 const { peu, miniatura = false, quadricula = false } = Astro.props;
+import { ICONES } from '../../lib/icones';
 ---
 
 <script>
+	import { iniciaAmplia } from '../../lib/amplia';
 	// Amplada mínima de cada dibuix: el 72% de la seva amplada natural (l'atribut width de l'SVG)
 	for (const svg of document.querySelectorAll<SVGSVGElement>('.figura .dibuix svg[width]')) {
 		const w = Number(svg.getAttribute('width'));
 		if (w > 0) svg.style.minWidth = `${Math.round(w * 0.72)}px`;
 	}
+	iniciaAmplia();
 </script>
 
-<figure class="figura" data-miniatura={miniatura ? '' : undefined}>
+<figure class="figura" data-miniatura={miniatura ? '' : undefined} data-ampliable>
+	{/* Al mòbil, per veure-la a tota la pantalla. Va a dalt a la dreta, en una fila pròpia: no tapa el dibuix. */}
+	<button class="boto-amplia" type="button" data-amplia aria-label="Amplia" title="Amplia">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES.pantallaCompleta} /></svg>
+	</button>
 	<div class:list={['dibuix', { quadricula }]}><slot /></div>
 	{peu && <figcaption set:html={peu.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')} />}
 </figure>
@@ -41,6 +48,12 @@ const { peu, miniatura = false, quadricula = false } = Astro.props;
 <style>
 	.figura {
 		margin: 1.75rem 0;
+	}
+	/* Al mòbil, el botó «Amplia» a dalt a la dreta, a sobre del dibuix (no a dins) */
+	@media (max-width: 48rem) {
+		.boto-amplia {
+			margin: 0 0 0.4rem auto;
+		}
 	}
 	.dibuix {
 		display: flex;

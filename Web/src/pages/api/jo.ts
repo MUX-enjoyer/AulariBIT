@@ -32,6 +32,7 @@ export const GET: APIRoute = async ({ cookies }) => {
 		correu: usuari.correu,
 		alies: jo?.alies ?? null,
 		aparenca: jo?.aparenca ?? null,
+		accessibilitat: jo?.accessibilitat ?? null,
 		llegits: fets.map((f) => f.capitol),
 		desats: desats.map((d) => d.capitol),
 		cursant,

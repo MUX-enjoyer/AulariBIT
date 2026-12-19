@@ -27,7 +27,7 @@ const ambCollaboradors = parts !== 'ajuda' && collaboradors.length > 0;
 const ambAjuda = parts !== 'autor';
 ---
 
-<ul class:list={['sobre', { quadre: ambAjuda, tallat: ambAjuda }]}>
+<ul class:list={['sobre', { quadre: ambAjuda, tallat: ambAjuda, ajuda: ambAjuda }]}>
 	{
 		ambAutor && (
 			<li>
@@ -68,27 +68,30 @@ const ambAjuda = parts !== 'autor';
 		ambAjuda && (
 			<>
 				<li>
-					<a href={avisaError}>
+					<a href={avisaError} aria-label="Has vist algun error?">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d={ICONES.error} />
 						</svg>
 						<span class="text">Has vist algun error?</span>
+						<span class="curt">Error</span>
 					</a>
 				</li>
 				<li>
-					<a href={preguntaDubte}>
+					<a href={preguntaDubte} aria-label="Tinc un dubte">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d={ICONES.dubte} />
 						</svg>
 						<span class="text">Tinc un dubte</span>
+						<span class="curt">Dubte</span>
 					</a>
 				</li>
 				<li>
-					<a href="/#col-labora">
+					<a href="/#col-labora" aria-label="Vols col·laborar?">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d={ICONES.cor} />
 						</svg>
 						<span class="text">Vols col·laborar?</span>
+						<span class="curt">Col·labora</span>
 					</a>
 				</li>
 			</>
@@ -131,13 +134,68 @@ const ambAjuda = parts !== 'autor';
 	a {
 		text-decoration: none;
 	}
-	a:hover .text,
+	/* «Has vist algun error?», «Tinc un dubte»…: subratllats com els enllaços del text */
+	a .text {
+		text-decoration: underline;
+		text-decoration-color: var(--corall);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+	a:hover .text {
+		color: var(--corall);
+	}
 	span a:hover {
 		text-decoration: underline;
 		text-decoration-color: var(--corall);
 	}
 	span a {
 		font-weight: 600;
+	}
+	/* Al mòbil, l'ajuda són tres botons en una fila: la icona i una paraula */
+	.curt {
+		display: none;
+	}
+	@media (max-width: 48rem) {
+		.ajuda.quadre {
+			flex-direction: row;
+			gap: 0.5rem;
+			padding: 0;
+			background: none;
+			clip-path: none;
+		}
+		.ajuda > li {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		.ajuda li > a {
+			--tall: 0.35rem;
+			flex: 1;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 0.3rem;
+			min-height: 3.5rem;
+			padding: 0.5rem 0.25rem;
+			background: var(--fons-targeta);
+			font-family: var(--font-titol);
+			font-weight: 700;
+			text-align: center;
+			clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
+		}
+		.ajuda li > a:hover {
+			background: var(--fons-sobre);
+		}
+		.ajuda svg {
+			margin: 0;
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+		.ajuda .text {
+			display: none;
+		}
+		.ajuda .curt {
+			display: block;
+		}
 	}
 	/* Els col·laboradors, un pèl més discrets que els autors */
 	.ajuda-de {

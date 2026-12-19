@@ -873,7 +873,7 @@ export function iniciaPractica(arrel: HTMLElement) {
 		const cap = seccio.querySelector<HTMLElement>('.cap-exint')!;
 		cap.tabIndex = -1;
 		// El nom de l'exercici, per dir-lo al Fòrum («7.1c»)
-		cap.appendChild(el('span', { class: 'codi-exint', title: 'El nom d’aquest exercici', text: codi(n) }));
+		cap.appendChild(el('span', { class: 'nom-exint', title: 'El nom d’aquest exercici', text: codi(n) }));
 		const zona = el('div', { class: 'zona-exint' });
 		const retorn = el('div', { class: 'retorn-exint', hidden: true });
 		const avis = el('div', { class: 'avis-exint', 'aria-live': 'polite' }, retorn);

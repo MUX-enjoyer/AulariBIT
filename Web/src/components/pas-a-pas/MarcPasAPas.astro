@@ -60,6 +60,13 @@ const columnes = [
 	'}',
 ].join(' ');
 const insignia = COMPORTAMENT.ambInsignia ? TIPUS[tipus] : undefined;
+/** «⏵ Reprodueix» → la icona i la paraula, per poder amagar la paraula al mòbil */
+const parteix = (t: string) => {
+	const [icona, ...resta] = t.split(' ');
+	return { icona, paraula: resta.join(' ') };
+};
+const rep = parteix(TEXTOS.reprodueix);
+const atu = parteix(TEXTOS.atura);
 const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 ---
 
@@ -73,6 +80,7 @@ const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 <figure
 	class:list={['marc-pas-a-pas', classe, { 'amb-opcions': Astro.slots.has('opcions') }]}
 	data-marc-pas-a-pas
+	data-ampliable
 	data-interval={interval}
 	style={[variablesCss(), style].filter(Boolean).join('; ')}
 	{...resta}
@@ -93,6 +101,10 @@ const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 							</span>
 						)
 					}
+					{/* Al mòbil, «Amplia»: a la capçalera, fora del dibuix */}
+					<button class="boto-amplia" type="button" data-amplia aria-label="Amplia" title="Amplia">
+							<Icona nom="pantallaCompleta" />
+						</button>
 				</div>
 			</div>
 		)
@@ -126,15 +138,29 @@ const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 				)
 			}
 			<!-- Els dos textos ocupen el mateix lloc: el botó fa sempre l'amplada del més llarg -->
-			<button type="button" class="reprodueix" data-accio="reprodueix" aria-pressed="false">
-				<span class="text-reprodueix">{TEXTOS.reprodueix}</span>
-				<span class="text-atura" aria-hidden="true">{TEXTOS.atura}</span>
+			{/* El nom el diu l'aria-label («Reprodueix»), i aria-pressed si va sol */}
+			<button type="button" class="reprodueix" data-accio="reprodueix" aria-pressed="false" aria-label={rep.paraula}>
+				<span class="text-reprodueix"><span class="icona-rep">{rep.icona}</span><span class="paraula-rep"> {rep.paraula}</span></span>
+				<span class="text-atura" aria-hidden="true"><span class="icona-rep">{atu.icona}</span><span class="paraula-rep"> {atu.paraula}</span></span>
 			</button>
 			<span class="comptador" data-comptador aria-live="polite"></span>
+			{/* Sense capçalera, «Amplia» va aquí */}
+			{
+				!ambCapcal && (
+					<button class="boto-amplia" type="button" data-amplia aria-label="Amplia" title="Amplia">
+							<Icona nom="pantallaCompleta" />
+						</button>
+				)
+			}
 		</div>
 	</div>
 	{peu && <figcaption set:html={formataCurt(peu)} />}
 </figure>
+
+<script>
+	import { iniciaAmplia } from '../../lib/amplia';
+	iniciaAmplia();
+</script>
 
 <style>
 	.marc-pas-a-pas {
@@ -225,6 +251,33 @@ const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 	.controls[hidden] {
 		display: none;
 	}
+	/* Al mòbil, tot en una línia: ◀ a l'esquerra, «⏵ Reprodueix» i el pas (3 / 7) al mig i ▶ a la dreta. Sense
+	   punts ni barra, ni ⏮ ⏭ (al principi s'hi torna amb ◀). */
+	@media (max-width: 48rem) {
+		.controls.controls {
+			flex-wrap: nowrap;
+		}
+		.controls .botons {
+			display: contents;
+		}
+		.botons > :global([data-accio='inici']),
+		.botons > :global([data-accio='final']),
+		.controls .avanc {
+			display: none;
+		}
+		.botons > :global([data-accio='enrere']) {
+			order: 1;
+		}
+		.controls .dreta {
+			order: 2;
+			flex: 1;
+			justify-content: center;
+			margin-left: 0;
+		}
+		.botons > :global([data-accio='endavant']) {
+			order: 3;
+		}
+	}
 	.botons {
 		display: flex;
 		flex-wrap: wrap;
@@ -301,6 +354,21 @@ const ambCapcal = insignia || titol || Astro.slots.has('capcal');
 	.punts[hidden],
 	.progres[hidden] {
 		display: none;
+	}
+	/* Amb el dit: cada punt respon en un cercle de 24 px (WCAG 2.5.8), i per això s'aparten més.
+	   Si llavors no hi caben, el control posa la barra. */
+	@media (pointer: coarse) {
+		.punts {
+			gap: max(var(--pap-controls-punt-separacio), calc(1.5rem - var(--pap-controls-punt)));
+		}
+		.punts :global(.punt) {
+			position: relative;
+		}
+		.punts :global(.punt)::after {
+			content: '';
+			position: absolute;
+			inset: calc((var(--pap-controls-punt) - 1.5rem) / 2);
+		}
 	}
 	.punts :global(.punt) {
 		width: var(--pap-controls-punt);

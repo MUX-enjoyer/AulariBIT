@@ -322,7 +322,7 @@ Amb `npm run dev`, cada capítol té un botó **Edita** sota el resum i un llapi
 
 Quan el text estigui escrit, canvia l'estat a `esborrany`. Quan l'hagis revisat, a `revisat`.
 
-A [/estat](https://aularibit.cat/estat) hi ha un resum de com va la redacció de cada assignatura, tema per tema (no surt al menú).
+Al teu compte, a Administració → [Redacció](https://aularibit.cat/compte?vista=redaccio#admin), hi ha un resum de com va la redacció de cada assignatura, tema per tema (no surt al menú).
 
 Els capítols amb text i tres apartats o més (`##`) porten un índex a dalt i una barra de lectura. Tots porten «Has vist algun error?» i «Tinc un dubte», que obren el formulari del Fòrum amb el capítol ja posat.
 

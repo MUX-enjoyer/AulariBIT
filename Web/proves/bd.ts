@@ -6,6 +6,7 @@ import { getPlatformProxy } from 'wrangler';
 /** Les taules, de les filles als pares: així els esborrats no topen amb cap clau forana. */
 const TAULES = [
 	'peticions',
+	'mesures',
 	'visites',
 	'adjunts',
 	'missatges_versions',

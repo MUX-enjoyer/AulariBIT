@@ -81,6 +81,14 @@ import { ICONES } from '../lib/icones';
 			void carrega();
 		};
 		document.querySelectorAll('[data-obre-cerca]').forEach((b) => b.addEventListener('click', obre));
+		// La darrera cerca es compta (src/lib/mesures.ts) en tancar el cercador o en triar-ne un
+		// resultat: així no es compta cada lletra mentre escrius
+		let darrera: { q: string; total: number } | null = null;
+		const informa = () => {
+			if (darrera) document.dispatchEvent(new CustomEvent('mesura', { detail: { m: 'cerca', c: darrera.q, s: darrera.total } }));
+			darrera = null;
+		};
+		dialeg.addEventListener('close', informa);
 		dialeg.querySelector('[data-tanca-cerca]')!.addEventListener('click', () => dialeg.close());
 		// Clic fora del quadre: es tanca
 		dialeg.addEventListener('click', (e) => {
@@ -142,6 +150,10 @@ import { ICONES } from '../lib/icones';
 			items.forEach((a, j) => a.toggleAttribute('data-actiu', j === actiu));
 			items[actiu].scrollIntoView({ block: 'nearest' });
 		};
+
+		llista.addEventListener('click', (e) => {
+			if ((e.target as Element).closest('a')) informa();
+		});
 
 		camp.addEventListener('input', () => {
 			clearTimeout(espera);
@@ -236,6 +248,7 @@ import { ICONES } from '../lib/icones';
 			};
 			await pinta(PAS);
 			if (meu !== torn) return;
+			darrera = { q, total };
 			actiu = -1;
 			if (total) marca(0);
 		}
@@ -248,6 +261,7 @@ import { ICONES } from '../lib/icones';
 				const a = llista.querySelectorAll<HTMLAnchorElement>('a')[actiu];
 				if (a) {
 					e.preventDefault();
+					informa();
 					location.href = a.href;
 				}
 			}

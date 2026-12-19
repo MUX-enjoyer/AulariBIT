@@ -7,6 +7,7 @@ import TemesAssignatura from '../components/TemesAssignatura.astro';
 import DescarregaApunts from '../components/DescarregaApunts.astro';
 import EnllacosInteres from '../components/EnllacosInteres.astro';
 import BotoTorna from '../components/BotoTorna.astro';
+import { dadesAssignatura } from '../lib/seo';
 import { persones, nomQuadrimestre, plural, type AssignaturaAmbTemes, type Tema } from '../lib/contingut';
 
 interface Props {
@@ -21,7 +22,7 @@ const d = a.entrada.data;
 const autors = await persones(d.autors);
 ---
 
-<Base titol={titol} descripcio={descripcio}>
+<Base titol={titol} descripcio={descripcio} dades={dadesAssignatura(a, autors)}>
 	<div class="contenidor pagina-assig">
 		{/* Tornar enrere: el mateix botó que «← Torna a PRO2» de la barra dels capítols */}
 		<BotoTorna href="/#assignatures" class="torna-assig">Torna a les assignatures</BotoTorna>

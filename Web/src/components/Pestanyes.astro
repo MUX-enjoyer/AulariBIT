@@ -170,6 +170,8 @@ const { pestanyes: PESTANYES, etiqueta } = Astro.props;
 		line-height: 1.2;
 		color: var(--tinta-suau);
 		text-decoration: none;
+		/* El nom, sempre en una línia: si no hi caben, les pestanyes s'estrenyen (vegeu sota) */
+		white-space: nowrap;
 		clip-path: polygon(var(--tall) 0, 100% 0, 100% 100%, 0 100%, 0 var(--tall));
 		transition:
 			color 0.15s,
@@ -264,10 +266,22 @@ const { pestanyes: PESTANYES, etiqueta } = Astro.props;
 			animation: none;
 		}
 	}
-	/* Al mòbil no hi caben totes: la barra es desplaça de costat i arriba fins a les dues vores
+	/* Amb moltes pestanyes (el compte d'un editor en té cinc) i la pantalla no gaire ampla:
+	   més estretes i amb la lletra una mica més petita, perquè quedin en una sola fila */
+	@media (min-width: 50.01rem) and (max-width: 72rem) {
+		.pestanyes {
+			gap: 0.35rem;
+		}
+		.pestanya {
+			gap: 0.4rem;
+			padding-inline: calc(0.8rem + 2px);
+			font-size: var(--mida-m);
+		}
+	}
+	/* Al mòbil (i en finestres estretes) no hi caben totes: la barra es desplaça de costat i arriba fins a les dues vores
 	   de la pantalla. La línia de sota és el fons de la barra (local: es desplaça amb les
 	   pestanyes); les inactives queden 2px per sobre i l'activa la tapa. */
-	@media (max-width: 40rem) {
+	@media (max-width: 50rem) {
 		.pestanyes {
 			align-items: flex-end;
 			gap: 0.35rem;
@@ -317,7 +331,7 @@ const { pestanyes: PESTANYES, etiqueta } = Astro.props;
 		color: var(--tinta);
 		cursor: default;
 	}
-	@media (max-width: 40rem) {
+	@media (max-width: 50rem) {
 		.activa {
 			margin-bottom: 0;
 			padding-bottom: calc(0.6rem + 2px);

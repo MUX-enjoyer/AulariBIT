@@ -45,14 +45,6 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 	Temari
 </button>
 
-{
-	proposa && (
-		<a class="proposa-mobil" href={hrefProposa} data-proposa={proposa.cami} aria-label="Edita el capítol" title="Proposa una millora: edita el capítol i ho revisem">
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA_PROPOSA} /></svg>
-		</a>
-	)
-}
-
 <div class="fons-calaix" data-tanca-temari aria-hidden="true"></div>
 
 {/* A l'ordinador el temari és fix (passa per sobre del peu): aquest és el seu lloc a la pàgina */}
@@ -228,10 +220,14 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		obre.setAttribute('aria-expanded', String(arrel.dataset.calaix === 'obert'));
 	}
 
+	// Qui ha obert el calaix (el botó flotant, el de la barra de baix o el de la pràctica): en
+	// tancar-lo, el focus hi torna
+	let obridor: HTMLElement | null = null;
 	function tancaCalaix() {
 		delete arrel.dataset.calaix;
 		pintaPlega();
-		obre.focus();
+		(obridor?.isConnected && obridor.offsetParent ? obridor : obre).focus();
+		obridor = null;
 	}
 
 	plega.addEventListener('click', () => {
@@ -242,13 +238,34 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		pintaPlega();
 	});
 	obre.addEventListener('click', () => {
+		const actiu = document.activeElement;
+		obridor = actiu instanceof HTMLElement && actiu !== document.body ? actiu : obre;
 		arrel.dataset.calaix = 'obert';
 		pintaPlega();
-		plega.focus();
+		// Després de pintar: fins llavors el calaix encara és «visibility: hidden» i no pren el focus
+		requestAnimationFrame(() => plega.focus());
 	});
 	document.querySelectorAll('[data-tanca-temari]').forEach((el) => el.addEventListener('click', tancaCalaix));
 	document.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape' && arrel.dataset.calaix === 'obert') tancaCalaix();
+		if (arrel.dataset.calaix !== 'obert') return;
+		if (e.key === 'Escape') return tancaCalaix();
+		// Amb el calaix obert, el tabulador no surt del calaix (la pàgina del darrere és tapada)
+		if (e.key === 'Tab') {
+			const focusables = [...temari.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter(
+				(el) => el.offsetParent !== null,
+			);
+			if (!focusables.length) return;
+			const primer = focusables[0];
+			const darrer = focusables[focusables.length - 1];
+			const dins = temari.contains(document.activeElement);
+			if (e.shiftKey && (document.activeElement === primer || !dins)) {
+				e.preventDefault();
+				darrer.focus();
+			} else if (!e.shiftKey && (document.activeElement === darrer || !dins)) {
+				e.preventDefault();
+				primer.focus();
+			}
+		}
 	});
 	// Si passes de mòbil a ordinador amb el calaix obert, es tanca
 	ample.addEventListener('change', () => {
@@ -716,30 +733,6 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		width: 1.05rem;
 		height: 1.05rem;
 	}
-	.proposa-mobil svg {
-		width: 1.5rem;
-		height: 1.5rem;
-		stroke-width: 2.2;
-	}
-	/* Al mòbil, a més, un botó fix al costat de «Temari» (la barra és un calaix que no es veu) */
-	.proposa-mobil {
-		--tall: 0.5rem;
-		position: fixed;
-		left: 8.75rem;
-		bottom: 1rem;
-		z-index: 12;
-		display: grid;
-		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
-		background: var(--tinta);
-		color: var(--fons);
-		clip-path: polygon(var(--tall) 0, 100% 0, 100% calc(100% - var(--tall)), calc(100% - var(--tall)) 100%, 0 100%, 0 var(--tall));
-	}
-	.proposa-mobil:hover {
-		background: color-mix(in srgb, var(--fons) 15%, var(--tinta));
-	}
-
 	/* Botó per obrir-la */
 	.obre-temari {
 		--tall: 0.5rem;
@@ -793,6 +786,10 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		:global(html[data-calaix='obert']) .temari {
 			transform: none;
 			visibility: visible;
+			/* En obrir, visible de seguida: així pot prendre el focus (en tancar, s'amaga en acabar) */
+			transition:
+				transform 0.2s,
+				visibility 0s;
 		}
 		:global(html[data-calaix='obert']) .fons-calaix {
 			display: block;
@@ -801,22 +798,74 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 			z-index: 29;
 			background: var(--vel);
 		}
-		:global(html[data-calaix='obert']) .obre-temari,
-		:global(html[data-calaix='obert']) .proposa-mobil {
+		/* Amb el calaix obert, la pàgina del darrere no es mou */
+		:global(html[data-calaix='obert']) {
+			overflow: hidden;
+		}
+		:global(html[data-calaix='obert']) .obre-temari {
 			display: none;
 		}
 		/* Mentre baixes llegint, els botons fixos marxen per sota de la pantalla */
-		.obre-temari,
-		.proposa-mobil {
+		.obre-temari {
 			transition: transform 0.2s;
 		}
-		:global(html[data-botons-amagats]) .obre-temari,
-		:global(html[data-botons-amagats]) .proposa-mobil {
+		:global(html[data-botons-amagats]) .obre-temari {
 			transform: translateY(calc(100% + 1.5rem));
 		}
 		/* Espai a sota de tot perquè, al final, els botons no tapin el peu */
 		:global(body) {
 			padding-bottom: 4.5rem;
+		}
+	}
+
+	/* Al mòbil, el temari s'obre des de la barra de baix (BarraMobil.astro): un full que puja des de
+	   baix i ocupa tota la pantalla fins a la barra. Tornant a tocar «Temari», baixa. Res d'editar. */
+	@media (max-width: 48rem) {
+		.obre-temari,
+		.caixa-proposa {
+			display: none;
+		}
+		/* Té l'aspecte d'un full: deixa veure una mica la pàgina (enfosquida) a dalt, porta una nansa
+		   al mig i la fletxa de tancar apunta avall, cap on se'n va */
+		.cap-temari {
+			position: relative;
+			min-height: 0;
+			padding-top: 1.4rem;
+			border-top: 2px solid var(--corall);
+		}
+		.cap-temari::before {
+			content: '';
+			position: absolute;
+			top: 0.55rem;
+			left: 50%;
+			width: 2.5rem;
+			height: 0.25rem;
+			border-radius: 0.125rem;
+			background: var(--vora);
+			transform: translateX(-50%);
+		}
+		.tanca svg {
+			transform: rotate(-90deg);
+		}
+		/* «Fet» (el cercle) a l'esquerra de tot i els exercicis (el llapis) a la dreta: així no es confonen */
+		.fila {
+			grid-template-columns: 1.25rem 1.25rem 1fr auto;
+		}
+		ol:not(.amb-portes) .fila {
+			grid-template-columns: 1.25rem 1.25rem 1fr 0;
+		}
+		.casella,
+		.marca-llegit {
+			order: -1;
+		}
+		.temari {
+			top: 1.5rem;
+			right: 0;
+			bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+			width: 100%;
+			border-right: 0;
+			border-bottom: 1.5px solid var(--vora);
+			transform: translateY(100%);
 		}
 	}
 
@@ -845,8 +894,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 			width: 20rem;
 			border-right: 1.5px solid var(--vora);
 		}
-		.obre-temari,
-		.proposa-mobil {
+		.obre-temari {
 			display: none;
 		}
 		/* Plegada: una franja estreta amb el botó » per tornar-la a obrir */
@@ -918,8 +966,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 
 	@media print {
 		.temari,
-		.obre-temari,
-		.proposa-mobil {
+		.obre-temari {
 			display: none !important;
 		}
 	}
@@ -929,8 +976,7 @@ const temaActual = a.temes.find((t) => t.capitols.some((c) => c.id === actual.id
 		.temari,
 		.tanca svg,
 		.plega-tema::after,
-		.obre-temari,
-		.proposa-mobil {
+		.obre-temari {
 			transition: none;
 		}
 	}

@@ -6,9 +6,12 @@
 import Base from '../../layouts/Base.astro';
 import TitolPagina from '../../components/TitolPagina.astro';
 import Pestanyes from '../../components/Pestanyes.astro';
+import Icona from '../../components/Icona.astro';
 import FilaEditaAssignatura from '../../components/FilaEditaAssignatura.astro';
+import Taulell from '../../components/admin/Taulell.astro';
 import { capitolsLlegits } from '../../lib/acces';
 import { APARENCES, esAparenca, INFO_APARENCA } from '../../lib/aparenca';
+import { MIDES, NOM_MIDA, llegeixAccessibilitat } from '../../lib/accessibilitat';
 import { assignaturesCursant, capitolsDesats, COLLABORA, comSurt, MAX_ALIES, MAX_CURSANT, MAX_COLLABORA_ALTRES, perfil, SENSE_ALIES } from '../../lib/compte';
 import { seguentDe } from '../../lib/continua';
 import { PUBLICADES, totesLesAssignatures } from '../../lib/contingut';
@@ -78,6 +81,8 @@ for (const a of assignatures) {
 
 // L'aparença del compte; si no n'hi ha, l'script de baix marca la que hi ha posada al navegador
 const aparencaDesada = esAparenca(jo?.aparenca) ? jo.aparenca : 'auto';
+// Si el compte no en té, el navegador marca les que hi hagi posades (script de sota)
+const accessibilitatDesada = llegeixAccessibilitat(jo?.accessibilitat);
 
 const llegits = new Set(fets.map((f) => f.capitol));
 // capitolsDesats els dona dels més vells als més nous: aquí els volem al revés
@@ -186,7 +191,7 @@ const quantesNoves = enviat.filter((e) => e.nou).length;
 
 // Les pestanyes. Sense res a l'adreça, la primera; si vens d'«Esborra el compte» sense marcar la
 // casella, l'API et torna a #compte. Els editors (EDITORS a wrangler.jsonc) en tenen una més,
-// «Administració», amb els enllaços a /admin, /estat i /editor.
+// «Administració», amb el taulell sencer (components/admin/Taulell.astro) i l'enllaç a /editor.
 const editor = esEditor(usuari.correu);
 const ambIcona = (nom: keyof typeof ICONES) => `<path d="${ICONES[nom]}"/>`;
 const PESTANYES = [
@@ -584,6 +589,49 @@ const ICONA = ICONES;
 						</div>
 					</div>
 
+					{/* Accessibilitat (lib/accessibilitat.ts): com l'aparença, es posa a l'acte i es desa sola.
+					    Cada targeta ensenya què fa: la lletra a cada mida, les ratlles més separades, la lletra nova. */}
+					<div class="ajust">
+						<h3 class="nom-ajust" id="t-accessibilitat">Accessibilitat</h3>
+						<div class="valor accessibilitat" data-accessibilitat>
+							<p class="sub-ajust" id="t-mida">Mida de la lletra</p>
+							<div class="opcions-acc mides" role="radiogroup" aria-labelledby="t-mida">
+								{
+									MIDES.map((m) => (
+										<label class="aparenca opcio-acc">
+											<input type="radio" name="mida" value={m} checked={m === accessibilitatDesada.mida} />
+											<span class="mostra-acc" aria-hidden="true">
+												<span class:list={['aa', `aa-${m}`]}>Aa</span>
+											</span>
+											<span class="nom-aparenca">{NOM_MIDA[m]}</span>
+										</label>
+									))
+								}
+							</div>
+							<div class="opcions-acc interruptors">
+								<label class="aparenca opcio-acc">
+									<input type="checkbox" role="switch" name="espai" checked={accessibilitatDesada.espai} />
+									<span class="mostra-acc mostra-espai" aria-hidden="true">
+										<span></span>
+										<span></span>
+										<span class="curta"></span>
+									</span>
+									<span class="nom-aparenca">Més espai al text</span>
+									<span class="marca-acc" aria-hidden="true"><Icona nom="fet" /></span>
+								</label>
+								<label class="aparenca opcio-acc">
+									<input type="checkbox" role="switch" name="lectura" checked={accessibilitatDesada.lectura} />
+									<span class="mostra-acc" aria-hidden="true">
+										<span class="aa aa-lectura">Aa</span>
+									</span>
+									<span class="nom-aparenca">Lletra de lectura fàcil</span>
+									<span class="marca-acc" aria-hidden="true"><Icona nom="fet" /></span>
+								</label>
+							</div>
+							<p class="estat" role="status" data-estat-accessibilitat></p>
+						</div>
+					</div>
+
 					{/* La pregunta 3 de /benvinguda: només per saber qui hi estaria interessat (es busca des d'/admin) */}
 					<div class="ajust">
 						<h3 class="nom-ajust">Donar un cop de mà</h3>
@@ -808,25 +856,7 @@ const ICONA = ICONES;
 			{
 				editor && (
 					<section class="panell" id="seccio-admin" aria-labelledby="admin">
-						<ul class="info-enllacos">
-							{[
-								{ href: '/forum?e=pendent#comunitat', icona: ICONA.forum, titol: 'Fòrum', text: 'Dubtes, errors, material i col·laboracions: tot, també els privats.' },
-								{ href: '/admin', icona: ICONA.taulell, titol: 'Taulell', text: 'Propostes de canvi i usuaris.' },
-								{ href: '/estat', icona: ICONA.grafic, titol: 'Estat i visites', text: 'Visites per dia, pàgines més vistes i com va la redacció.' },
-								{ href: '/editor', icona: ICONA.llapis, titol: 'Editor', text: 'Capítols, temes i fitxes d’assignatura.' },
-							].map((e) => (
-								<li>
-									<a href={e.href}>
-										<span class="icona-info"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d={e.icona} /></svg></span>
-										<span class="text-enllac">
-											<strong>{e.titol}</strong>
-											<span class="suau">{e.text}</span>
-										</span>
-										<svg class="icona fletxa fletxa-endavant" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONA.fletxaDreta} /></svg>
-									</a>
-								</li>
-							))}
-						</ul>
+						<Taulell />
 					</section>
 				)
 			}
@@ -836,6 +866,7 @@ const ICONA = ICONES;
 
 <script>
 	import { aparencaActual, desaAparencaAlCompte, esAparenca as esAparencaClient, posaAparenca } from '../../lib/aparenca';
+	import { accessibilitatActual, desaAccessibilitatAlCompte, llegeixAccessibilitat, posaAccessibilitat } from '../../lib/accessibilitat';
 	import { apunta } from '../../lib/jo';
 
 	// En tancar la sessió s'esborra la memòria cau del service worker: no hi ha de quedar res del que ha vist el compte
@@ -999,6 +1030,31 @@ const ICONA = ICONES;
 			digues(estatAparenca, 'Desant…');
 			const ok = await desaAparencaAlCompte(opcio.value);
 			digues(estatAparenca, ok ? 'Desat.' : 'Posada en aquest navegador, però no s’ha pogut desar al compte.', !ok);
+		});
+	}
+
+	// L'accessibilitat: igual que l'aparença. Es llegeix de les tres caselles i es desa sencera.
+	const blocAcc = document.querySelector<HTMLElement>('[data-accessibilitat]');
+	if (blocAcc) {
+		const estatAcc = blocAcc.querySelector<HTMLElement>('[data-estat-accessibilitat]');
+		const camp = (n: string) => [...blocAcc.querySelectorAll<HTMLInputElement>(`input[name="${n}"]`)];
+		const marcaAcc = () => {
+			const a = accessibilitatActual();
+			for (const o of camp('mida')) o.checked = o.value === a.mida;
+			camp('espai')[0].checked = a.espai;
+			camp('lectura')[0].checked = a.lectura;
+		};
+		marcaAcc();
+		blocAcc.addEventListener('change', async () => {
+			const a = llegeixAccessibilitat({
+				mida: camp('mida').find((o) => o.checked)?.value,
+				espai: camp('espai')[0].checked,
+				lectura: camp('lectura')[0].checked,
+			});
+			posaAccessibilitat(a);
+			digues(estatAcc, 'Desant…');
+			const ok = await desaAccessibilitatAlCompte(a);
+			digues(estatAcc, ok ? 'Desat.' : 'Posat en aquest navegador, però no s’ha pogut desar al compte.', !ok);
 		});
 	}
 
@@ -2139,6 +2195,96 @@ const ICONA = ICONES;
 		}
 		.aparenca .nom-aparenca {
 			margin-top: 0;
+		}
+	}
+	/* ---- Accessibilitat: les mateixes targetes que l'aparença ---- */
+	.sub-ajust {
+		margin: 0 0 0.2rem;
+		color: var(--tinta-suau);
+		font-size: var(--mida-s);
+	}
+	.opcions-acc {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.6rem;
+		max-width: 30rem;
+	}
+	.opcions-acc.interruptors {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-top: 0.6rem;
+	}
+	.opcio-acc .nom-aparenca {
+		font-size: var(--mida-s);
+	}
+	/* La mostra: un quadre amb la lletra (o les ratlles) com quedarà */
+	.mostra-acc {
+		display: grid;
+		place-items: center;
+		height: 3.5rem;
+		background: var(--fons);
+		border: 1px solid var(--vora);
+	}
+	.aa {
+		font-family: var(--font-text);
+		font-weight: 600;
+		line-height: 1;
+	}
+	.aa-normal {
+		font-size: var(--mida-m);
+	}
+	.aa-gran {
+		font-size: var(--mida-h3);
+	}
+	.aa-molt-gran {
+		font-size: var(--mida-h2);
+	}
+	.aa-lectura {
+		font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+		font-size: var(--mida-h3);
+		font-weight: 700;
+	}
+	.mostra-espai {
+		place-items: stretch;
+		align-content: center;
+		gap: 0.45rem;
+		padding: 0 0.75rem;
+	}
+	.mostra-espai > span {
+		display: block;
+		height: 0.25rem;
+		background: var(--tinta-suau);
+	}
+	.mostra-espai > .curta {
+		width: 60%;
+	}
+	/* Les dues caselles: la marca ✓ a la cantonada quan estan posades */
+	.marca-acc {
+		position: absolute;
+		top: 0.35rem;
+		right: 0.35rem;
+		display: none;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		background: var(--tinta);
+		color: var(--fons);
+	}
+	.marca-acc :global(svg) {
+		width: 0.85rem;
+		height: 0.85rem;
+		stroke-width: 3;
+	}
+	.opcio-acc:has(input:checked) .marca-acc {
+		display: grid;
+	}
+	/* Al mòbil, les targetes en línia (no una sota l'altra com l'aparença) */
+	@media (max-width: 60rem) {
+		.opcio-acc {
+			display: flex;
+			align-items: stretch;
+		}
+		.opcio-acc .nom-aparenca {
+			margin-top: 0.3rem;
 		}
 	}
 	.ajust.perill .nom-ajust {

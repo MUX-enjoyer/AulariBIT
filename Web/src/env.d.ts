@@ -5,6 +5,11 @@ declare global {
 		 * que no sigui una aparença coneguda vol dir «automàtic». Per desar-la, lib/aparenca.ts.
 		 */
 		aplicaAparenca: (aparenca: string | null) => void;
+		/**
+		 * Posa les opcions d'accessibilitat (mida de lletra, espai, lectura fàcil) a la pàgina (definida a
+		 * Base.astro, abans de pintar). Per desar-les, lib/accessibilitat.ts.
+		 */
+		aplicaAccessibilitat: (a: { mida?: string; espai?: boolean; lectura?: boolean } | null) => void;
 	}
 }
 

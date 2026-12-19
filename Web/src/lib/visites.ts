@@ -8,7 +8,7 @@ import { diaABarcelona } from './avisos';
 import { visites } from './bd/esquema';
 
 /** Pàgines fixes que es compten, a més de les assignatures, els temes i els capítols */
-export const PAGINES_FIXES = ['/', '/llegat', '/llegat/especialitat-computacio', '/forum', '/privacitat', '/RogeR_Bitlloch'];
+export const PAGINES_FIXES = ['/', '/llegat', '/llegat/especialitat-computacio', '/forum', '/projecte', '/privacitat', '/RogeR_Bitlloch'];
 
 /**
  * El camí net d'una pàgina, o null si no s'ha de comptar: sense paràmetres ni barra final, i
